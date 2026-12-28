@@ -983,34 +983,52 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       // "Stew: beef, potatoes. Not canned stew": the first word is the dish, and it isn't on the order.
       .replace(/^\s*(?:for )?([a-z]+)\s*:(?=[^]*\b(?:no|not|without)\b[^,.;\n]*\b\1\b)/i, "");
   const isAFood = (word: string) => foods.has(single(word)) && !describes(single(word));
-  /** True when the row prints what these words say no to. "No vegetables" isn't about the oil. */
+  /** True when the row prints what these words say no to. "No vegetables" isn't about the oil, and "no oranges" isn't about the juice. */
   const saidNoTo = (words: string, it: T, typing = false) => {
     const text = forTheCheck(words);
-    const about = /\boil\b/i.test(it.name) ? text.replace(/\bvegetables\b/gi, " ") : text;
+    const about = /\boil\b/i.test(it.name) ? text.replace(/\bvegetables\b/gi, " ") : /\bjuice\b/i.test(it.name) ? text.replace(/\boranges\b/gi, " ") : text;
     return printedOn.get(it)!.some((printed) => ruledOut(about, printed, typing));
   };
-  /** "Cabbage, no red. Peppers, no green": each no describes the food in its own sentence, so green cabbage stays. A no that names a food counts for all of them. */
-  function eachSentence(words: string): ((it: T) => boolean) | null {
-    const said = words.split(/[.;\n]+(?:\s+|$)|(?<= (?:no|not|without) [a-z ]+?),? (?:and|&) (?=[^,.;\n]+ (?:no|not|without) )/i).filter((one) => one.trim() && !/^\W*(?:hi|please|pls|thanks|thank you|tnx|thx)\W*$/i.test(one));
-    if (said.length < 2) return null;
-    const parts = said.map((one) => ({ one, ...refusals(one), rows: hearWords(one) }));
-    if (!parts.every(({ refused, wanted, rows }) => refused.length > 0 && wanted.size > 0 && rows.kind === "foods" && !rows.unsure)) return null;
-    return (it) => parts.some(({ one, rows }) => [...rows.matches, ...rows.near].includes(it) && !saidNoTo(one, it)) && !parts.some(({ one, refused }) => refused.flat().some(isAFood) && saidNoTo(one, it));
+  /**
+   * "Cabbage, no red. Peppers, no green", "canned peaches, tomatoes not canned": a no that describes goes with the food beside it, so green cabbage and the canned peaches stay.
+   * A no on its own ("peaches, tomatoes, no canned"), or one that names a food, counts for all of them.
+   */
+  function eachFood(words: string): ((it: T) => boolean) | null {
+    const said = words.split(/[.,;\n]+(?:\s+|$)|(?<= (?:no|not|without) [a-z ]+?),? (?:and|&) (?=[^,.;\n]+ (?:no|not|without) )/i).filter((one) => one.trim() && !/^\W*(?:hi|please|pls|thanks|thank you|tnx|thx)\W*$/i.test(one));
+    // "Cabbage, no red": the no follows its food after a comma, when each sentence has one food.
+    const sentences = words.split(/[.;\n]+(?:\s+|$)/).filter((one) => one.trim() && !/^\W*(?:hi|please|pls|thanks|thank you|tnx|thx)\W*$/i.test(one));
+    for (const bits of [sentences, said]) {
+      const parts = bits.map((one) => ({ one, ...refusals(one), rows: hearWords(one) })).map((part) => ({ ...part, own: part.refused.length > 0 && part.wanted.size > 0 })).filter(({ refused, rows }) => refused.length > 0 || rows.kind === "foods");
+      if (parts.length < 2 || !parts.some(({ own }) => own) || !parts.every(({ own, refused, rows }) => (own || refused.length === 0 ? rows.kind === "foods" && !rows.unsure : bits === said))) continue;
+      const everyones = parts.filter(({ own, refused }) => refused.length > 0 && (!own || refused.flat().some(isAFood)));
+      return (it) => {
+        const theirs = parts.filter(({ rows }) => [...rows.matches, ...rows.near].includes(it));
+        // "Chili with beans, chili no beans, one case each" is both.
+        const withIt = theirs.some(({ one, own }) => !own && / with /i.test(one));
+        return theirs.some(({ one }) => !saidNoTo(one, it)) && (withIt || !everyones.some(({ one }) => saidNoTo(one, it)));
+      };
+    }
+    return null;
   }
   /** The kit's own check, after everything above: a row that prints what they said no to is never shown, however it got here. */
   function lastCheck(words: string, read: Heard<T>, typing = false): Heard<T> {
     if (read.kind !== "foods") return read;
     const shown = [...read.matches, ...read.near];
     if (!shown.some((it) => saidNoTo(words, it, typing))) return read;
-    const stays = eachSentence(words) ?? ((it: T) => !saidNoTo(words, it, typing));
+    const stays = eachFood(words) ?? ((it: T) => !saidNoTo(words, it, typing));
     const [matches, near] = [read.matches.filter(stays), read.near.filter(stays)];
     if (matches.length === read.matches.length && near.length === read.near.length) return read;
     if (matches.length + near.length === 0) return { kind: "need", matches: [], near: [] };
     return { ...read, matches, near, exact: read.exact?.filter(stays), refused: true };
   }
 
+  /** "Don't cancel the bananas, keep the kiwi" is both. */
+  const stillWanted = (words: string) => {
+    const kept = words.replace(/\b(?:don['\u2019]?t|do not|never) (?:cancel|drop|skip|remove|forget|leave out)(?: the| my| our)? (?=\p{L})/giu, "");
+    return kept === words ? words : kept.replace(/\bkeep (?:the |my |our )?(?=\p{L})/giu, "");
+  };
   const hearWords = (words: string): Heard<T> => {
-    const { text, no, strict } = inPlain(justThis(underHeading(words)));
+    const { text, no, strict } = inPlain(justThis(underHeading(stillWanted(words))));
     const read = eachItsOwn(text) ?? hearPlain(text, no);
     // "You sent kiwi instead of bananas" is about a delivery that came wrong. Nothing in it is an order.
     if (read.kind === "foods" && /\b(?:sent|gave|got|received|delivered|came|brought)\b[^.;!?\n]*\b(?:instead of|rather than)\b/i.test(words) && !/\b(?:need|want|send|please|pls|can|could|\d+ ?(?:cs|cases?))\b/i.test(words)) return { kind: "need", matches: [], near: [] };

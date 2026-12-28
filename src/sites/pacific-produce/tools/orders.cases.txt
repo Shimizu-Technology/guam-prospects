@@ -179,3 +179,5 @@ bacon and tomato paste, no subs = bacon-pre-cooked | tomato paste
 chicken thighs and drumsticks, I can do without the thighs = chicken-wings-frozen chicken-patties | drumsticks
 ground beef 10 lb and patties, scratch the patties = beef-stew-meat-2-inch-cubes beef-top-round | ground beef
 wings yes breasts no legs yes = chicken-wings-frozen | legs
+// A no in any shape, with the kit's last check: what's named as not found.
+red apples, eggs, cabbage no red = red-apples green-cabbage | eggs
