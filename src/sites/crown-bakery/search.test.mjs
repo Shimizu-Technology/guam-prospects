@@ -132,6 +132,12 @@ const FOUND = {
     ["i need 20 dozen hamburger buns for my restaurant","Hamburger Buns",0], ["artisan bread","French Baguette",4], ["whole grain","9-Grain",0], ["multigrain","9-Grain",1],
     ["whole wheat bread","Whole Wheat",6], ["bread","Pullman White",41], ["hafa adai do you have ensaymada","Ensaymada (Plain/Blueberry)",1],
     ["ensaymada for new years","Ensaymada (Plain/Blueberry)",1], ["4 inch rolls","French Rolls 4\"",1], ["bagels for sunday morning at 8am","Bagels (Plain)",0],
+    // The rest is listed, without what they turned down.
+    ["bread for a barbecue, nothing with raisins", "Pullman White", 0], ["bread without rasins", "Pullman White", 0], ["2 cases bagels (no blueberry), 3 cases muffins", "Bagels (Plain)", 0], ["2 cases bagels (no bluebery), 3 doz buns", "Bagels (Plain)", 0], ["sourdough. NOT rye. NOT pumpernikel.", "Sourdough", 0],
+    ["hold off on the raisins, bread", "Pullman White", 0], ["no rye, sourdough", "Sourdough", 0], ["no rye, 2 sourdough", "Sourdough", 0], ["breakfast no sausage", "Siopao (Chicken - mild and spicy)", 0], ["no rye - pullman and challah only", "Pullman White", 0],
+    // The rest is listed, without what they turned down.
+    ["sourdough w/out rosemary", "Sourdough", 0], ["dinner rolls but skip the wheat ones", "Dinner Rolls (Plain)", 0], ["rye? no. sourdough", "Sourdough", 0], ["buns, no fries", "Hamburger Buns", 0], ["rye, no thanks. rolls please", "Pan de Sal", 0],
+    ["86 the rye, pan de sal 2 dz", "Pan de Sal", 0],
   ],
   donuts: [
     ["glazed","Glazed",9], ["dozen glazed","Glazed",9], ["half dozen glazed","Glazed",9], ["what donuts do you have today","Ube (with Ube Cream or Toasted Coconut)",20],
@@ -195,6 +201,12 @@ const FOUND = {
     ["mixed dozen","Maple Bacon",0], ["donuts for 20 people","Maple Bacon",0], ["whats the donut today","Ube (with Ube Cream or Toasted Coconut)",0], ["bacon","Maple Bacon",1],
     ["blueberry","Blueberry",2], ["cinnamon","Cinnamon Sugar",3], ["fritters","Apple Fritter",1], ["apple fritter for thursday","Apple Fritter",1],
     ["half and half","Half-Half dozen (half glazed, half chocolate)",1],
+    // The rest is listed, without what they turned down.
+    ["donuts without spinkles", "Maple Bacon", 0], ["donuts no cocnut", "Maple Bacon", 0], ["1 dz donuts minus blueberry for us", "Maple Bacon", 0], ["donuts, no maple, ube or chocolate", "Glazed", 0], ["glazed, no ube, maple or cinnamon swirl", "Glazed", 0],
+    ["dozen assorted no coconut", "Maple Bacon", 0], ["chocolate donut no sprinkles", "Chocolate", 0],
+    // The rest is listed, without what they turned down.
+    ["donuts, i hate ube", "Maple Bacon", 0], ["dozen donuts and please forget the maple bacon", "Ube (with Ube Cream or Toasted Coconut)", 0], ["we're over ube, 2 dozen donuts", "Maple Bacon", 0], ["donuts, coconut is a no from me", "Maple Bacon", 0], ["donuts, i'm so over sprinkles", "Maple Bacon", 0],
+    ["cereal donuts no fries", "Fruity Pebbles (on Vanilla, Blueberry or Strawberry Glazed)", 0],
   ],
   cakes: [
     ["birthday","Custom and photo cakes",1], ["birthday cake for 30 people","Custom and photo cakes",1], ["cake for 30","Custom and photo cakes",30], ["carrot cake for 30","Carrot Cake",1],
@@ -351,6 +363,12 @@ const FOUND = {
     ["boston cream pie nuts?","Oreo Peanut Butter Pie",2], ["whats the biggest cake you guys can make for a wedding","Custom and photo cakes",0], ["ready made cake","Black Forest Cake",0],
     ["do you have a cake I can pick up today","Black Forest Cake",0], ["cake I can pick up today","Black Forest Cake",0], ["i need a birthday cake for 30 people","Custom and photo cakes",1],
     ["12x16 carrot cake","Carrot Cake",1], ["birthday cake for saturday","Custom and photo cakes",1],
+    // The rest is listed, without what they turned down.
+    ["chocolate cake minus the cherries", "Chocolate Chiffon Cake", 0], ["do you have any cakes without coconut", "Black Forest Cake", 0], ["which cakes have no coconut", "Black Forest Cake", 0], ["what cakes don't have coconut", "Black Forest Cake", 0], ["cakes without coconut", "Black Forest Cake", 0],
+    ["cake for 20 no choclate", "Chiffon Cake", 0], ["anything besides coconut", "Black Forest Cake", 0], ["cake without strawberies", "Black Forest Cake", 0], ["cake without choclate", "Chiffon Cake", 0], ["cake without coconut", "Black Forest Cake", 0],
+    ["cakes w/o straberry or mangoo for my mom", "Black Forest Cake", 0], ["birthday cake for 40 without coconut", "Custom and photo cakes", 0], ["cake with no fondant", "Custom and photo cakes", 0],
+    // The rest is listed, without what they turned down.
+    ["cake, my wife hates ube", "Black Forest Cake", 0],
   ],
 };
 
@@ -358,45 +376,45 @@ const FOUND = {
 const CANT = {
   breads: [
     "my daughter can't have eggs", "anything safe for a nut allergy", "bread without sugar", "lactose intolerant", "sesame", "vegetarian siopao", "low sodium bread",
-    "can someone with celiac eat the rye", "sourdough w/out rosemary", "bread for a barbecue, nothing with raisins", "dinner rolls but skip the wheat ones",
+    "can someone with celiac eat the rye", 
     "my auntie is allergic to sesame, which bread", "gluten-free sourdough", "no sesame on challah", "gluten free", "dairy free", "egg free", "any nuts?", "do breads contain eggs?",
     "vegan pan de sal", "are butter rolls vegan", "gluten free vegan", "vegan and gluten free", "no whole wheat", "wheat free", "peanut allergy", "celiac", "no pork", "kosher challah", "halal",
     "egg", "bread with no dairy", "gluten-free sandwich bread", "does anything have eggs", "which breads have milk or eggs", "i hate raisins", "mom hates pan de sal", "can't stand rye",
-    "bread without rasins", "without pumpernikel", "my son hates rasins", "2 cases bagels (no blueberry), 3 cases muffins", "leave the raisins out for me", "walang baboy", "no babui",
-    "2 dozen rolls, raisin ones make him throw up", "loaf bread but my kids won't touch pumpernickel", "2 cases bagels (no bluebery), 3 doz buns", "sourdough. NOT rye. NOT pumpernikel.",
-    "bread, whichever isn't jalapeno", "rolls, no butter, raisin or french", "hold off on the raisins, bread", "pan de sal, already have rye", "rye? no. sourdough", "rye - 0, sourdough - 2",
-    "buns, no fries", "no rye, sourdough", "no rye, 2 sourdough", "leave out the rye, bagels and ciabatta", "leave the bagels, ciabatta and rolls out", "any kind execpt rye",
-    "siopao neither mild nor spicy", "weat free bread", "without weat", "hoagies? pass.", "breakfast no sausage", "muffins? pass.", "rye? pass.", "rye, no thanks. rolls please",
-    "no rye - pullman and challah only", "86 the rye, pan de sal 2 dz", "any bread thats not made with milk", "my kid is celiac which bread is ok", "yeast free", "bread w/o eggs", "nut-free bakery",
+    "without pumpernikel", "my son hates rasins", "leave the raisins out for me", "walang baboy", "no babui",
+    "2 dozen rolls, raisin ones make him throw up", "loaf bread but my kids won't touch pumpernickel", 
+    "bread, whichever isn't jalapeno", "rolls, no butter, raisin or french", "pan de sal, already have rye", "rye - 0, sourdough - 2",
+    "leave out the rye, bagels and ciabatta", "leave the bagels, ciabatta and rolls out", "any kind execpt rye",
+    "siopao neither mild nor spicy", "weat free bread", "without weat", "hoagies? pass.", "muffins? pass.", "rye? pass.", 
+    "any bread thats not made with milk", "my kid is celiac which bread is ok", "yeast free", "bread w/o eggs", "nut-free bakery",
     "low gluten", "halal bread", "gluten free bread", "gluten-free", "dairy free rolls", "eggless bread", "keto bread", "is the challah kosher", "im allergic to nuts what bread is safe",
   ],
   donuts: [
     "are the donuts fried in lard", "egg and dairy free", "maple without the bacon", "diabetic friendly donuts", "allergic to coconut", "no sprinkles please",
     "donuts no nuts please, my son is allergic", "something without coconut", "2 doz assorted no nuts", "vegan doughnuts", "vegan donuts", "peanut allergy", "do any donuts have pork",
-    "halal maple bacon", "nut free chocolate donut", "vegan donut", "donuts without nuts", "eggless donuts", "peanut free donuts", "what donuts have dairy", "donuts without spinkles",
-    "donuts no cocnut", "donuts, i hate ube", "dozen donuts and please forget the maple bacon", "we're over ube, 2 dozen donuts", "donuts, coconut is a no from me",
-    "1 dozen mixed, keep sprinkles away from it", "1 dz donuts minus blueberry for us", "donuts, i'm so over sprinkles", "donuts, no maple, ube or chocolate", "cereal donuts no fries",
-    "glazed, no ube, maple or cinnamon swirl", "can i swap by at 7", "mixed dozen, no nuts", "dozen assorted no coconut", "a dozen donuts w/ no nuts", "any vegan or eggless",
-    "are the sprinkles halal", "peanuts on donuts?", "no chocolate", "nut free donuts", "chocolate donut no sprinkles", "gluten free",
+    "halal maple bacon", "nut free chocolate donut", "vegan donut", "donuts without nuts", "eggless donuts", "peanut free donuts", "what donuts have dairy", 
+    
+    "1 dozen mixed, keep sprinkles away from it", 
+    "can i swap by at 7", "mixed dozen, no nuts", "a dozen donuts w/ no nuts", "any vegan or eggless",
+    "are the sprinkles halal", "peanuts on donuts?", "no chocolate", "nut free donuts", "gluten free",
   ],
   cakes: [
     "my mom is allergic to walnuts", "eggless birthday cake for 20", "chocolate cake with no nuts", "sugarless pie", "cake that is not vegan", "coconut allergy wedding cake",
     "halal birthday cake friday", "egg-free birthday cake", "is the cheesecake baked or no bake", "birthday cake for my nana, she cant have nuts", "no coconut cake for 20 please, my son breaks out",
-    "do you do sugar free cake", "chocolate cake minus the cherries", "egg allergy", "nut free", "sugar free", "vegan cake", "which cakes have alcohol", "not too sweet cake", "gf cake",
+    "do you do sugar free cake", "egg allergy", "nut free", "sugar free", "vegan cake", "which cakes have alcohol", "not too sweet cake", "gf cake",
     "non dairy cake", "nut free wedding cake", "Allergic to tree nuts", "No tree nuts chocolate", "No added sugar", "no animal products", "peanut allergy", "no whole wheat", "dairy free pumpkin pie",
-    "keto brownies", "something without coconut", "gluten free birthday cake", "sugar free cheesecake", "vegan", "what cakes are nut free", "do you have any cakes without coconut",
-    "what cakes have pineapple", "which cakes have almonds", "which cakes have no coconut", "what cakes don't have coconut", "coconut allergy, what cakes have coconut", "allergic to coconut",
-    "no coconut", "cakes without coconut", "strawberry gives him hives", "he breaks out from strawberries", "strawberry reaction", "coconut makes her sick", "Coconut makes me sick",
+    "keto brownies", "something without coconut", "gluten free birthday cake", "sugar free cheesecake", "vegan", "what cakes are nut free", 
+    "what cakes have pineapple", "which cakes have almonds", "coconut allergy, what cakes have coconut", "allergic to coconut",
+    "no coconut", "strawberry gives him hives", "he breaks out from strawberries", "strawberry reaction", "coconut makes her sick", "Coconut makes me sick",
     "coconut sensitivity", "my mom hates coconut", "I hate coconut", "can't stand coconut", "sans coconut", "coconut? no thanks", "dad hates chocolate cake", "i hate raisins",
-    "no choclate cake for 20", "cake for 20 no choclate", "anything besides coconut", "my dad hates carrot cake", "coconut not ok", "dislike raisins cookies", "cake no ganache or haupia",
-    "cake without strawberies", "cake without walnts", "cake without peenuts", "cake without choclate", "cake, my wife hates ube", "no haupea", "no haupea or carrot", "i hate rasins",
-    "no xyzzy cake", "besides carrot cake, what do you have", "cake but not too sweet", "卵アレルギー", "nut-free cake", "eggless cake", "cake without coconut", "cake without rum",
-    "cake for 20, mango gives her a rash", "birthday cake, zero guava", "pies, had enough pumpkin already", "cake but god no fondant", "cakes w/o straberry or mangoo for my mom",
-    "cream puffs, éclairs not needed", "lose the cherries, black forest cake for 15", "pie, pecan would kill my son", "forget me not flower cake", "haupia cake is too much coconut for us",
+    "no choclate cake for 20", "my dad hates carrot cake", "coconut not ok", "dislike raisins cookies", "cake no ganache or haupia",
+    "cake without walnts", "cake without peenuts", "no haupea", "no haupea or carrot", "i hate rasins",
+    "no xyzzy cake", "besides carrot cake, what do you have", "cake but not too sweet", "卵アレルギー", "nut-free cake", "eggless cake", "cake without rum",
+    "cake for 20, mango gives her a rash", "birthday cake, zero guava", "pies, had enough pumpkin already", 
+    "cream puffs, éclairs not needed", "pie, pecan would kill my son", "forget me not flower cake", "haupia cake is too much coconut for us",
     "pies no pumpkin, pecan and coconut", "carrot cake no eggs", "carrot cake no walnuts, no eggs", "german chocolate cake no pecans", "carrot cake, I'm allergic to walnuts",
     "chocolate cake for 20 no nuts", "any cakes accept carrot", "cake for 20, nut allergy", "nut free cake for 30", "vegan cake for 12", "no cake for 20 people",
-    "birthday cake for 40 without coconut", "gluten free cupcakes", "chocolate cake tomorrow no nuts", "cheesecake 12x16 tomorrow gluten free", "do you have dairy free or vegan cake",
-    "cake without egg for my son", "is the frosting made with butter", "cake that is less sweet", "cake with no fondant", "halal cake", "vegan wedding cake",
+    "gluten free cupcakes", "chocolate cake tomorrow no nuts", "cheesecake 12x16 tomorrow gluten free", "do you have dairy free or vegan cake",
+    "cake without egg for my son", "is the frosting made with butter", "cake that is less sweet", "halal cake", "vegan wedding cake",
   ],
 };
 
@@ -475,7 +493,7 @@ const SAID = {
     ["black forest no cherries","The menu names cherries in Black Forest Cake. Ask the bakery."],
     ["carrot cake no walnuts or coconut","The menu names walnuts and coconut in Carrot Cake. Ask the bakery."],
     ["carrot cake no walnuts 9 inch tomorrow","The menu names walnuts in Carrot Cake. Ask the bakery."],
-    ["haupia cake without the coconut for 20","The menu names coconut in Haupia Cake. Ask the bakery."], ["oreo cake no ganache","The menu names ganache in Oreo Cake. Ask the bakery."],
+    ["haupia cake without the coconut for 20","The menu names coconut in Haupia Cake. Ask the bakery."], ["oreo cake no ganache","The menu names ganache in Oreo Cake. Ask the bakery."], ["lose the cherries, black forest cake for 15", "The menu names cherries in Black Forest Cake. Ask the bakery."],
     ["carrot cake no walnts","The menu names walnuts in Carrot Cake. Ask the bakery."],
     ["can u deliver a cake to dededo friday","Cakes can be delivered for a fee based on distance, with advance notice."],
     ["are you open friday","The shop is open 6 am to 8 pm daily, including most holidays."], ["deliver a cake friday","Cakes can be delivered for a fee based on distance, with advance notice."],
@@ -632,7 +650,7 @@ test("a question about a food the menu names lists every item that says so, and 
     assert.equal(general(page, typed).asked.text, typed);
   }
   // Left out, allergic to, or not on the menu at all: only the line.
-  for (const typed of ["no coconut", "cakes without coconut", "which cakes have no coconut", "what cakes don't have coconut", "coconut allergy", "allergic to coconut, which cakes have coconut", "which cakes have milk or eggs", "which cakes have coconut or eggs", "what cakes have pineapple", "is the frosting made with butter"]) {
+  for (const typed of ["no coconut", "coconut allergy", "allergic to coconut, which cakes have coconut", "which cakes have milk or eggs", "which cakes have coconut or eggs", "what cakes have pineapple", "is the frosting made with butter"]) {
     const { heading, rows } = find("cakes", typed, now);
     assert.deepEqual([heading, rows], [CANT_TELL, []], typed);
   }
@@ -651,9 +669,9 @@ test("a thing they rule out is never on a row, however they say it", () => {
       const word = thing.replace(/s$/, "");
       assert.deepEqual([heading, count, rows.filter(({ full, about = "" }) => `${full} ${about}`.toLowerCase().includes(word)).map(({ full }) => full)], [/^These don’t name /.test(heading) ? heading : CLOSEST, 0, []], `${page}: ${typed}`);
     } else if (rows.length > 0) {
-      // "Not ube" is a taste, so the rest can be listed. It says what they don't name, and never that it isn't in them.
-      assert.match(heading, /^These don’t name [a-z]+\. Ask the bakery to be sure\.$/, `${page}: ${typed}`);
-      assert.ok(/^(?:not|except|other than) /.test(typed) && count === 0 && !rows.some(({ full, about = "" }) => `${full} ${about}`.toLowerCase().includes(thing.replace(/s$/, ""))), `${page}: ${typed}`);
+      // The rest can be listed. It says what they don't name, and never that it isn't in them.
+      assert.match(heading, /^These don’t name [a-z]+\. Ask the bakery to be sure\.$|^These come closest\./, `${page}: ${typed}`);
+      assert.ok(count === 0 && !rows.some(({ full, about = "" }) => `${full} ${about}`.toLowerCase().includes(thing.replace(/s$/, ""))), `${page}: ${typed}`);
     } else assert.deepEqual([heading, rows.map(({ full }) => full)], [CANT_TELL, []], `${page}: ${typed}`);
     assert.equal(general(page, typed).asked.text, typed);
   }
@@ -666,7 +684,8 @@ test("a thing they rule out is never on a row, however they say it", () => {
     ["cakes", "skip the pumpkin pie, just pecan pie", "Pecan Pie", /pumpkin/i],
   ]) {
     const { heading, rows, count } = find(page, typed, now);
-    assert.deepEqual([plain(rows[0].full), heading, count], [want, CLOSEST, 0], typed);
+    assert.deepEqual([plain(rows[0].full), count], [want, 0], typed);
+    assert.ok(heading === CLOSEST || /^These don’t name /.test(heading), typed);
     assert.ok(!rows.some(({ full, about = "" }) => not.test(`${full} ${about}`)), typed);
   }
   // A day in the part that goes still brings its rule.
@@ -789,16 +808,16 @@ test("round nine: a food they rule out is on no row, on any page, however it's s
 test("a no the search can't read lists nothing, offers no shortcut, and goes as typed", () => {
   const odd = {
     breads: ["nix the rye", "ditch the sourdough please", "bread, hold off on the raisins", "raisins are a hard no", "we're not raisin people", "none of that pumpernickel", "never again with the ciabatta", "bread that isn't sourdough", "rolls, nope to butter ones",
-      "2 dozen rolls, raisin ones make him throw up", "loaf bread but my kids won't touch pumpernickel", "ensaymada and siopao, nix the bagels", "pan de sal and leave the stuffed ones at the shop", "2 cases bagels (no bluebery), 3 doz buns", "sourdough. NOT rye. NOT pumpernikel.", "bread, whichever isn't jalapeno"],
+      "2 dozen rolls, raisin ones make him throw up", "loaf bread but my kids won't touch pumpernickel", "ensaymada and siopao, nix the bagels", "pan de sal and leave the stuffed ones at the shop", "bread, whichever isn't jalapeno"],
     donuts: ["ditch the ube", "none with nuts", "maple is banned in our house", "no more maple", "sprinkles are off the table", "anything that isn't chocolate", "never ube", "donuts, coconut can stay out",
-      "dozen donuts and please forget the maple bacon", "we're over ube, 2 dozen donuts", "donuts, coconut is a no from me", "1 dozen mixed, keep sprinkles away from it", "1 dz donuts minus blueberry for us", "3 dozen (none of the maple), 1 dozen glazed", "donut variety. Omit Oreo"],
-    cakes: ["mango is forbidden", "she refuses carrot", "guava is a no-go", "neither mocha nor ube", "nothing haupia", "raisins are out, just carrot", "cake my kid won't eat has pumpkin", "nah to the black forest", "cake, never cherry", "excluding the velvet",
-      "cake for 20, mango gives her a rash", "cake for nana, she's not a fan of carrot", "any cake as long as it's not haupia", "birthday cake, zero guava", "pies, had enough pumpkin already", "cake but god no fondant", "cakes w/o straberry or mangoo for my mom", "cream puffs, éclairs not needed", "cookies, my dad is sick of oatmeal", "lose the cherries, black forest cake for 15", "pie, pecan would kill my son"],
+      "we're over ube, 2 dozen donuts", "donuts, coconut is a no from me", "1 dozen mixed, keep sprinkles away from it", "1 dz donuts minus blueberry for us", "3 dozen (none of the maple), 1 dozen glazed", "donut variety. Omit Oreo"],
+    cakes: ["mango is forbidden", "she refuses carrot", "guava is a no-go", "neither mocha nor ube", "nothing haupia", "cake my kid won't eat has pumpkin", "nah to the black forest", "cake, never cherry", "excluding the velvet",
+      "cake for 20, mango gives her a rash", "cake for nana, she's not a fan of carrot", "any cake as long as it's not haupia", "birthday cake, zero guava", "pies, had enough pumpkin already", "cakes w/o straberry or mangoo for my mom", "cream puffs, éclairs not needed", "cookies, my dad is sick of oatmeal",  "pie, pecan would kill my son"],
   };
   for (const [page, list] of Object.entries(odd)) for (const typed of list) {
     const { rows, sizes, regular, heading } = find(page, typed, now);
     if (rows.length > 0) {
-      const words = typed.toLowerCase().match(/rye|sourdough|raisin|pumpernickel|ciabatta|butter|ube|nuts|maple|sprinkle|coconut|mango|carrot|guava|mocha|haupia|pumpkin|black forest|cherry|velvet|oreo|bagel|jalapeno|blueberry|stuffed|oatmeal|pecan|clair/g) ?? [];
+      const words = typed.toLowerCase().match(/rye|sourdough|raisin|pumpernickel|ciabatta|butter|ube|\bnuts|maple|sprinkle|coconut|mango|carrot|guava|mocha|haupia|pumpkin|black forest|cherry|velvet|oreo|bagel|jalapeno|blueberry|stuffed|oatmeal|pecan|clair/g) ?? [];
       assert.ok(words.length > 0, `${typed}: lists ${rows.map(({ full }) => full)}`);
       const wrong = rows.filter(({ full, about = "" }) => words.some((word) => `${full} ${about}`.toLowerCase().includes(word)));
       assert.deepEqual(wrong.map(({ full }) => full), [], typed);
@@ -1013,8 +1032,8 @@ test("a no carries through a list: no A, B or C", () => {
   // What comes after the list is still wanted, and a no about something else carries nothing.
   assert.equal(find("breads", "no bagels, just ensaymada", now).rows[0].name, "Ensaymada");
   assert.equal(find("cakes", "no candles, carrot cake", now).rows[0].name, "Carrot Cake");
-  // One more after a comma may be a second no, or what they'd like instead. Nothing is listed.
-  assert.deepEqual(find("donuts", "no maple, glazed", now).rows, []);
+  // The no stops at its comma, unless an "or" carries it on.
+  assert.deepEqual([find("donuts", "no maple, glazed", now).rows[0].name, find("donuts", "no maple or glazed", now).rows], ["Glazed", []]);
   // The menu's own words for a cake answer what they'd leave out of it.
   for (const [typed, line] of [["carrot cake no walnuts", "The menu names walnuts in Carrot Cake. Ask the bakery."], ["nut free carrot cake", "The menu names walnuts in Carrot Cake. Ask the bakery."], ["carrot cake no eggs", CANT_TELL], ["carrot cake, allergic to walnuts", CANT_TELL]]) assert.deepEqual([find("cakes", typed, now).heading, find("cakes", typed, now).rows], [line, []], typed);
 });
@@ -1197,7 +1216,7 @@ test("a taste they don't want may leave the rest, with nothing promised", () => 
     assert.ok(rows.length > 0 && count === 0 && !rows.some(({ full, about = "" }) => not.test(`${full} ${about}`)), typed);
     assert.match(heading, /^These don’t name [a-z]+\. Ask the bakery to be sure\.$/, typed);
   }
-  for (const typed of ["anything but ube, my son is allergic", "vegan, anything but ube", "no ube", "ube free"]) assert.deepEqual(find("donuts", typed, now).rows, [], typed);
+  for (const typed of ["anything but ube, my son is allergic", "vegan, anything but ube", "no ube", "ube free", "ube free donuts"]) assert.deepEqual(find("donuts", typed, now).rows, [], typed);
 });
 
 test("regular orders and savory items have no day or guarantee", () => {
@@ -1252,8 +1271,9 @@ test("X, no other kind of X, and Y: the kind is out, and X and Y are both there 
     ["donuts", "glazed, not strawberry glazed, and maple bacon", ["Glazed", "Maple Bacon"]], ["cakes", "cake for 30 and cupcakes", ["Custom and photo cakes", "Cupcakes"]],
     ["breads", "tried calling but no answer, need 3 dozen dinner rolls", ["Dinner Rolls"]],
   ]) for (const name of want) assert.ok(find(page, typed, now).rows.some((it) => it.name === name), `${typed}: ${name}`);
-  // It could be either, so it's held.
-  for (const [page, typed] of [["cakes", "haupia cake, no guava cake, and velvet cake"], ["cakes", "crinkles (not velvet cake) and jelly rolls"], ["cakes", "custard pie (not cupcake cakes) and cupcakes"], ["breads", "no rye, and sourdough"], ["breads", "bagels walang gatas"], ["cakes", "tiramisu sin leche"], ["donuts", "donuts no blorp"], ["breads", "no rye and bagels on this order"], ["breads", "no rye or bagels this week please thanks"]]) assert.deepEqual([find(page, typed, now).heading, find(page, typed, now).rows], [CANT_TELL, []], typed);
+  for (const [page, typed, want] of [["cakes", "haupia cake, no guava cake, and velvet cake", ["Haupia Cake", "Velvet Cake"]], ["cakes", "crinkles (not velvet cake) and jelly rolls", ["Crinkles", "Jelly Rolls"]], ["cakes", "custard pie (not cupcake cakes) and cupcakes", ["Custard Pie", "Cupcakes"]], ["breads", "no rye, and sourdough", ["Sourdough"]], ["donuts", "donuts no blorp", ["Glazed"]]]) for (const name of want) assert.ok(find(page, typed, now).rows.some((it) => it.name === name), `${typed}: ${name}`);
+  // Milk may be an allergy, and with nothing else asked for there's nothing to list.
+  for (const [page, typed] of [["breads", "bagels walang gatas"], ["cakes", "tiramisu sin leche"], ["breads", "no rye and bagels on this order"], ["breads", "no rye or bagels this week please thanks"]]) assert.deepEqual([find(page, typed, now).heading, find(page, typed, now).rows], [CANT_TELL, []], typed);
 });
 
 test("a printed name from another page points there, and nothing here comes close to it", () => {
@@ -1589,7 +1609,7 @@ test("round twelve: whatever follows a no, in brackets or after a comma, keeps i
   for (const typed of ["no hoagies, and one pullman", "no hoagies and one pullman", "hard no on hoagies, 2 pullman"]) assert.deepEqual(names(typed), ["Pullman White"], typed);
   for (const typed of ["muffins? pass. How about rolls?", "hoagies, no thanks. rolls please", "hoagies? not today. rolls"]) assert.ok(names(typed).includes("Pan de Sal") && (typed.startsWith("muffins") || !names(typed).includes("Hoagies")), typed);
   assert.deepEqual(names("nothing but hoagies"), ["Hoagies"]);
-  assert.deepEqual(find("cakes", "cheese pies (not chiffon cake) and haupia cake", now).rows, []);
+  assert.deepEqual(find("cakes", "cheese pies (not chiffon cake) and haupia cake", now).rows.map(({ name }) => name).slice(0, 2), ["Cheese Pies", "Haupia Cake"]);
   assert.ok(find("donuts", "chocolate and vanilla donuts", now).rows.length > 5);
   for (const [page, typed, both] of [["breads", "ciabatta and slider buns", ["Ciabatta", "Slider Buns"]], ["breads", "whole wheat, hamburger buns", ["Whole Wheat", "Hamburger Buns"]], ["cakes", "ube and carrot cake", ["Ube Cheesecake", "Carrot Cake"]], ["breads", "3 pumpkin pie; a sourdough boule for friday", ["Sourdough Boule"]], ["breads", "rye and whole wheat rolls", ["Rye"]]]) assert.deepEqual(find(page, typed, now).rows.slice(0, both.length).map(({ name }) => name), both, typed);
 });
@@ -1643,15 +1663,16 @@ test("an order with a no in it shows the rest of the order", () => {
     assert.deepEqual([rows, found.missing, found.dates], [names, [], []], typed);
   }
   const some = [
-    ["breads", "rye and challah are off the list. what else do you have?", ["Hoagies", "Ciabatta"], ["Rye", "Pumpernickel", "Challah"]], ["donuts", "glazed or maple but not jelly", ["Glazed", "Maple"], []], ["cakes", "velvet and mango cake are off the list, chocolate please", ["Chocolate Chiffon Cake"], ["Velvet Cake", "Mango Cake"]],
+    ["breads", "rye and challah are off the list. what else do you have?", ["Hoagies", "Ciabatta"], ["Rye", "Pumpernickel", "Challah"]], ["donuts", "glazed or maple but not jelly", ["Glazed", "Maple"], []], ["cakes", "raisins are out, just carrot", ["Carrot Cake"], ["Oatmeal Raisin Cookies"]], ["cakes", "velvet and mango cake are off the list, chocolate please", ["Chocolate Chiffon Cake"], ["Velvet Cake", "Mango Cake"]],
+    ["breads", "challah, rye is a no go", ["Challah"], ["Rye"]], ["breads", "9-grain or siopao but not whole wheat", ["9-Grain", "Siopao"], ["Whole Wheat"]], ["donuts", "sugar is a no go, glazed please", ["Glazed"], ["Sugar"]], ["cakes", "no more crinkles or scones for now, cheesecake for saturday", ["Cheesecake"], ["Crinkles", "Blueberry Scone"]],
     ["donuts", "donuts besides sugar", ["Glazed", "Maple"], ["Sugar", "Cinnamon Sugar"]], ["breads", "any bread but rye", ["Challah", "9-Grain"], ["Rye", "Pumpernickel"]], ["breads", "rye and challah are sold out here, send 2 dz", ["Rye", "Challah"], []], ["cakes", "ultimate chocolate cake with ganache and eclairs are sold out here, send 2 dz", ["Ultimate Chocolate Cake with Ganache", "Eclairs"], []],
   ];
   for (const [page, typed, there, not] of some) {
     const { rows } = shownOr(page, typed);
     assert.ok(there.every((name) => rows.includes(name)) && !not.some((name) => rows.includes(name)), `${typed}: ${rows}`);
   }
-  // Both of these may be about the challah or the wheat, so nothing is guessed. Sugar and nuts may be a diet.
-  for (const [page, typed] of [["donuts", "glazed and maple are off the list"], ["breads", "2 dz baguette and rye are off the list"], ["breads", "challah, rye is a no go"], ["breads", "9-grain or siopao but not whole wheat"], ["donuts", "sugar is a no go, glazed please"], ["cakes", "carrot cake or haupia cake but not nuts"], ["breads", "no 9-grain"], ["breads", "bread except gluten"], ["cakes", "no more crinkles or scones for now, cheesecake for saturday"], ["cakes", "no nuts or raisins, coconut"]]) {
+  // The first says no more than that, and the second may be about both. Nuts may be an allergy.
+  for (const [page, typed] of [["donuts", "glazed and maple are off the list"], ["breads", "2 dz baguette and rye are off the list"], ["cakes", "carrot cake or haupia cake but not nuts"], ["breads", "no 9-grain"], ["breads", "bread except gluten"], ["cakes", "no nuts or raisins, coconut"]]) {
     const { found, rows, button } = shownOr(page, typed);
     assert.deepEqual([rows, found.held ? button : []], [[], []], typed);
   }
@@ -1715,8 +1736,9 @@ test("a no beats a yes, wherever each one stands", () => {
   assert.deepEqual(shownOr("donuts", "half-half dozen or glazed but no glazed").rows, []);
   assert.deepEqual([find("breads", "rye is off the list, carrot cake please", now).heading, find("breads", "rye is off the list, carrot cake please", now).left], [NO_MATCH, ["Rye"]]);
   assert.deepEqual(shownOr("cakes", "rye is off the list, carrot cake please").rows, ["Carrot Cake"]);
-  // One more name after a comma may be one more to leave out.
-  for (const typed of ["leave out the rye, bagels and ciabatta", "drop the rye, challah", "skip the rye, i'll be there friday", "can you drop the rye from my order", "can you drop 2 cs rye"]) assert.deepEqual(shownOr("breads", typed).rows, [], typed);
+  // A list with an "and" in it may be all to leave out.
+  assert.deepEqual(shownOr("breads", "drop the rye, challah").rows, ["Challah"]);
+  for (const typed of ["leave out the rye, bagels and ciabatta", "skip the rye, i'll be there friday", "can you drop the rye from my order", "can you drop 2 cs rye"]) assert.deepEqual(shownOr("breads", typed).rows, [], typed);
   assert.deepEqual(shownOr("cakes", "we're good on carrot cake, just velvet").rows, ["Velvet Cake", "Crinkles"]);
 });
 
@@ -1756,4 +1778,78 @@ test("who signed it, where it goes, and a no or an only that covers the whole li
   assert.deepEqual(find("cakes", "mango and guava cake", now).rows.map(({ name }) => name), ["Haupia Sunrise Cake", "Cheesecake", "Guava Cake"]);
   // Any of these may be in the dough, or be an allergy, so nothing is listed.
   for (const [page, typed] of [["breads", "pandesal no lard"], ["cakes", "carrot cake no eggs"], ["cakes", "carrot cake no penuts"], ["cakes", "carrot cake, no yeast"], ["cakes", "carrot cake, allergic to shrimp"], ["donuts", "no nuts: maple, glazed"]]) assert.deepEqual(shownOr(page, typed).rows, [], typed);
+});
+
+test("a no takes out what it names and lists the rest, on every page", () => {
+  const NAMES = { breads: ["Challah", "9-Grain", "Hoagies", "French Rolls 4\""], donuts: ["Maple", "Glazed", "Half-Half dozen", "Apple Fritter"], cakes: ["Carrot Cake", "Tiramisu", "Eclairs", "Pecan Pie"] };
+  for (const [page, names] of Object.entries(NAMES)) names.forEach((a, i) => {
+    const [b, c] = [names[(i + 1) % 4], names[(i + 2) % 4]];
+    const [A, B, C] = [a, b, c].map((name) => name.toLowerCase());
+    const rest = (typed, ...wanted) => {
+      const { found, rows, button } = shownOr(page, typed);
+      assert.ok(!found.held && !rows.includes(a) && !button.includes(a), `${typed}: lists ${a}`);
+      const lines = [found.heading, ...found.notes].join(" ");
+      for (const name of wanted) assert.ok(rows.includes(name) || lines.includes(name), `${typed}: ${rows}`);
+    };
+    for (const no of ["no", "not", "without", "w/o", "no more", "hold the", "minus"]) {
+      rest(`${no} ${A}, ${B}`, b);
+      rest(`${B}, ${no} ${A}`, b);
+      rest(`${B} ${no} ${A}`, b);
+      rest(`${B}, ${no} ${A}, ${C}`, b, c);
+      rest(`${B} and ${C}, ${no} ${A}`, b, c);
+    }
+    rest(`no ${A}: ${B}, ${C}`, b, c);
+    rest(`no more ${A}, send ${B} instead`, b);
+    for (const typed of [`${A} next month, ${B} now`, `${B} now, ${A} next month`, `${B}, ${A} not till friday`]) {
+      rest(typed, b);
+      assert.deepEqual(find(page, typed, now).left, [a], typed);
+    }
+    for (const but of ["everything except", "everything but", "all but", "everything minus"]) {
+      const { found, rows } = shownOr(page, `${but} ${A}`);
+      assert.ok(rows.length > 5 && !rows.includes(a) && !found.held, `${but} ${A}: ${rows}`);
+    }
+    // Amounts after the names, and one between them.
+    const run = shownOr(page, `${A} 3 ${B} 2 ${C} 1`);
+    const said = [...run.rows, ...run.found.missing].join(" ");
+    for (const name of [a, b, c]) assert.ok(said.includes(name), `${A} 3 ${B} 2 ${C} 1: ${said}`);
+  });
+  for (const [page, typed, shown, gone] of [
+    ["donuts", "glazed and maple, no jelly", ["Glazed", "Maple"], []],
+    ["donuts", "a dozen assorted no chocolate", ["Glazed", "Maple"], ["Chocolate"]],
+    ["breads", "no more rye, send challah instead", ["Challah"], ["Rye"]],
+    ["breads", "dinner rolls not wheat", ["Dinner Rolls"], []],
+    ["breads", "rye 3 raisin rolls 2 9-grain 1", ["Rye", "Raisin Rolls", "9-Grain"], []],
+    ["cakes", "5 dz chocolate boston cream pie; hold latiya", ["Chocolate Boston Cream Pie"], ["Latiya"]],
+    ["cakes", "2 dz butter cookies, 2 dz ladyfingers. shortbread was too dry last time so skip it", ["Butter Cookies", "Ladyfingers"], ["Shortbread Cookies"]],
+    ["cakes", "cake pops and mini cakes for a shower - no gender reveal stuff", ["Cake pops", "Mini cakes"], ["Gender reveal cakes"]],
+    ["breads", "texas toast, we still have plenty of pumpernickel so none of that", ["Texas Toast"], ["Pumpernickel"]],
+    ["donuts", "not blueberry! i meant cherry topped, sorry", ["Cherry-topped Glazed"], ["Blueberry"]],
+    ["cakes", "cheesecake and pecan pie, no blueberry", ["Pecan Pie"], ["Cheesecake"]],
+    ["donuts", "apple fritter x6 to go", ["Apple Fritter"], []],
+    ["cakes", "2 dz macaroons and 2 dz crinkles", ["Crinkles"], []],
+  ]) {
+    const { found, rows } = shownOr(page, typed);
+    assert.ok(!found.held && shown.every((name) => rows.includes(name)) && !gone.some((name) => rows.includes(name)), `${typed}: ${rows}`);
+  }
+  assert.deepEqual(find("cakes", "2 dz macaroons and 2 dz crinkles", now).missing, ["2 dozen macaroons"]);
+  assert.deepEqual(shownOr("breads", "challah, the rye has to go").rows, []);
+});
+
+test("sugar the donut, what the menu never says, and an item on another page", () => {
+  for (const typed of ["glazed, hold the sugar donuts", "glazed, not the sugar donut"]) assert.ok(shownOr("donuts", typed).rows.includes("Glazed") && !shownOr("donuts", typed).rows.includes("Sugar"), typed);
+  assert.ok(shownOr("donuts", "the sugar donut").rows.includes("Sugar"));
+  // These may be somebody's health, so nothing is listed.
+  for (const no of ["no sugar", "sugar free", "less sugar", "diabetic", "no nuts", "no egg", "no dairy", "gluten free", "vegan", "halal", "allergic to nuts"]) for (const [page, name] of [["breads", "challah"], ["donuts", "glazed"], ["cakes", "carrot cake"]]) {
+    assert.deepEqual(shownOr(page, `${name}, ${no}`).rows, [], `${name}, ${no}`);
+  }
+  for (const [page, typed, name, word] of [["breads", "white bread not sliced", "Pullman White", "sliced"], ["breads", "burger buns no seeds", "Hamburger Buns", "seeds"], ["cakes", "carrot cake no fondant", "Carrot Cake", "fondant"]]) {
+    const { found, rows } = shownOr(page, typed);
+    assert.ok(rows.includes(name) && found.heading === CLOSEST, typed);
+    assert.ok(found.notes.includes(`The menu doesn’t mention “${word}”. Ask the bakery about that part.`), `${typed}: ${found.notes}`);
+  }
+  // The page draws "Cinnamon Raisin Rolls are on Breads." from these.
+  for (const [page, typed, other, name] of [["donuts", "cinnamon rolls", "breads", "Cinnamon Raisin Rolls"], ["cakes", "rye", "breads", "Rye"], ["breads", "tiramisu", "cakes", "Tiramisu"], ["donuts", "eclairs", "cakes", "Eclairs"], ["cakes", "apple fritter", "donuts", "Apple Fritter"]]) {
+    assert.equal(find(page, typed, now).rows.length, 0, typed);
+    assert.ok(find(other, typed, now).rows.some((one) => one.name === name), typed);
+  }
 });

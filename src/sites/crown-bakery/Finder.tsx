@@ -163,10 +163,16 @@ const WAITING: Found = { rows: [], heading: "Looking…", count: 0, close: false
 const MATCHED = "Here’s what we matched. Your question goes as you typed it.";
 const KITCHEN = `${BASE}#kitchen`;
 
-/** "That’s on our donuts page." */
-function elsewhereLine(found: Page[]): string {
-  return `That’s on the ${found.join(" and ")} page${found.length > 1 ? "s" : ""}.`;
-}
+const PAGE_NAME: Record<Page, string> = { breads: "Breads", donuts: "Donuts", cakes: "Cakes" };
+/** "Cinnamon Raisin Rolls and Cinnabun are on Breads." The links to them are under it. */
+const elsewhereLine = (found: { key: Page; hits: Found }[]) =>
+  found
+    .map(({ key, hits }) => {
+      const names = [...new Set(hits.rows.map(({ name }) => name))];
+      if (names.length > 3) return `${names.slice(0, 2).join(", ")} and ${names.length - 2} more are on ${PAGE_NAME[key]}.`;
+      return `${listed(names)} ${names.length > 1 || /s$/.test(names[0]!) ? "are" : "is"} on ${PAGE_NAME[key]}.`;
+    })
+    .join(" ");
 
 /** Jump links, a search that stays in reach until the list ends, and everything on the page. Each line opens one question. */
 export function Finder({ page, children }: { page: Page; /** How to order, set after the cake lists and reached from the jump row. */ children?: ReactNode }) {
@@ -315,7 +321,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
         </div>
       </div>
       <p ref={count} tabIndex={-1} className="cb-wrap cb-count" data-answer={(words && rows.length === 0) || undefined} role="status">
-        {!words ? "Pick an item to ask about it." : heading === search?.NO_MATCH && others.length > 0 ? elsewhereLine(others.map(({ key }) => key)) : shown && rows.length > 0 ? MATCHED : heading}
+        {!words ? "Pick an item to ask about it." : heading === search?.NO_MATCH && others.length > 0 ? elsewhereLine(others) : shown && rows.length > 0 ? MATCHED : heading}
       </p>
       {left && rows.length + others.length > 0 && <p className="cb-wrap cb-also">We left out {listed(left)}.</p>}
       {missing.length > 0 && <p className="cb-wrap cb-also">Also in your question: {missing.join(", ")}.</p>}
@@ -398,7 +404,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
           )}
           {!held && others.map(({ key, hits }) => (
             <Link key={key} state={shown ? { matched: words } : undefined} className="cb-elsewhere" to={`${BASE}/${key}?q=${encodeURIComponent(words)}`}>
-              {hits.rows.length === 1 ? hits.rows[0]!.name : `${hits.rows.length} items`} in {pages[key].label}
+              {hits.rows.length === 1 ? hits.rows[0]!.name : `${hits.rows.length} items`} on {PAGE_NAME[key]}
               <ChevronRight size={20} aria-hidden="true" />
             </Link>
           ))}
