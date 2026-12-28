@@ -333,7 +333,7 @@ export const KEPT = [
   ["do you have beef shank for bulalo", /Beef Shank/],
   // A bag of mixed vegetables doesn't say what's in it
   ["mixed vegetables, no peas", "unsure"], ["mixed vegetables, no okra", "unsure"], ["mixed vegetables, no cucumbers", "unsure"], ["italian blend, no peas", "unsure"], ["frozen vegetables, no peas", /Broccoli/, { never: /Peas|Mixed|Blend/ }],
-  ["2 cs eggs, 2 cs mixed vegetables, no okra", /./, { never: /Mixed|Okra/, also: /mixed vegetables/ }], ["2 cs corn, no okra", /Corn/, { never: /Okra/ }], ["2 cs ketchup, hold the penuts", "unsure"], ["cookies, hold the penuts", "unsure"], ["greens, no core", /./]
+  ["2 cs eggs, 2 cs mixed vegetables, no okra", /./, { never: /Mixed|Okra/, also: /mixed vegetables/ }], ["2 cs corn, no okra", /Corn/, { never: /Okra/ }], ["2 cs ketchup, hold the penuts", "unsure"], ["cookies, hold the penuts", "unsure"], ["greens, no core", /./], ["no more brisket on the order, send 2 cases", "unsure", { never: /Brisket/ }], ["3 cs eggs, no garlic on this order thanks", "unsure", { first: /Eggs/, never: /Garlic/ }]
 ];
 
 /** [typed, item picked (or null for the general Ask), rows after Item and Pack, the question offered, or in the box when nothing is typed]. */

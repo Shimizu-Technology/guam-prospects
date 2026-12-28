@@ -436,22 +436,23 @@ function around(items: Item[], query: string): Edit[] {
   const add = (start: number, end: number, full: string) => {
     if (clearOf(edits)([start, end, full])) edits.push([start, end, full]);
   };
+  const goods = (said: string) => { const { words } = readRequest(said); return names(items, words) || isThing(items, words) || isBrand(items, words); };
+  // "3 cs romaine and swap the green leaf for red leaf"
+  const swap = /(?<=[a-z\d][\s,;.]*)(?:(?:and|then|but|also|please|pls) )*\b(?:swap|switch|trade|replace|change)(?: out)? (?:the |my |our )?([a-z][a-z' -]*?) (?:for|with|to) (?:the |some )?([a-z\d][a-z\d' -]*?)(?=\s*(?:$|[,.;!\n]| (?:t(?:hn|h|n)x|thanks?|thank you|ty|please|pls|hi|hello)\b))/i.exec(query);
+  if (swap && goods(swap[1] ?? "") && goods(swap[2] ?? "") && goods(query.slice(0, swap.index))) add(swap.index, swap.index + swap[0].length, `${/[,;.]\s*$/.test(query.slice(0, swap.index)) ? "" : ", "}${swap[2]}, no ${swap[1]}`);
   for (const [start, end] of refs(query)) add(start, end, start === 0 || end >= query.length ? "" : ", ");
   const signed = signature(query);
   if (signed && signed.length < query.length) add(query.length - signed.length, query.length, "");
-  const goods = (said: string) => { const { words } = readRequest(said); return names(items, words) || isThing(items, words) || isBrand(items, words); };
   const [whole = "", who = ""] = whoFor(query) ?? [];
   if (who && !goods(who) && !saysNo(who) && !/\b(?:only|just|frozen|fresh|chilled|boneless|bone|skin|need|want|send|order)\b/i.test(who)) add(0, whole.length, "");
   // "Its ana from the hilton. 5 cs pineapple"
   const [hello = ""] = FROM_WHOM.exec(query) ?? [];
   if (hello && !goods(hello.replace(/[^a-z' ]/gi, "")) && !saysNo(hello) && goods(query.slice(hello.length).split(/[,;\n]|\band\b/)[0] ?? "")) add(0, hello.length, "");
-  // "3 cs romaine and swap the green leaf for red leaf"
-  const swap = /(?<=[a-z\d][\s,;.]*)(?:(?:and|then|but|also|please|pls) )*\b(?:swap|switch|trade|replace|change)(?: out)? (?:the |my |our )?([a-z][a-z' -]*?) (?:for|with|to) (?:the |some )?([a-z\d][a-z\d' -]*?)(?=\s*(?:$|[,.;!\n]))/i.exec(query);
-  if (swap && goods(swap[1] ?? "") && goods(swap[2] ?? "") && goods(query.slice(0, swap.index))) add(swap.index, swap.index + swap[0].length, `${/[,;.]\s*$/.test(query.slice(0, swap.index)) ? "" : ", "}${swap[2]}, no ${swap[1]}`);
   // "Change delivery to friday"
   for (const found of query.matchAll(/[\s,;.]*\b(?:(?:and|please|pls|can you|also) )*(?:change|move|switch|push|swap) (?:the |my |our )?(?:deliver(?:y|ies)|orders?|pick ?-?up|drop ?-?off|date|day)(?: (?:date|day|time))? (?:back |up )?(?:to|for|from) ([^,;.\n]+)/gi)) if (!goods(found[1] ?? "")) add(found.index, found.index + found[0].length, "");
+  // "No more brisket on the order, send 2 cases" isn't "no more brisket, send 2 cases": those words stay.
   // "No mushrooms on this order", "frozen berries for smoothies"
-  for (const [start, end] of matches(/(?<=\b(?:no|not|without|skip) [a-z][a-z ]*) (?:on|for|in|with) (?:this|my|our|the) (?:order|one)(?=\s*(?:$|[,.;!\n]))/gi, query)) add(start, end, "");
+  for (const [start, end] of matches(/(?<=\b(?:no|not|without|skip) (?!more\b)[a-z][a-z ]*) (?:on|for|in|with) (?:this|my|our|the) (?:order|one)(?=\s*(?:$|[,.;!\n]| (?:tnx|thx|thanks?|please|pls)\b))/gi, query)) add(start, end, "");
   for (const [start, end] of matches(/(?<=[a-z]{3}) (?:for|to make) (?:the |our |my |some )?smoothies?\b/gi, query)) if (goods(query.slice(0, start).split(/[,;.\n]/).pop() ?? "")) add(start, end, "");
   // "Im a private chef need 2 lobster tails"
   const [am = ""] = IM_A.exec(query) ?? [];
