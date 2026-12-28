@@ -2326,10 +2326,10 @@ function noAtTheEnd(asked: string, pages: Book): TheirNo | { want: string; out?:
   if (instead?.no && instead.yes && !(mayHurt(instead.no) && /^\W*no/i.test(asked)) && single(instead.no) && single(instead.yes) && !saysNo(instead.yes)) return { ...inWords([instead.yes], thingsNamed(instead.no, pages) ?? [], []), ...(mayHurt(instead.no) ? { back: true as const } : {}) };
   // "Napkins and forks, no labels": it's how to pack it, and there are none on the list.
   const packing = asked.match(/^\W*(?<list>[^;!?\n]+?)\s*[,.;]\s*(?:and |but |with )?no (?<none>(?:price )?(?:labels?|stickers?|tags?|markings?|logos?|receipts?|paperwork|pallets?|shrink ?wrap))(?: (?:please|pls|thanks?))*[\s.!]*$/i)?.groups;
-  if (packing?.list && packing.none && !saysNo(packing.list) && (thingsNamed(packing.none, pages) ?? []).length === 0 && (thingsNamed(packing.list, pages) ?? []).length > 0) return { want: packing.list, out: packing.none };
+  if (packing?.list && packing.none && !saysNo(packing.list) && (thingsNamed(packing.none, pages) ?? []).length === 0 && namesAny(packing.list, pages)) return { want: packing.list, out: packing.none };
   // "No kombuchas just napkins and forks": there's none on the list to leave out.
   const { none, list: rest0 } = asked.match(/^\W*no (?<none>[a-z]+(?: [a-z]+)?),? (?:just|only) (?<list>[^.;!?\n]+?)[\s.!]*$/i)?.groups ?? {};
-  if (none && rest0 && !saysNo(rest0) && !mayHurt(none) && NOT_OURS.test(none.replace(/s$/i, "")) && (thingsNamed(rest0, pages) ?? []).length > 0) return { want: rest0, out: none };
+  if (none && rest0 && !saysNo(rest0) && !mayHurt(none) && NOT_OURS.test(none.replace(/s$/i, "")) && namesAny(rest0, pages)) return { want: rest0, out: none };
   if (over?.no) return over.yes && single(over.no) && single(over.yes) && !saysNo(over.yes) ? inWords([over.yes], thingsNamed(over.no, pages) ?? [], []) : "nothing";
   // "Rice, sorry trash bags".
   const sorry = asked.match(/^\W*(?<yes>[^,.;!?\n]+?)\s*[,.;]\s*(?:sorry,? (?:the |no )?|can the )(?<no>[^,.;!?\n]+?)[\s.!]*$/i)?.groups
@@ -2455,6 +2455,8 @@ function neverMissed(found: Found): Found {
 }
 /** Cups and trays hold other things, and here they're the thing itself. */
 const isOneThing = (piece: string, pages: Book) => (thingsNamed(piece, pages) ?? []).length === 1 || lookUp(pages.every, pages, hear(piece).core, false)?.exact === true;
+/** Whether any item of an order is on the list. */
+const namesAny = (text: string, pages: Book) => splitOrder(text).some((piece) => (thingsNamed(piece, pages) ?? []).length > 0);
 /** "Heinz only: ketchup, mustard": the only is over every line of it. */
 function onlyThose(all: Line[], asked: string, pages: Book): Found | null {
   const m = asked.match(/^\W*(?:only (?<a>[a-z][a-z' -]*?)|(?<b>[a-z][a-z' -]*?) only)\s*(?::|\s[-–—]\s)\s*(?<list>[^:?]+?)[\s.!]*$/i)?.groups;
@@ -2496,6 +2498,13 @@ function findTheirs(all: Line[], asked: string, pages: Book): { found: Found; no
   const plainly = !/[a-z]{3}/i.test(bare) ? [asked] : bare !== lead ? [bare, lead] : [lead];
   // "Napkins, no 5 in": the list doesn't say which those are.
   if (/\bno \d{1,3}[ -]?(?:in|inch|inches)\W*$/i.test(bare)) return { found: { ...NOTHING, kind: "unsure", no: true }, not: [] };
+  const strict = bare.replace(NO_OTHERS, "");
+  if (strict !== bare && /[a-z]{3}/i.test(strict) && namesAny(strict, pages)) {
+    const read = findTheirs(all, strict, pages);
+    // In a longer order it's a note of its own, and it's kept.
+    const whole = findOnce(all, asked);
+    if (read.found.parts.length === 0 || cameToNothing(whole) || whole.parts.every((p) => p.lines.length === 0)) return { ...read, found: { ...read.found, close: [], no: true } };
+  }
   const tail = plainly.map((said) => noAtTheEnd(said, pages)).find((read) => read !== null) ?? null;
   if (tail === "nothing") return { found: { ...NOTHING, kind: "unsure", no: true }, not: [] };
   if (tail && "text" in tail) {
@@ -2505,13 +2514,6 @@ function findTheirs(all: Line[], asked: string, pages: Book): { found: Found; no
   if (tail) {
     const found = findOnce(all, tail.want);
     return { found: tail.out && !cameToNothing(found) ? { ...found, leftOut: [tail.out] } : found, not: [] };
-  }
-  const strict = bare.replace(NO_OTHERS, "");
-  if (strict !== bare && /[a-z]{3}/i.test(strict) && (thingsNamed(strict, pages) ?? []).length > 0) {
-    const read = findTheirs(all, strict, pages);
-    // In a longer order it's a note of its own, and it's kept.
-    const whole = findOnce(all, asked);
-    if (read.found.parts.length === 0 || cameToNothing(whole) || whole.parts.every((p) => p.lines.length === 0)) return { ...read, found: { ...read.found, close: [], no: true } };
   }
   // "Everything except rice".
   const but = bare.match(/^\W*(?:(?:i|we|need|want|send|show|me|us) )*(?:everything|all of it|anything|the whole list)(?: (?:you (?:have|sell|carry|got)|on (?:the|your) list))? (?:except|but|besides|other than|minus)(?: (?:for|the))? ([a-z][a-z ]*?)[\s.!]*$/i)?.[1];
