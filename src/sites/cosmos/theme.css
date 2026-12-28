@@ -1406,18 +1406,24 @@
     }
     /* The photo stands on the floor line, with its caption on the floor. The second one is on the other side. */
     & .cz-floor[data-photo] {
-      grid-template-columns: minmax(0, 1fr) minmax(0, min(56%, 700px));
-      gap: clamp(36px, 5vw, 72px);
+      grid-template-columns: minmax(0, 700px);
+      gap: 32px;
       padding-block: 48px 36px;
       & figcaption {
         height: 26px;
         margin-top: 12px;
       }
+      @media (min-width: 1000px) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, min(56%, 700px));
+        gap: clamp(36px, 5vw, 72px);
+      }
     }
     & .cz-floor[data-floor="pale"][data-photo] {
-      grid-template-columns: minmax(0, min(56%, 700px)) minmax(0, 1fr);
-      & figure {
-        order: -1;
+      @media (min-width: 1000px) {
+        grid-template-columns: minmax(0, min(56%, 700px)) minmax(0, 1fr);
+        & figure {
+          order: -1;
+        }
       }
     }
     & .cz-floor[data-floor="navy"] {

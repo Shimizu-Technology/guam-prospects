@@ -606,7 +606,7 @@ function Floor({ photo, tone, heading, like, drawing, children }: { photo: keyof
       </div>
       {stood ? (
         <figure>
-          <SitePhoto slug="cosmos" name={photo} alt={PHOTOS[photo].alt} sizes="(min-width: 1330px) 700px, (min-width: 760px) 54vw, 92vw" />
+          <SitePhoto slug="cosmos" name={photo} alt={PHOTOS[photo].alt} sizes="(min-width: 1330px) 700px, (min-width: 1000px) 52vw, (min-width: 760px) 700px, 92vw" />
           <figcaption>{PHOTOS[photo].caption}</figcaption>
         </figure>
       ) : (

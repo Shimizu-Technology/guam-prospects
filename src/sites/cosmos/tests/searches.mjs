@@ -1305,6 +1305,7 @@ function tapped() {
     const { rows } = askBrand(brand, find(""));
     const other = brand.id === "dove" ? "Lysol" : "Dove";
     for (const text of [`no ${brand.name}, just ${other}`, `not ${brand.name} please, send ${other}`]) same(text, rows, true);
+    for (const text of [`2 cases of ${other}`, "never mind, something else"]) same(text, rows, true);
     for (const text of ["2 cases by Friday", `3 cases ${brand.name} please`, "no rush", `no ${other}`]) same(text, rows, false);
   }
 }
@@ -1321,7 +1322,7 @@ function exact() {
     counts[part] += ways.length + 1;
     // An item nobody tapped isn't written beside words it doesn't quite fit.
     if (closest && ways[0].about.length > 0) wrong.push(`${part}: ${typed}\n     adds ${JSON.stringify(ways[0].about)}`);
-    if ((status(found).match(/(?<!\b(?:Mrs?|St))[.?!](?= |$)/g) ?? []).length - (status(found).match(/We couldn’t match .*/s)?.[0].match(/[.?!](?= )/g) ?? []).length > 2) wrong.push(`${part}: ${typed}\n     more than two sentences: ${status(found)}`);
+    if ((status(found).replace("Oh Henry!", "Oh Henry").match(/(?<!\b(?:Mrs?|St|M|M\.Y))[.?!](?= |$)/g) ?? []).length - (status(found).match(/We couldn’t match .*/s)?.[0].match(/[.?!](?= )/g) ?? []).length > 2) wrong.push(`${part}: ${typed}\n     more than two sentences: ${status(found)}`);
     for (const way of ways) if (way.question !== typed || !way.label || !way.suggest) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
     // Words around a name change nothing about the match. A slip, or a part of it that isn't here, does.
     for (const one of picked) {

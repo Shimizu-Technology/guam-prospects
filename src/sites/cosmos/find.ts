@@ -1,5 +1,5 @@
 import { dietRequest, putOff, RAN_OUT, saysNo, signature, spellNo } from "../../kit/diet";
-import { refusals, ruledOut } from "../../kit/guard";
+import { refusals, ruledOut, turnsAway } from "../../kit/guard";
 import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold } from "../../kit/search";
@@ -1908,8 +1908,17 @@ function lastCheck(found: Found, typing = false): Found {
   const lost = found.brands.filter((brand) => !brands.includes(brand) && fold(found.typed).includes(fold(brand.name)) && !out(brand.name)).map(({ name }) => name);
   return { ...rest, without: undefined, kind: found.kind === "all" ? "match" : brands.length === 0 && found.kind !== "diet" ? "older" : found.kind, brands, posted, asked, older, left: true, ruled: true, named: false, called: undefined, ...(lost.length > 0 && { lost: each([...(found.lost ?? []), ...lost]) }) };
 }
-/** Whether the words now in the message turn down what they tapped. `rows` is everything it says. */
-export const refuses = (typed: string, rows: string[]) => rows.length > 0 && rows.every((row) => ruledOut(theirWords(typed), row));
+/** Whether the words now in the message turn down what they tapped, or have gone on to something else. `rows` is everything it says. */
+export function refuses(typed: string, rows: string[]): boolean {
+  const text = theirWords(typed);
+  if (rows.length === 0) return false;
+  if (rows.every((row) => ruledOut(text, row))) return true;
+  const tapped = BRANDS.find(({ name }) => rows.every((row) => row.startsWith(name)));
+  const named = tokens(text).flatMap((_, i, list) => { const name = nameAt(list, i)?.name; return name && "card" in name ? [name.card.brand] : []; });
+  if (tapped && named.includes(tapped)) return false;
+  // "Actually I want something else", or "4 cases of Lipton" beside Dove.
+  return rows.every((row) => turnsAway(text, row)) || (tapped !== undefined && named.some(({ name }) => !ruledOut(text, name)));
+}
 export const find = (typed: string): Found => lastCheck(settled(typed));
 function settled(typed: string): Found {
   const found = packed(answered(typed));
