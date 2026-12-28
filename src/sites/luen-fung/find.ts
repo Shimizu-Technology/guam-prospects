@@ -25,7 +25,6 @@ import {
   type Size,
 } from "./read";
 import type { Day } from "./facts";
-import { lessRefused } from "./lastcheck";
 import { NEAR_NAMES, alsoCalled, nearTo } from "./names";
 import { isKind, placeById, type PlaceId } from "./sort";
 import { SAID } from "./said";
@@ -36,7 +35,7 @@ import { asTyped, opposites, withoutParts } from "./trade";
 import { ANIMALS, CARTON, CUTS, HOLDS, HOW, SHORT, SLIPS, VAGUE, isEveryday, isRealWord, isWholeWord, PLACES_NAMED } from "./words";
 
 export type { Line } from "./read";
-export { asTyped, partWaits } from "./starts";
+export { asFar, asTyped, partWaits } from "./starts";
 
 /**
  * How a search went. The page says one of a few fixed things about it and nothing more: the rows show what's
@@ -2575,9 +2574,8 @@ function noBeatsYes(first: Found, asked: string, not: string[], pages: Book): Fo
   return gone.length > 0 ? { ...less, leftOut: [...less.leftOut, ...gone.map((name) => { const at = lower.indexOf(name); return at < 0 ? name : asked.slice(at, at + name.length); })] } : less;
 }
 /** The search itself. The check runs this one, so nothing that goes wrong is hidden by the net above. */
-/** What they asked for, less any row that prints something they said no to. */
-export const findWanted = (all: Line[], typed: string): Found => lessRefused(readWanted(all, typed), typed);
-function readWanted(all: Line[], typed: string): Found {
+/** What they asked for. The page puts it through `asTyped`, whose last step is the check on what they said no to. */
+export function findWanted(all: Line[], typed: string): Found {
   const pages = bookOf(all);
   const asked = byName(all, pages, typed.trim().replace(/\s+/g, " ")) ? typed : withoutWho(typed, pages);
   const { found, not } = findTheirs(all, asked, pages);

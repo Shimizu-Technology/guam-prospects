@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(mkdtempSync(path.join(tmpdir(), "luen-fung-")), "search.mjs");
 await build({
   stdin: {
-    contents: `export { findWanted as findLines, findLines as safely, caught, asTyped } from "./find"; export { hidden } from "./lastcheck"; export { alsoCalled } from "./names"; export { partsToShow } from "../../kit/plain"; export { splitOrder, withoutHeading } from "../../kit/order"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
+    contents: `export { findWanted, findLines as safely, caught, asTyped } from "./find"; export { hidden, lessRefused } from "./lastcheck"; export { alsoCalled } from "./names"; export { partsToShow } from "../../kit/plain"; export { splitOrder, withoutHeading } from "../../kit/order"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
     resolveDir: here,
     loader: "ts",
   },
@@ -32,7 +32,7 @@ await build({
     },
   ],
 });
-const { partsToShow, splitOrder, withoutHeading, findLines, safely, caught, hidden, asTyped, alsoCalled, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, openNow, daySays, goneSays, unclearSays, unlistedSays, oneOf, catalog } = await import(pathToFileURL(file).href);
+const { partsToShow, splitOrder, withoutHeading, findWanted, safely, caught, hidden, lessRefused, asTyped, alsoCalled, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, openNow, daySays, goneSays, unclearSays, unlistedSays, oneOf, catalog } = await import(pathToFileURL(file).href);
 rmSync(path.dirname(file), { recursive: true });
 const all = catalog.items.map((item) => {
   const words = wordsFor(item);
@@ -45,6 +45,8 @@ const written = ({ about, question }) => `${about.map(([k, v]) => `${k}: ${v}`).
 /** The first line someone would see for a search. */
 const lead = (a) => a.lines[0] ?? a.parts.flatMap((p) => p.lines)[0] ?? a.close[0];
 
+/** The search with the very last check after it, as the page has it. */
+const findLines = (list, typed) => lessRefused(findWanted(list, typed), typed);
 /** HIDDEN=1 lists every row the very last check took off a page. */
 const tellHidden = () => { if (process.env.HIDDEN) for (const [typed, rows] of hidden.on) console.log(`HID ${rows.length}: ${typed.slice(0, 160).replaceAll("\n", " / ")}  →  ${rows.slice(0, 3).join(" ; ")}`); };
 const asked = process.argv.slice(2);

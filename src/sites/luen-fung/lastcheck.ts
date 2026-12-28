@@ -13,7 +13,10 @@ const said = (typed: string, rows: Line[]) =>
   rows.reduce((text, l) => {
     const name = l.description.toLowerCase();
     return HAS_NO.test(name) && text.includes(name) ? text.replace(name, name.replace(new RegExp(HAS_NO, "g"), "with")) : text;
-  }, typed.toLowerCase()).replace(/\bnon[- ]?foods?\b/gi, "shelf").replace(/(?<=\s)-([a-z][a-z\d]+)/gi, (code: string, number: string) => (rows.some((l) => l.description.toLowerCase().includes(code.toLowerCase())) ? number : code));
+  }, typed.toLowerCase())
+    // "Shrimp no tails 16/20": the count is what they want.
+    .replace(/\b((?:heads?|tails?|shells?)(?:[ -]o(?:n|ff))?) (?=\d+ ?[/-] ?\d+)/g, "$1, ")
+    .replace(/\bnon[- ]?foods?\b/gi, "shelf").replace(/(?<=\s)-([a-z][a-z\d]+)/gi, (code: string, number: string) => (rows.some((l) => l.description.toLowerCase().includes(code.toLowerCase())) ? number : code));
 
 /** The rows this has taken off a page, for the checks to read. */
 export const hidden = { rows: 0, on: new Map<string, string[]>() };
@@ -22,14 +25,14 @@ export const hidden = { rows: 0, on: new Map<string, string[]>() };
  * The very last thing done to any answer, after the search and all its own care: a row that prints the whole of something
  * they said no to isn't shown, however it got there. It only takes rows away. With none left, it's a question for a person.
  */
-export function lessRefused(found: Found, typed: string): Found {
+export function lessRefused(found: Found, typed: string, typing = false): Found {
   const rows = [...found.lines, ...found.close, ...found.parts.flatMap((p) => p.lines)];
   const words = said(typed, rows);
   if (refusals(words).refused.length === 0) return found;
   const read = new Map<Line, boolean>();
   const out = (l: Line) => {
     let is = read.get(l);
-    if (is === undefined) read.set(l, (is = ruledOut(words, printed(l))));
+    if (is === undefined) read.set(l, (is = ruledOut(words, printed(l), typing)));
     return is;
   };
   const wrong = rows.filter(out);

@@ -42,11 +42,16 @@ export function startingWith(all: Line[], typed: string): Line[] {
 
 const failed = ({ kind, lines, missed }: Pick<OrderPart, "kind" | "lines" | "missed">) => !!missed || kind === "none" || kind === "unsure" || (kind === "closest" && lines.length > 0);
 
+/** "Ramen no" may be on its way to "ramen noodles", so while they're typing it's still only "ramen". */
+export const asFar = (typed: string, typing: boolean) => (typing ? typed.replace(/(?<=[a-z\d]) +(?:n|no|not|non) *$/i, "") : typed);
+
 /** The answer while they're typing, and once they've stopped. `wait` says there's nothing to say yet. */
 export function asTyped(all: Line[], typed: string, found: Found, typing: boolean): { found: Found; wait: boolean } {
   const answer = soFar(all, typed, found, typing);
-  // The names that start this way were looked up apart from the search, so they're checked too.
-  return { ...answer, found: lessRefused(answer.found, typed) };
+  // Nothing's added after this, so whatever got here, a row that prints what they said no to doesn't reach the page.
+  const kept = lessRefused(answer.found, typed, typing);
+  const none = kept !== answer.found && kept.lines.length + kept.close.length + kept.parts.length === 0;
+  return { found: kept, wait: answer.wait || (typing && none) };
 }
 function soFar(all: Line[], typed: string, found: Found, typing: boolean): { found: Found; wait: boolean } {
   const fails = (a: Found) => !!a.guess || !!a.missed || !!a.gone || !!a.unlisted || !!a.unclear || a.kind === "none" || a.kind === "unsure" || a.kind === "closest" || a.parts.some((p) => !!p.gone || !!p.cant || failed(p));

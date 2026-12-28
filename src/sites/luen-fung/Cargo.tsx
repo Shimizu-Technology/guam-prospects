@@ -348,8 +348,9 @@ export function Cargo({ view, still, now, typing }: { view: View; still: boolean
   const kind = place?.kinds.find((k) => k.id === view.kind);
 
   const inPlace = useMemo(() => (list && place ? list.filter((l) => l.places.includes(place.id)) : []), [list, place]);
-  const read = useMemo(() => (list && query && search ? search.findLines(list, typed) : null), [list, query, typed, search]);
-  const { found: full, wait } = useMemo(() => (list && read && search ? search.asTyped(list, typed, read, typing) : { found: null, wait: false }), [list, typed, read, search, typing]);
+  const text = search ? search.asFar(typed, typing) : typed;
+  const read = useMemo(() => (list && query && search ? search.findLines(list, text) : null), [list, query, text, search]);
+  const { found: full, wait } = useMemo(() => (list && read && search ? search.asTyped(list, text, read, typing) : { found: null, wait: false }), [list, text, read, search, typing]);
   const asSearched = `${view.visit}|${query}`;
   const [shownFor, setShownFor] = useState("");
   // A sentence that may mean something else shows no item, count or word off the truck until they ask to see it.

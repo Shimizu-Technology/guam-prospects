@@ -1937,6 +1937,7 @@ export const ITS_OWN: [typed: string, firsts: (RegExp | null)[], never?: RegExp]
   ...["napkins", "forks"].flatMap((no): [string, RegExp[], RegExp][] => ["all out of space for B so only rice", "rice (x B)", "rice but please do not include B", "rice only no B", "rice but no B or trash bags"].map((said) => [said.replace("B", no), [/^RICE/], /NAPKIN|FORK|TRASH/])),
   ["all out of space for chicken wings so only napkins", [/NAPKIN/], /WING/],
   ["chicken wings (x rice)", [/WING/], /RICE/],
+  ["shrimp no tails 16/20", [/^SHRIMP.*16\/20.*T-OFF/], /T-ON/],
   ["straws no wrap and napkins no cocktail", [/STRAW/, /NAPKIN/], /COCKTAIL|FLEXIBLE WRAP/],
   ["cancel the shrimp keep the squid", [/SQUID/], /SHRIMP/],
   ["drop off the forks, need napkins", [/FORK/, /NAPKIN/]],
