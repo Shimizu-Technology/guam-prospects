@@ -35,6 +35,8 @@ const SAYS = {
   Color(one, fact) {
     const all = `${said_(one)} ${(one.codes ?? []).map(([label, code]) => `${label} ${/\((black|white|red|clear)\)/i.exec(code)?.[1] ?? ""}`).join(" ")}`;
     if (new RegExp(`\\b${fact}\\b`, "i").test(all)) return true;
+    // Nobody makes a clear one of these.
+    if (fact === "clear" && /\b(?:foam|styrofoam|paper|bagasse|steel|stainless|aluminum|wood|wooden)\b(?! wrapped)/i.test(one.title)) return false;
     return /\b(?:black|white|clear|red|blue|green|brown|yellow|tan|beige|natural|kraft|amber|cream|gray|purple|smoke|colors?)\b/i.test(all) ? false : undefined;
   },
   Material(one, fact, only) {
