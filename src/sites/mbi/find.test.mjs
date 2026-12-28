@@ -1065,7 +1065,9 @@ test("swaps every way round, one kind of what they turned down, and â€œ86 listâ€
   }
   assert.deepEqual(wrong, []);
   for (const typed of ["86 list: ketchup, oats", "86 list: spam, ketchup", "86 list: butter", "no oats, just oatmeal", "no chips, just crisps", "no crisps, chips please", "no candy, just sweets", "swap crisps for chips", "no ketchup, just catsup"]) assert.equal(shownFor(typed).length, 0, typed);
-  for (const typed of ["sub ketchup for oats", "substitute oats for ketchup"]) assert.ok(find(products, typed).unsure || shownFor(typed).length === 0, typed);
+  // "Sub A for B" wants the first one. The long word is said both ways, so it still asks.
+  assert.deepEqual(ids(shownFor("sub ketchup for oats")), ["heinz-tomato-ketchup"]);
+  assert.ok(find(products, "substitute oats for ketchup").unsure);
   for (const [typed, id] of [["no condiments just ketchup", "heinz-tomato-ketchup"], ["no ice cream, just Drumstick", "drumstick-lil-drums"], ["no snacks, just chips", "lays-potato-chips"], ["no pasta, just spaghetti", "fiesta-spaghetti"], ["no cereal, just oats", "quaker-old-fashioned-oats"]]) {
     const got = find(products, typed);
     assert.ok(ids(got.items).includes(id) && got.left.length === 0, typed);
