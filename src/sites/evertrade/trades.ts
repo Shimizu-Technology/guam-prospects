@@ -5,7 +5,7 @@ const THING = "(?:(?:the|our|my|your|those|these|some|any) )?((?:\\d+ (?:cs|case
 const END = "(?= ?(?:$|[,.;!?\\n]))";
 const POLITE = "(?:(?:please|pls|plz|hi|hello|hey|ok|okay|so|and|but|we|i|you|can|could|would|like|want|need|to|just|lets|let's|let’s|us|me|actually) )*";
 const START = `(?<=^|[,.;!?\\n] ?)${POLITE}`;
-const AFTER = "(?: (?:instead|please|pls|plz|thanks|thank you|this time|from now on|now|on (?:the|my|our) order|for (?:us|me)))*";
+const AFTER = "(?:,? (?:same (?:size|sizes|amount|qty|quantity)|instead|please|pls|plz|thanks|thank you|this time|from now on|now|on (?:the|my|our) order|for (?:us|me)))*";
 /** What goes, and what comes in its place, by where each stands in the pattern. */
 const TRADES: [RegExp, "gone first" | "gone last"][] = [
   [new RegExp(`${START}(?:swap|replace|switch|trade|change|exchange|sub|substitute) (?:out )?(?:from )?${THING} (?:for|with|to|into) ${THING}${AFTER}${END}`, "gi"), "gone first"],
@@ -22,7 +22,10 @@ const NOT_A_TRADE = /\b(?:don['’]?t|do not|never|not to|won['’]?t|sent|got|g
 /** "Napkins: no gloves: yes", "napkins(no) gloves(yes)", "napkins no, gloves yes". */
 const MARKED = /([a-z\d][a-z\d'’″" .-]{2,34}?)\s*(?:[:=]\s*(no|yes)\b|\(\s*(no|yes)\s*\)|[ ](no|yes)(?=\s*(?:[,;.]|$|\s)))[\s,;.]*/gi;
 
-function marked(text: string, words: Words): string | undefined {
+function marked(typed: string, words: Words): string | undefined {
+  // "Thermometers: fridge yes, meat no".
+  const [, kind, listed] = /^([a-z][a-z ]{2,24}?): (.+)$/is.exec(typed) ?? [];
+  const text = kind && listed && words.names(kind) && !/^(?:no|yes)\b/i.test(listed) ? listed.replace(/([a-z]+)(?= (?:yes|no)\b)/gi, `$1 ${kind}`) : typed;
   if (!/\byes\b/i.test(text) || !/\bno\b/i.test(text)) return undefined;
   const all: { said: string; yes: boolean }[] = [];
   const rest = text.replace(MARKED, (_, said: string, a?: string, b?: string, c?: string) => {
@@ -56,7 +59,8 @@ export function traded(typed: string, words: Words): string {
       const goes = words.names(gone) || gone.replace(/ ones?$/i, "").split(" ").every((word) => words.tells(word.toLowerCase()));
       // "Swap the 12 oz cups for 16 oz": the 16 oz are cups too.
       const kind = gone.toLowerCase().split(/[^a-z]+/).filter(words.kind).at(-1);
-      const sized = kind && /^(?:the )?[\d.]+ ?(?:oz|in|inch|gal|["″])(?: ones?)?$/i.test(comes.trim()) ? `${comes.trim().replace(/ ones?$/i, "")} ${kind}` : comes;
+      const some = /^(?:the )?([a-z]+)(?: (?:ones?|kind|type))?$/i.exec(comes.trim())?.[1];
+      const sized = kind && some && words.tells(some.toLowerCase()) && !words.kind(some.toLowerCase()) ? `${some} ${kind}` : kind && /^(?:the )?[\d.]+ ?(?:oz|in|inch|gal|["″])(?: ones?)?$/i.test(comes.trim()) ? `${comes.trim().replace(/ ones?$/i, "")} ${kind}` : comes;
       if (NOT_A_TRADE.test(before) || NOT_A_TRADE.test(comes) || (NOT_A_TRADE.test(all) && !/^(?:we |i )?(?:never|do)/i.test(all.trim()) && order === "gone last") || /\b(?:no|not|or)\b/i.test(gone) || !goes || !words.names(sized)) return all;
       // "Napkins too small, dinner napkins instead": the new ones are napkins too.
       const said = (text: string) => text.toLowerCase().split(/[^a-z\d]+/).filter(Boolean);

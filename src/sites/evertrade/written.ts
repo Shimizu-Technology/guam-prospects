@@ -255,7 +255,7 @@ function said(typed: string, words: Words): string {
 /** "Need #8 and #12", "16 oz and 20 oz": numbers and sizes with no thing of their own. */
 const ONLY_NUMBERS = /^(?:(?:i|we|need|want|get|send|in|the|a|size|sizes|both|just) )*((?:(?:#\s?\d+|(?:no|number|num)\.? ?\d+|\d+(?:\.\d+)?(?:[ -]?(?:oz|ounces?|gal(?:lons?)?|inch(?:es)?|in|"|″|mm))?)(?:\s*(?:,|&|\+|\/|and|or)\s*(?=[#\d]|no|num))?)+)$/i;
 /** How it comes, said after the thing it's about. */
-const COMES = /^(?:(?:the|that are|which are|they['’]?re|in|with|ones?|all|must be|individually|each|single|double|paper|poly|cello|plastic) )*(?:wrapped|unwrapped|compostable|biodegradable|disposable|microwavable|perforated|flexible|jumbo|giant|heavy[ -]duty|non[ -]?stick|powder[ -]free|bendy)(?: ones?)?$/i;
+const COMES = /^(?:(?:the|that are|which are|they['’]?re|in|with|ones?|all|must be|individually|each|single|double|paper|poly|cello|plastic) )*(?:wrapped|unwrapped|compostable|biodegradable|disposable|microwavable|perforated|flexible|jumbo|giant|heavy[ -]duty|non[ -]?stick|powder[ -]free|bendy|compartments?|sections?)(?: ones?)?$/i;
 const WHICH_ONES = /^(?:(?:and|but) )?(?:(?:the )?([a-z\d][a-z\d .″"#-]{1,28}?) (?:ones?|kinds?|type|style)(?: (?:for|with) (?:our |the |my )?[a-z]+)?|([a-z\d][a-z\d .″"#-]{1,28}?) (?:if (?:possible|you have (?:it|them|any)|you can)|(?:i|we) (?:think|believe|guess)|preferred|preferably|ideally))$/i;
 /** "One of every color you got": all of them. */
 const EVERY_SORT = /(?:,\s*)?\b(?:(?:one|1|two|2|some|a few|\d+) (?:of )?(?:every|each|all(?: the)?)|in (?:every|all(?: the)?)|every|all the) (?:colou?rs?|sizes?|kinds?|types?|sorts?|shapes?)(?: (?:that )?(?:do you have|(?:you|u)(?:['’]ve)?(?: guys)? (?:got|have|carry|stock|sell)|there (?:is|are)|available|possible))?/gi;
@@ -266,6 +266,7 @@ const EVERY_SORT = /(?:,\s*)?\b(?:(?:one|1|two|2|some|a few|\d+) (?:of )?(?:ever
 function attached(typed: string, words: Words, { thing }: Spelling): string {
   const named = (part: string) => part.toLowerCase().split(/[^a-z]+/).some((word) => word && (words.kind(word) || thing(word))) || part.split(/\s+/).some((word) => /\d/.test(word) && words.code(word));
   typed = typed.replace(/\bhow many ([a-z][a-z -]{2,30}?) (?:do (?:you|i|we) get |are there |are |come |comes )(?:in|per) (?:a |the |each |one )?(?:box|case|pack|carton|sleeve|bag|roll|bundle)\b(?! of)/gi, "$1");
+  typed = typed.replace(/(?<=\b[a-z]{5,}) (?:pattern|line|collection)(?=\s*(?:$|[,;.!?\n]))/gi, (all, at: number) => (words.tells(/[a-z]+$/i.exec(typed.slice(0, at))?.[0].toLowerCase() ?? "") || words.names(/[a-z]+$/i.exec(typed.slice(0, at))?.[0] ?? "") ? "" : all));
   let text = named(typed.replace(EVERY_SORT, " ")) ? typed.replace(EVERY_SORT, " ").replace(/^[\s,;]+/, "").replace(/ +(?=,)/g, "") : typed;
   text = text.replace(/\b(?:soup|family|party|regular|lunch|dinner|bar|takeout) size (?=\d)/gi, "");
   if (!/[,;]/.test(text) || text.length > 1500) return text;
@@ -281,13 +282,13 @@ function attached(typed: string, words: Words, { thing }: Spelling): string {
     const end = /(?:\s+(?:pls|please|plz|thanks|thx|ty))?[\s.!?]*$/i.exec(part)![0];
     const plain = part.slice(0, part.length - end.length).trim();
     const join = i ? parts[i - 1]! : "";
-    if (last >= 0 && plain && !named(plain)) {
+    if (last >= 0 && plain && (!named(plain) || /^with (?:the |their |matching )?(?:lids?|covers?|tops?)$/i.test(plain))) {
       const numbers = ONLY_NUMBERS.exec(plain)?.[1];
       const alone = things === 1;
       // "Dinner forks, the regal ones", "aprons, black if possible", "bags, 33 gal black I think".
       const which = WHICH_ONES.exec(plain);
       const telling = (which?.[1] ?? which?.[2])?.replace(/^(?:all |preferably |ideally |hopefully |maybe )/i, "");
-      if (telling && !/\b(?:no|not|out|off|gone|cancel|skip|drop|hold|without|except|instead|never|\w+n['’]?t)\b/i.test(out[last]!) && (alone || /^the /i.test(plain)) && !/\b(?:no|not|non|without|or|and|any|other|same|only|both)\b/i.test(telling) && telling.toLowerCase().split(/[^a-z\d.″"#]+/).every((word) => !word || /\d/.test(word) || /^(?:oz|gal|inch|in|size)$/.test(word) || words.tells(word) || words.names(word))) {
+      if (telling && !/\b(?:no|not|out|off|gone|cancel|skip|drop|hold|without|except|instead|never|\w+n['’]?t)\b/i.test(out[last]!) && (alone || /^the /i.test(plain)) && !/\b(?:no|not|non|without|or|and|any|other|same|only|both)\b/i.test(telling) && telling.toLowerCase().split(/[^a-z\d.″"#]+/).every((word) => !word || /\d/.test(word) || /^(?:oz|gal|inch|in|size|heavy|thick|thin|strong|sturdy|big|small)$/.test(word) || words.tells(word) || words.names(word))) {
         out[last] += ` ${telling}${end}`;
         continue;
       }
@@ -306,7 +307,7 @@ function attached(typed: string, words: Words, { thing }: Spelling): string {
         continue;
       }
       const size = traitAt(plain.toLowerCase());
-      if ((numbers && (/#|\bno\b|num/i.test(numbers) || (alone && !/\d(?:\.\d+)?\s*(?:oz|ounces?|gal(?:lons?)?|inch(?:es)?|in|mm|["″])?$/i.test(out[last]!.trim())))) || COMES.test(plain) || (alone && size?.trait.what === "Size" && size.length === plain.length && i > 2)) {
+      if ((numbers && (/#|\bno\b|num/i.test(numbers) || (alone && !/\d(?:\.\d+)?\s*(?:oz|ounces?|gal(?:lons?)?|inch(?:es)?|in|mm|["″])?$/i.test(out[last]!.trim())))) || COMES.test(plain) || /^with (?:the |their |matching )?(?:lids?|covers?|tops?)$/i.test(plain) || (alone && /^(?:the )?(?:black|white|clear|red|blue|green|brown|yellow|kraft)(?: ones?)?$/i.test(plain) && !/\b(?:no|not|only|just)\b/i.test(out[last]!)) || (/^(?:half|full|quarter|third)(?:[ -]sized?)?$/i.test(plain) && /\b(?:pans?|sheets?|foil|trays?|covers?)\b/i.test(out[last]!) && !/\b(?:half|full|quarter|third|no|not)\b/i.test(out[last]!)) || (alone && size?.trait.what === "Size" && size.length === plain.length && i > 2)) {
         out[last] += ` ${numbers ?? plain}${end}`;
         continue;
       }
