@@ -24,6 +24,7 @@ const SAME: [RegExp, string][] = [
   // Fabric conditioner isn't for hair, and dish soap isn't for hands.
   [/\bfab(?:ric)?[ -]?(?:con(?:d(?:itioners?)?)?|soft(?:e?ners?)?)\b|(?<!\b(?:water|stool|skin) )\bsofte?ners?\b/g, "fabricsoftener"],
   [/\bdish(?:es)?(?:[ -]?washing)?[ -]?(?:soaps?|liquids?|detergents?|wash(?:ing)?)\b|\bwashing[ -]up liquid\b/g, "dishsoap"],
+  [/\bsoda (?=crackers?\b|biscuits?\b)/g, ""],
   // Still being typed, or half of it was spelled right the first time.
   [/\bdishsoap l(?:iq?|iqu|iqui)?$/g, "dishsoap"],
   [/\bdishsoap (?:liquids?|soaps?|detergents?)\b/g, "dishsoap"],
@@ -636,12 +637,14 @@ const aislesOut = ({ names, words }: Cut["out"]) => new Set<AisleId>([...names.f
 const RULES: [word: string, items: RegExp][] = [
   ["mint", /mint|arctic|trident original/i],
   ["bar", /\bbars?\b/i],
+  // The Raffaello is the white one, though its name doesn't say so.
+  ["white", /\bwhite\b|raffaello/i],
   ["chocolate", /chocolate|candybar|nutella|b-ready|cocoa/i],
 ];
 const ruledBy = (words: string[][], { brand, items }: Card, item: Item) =>
   words.some((one) => {
     // "Without sugar" is just what "Sugar Free" says.
-    if (one.every((text) => item.words.has(text) || spellsOut(item.item.name).includes(text)) && !run(item.item.name).includes(`${one.join("")}free`)) return true;
+    if (one.every((text) => item.words.has(text) || spellsOut(`${item.item.name}, ${item.item.is}`).includes(text)) && !run(item.item.name).includes(`${one.join("")}free`)) return true;
     const more = one.length === 1 && RULES.find(([text]) => text === one[0])?.[1];
     return Boolean(more) && items.includes(item) && (more as RegExp).test(`${brand.name} ${item.item.name} ${item.item.is}`) && !(one[0] === "mint" && brand.id === "mentos");
   });
@@ -1226,6 +1229,10 @@ const holdsFood = (text: string) => { const list = tokens(text); const whole = n
 const ENDING = "(?= *(?:[.,;:!?\\n]|$)| (?:please|pls|thanks|thank you|and|but)\\b)";
 const NOT_ASKED = "(?<!\\b(?:not|never|no|dont|don[’']t|cant|can[’']t|cannot|wont|won[’']t|without|nobody|you|u|they|do|did)\\b[^.,;:!?\\n]*)";
 const TRADE = "(?:swap|sub|substitute|switch|trade|change)";
+/** What a thing comes in. */
+const PACKED = "(?:jars?|bottles?|tubes?|cans?|tins?|bags?|box(?:es)?|cartons?|packets?|sachets?|pouch(?:es)?|tubs?|jugs?)";
+const NOT_PACKED = new RegExp(`\\b(?:no|not|without|minus|except|skip)(?: the| any| in)* (?:glass |plastic |squeeze |spray )?${PACKED}\\b`, "i");
+const SAYS_PACK = /\b(?:jar|bottle|tube|bar|stick|spray|bags|single pack|pack)\b/i;
 /** "Swap Dove in for the Axe", "swap in Dove for Axe". */
 const SWAP_IN = new RegExp(`${NOT_ASKED}\\b${TRADE} (?:in ([^.,;:!?\\n]{2,60}?) (?:for|instead of|in place of)|([^.,;:!?\\n]{2,60}?) in (?:for|instead of|in place of)) ([^.,;:!?\\n]{2,60}?)${ENDING}`, "gi");
 /** "Substitute Lipton with Nutella". */
@@ -1240,6 +1247,8 @@ const HAVE_NOT = `(?:have no|got no|(?:do not|don[’']?t|doesn[’']?t) (?:have
 const WHY_NONE = new RegExp(`^((?:(?:hi|hello|hey|hafa adai|so)\\b[ ,.!]*)*)(?:(?:why|how come)(?: (?:is|are) there| there(?:[’']?s| is| are)?|(?: do)? ${SELLERS} have| ${SELLERS} got)? (?:no|none of)|(?:why|how come) (?:${SELLERS} ${HAVE_NOT}|(?:do not|don[’']?t|doesn[’']?t) ${SELLERS} (?:have|carry|sell|stock)(?: any)?)|${SELLERS} ${HAVE_NOT}(?=[^?]*\\?))(?: more)? ([^.,;:!?\\n]{2,40}?)(?: anymore| left| in stock| right now| today| this (?:week|time)| here| on (?:the|your) (?:site|list|page))* *[?.!]*$`, "i");
 /** "No candy, just Skittles": the second is one of the first. */
 const JUST = /(^|[.;!?\n] *|, *)(?:no|not) ([^.,;:!?\n]{2,40}?),? (?:but )?(?:just|only) (?:the )?([^.;:!?\n]{2,60}?)(?= *(?:[.;!?\n]|$)| (?:please|pls|thanks)\b)/i;
+/** "Candy with the exception of Mentos", "all the cereals but skip the Trix". */
+const EXCEPTING = new RegExp(`[ ,;]*\\b(?:with(?: the)? (?:sole |only )?exceptions? of|aside from|apart from|save for|except for|(?:but|and) (?:please |pls |just |also )*(?:skip|omit|exclude|leave out|leave off|remove|drop|hold|minus|without|except|not?)(?! (?:for|on|off|it|them|that|this)\\b)) (?:the |any )?(?=([^.;:!?\\n]{2,60}))`, "gi");
 /** The rows a few plain words bring back, to tell whether one kind of thing holds another. */
 const rowsOf = kept((text) => {
   const { kind, brands, posted, asked, older } = readAll(text);
@@ -1254,11 +1263,27 @@ function wanted(whole: string): string {
   const same = /\b(?:same|again|repeat|more|another|usual)\b/i.test(typed);
   const both = pieces(now).map(key);
   return (last && !same && onlyGoods(before) && asks(now) ? `${typed.slice(0, last.index)}${last[1]}${now}${noneOf(before).split(",").filter((one) => !both.includes(key(one.replace(/^ *no /, "")))).join(",")}${typed.slice(last.index + last[0].length)}` : typed)
+    // "We run a mini mart": who's asking, and no Mini Burger.
+    .replace(/\bmini[ -]?marts?\b/gi, "store")
+    // "We don't have time to call", "don't have a PO yet".
+    .replace(/(?:^|[ ,.;]*\b)(?:(?:sorry|we|i|but|and|so)[ ,]+)*(?:do not|don[’']?t|didn[’']?t|haven[’']?t|have not) (?:have |got |had )?(?:the |any |much |a lot of )?time(?: (?:to|for) [^,.;!?\n]{2,30}| (?:today|now|right now))?(?= *(?:[,.;!?\n]|$))/gi, " , ")
+    .replace(/(?:^|[ ,.;]*\b)(?:(?:sorry|we|i|but|and|so)[ ,]+)*(?:do not|don[’']?t|haven[’']?t|have not|no) (?:have |got |gotten )?(?:a |an |the |any |our |my )?(?:p\.?o\.?|purchase order|po number|po #|account(?: number)?|quote)(?: number)?(?: (?:yet|ready|right now|now))*(?= *(?:[,.;!?\n]|$))/gi, " , ")
+    .replace(/\bquoting (?=\d|(?:a |some )?(?:case|box))/gi, "quote ")
+    .replace(/\bfresh (?=(?:[a-z]+ ){0,2}gumm(?:y|ies)\b)/gi, "")
+    // "Rather not have Dove", "Dove -bar".
+    .replace(/\b(?:(?:i|we)(?:[’']?d| would)? |would )?(?:prefer|rather) not (?:(?:to )?(?:have|get|take|use|buy|order|see|do) )?(?:any |the )?/gi, "no ")
+    .replace(/(?<=\S) [-–—−](?=([\p{L}][^.,;:!?\n]{1,30}))/gu, (all, after: string, at: number, whole: string) => { const [first = ""] = wordsIn(after); return asks(whole.slice(0, at)) && (starts(after) || FLAVORS.has(first) || FORMS.has(first) || KNOWN.has(first)) ? ", no " : all; })
+    .replace(new RegExp(`\\b(no|not|without|minus|except) (?:the |any |for )?kid(?:s|[’']s|s[’'])?(?: ones?| stuff| line| kinds?| types?)?${ENDING}`, "gi"), "$1 kids shampoo")
+    // "Mayonnaise, not in jars".
+    .replace(new RegExp(`\\b(?:not|nothing|never|none) (?:(?:that )?comes? )?in (?:a |the |any )?(?=(?:glass |plastic |squeeze )?${PACKED}\\b)`, "gi"), "no ")
+    // "Not caffeinated" is what "no caffeine" says.
+    .replace(/\b(no|not|non|isn[’']?t|aren[’']?t)(?: too| very| so)? (caffeinated|salted|sweetened|scented|perfumed|flavou?red)\b/gi, (_, no: string, how: string) => `${no} ${{ c: "caffeine", s: /^sa/i.test(how) ? "salt" : /^sw/i.test(how) ? "sugar" : "scent", p: "perfume", f: "flavoring" }[how[0]!.toLowerCase()]}`)
     .replace(WHY_NONE, (all, hello: string, what: string) => (onlyGoods(what) ? `${hello}${what}?` : all))
     .replace(SWAP_IN, (all, one: string | undefined, two: string | undefined, what: string) => (starts(uncounted(one ?? two ?? "")) && onlyGoods(what) ? ` , need ${one ?? two}${noneOf(what)}` : all))
     .replace(SWAP_WITH, (all, what: string, want: string) => (starts(uncounted(want)) && onlyGoods(what) ? ` , need ${want}${noneOf(what)}` : all))
     .replace(NONE_LEFT, (all, what: string, rest: string) => (onlyGoods(what) && !asks(rest) && /\d|\b(?:more|some|again|another|re-?stock|re-?order|send|get|order|need)\b/i.test(rest) && !/\b(?:no|not|never|\w+n[’']t|dont)\b/i.test(rest) ? `need ${what}, ` : all))
     .replace(LEAVE_OUT, (all, what: string, at: number, whole: string) => ((onlyGoods(what) || wordsIn(what).every((text) => FLAVORS.has(single(text)) || FLAVORED.has(single(text)) || FORMS.has(single(text)) || KNOWN.has(single(text)))) && asks(`${whole.slice(0, at)} , ${whole.slice(at + all.length)}`) ? `${at > 0 ? ", " : ""}no ${what}` : all))
+    .replace(EXCEPTING, (all, after: string, at: number, whole: string) => (starts(after) && asks(whole.slice(0, at)) && !saysNo(whole.slice(0, at)) && !/\b(?:need|want|send|add)\b/i.test(after) ? " except " : /^[ ,;]*(?:with|aside|apart|save)/i.test(all) && at === 0 && starts(after) ? "except " : all))
     .replace(JUST, (all, start: string, what: string, want: string, at: number) => {
       const [every, some] = [new Set(pieces(what).flatMap((one) => [...rowsOf(one)])), pieces(want).map(rowsOf)];
       // "No Lysol spray, just the hand soap" is still about Lysol.
@@ -1598,7 +1623,7 @@ function sure(raw: string, typed: string, out: Cut["out"] | undefined): Found | 
   const held = each(doubtful.flatMap((part) => tokens(turned(part)).flatMap((_, i, list) => { const name = nameAt(list, i)?.name; return name && "card" in name && !found.brands.includes(name.card.brand) ? [name.card.brand.name] : []; })));
   return found.kind === "unsure" ? undefined : { ...found, typed, left: true, ruled: true, also: [], held, offer: undefined };
 }
-export function find(whole: string): Found {
+function answered(whole: string): Found {
   // "2 cs Lipton -Joe": who signed it says nothing about the order, and its dash takes nothing away.
   const signed = signature(whole);
   const raw = signed && !asks(signed) ? whole.slice(0, whole.length - signed.length) : whole;
@@ -1615,6 +1640,67 @@ export function find(whole: string): Found {
   if (found.kind === "diet") return nothing;
   if (found.brands.length + found.older.length > 0) return { ...nothing, kind: "guess", missed: false, read: false, unlisted: [], ruled: true, guess: sure(raw, found.typed, out) };
   return { ...found, offer: undefined };
+}
+/** Everything a product goes by, from each of its words to the end, run together: "raffaello", "beautybar". */
+const FROM = CARDS.flatMap((card) => [
+  ...card.tails.map((tail) => ({ card, item: undefined, tail })),
+  ...card.items.flatMap((item) => [item.item.name, fullName(card.brand, item.item)].flatMap((name) => fold(name).split(" ").map((_, i, all) => ({ card, item, tail: run(all.slice(i).join(" ")) })))),
+]);
+/** The packs whose name starts the way this does, or has a word that does. The whole brand when it's the brand's. */
+function starting(typed: string): Hit["brands"] {
+  const start = run(typed);
+  if (!start || /[^\p{L}\p{N}\s&.,:’'“”()/-]/u.test(typed)) return [];
+  const hits = FROM.filter(({ tail }) => tail.startsWith(start));
+  return each(hits.map(({ card }) => card)).map((card) => {
+    const mine = hits.filter((hit) => hit.card === card);
+    return mine.some(({ item }) => !item) ? { card } : { card, items: card.items.filter((item) => mine.some((hit) => hit.item === item)) };
+  });
+}
+const begun = (found: Found, brands: Hit["brands"], kind: Kind): Found => ({ ...found, kind, ...standing([{ brands, older: [], missed: false }], { names: [], words: [], sizes: [] }), missed: false, left: false, named: brands.length === 1 && !brands[0]!.items, also: [], unlisted: [], offer: undefined });
+/** Nothing here by that name, and it isn't a question for Cosmos either. */
+const missing = ({ kind, typed, browse }: Found) => kind === "none" || (kind === "all" && typed !== "" && !browse);
+/** "Dove, no bottles": most names don't say what they come in, so that's Cosmos's to answer. */
+function packed(found: Found): Found {
+  if (!/^(?:match|close)$/.test(found.kind) || !NOT_PACKED.test(wanted(found.typed))) return found;
+  const rows = found.brands.flatMap(({ id }) => (found.posted.get(id) ?? []).slice(0, found.asked.get(id)));
+  return rows.every(({ name, size = "" }) => SAYS_PACK.test(`${name} ${size}`)) ? found : { ...found, left: true, unpacked: true };
+}
+export function find(typed: string): Found {
+  const found = packed(answered(typed));
+  // "Snick", "sky": the start of a name here, and nothing else by itself.
+  const one = found.typed.toLowerCase();
+  const half = missing(found) && found.unlisted.length === 0 && !found.offer && !THINGS.has(one) && !FOODS.has(one);
+  // So is "keratin smo", or "Best Foods re".
+  const brands = half || (found.kind === "guess" && /\s/.test(one) && !PLAINLY.has(/\S*$/.exec(one)![0])) ? starting(one) : [];
+  if (brands.length > 0) return begun(found, brands, "match");
+  // "Rice", "paper towels": a thing by its plain name, and nobody here has it.
+  return found.kind === "none" && found.unlisted.length === 0 && !found.ruled && content(found.typed) ? { ...found, unlisted: [trimmed(found.typed)] } : found;
+}
+/**
+ * The same while a word is still being typed. The start of any name here is a match, and nothing says it wasn't found:
+ * that waits until they stop. A "no" takes its packs away at once all the same.
+ */
+export function soFar(typed: string): Found {
+  const found = answered(typed);
+  const brands = starting(found.typed);
+  // "Dove no" is as far as "Dove Nourishing Hand Sanitizer" has got. A "no" with something after it starts no name here.
+  if (brands.length > 0) {
+    if (missing(found) || /^(?:guess|unsure|diet)$/.test(found.kind)) return begun(found, brands, "match");
+    const shown = (id: string) => (found.brands.some((one) => one.id === id) ? (found.posted.get(id) ?? []).slice(0, found.asked.get(id)) : []);
+    if (brands.some(({ card, items }) => (items ?? card.items).some(({ item }) => !shown(card.brand.id).includes(item)))) {
+      const both = found.brands.map((brand) => ({ card: cardOf(brand.id), items: found.asked.has(brand.id) ? cardOf(brand.id).items.filter(({ item }) => shown(brand.id).includes(item)) : undefined }));
+      return { ...begun(found, [...brands, ...both], "match"), older: found.older };
+    }
+  }
+  // "2 cs Dove and snick": the last word is on its way, and the rest stands.
+  const [, before = "", last = ""] = /^(.*[\s,])([\p{L}’'&-]{2,})$/su.exec(found.typed) ?? [];
+  if (last && (missing(found) || found.kind === "guess" || found.also.length > 0) && !talk(last.toLowerCase()) && !BRIEF.has(last.toLowerCase()) && !TURNS.has(last.toLowerCase())) {
+    const [only, ...more] = starting(last);
+    const whole = only && more.length === 0 ? answered(`${before}${only.items ? fullName(only.card.brand, only.items[0]!.item) : only.card.brand.name}`) : undefined;
+    if (whole && !whole.ruled && whole.kind === "match" && whole.also.length === 0) return { ...whole, typed: found.typed, left: true };
+  }
+  const quiet: Found = { ...found, also: [], lost: undefined, none: undefined, offer: undefined };
+  return missing(found) || found.kind === "guess" || found.kind === "unsure" ? { ...quiet, unlisted: [], guess: undefined, pending: true } : quiet;
 }
 type Read = Found & { plainly?: string; out?: Cut["out"] };
 /** "Conditioner only: Dove, TRESemmé" lists those two, and says which of them has none posted. */
@@ -1739,6 +1825,15 @@ function read(whole: string): Read {
     const own = new RegExp(`\\b${who.replace("’", "[’']?")}\\b`, "i");
     const names = found.brands.filter(({ posted }) => !posted.some(({ name }) => own.test(name))).map(({ name }) => name);
     return { ...found, typed, left: true, ruled: true, older: found.older.filter((name) => !other.test(name)), more: found.more.filter((name) => !other.test(name)), ...(names.length > 0 && names.length < 4 ? { none: { brands: names, what: `${who} items` } } : { untold: `for ${who.replace("’s", "")}` }) };
+  }
+  // "Deodorant for men": only older names print it, and what Cosmos has now comes first.
+  const his = /\b(?:deodorants?|anti-?perspirants?)\b/i.test(whole) ? new RegExp(` ?(?:for )?\\b${GENDER}(?![\\p{L}’'])`, "iu").exec(whole) : null;
+  if (his?.[2]) {
+    const found = readAll(whole);
+    const now = found.kind === "older" ? readAll(`${whole.slice(0, his.index)} ${whole.slice(his.index + his[0].length)}`) : found;
+    if (now === found || now.kind !== "match") return found;
+    const axe = found.ruled || now.brands.some(({ id }) => id === "axe") ? undefined : cardOf("axe").brand;
+    return { ...now, kind: "close", typed: whole.trim(), brands: [...(axe ? [axe] : []), ...now.brands], asked: new Map([...now.asked, ...(axe ? [["axe", 1] as const] : [])]), older: found.older, more: [], left: true, untold: "for men" };
   }
   const how = NOT_HOW.exec(whole);
   const said = how?.[1]?.toLowerCase();
@@ -1934,6 +2029,11 @@ function readAll(raw: string): Read {
   const more = brands.length === 1 && kind !== "older" ? allowed(brands[0]!, out).filter((name) => !older.includes(name)) : [];
   return { ...found, kind, more };
 }
+/** One to three words that name a thing to buy. */
+const content = (typed: string) => {
+  const words = trimmed(typed).split(" ");
+  return words.length < 4 && !saysNo(typed) && words.every((text) => /^[\p{L}’'-]{2,}$/u.test(text)) && (words.length === 1 || goods(trimmed(typed), typed));
+};
 const wordsOf = (line: string) => tokens(line).flatMap((token) => (token.is === "word" ? [token.text] : []));
 
 /** A brand's older names, less any that were ruled out. */
@@ -1990,6 +2090,17 @@ function ofTheirs(list: Token[], foods: string[]): boolean {
   if (not.length > 0 && not.every((text) => others.includes(text))) return true;
   // "2 cs Lysol, no chicken": nothing to do with what's in it.
   if (cards.length > 0 && cards.every(({ brand }) => brand.aisle === "care" || brand.aisle === "clean") && not.length > 0 && not.every((text) => THINGS.has(text) && !FLAVORS.has(text) && !cards.some(({ items }) => items.some(({ words }) => words.has(text))))) return true;
+  // "Cheerios, Nutella and no peanut M&M's": the one that prints it, right in front of its brand.
+  if (not.length > 0 && list.some((token, i) => {
+    if (!/^(?:no|not|without|except|minus|skip)$/.test(word(token))) return false;
+    let at = i + 1;
+    while (/^(?:the|any|more)$/.test(word(list[at]))) at += 1;
+    const from = at;
+    while (word(list[at]) && !nameAt(list, at)) at += 1;
+    const said = list.slice(from, at).map((one) => single(word(one)));
+    const brand = nameAt(list, at)?.name;
+    return said.length > 0 && not.every((text) => said.includes(text)) && brand !== undefined && partOf(brand, said) !== undefined;
+  })) return true;
   if (!card || cards.length > 1 || foods.length === 0) return false;
   const said = [...list.map((token) => single(word(token))), ...names.flatMap((name) => ("card" in name && name.items ? name.items.flatMap(({ item }) => wordsIn(item.name)) : []))];
   const own = (text: string) => card.items.filter((item) => item.words.has(text)).length;
@@ -2019,5 +2130,5 @@ function offerFor(typed: string, { name, words }: Asked): Found["offer"] {
   if (name) return undefined;
   // "Watermelon" is a fruit first. It's also a flavor here.
   const flavor = said.length > 0 && CARDS.filter(({ brand }) => brand.aisle === "candy" || brand.aisle === "pantry").flatMap((card) => card.items.map(({ item }) => ({ card, item }))).find(({ item }) => `${wordsIn(item.name).filter((text) => !/^\d/.test(text)).join(" ")} `.startsWith(`${said.join(" ")} `));
-  return flavor ? { say: `Did you mean ${flavor.card.brand.name} ${flavor.item.name.replace(/[“”]/g, "")}?`, id: flavor.card.brand.id } : undefined;
+  return flavor ? { say: `Did you mean ${fullName(flavor.card.brand, flavor.item).replace(/[“”]/g, "")}?`, id: flavor.card.brand.id } : undefined;
 }

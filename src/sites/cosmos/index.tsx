@@ -16,6 +16,7 @@ import { AISLES, byId, CONTACT, type AisleId, type Brand, type Posted } from "./
 import { NumberShelf, Pack, PackDefs } from "./Packs";
 import { drawingOf, sizeOf } from "./sizes";
 import { Stage } from "./Stage";
+import { useFocusClear } from "./useFocusClear";
 import site from "./site.json";
 import "./theme.css";
 
@@ -58,6 +59,7 @@ function Frame({ children }: { children: ReactNode }) {
   const page = useLocation().pathname.split("/")[2] ?? "";
   const [question, setQuestion] = useState<Question | null>(null);
   const ask = useCallback((next: Question) => setQuestion(next), []);
+  useFocusClear();
   return (
     <AskContext.Provider value={ask}>
       <ConceptShell
@@ -262,6 +264,7 @@ function Brands() {
   const [all, setAll] = useState(false);
   /** The words they asked to see the matches for. New words start over. */
   const [showing, setShowing] = useState("");
+  const { find, done } = useFind(text);
   const written = useRef(start);
   const timer = useRef(0);
   const aisle = AISLES.find((a) => a.id === params.get("aisle"))?.id;
@@ -271,8 +274,9 @@ function Brands() {
     window.clearTimeout(timer.current);
     written.current = start;
     setText(start);
+    done(start);
     setPicked(params.get("pick"));
-  }, [start, params]);
+  }, [start, params, done]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const go = (q: string, nextAisle: AisleId | undefined, replace: boolean) => {
@@ -334,7 +338,6 @@ function Brands() {
 
   const query = text.trim();
   const onlyTapped = tapped !== undefined && picked === tapped.id && query === tapped.name;
-  const find = useFind(query);
   const found = useMemo(() => ({ ...only(shownIf(find(query), showing), picked), ...(onlyTapped && { typed: "" }) }), [find, query, picked, onlyTapped, showing]);
   // The tabs change with the search, though the row stays as wide.
   const tabs = AISLES.filter(({ id }) => found.brands.some((brand) => brand.aisle === id));
@@ -397,6 +400,7 @@ function Brands() {
   const submit = () => {
     if (query && query !== written.current) go(query, undefined, written.current !== "");
     // On to the button or the first answer, which also puts a phone's keyboard away.
+    if (query) flushSync(() => done());
     if (query) enter();
   };
 
@@ -467,7 +471,7 @@ function Brands() {
         <p className="cz-sr" role="status">
           {status(found)}
         </p>
-        {(packed || kind === "older" || loose(found)) && (
+        {(packed || kind === "older" || loose(found) || found.pending) && (
           <div className="cz-found">
             {found.typed && <p>{status(found)}</p>}
             {packed && found.older.length > 0 && (
@@ -637,13 +641,14 @@ function Contact() {
 
   const typed = name.trim();
   const [showing, setShowing] = useState("");
-  const find = useFind(typed);
+  const { find, done } = useFind(name);
   const found = useMemo(() => only(shownIf(find(typed), showing), picked), [find, typed, picked, showing]);
 
   function submit(e?: FormEvent) {
     e?.preventDefault();
     setEmpty(!typed);
     if (!typed) return field.current?.focus();
+    done();
     ask(plainAsk(found));
   }
 
@@ -660,7 +665,6 @@ function Contact() {
           <p>Cosmos takes orders, product questions and delivery questions by phone and email.</p>
         </div>
         <div>
-        <p className="cz-lines">All three lines take orders and questions.</p>
         <ul>
           {PHONES.map((phone) => (
             <li key={phone}>

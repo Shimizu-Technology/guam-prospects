@@ -230,6 +230,17 @@
     /* Tabbing to a pack brings it out from behind the yellow bar. */
     scroll-margin: 6px 0 calc(var(--counter, 170px) + 8px);
   }
+  /* Standing right on the yellow bar, it has no room for a line under it. */
+  & .cz-packs [data-foot] button:focus-visible {
+    outline: none;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -8px -8px 0;
+      border: 6px solid var(--yellow);
+      border-radius: 8px;
+    }
+  }
   & .cz-packs button:focus-visible {
     outline: 6px solid var(--yellow);
     outline-offset: 2px;
@@ -954,8 +965,15 @@
       font-weight: 600;
     }
   }
+  /* The display as it stood and as it's drawn, one pair on one floor. */
   & .cz-floor[data-paired] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+    gap: 28px 14px;
     padding-top: 32px;
+    & .cz-said {
+      grid-column: 1 / -1;
+    }
   }
   & .cz-floor[data-floor="blue"] {
     background: linear-gradient(to top, #9cc8e4 0 74px, var(--sky) 74px);
@@ -991,10 +1009,6 @@
     & ul {
       display: grid;
       gap: 12px;
-    }
-    & .cz-lines {
-      margin: 0 0 12px;
-      font-weight: 600;
     }
   }
   & .cz-write {

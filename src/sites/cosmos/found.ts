@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BRANDS, type Brand, type Posted } from "./names";
 import { OLDER } from "./older";
 
@@ -46,6 +46,8 @@ export interface Found {
   unsaid?: string;
   /** How they don't want it, which no name here says: "fancy". */
   untold?: string;
+  /** They don't want it in a jar or a bottle, and these names don't say what they come in. */
+  unpacked?: boolean;
   /** Pickup or delivery came with the product. */
   handover?: "delivery" | "pickup" | "both";
   /** They asked by size, so the same product in another pack is under "Other sizes". */
@@ -62,6 +64,8 @@ export interface Found {
   unlisted: string[];
   /** Typed before the search was in, or it never came. Nothing has been read yet. */
   waiting?: "loading" | "failed";
+  /** Still being typed, and nothing here so far. Whether it's here at all is said once they stop. */
+  pending?: boolean;
   /** They tapped this one. */
   picked?: boolean;
   /** A misspelling was read as something close. */
@@ -84,13 +88,18 @@ export const olderOf = (brand: Brand) => OLDER.filter(({ under }) => under === b
 export const START: Found = { kind: "all", brands: BRANDS, posted: new Map(BRANDS.map((brand) => [brand.id, brand.posted])), asked: new Map(), older: [], more: [], missed: false, left: false, ruled: false, named: false, sized: false, also: [], unlisted: [], read: false, typed: "" };
 
 type Find = (typed: string) => Found;
-let loaded: Find | undefined;
+/** `find` is the answer, and `soFar` the one while it's still being typed. */
+interface Reader {
+  find: Find;
+  soFar: Find;
+}
+let loaded: Reader | undefined;
 let loading: Promise<void> | undefined;
 let tries = 0;
 /** Safari remembers a file that failed and won't fetch it again, so a second try asks for it under another address. */
-function again(): Promise<{ find: Find }> {
+function again(): Promise<Reader> {
   const file = document.querySelector<HTMLLinkElement>('link[rel="modulepreload"][href*="/find-"]')?.href;
-  return tries > 0 && file ? (import(/* @vite-ignore */ `${file}?${tries}`) as Promise<{ find: Find }>) : import("./find");
+  return tries > 0 && file ? (import(/* @vite-ignore */ `${file}?${tries}`) as Promise<Reader>) : import("./find");
 }
 /** If reading ever fails, the page and their words stay, and it can still be asked as it is. */
 const safely = (find: Find): Find => (typed) => {
@@ -102,8 +111,8 @@ const safely = (find: Find): Find => (typed) => {
 };
 const load = () =>
   (loading ??= again().then(
-    ({ find }) => {
-      loaded = safely(find);
+    ({ find, soFar }) => {
+      loaded = { find: safely(find), soFar: safely(soFar) };
     },
     () => {
       // The next letter typed tries again.
@@ -112,16 +121,27 @@ const load = () =>
     },
   ));
 const waiting = (why: Found["waiting"]): Find => (typed) => (typed ? { ...START, waiting: why, left: !BRANDS.some(({ name }) => name === typed), typed } : START);
-const wait = waiting("loading");
-const failed = waiting("failed");
+const both = (find: Find): Reader => ({ find, soFar: find });
+const wait = both(waiting("loading"));
+const failed = both(waiting("failed"));
+/** This long without a new letter, and they've stopped typing. */
+const STILL = 800;
 
-/** The search, as soon as it's in. Words that are already there fetch it at once. */
-export function useFind(typed: string): Find {
-  const [find, setFind] = useState<Find>(() => loaded ?? wait);
+/**
+ * The search, as soon as it's in. Words that are already there fetch it at once.
+ * A miss is only said once they stop typing. `done` says they have: they pressed Enter, or the words came some other way.
+ */
+export function useFind(typed: string): { find: Find; done: (typed?: string) => void } {
+  const [reader, setReader] = useState<Reader>(() => loaded ?? wait);
+  const [still, setStill] = useState(typed);
   useEffect(() => {
-    if (find !== wait && find !== failed) return;
+    const stopped = window.setTimeout(() => setStill(typed), STILL);
+    return () => window.clearTimeout(stopped);
+  }, [typed]);
+  useEffect(() => {
+    if (reader !== wait && reader !== failed) return;
     let live = true;
-    const fetch = () => void load().then(() => live && setFind(() => loaded ?? failed));
+    const fetch = () => void load().then(() => live && setReader(loaded ?? failed));
     const soon = window.setTimeout(fetch, typed ? 0 : 600);
     return () => {
       live = false;
@@ -130,7 +150,8 @@ export function useFind(typed: string): Find {
     // Only new words try again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed]);
-  return find;
+  const done = useCallback((words = typed) => setStill(words), [typed]);
+  return { find: still === typed ? reader.find : reader.soFar, done };
 }
 
 /** Enter pressed before the search was in: the button it moved to is about to change, so it moves again once the answer is there. */

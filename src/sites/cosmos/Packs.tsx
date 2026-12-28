@@ -397,6 +397,23 @@ function JellyJars() {
   );
 }
 
+/** Standing on its cap, with the end crimped flat. */
+function JellyTube() {
+  const body = "M26 12H98L92 152H32Z";
+  return (
+    <>
+      <path d={body} fill="#f7ecc0" />
+      <path d="M27.700 52H96.300L93.500 118H30.500Z" fill="#1f56c0" />
+      <path d={body} fill="url(#cz-round)" />
+      <path d="M24 0H100V14H24Z" fill="#e6d79c" />
+      <path d={Array.from({ length: 12 }, (_, i) => `M${30 + i * 5.8} 2V12`).join("")} stroke="#000" strokeOpacity=".22" strokeWidth="1.6" />
+      <path d="M24 14H100" stroke="#000" strokeOpacity=".25" strokeWidth="2" />
+      <Lid x={34} y={152} w={56} h={31} c="#3f86e0" />
+      <Label lines={["Vaseline"]} x={62} y={85} w={56} h={24} fill={WHITE} />
+    </>
+  );
+}
+
 function CrackerTub() {
   const body = "M6 20H176L168 86Q167 92 160 92H22Q15 92 14 86Z";
   return (
@@ -1111,6 +1128,7 @@ const PACKS: Record<string, ReactNode> = {
   ),
   "lever-2000": <BarPack />,
   vaseline: <JellyJars />,
+  "vaseline-tube": <JellyTube />,
   "vaseline-bottle": (
     <g transform="translate(20 -9)">
       <Bottle shape="round" c="#f4d24a" cap="#1f56c0" name="Vaseline" ink="#173f96" />

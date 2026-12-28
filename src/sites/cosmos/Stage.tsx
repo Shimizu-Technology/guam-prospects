@@ -67,6 +67,7 @@ export function Stage() {
   const [picked, setPicked] = useState(urlPick);
   /** The words they asked to see the matches for. New words start over. */
   const [showing, setShowing] = useState("");
+  const { find, done } = useFind(text);
   const written = useRef(address(urlName, urlPick));
   const timer = useRef(0);
 
@@ -94,9 +95,10 @@ export function Stage() {
     window.clearTimeout(timer.current);
     written.current = address(urlName, urlPick);
     setText(shownFor(urlName, urlPick));
+    done(shownFor(urlName, urlPick));
     setPicked(urlPick);
     setTapped(!urlName && urlPick !== "");
-  }, [urlName, urlPick]);
+  }, [urlName, urlPick, done]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   function write(name: string, pick: string, newStep: boolean) {
@@ -123,6 +125,7 @@ export function Stage() {
     // Back returns to what was typed, even if that was only a moment ago.
     if (query) write(typed, picked, false);
     if (!typed) setText(byId.get(id)!.name);
+    done(typed ? text : byId.get(id)!.name);
     setPicked(id);
     setTapped(!typed);
     write(typed, id, true);
@@ -156,13 +159,12 @@ export function Stage() {
 
   const query = text.trim();
   const typed = tapped ? "" : query;
-  const find = useFind(query);
   const found = useMemo(() => ({ ...onlyThat(shownIf(find(query), showing), picked), typed }), [find, query, picked, typed, showing]);
   const { kind, brands, older } = found;
   const clearing = kind !== "all";
   const only = clearing && brands.length === 1 ? brands[0] : undefined;
-  const missing = clearing && brands.length === 0;
-  const answered = Boolean(only) || missing;
+  const missing = clearing && brands.length === 0 && !found.pending;
+  const answered = Boolean(only) || (clearing && brands.length === 0);
 
   /* ---------- measuring ---------- */
 
@@ -306,6 +308,7 @@ export function Stage() {
     window.clearTimeout(timer.current);
     if (query) write(typed, picked, false);
     // On to the button or the first answer, which also puts a phone's keyboard away.
+    if (query) flushSync(() => done());
     if (query) enter();
   }
 
@@ -343,8 +346,8 @@ export function Stage() {
   );
   const several = clearing && brands.length > 1;
   const told = status(found, 3);
-  // A phone says who Cosmos supplies over the first shelf, where it's read first.
-  const above = room.width < 760 && roomToSay(room.height);
+  // Who Cosmos supplies stands over the first shelf, where it's read first. A phone on its side has no room for that.
+  const above = roomToSay(room.height);
   const wallLine = `${above ? "Tap a pack or type a name." : "Cosmos supplies Guam’s stores, hotels and kitchens."} ${SOURCE}`;
   // Once something is typed, the answer is all there is to read: two sentences, wherever they stand.
   const line = answerText && answered ? (found.also.length > 0 || found.lost ? told : "") : only ? (only.last && !isClose(found) ? "" : told || SOURCE) : told || wallLine;
@@ -409,7 +412,7 @@ export function Stage() {
           const last = clearing && (wide || tight || brands.length > 1) && i === shown.floors.length - 1;
           return <span key={i} className="cz-ledge" aria-hidden="true" style={{ transform: `translateY(${y ?? shown.height + 40}px)`, opacity: y === undefined || last ? 0 : 1 }} />;
         })}
-        {!clearing && roomToSay(room.height) && <p className="cz-say">{above ? "Supplying Guam’s stores and hotels" : "Tap a pack or type a name"}</p>}
+        {!clearing && above && <p className="cz-say">Supplying Guam’s stores and hotels</p>}
         <ul ref={list} className="cz-packs" aria-label="Brands">
           {BRANDS.map((brand, i) => {
             const spot = shown.spots.get(brand.id);
@@ -423,7 +426,7 @@ export function Stage() {
               ? { transform: `translate(${spot.x - slim(spot.scale) * spot.scale}px, ${spot.y - low(spot.scale) * spot.scale}px) scale(${spot.scale})`, transitionDelay: clearing ? "0ms" : `${(i * 37) % 130}ms` }
               : { transform: `translate(${home.x - slim(home.scale) * home.scale}px, ${shown.height + 50}px) rotate(${lean}deg) scale(${home.scale})`, transitionDelay: `${(i * 53) % 110}ms` };
             return (
-              <li key={brand.id} data-out={spot ? undefined : ""} inert={!spot} style={style}>
+              <li key={brand.id} data-out={spot ? undefined : ""} data-foot={(spot && spot.y + h * spot.scale > shown.height - 9) || undefined} inert={!spot} style={style}>
                 <button
                   type="button"
                   // Alone, it does what the button beside it does, so Tab goes on to the first item.

@@ -23,6 +23,7 @@ const SIZES: Record<string, [w: number, h: number]> = {
   "lever-2000": [160, 128],
   vaseline: [124, 183],
   "vaseline-bottle": [124, 183],
+  "vaseline-tube": [124, 183],
   axe: [60, 198],
   "st-ives": [78, 194],
   lifebuoy: [90, 198],
@@ -66,15 +67,16 @@ export function sizeOf(id: string): { w: number; h: number } {
 
 /**
  * Which drawing goes with which products. The first line whose products are all among those shown is drawn.
- * When none is, the brand's name stands on the shelf in type instead: "Dove, no bars" is no place for a stack of bars.
+ * When none is, the brand's name stands on the shelf in type instead: "Dove, no bars" is no place for a stack of bars,
+ * and "Vaseline tube" none for two jars.
  */
 const DRAWN: Record<string, [shows: RegExp[], drawing: string][]> = {
   dove: [[[/\bbar\b/i], "dove"], [[/wash|sanitizer|shampoo/i], "dove-pump"]],
   lysol: [[[/disinfectant spray/i], "lysol"], [[/hand soap/i], "lysol-pump"]],
   "best-foods": [[[/^(?!.*squeeze)/i], "best-foods"], [[/squeeze/i], "best-foods-squeeze"]],
   nutella: [[[/hazelnut/i], "nutella"]],
-  vaseline: [[[/jelly/i], "vaseline"], [[], "vaseline-bottle"]],
-  mars: [[[/mars bar/i], "mars"], [[/milky way/i], "milky-way"]],
+  vaseline: [[[/jelly, jar/i], "vaseline"], [[/tube/i], "vaseline-tube"], [[/shampoo|lotion|moisture|strength/i], "vaseline-bottle"]],
+  mars: [[[/mars bar/i], "mars"], [[/milky way(?! bites)/i], "milky-way"]],
   "ferrero-rocher": [[[/rocher|collection/i], "ferrero-rocher"]],
   axe: [[[/spray/i], "axe"]],
   suave: [[[/shampoo|conditioner|wash|lotion|kids/i], "suave"]],
@@ -85,8 +87,10 @@ const DRAWN: Record<string, [shows: RegExp[], drawing: string][]> = {
   trolli: [[[/bears/i], "trolli"]],
   hersheys: [[[/chocolate bar|milk chocolate/i], "hersheys"]],
   reeses: [[[/cups/i], "reeses"]],
-  mms: [[[/^(?!.*chocolate bar)/i], "mms"]],
-  skyflakes: [[[/^crackers$|skyflakes/i], "skyflakes"]],
+  mms: [[[/^(?!.*(?:chocolate bar|tube))/i], "mms"]],
+  snickers: [[[/^(?!.*bites)/i], "snickers"]],
+  "lever-2000": [[[/\bbar\b/i], "lever-2000"]],
+  skyflakes: [[[/^crackers$/i], "skyflakes"]],
   lipton: [[[/^(?!.*iced)/i], "lipton"]],
   "betty-crocker": [[[/pancake/i], "betty-crocker"]],
 };

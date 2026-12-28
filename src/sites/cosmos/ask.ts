@@ -30,7 +30,7 @@ const sheet = (typed: string, rows: Row[], ours: string, title = "Ask a question
 /** When it isn't quite what they asked for, the item says it's only the closest. */
 const about = (close: boolean, label: string, name: string): Row[] => [[close ? "Closest item listed" : label, name]];
 /** More words around a name change nothing about the match. A slip, or a part of it we don't have, does. */
-const near = (found: Found, brand?: Brand) => found.typed !== "" && (found.kind === "close" || found.read || (brand ? found.kind === "older" || found.short?.includes(brand.id) : found.missed) || Boolean(found.none ?? found.untold ?? found.unsaid));
+const near = (found: Found, brand?: Brand) => found.typed !== "" && (found.kind === "close" || found.read || (brand ? found.kind === "older" || found.short?.includes(brand.id) : found.missed) || Boolean(found.none ?? found.untold ?? found.unsaid ?? found.unpacked));
 
 export const askBrand = (brand: Brand, found: Found) =>
   sheet(found.typed, about(near(found, brand), "Brand", brand.name), brand.last ? "Do you still carry this, and what does it cost?" : "Which products are in stock, and what do they cost?", `Ask about ${brand.name}`);
@@ -88,8 +88,9 @@ const SEND = "Send it to Cosmos as you typed it.";
 /** When no pack answers it: a heading and one line. */
 export function said(found: Found): { title: string; line: string } | undefined {
   const { kind, older, unlisted, called, typed } = found;
+  if (found.pending) return undefined;
   if (kind === "none" && unlisted.length > 0 && unlisted.length < 4) return { title: `We didn’t find ${listing(unlisted, "or")} in this list.`, line: "Ask Cosmos." };
-  if ((kind === "none" || kind === "guess") && /^\S+$/.test(typed)) return { title: "We’re not sure what that is.", line: "Ask Cosmos." };
+  if (kind === "none" && /^\S+$/.test(typed)) return { title: "We didn’t find that in this list.", line: "Ask Cosmos." };
   if (kind === "none") return { title: "That wording didn’t match a brand here.", line: SEND };
   if (kind === "guess") return { title: "We may have read that wrong, so we haven’t guessed.", line: SEND };
   if (kind === "unsure" && found.which) return { title: "We couldn’t tell which packs to leave out.", line: "Ask Cosmos with your original message." };
@@ -132,6 +133,7 @@ export function status(found: Found, most = Infinity): string {
   // Tapped and never typed: there's nothing to answer.
   if (!typed) return "";
   if (found.waiting && !picked) return found.waiting === "failed" ? "The search didn’t load. Type again to retry, or ask Cosmos as you typed it." : "Loading the search. You can ask Cosmos without it, as you typed it.";
+  if (found.pending) return "Your question goes as you typed it.";
   if (kind === "all" && found.browse) return "Here’s every name. Your question goes as you typed it.";
   if (kind === "all") return `That wording didn’t match a brand here. ${SEND}`;
   const gap = unmatched(found, most);
@@ -144,7 +146,9 @@ export function status(found: Found, most = Infinity): string {
           ? `Cosmos hasn’t posted ${listing(found.none.brands, "or")} ${found.none.what}.`
           : found.unsaid
             ? `${brands.length === 1 && rows(found) === 1 ? "This name doesn’t" : "These names don’t"} say ${found.unsaid}, so ask about ingredients.`
-            : found.untold
+            : found.unpacked
+              ? "Some names don’t say how they’re packed, so ask Cosmos."
+              : found.untold
               ? `We can’t tell if ${brands.length === 1 && rows(found) === 1 ? "it’s" : "they’re"} ${found.untold}.`
               : "";
   const answer = kind === "older" ? undefined : said(found);
