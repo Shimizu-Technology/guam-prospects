@@ -2052,6 +2052,10 @@ export const ITS_OWN: [typed: string, firsts: (RegExp | null)[], never?: RegExp]
   ["no garbage bags, just trash bags", [null], /TRASH/],
   ["no beef, just ground beef", [/^GROUND BEEF/]],
   ["shrimp, no breaded cuts", [/^SHRIMP/], /BREADED/],
+  ["you sent trash bags instead of forks", [null], /TRASH|FORK/],
+  ["lids n wasabi", [/LID/, /WASABI/]],
+  ["curry powder not needed. 5 cs seaweed", [/SEAWEED/], /CURRY/],
+  ["we got shrimp last week so this week only tilapia", [/TILAPIA/], /^SHRIMP/],
   ["foam cups 12z", [/FOAM CUP 12/i], /(?:8|16) ?oz/i],
   ["kikkoman teriyaki", [/TERIYAKI/], /SOY SAUCE -/],
 ];
