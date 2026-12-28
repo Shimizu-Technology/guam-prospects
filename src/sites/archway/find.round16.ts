@@ -93,6 +93,50 @@ export const ROUND_16: Case[] = [
   [{ items: "", related: "", heading: "We don’t see kalamansi here. Ask us." }, "kalamansi", "kalamansi syrup", "kalamansi flavor", "do you have kalamansi", "kalamansi puree", "Kalamansi", "kalamansi tea", "need kalamansi syrup"],
 ];
 
+/** Forty orders written before any of this was tried on them: 25 with a no, ten of those about something that isn't sold here. */
+export const FRESH_16: [q: string, must: string, may: string, said: string][] = [
+  ["3 bags java chip and 2 cotton candy, no whipped cream", "java-chip cotton-candy", "", "whipped cream"],
+  ["honeydew x2, taro x2, dont need any cups this time", "honeydew-creme taro", "", "cups"],
+  ["jamaican blue mountain 5 lb and french roast, no filters needed", "french-roast-dark-italian", "", "filters"],
+  ["Hi, 4 raspberry syrup and 4 peach syrup. No pumps please.", "raspberry-syrup peach-syrup", "puremade-raspberry-syrup sugar-free-raspberry-syrup puremade-white-peach-syrup", "pumps"],
+  ["we make our own boba so skip the boba, just thai tea and taro", "thai-tea taro", "", "boba"],
+  ["tart culture 2 cases, no spoons no napkins", "tart-culture", "", "spoons"],
+  ["earl grey, sencha, no sugar packets", "organic-earl-grey japanese-sencha-tea-box-of-50", "", "sugar packets"],
+  ["1 case mango lotus and 1 case strawberry lotus without the straws", "mango-passion-lotus-fruit-fusion-concentrate strawberry-lotus-fruit-fusion-concentrate", "", "straws"],
+  ["red velvet for valentines, 6 bags. no gift wrap lol", "red-velvet", "", "gift wrap"],
+  ["Gran espresso 4 bags, dek 1 bag. We don't need a grinder.", "lavazza-gran-espresso lavazza-dek-decaf-espresso", "", "grinder"],
+  ["chai and matcha, no taro this month", "tiger-spice-chai green-tea-matcha aiya-matcha-zen-cafe-blend", "", "taro"],
+  ["caramel sauce but not the white chocolate one", "puremade-caramel-sauce", "", "white chocolate"],
+  ["any smoothie base without banana?", "strawberry-lotus-fruit-fusion-concentrate mango-passion-lotus-fruit-fusion-concentrate", "100-crushed-strawberry", "banana"],
+  ["2 cotton candy 2 vanilla bean, leave out the java chip we ordered last time", "cotton-candy vanilla-bean", "", "java chip"],
+  ["kona fancy, no kona mocha", "kona-fancy", "", "kona mocha"],
+  ["4 btl coconut syrup, no pineapple", "coconut-syrup", "", "pineapple"],
+  ["black label ground only, no whole bean", "black-label", "", ""],
+  ["white chocolate sauce no milk", "", "", "milk"],
+  ["jamaican blue mountain and gran espresso, no cocoa", "jamaican-blue-mountain", "", "gran espresso"],
+  ["french roast, but nothing with brown sugar", "", "", "french roast"],
+  ["green iced tea, no pineapple", "", "", "pineapple"],
+  ["watermelon syrup and passion fruit syrup, never mind the blueberry", "watermelon passion-fruit-syrup", "mango-passion-lotus-fruit-fusion-concentrate", ""],
+  ["decaf please, but not lavazza", "decaf-colombian-supremo", "", "lavazza"],
+  ["toffee frappe, mocha frappe, no caramel ones", "extreme-toffee-coffee kona-mocha", "java-chip", "caramel"],
+  ["everything harney except the english breakfast", "japanese-sencha-tea-box-of-50 plain-black-pekoe-tea-1-gallon tropical-green-iced-tea-1-gallon-box-of-50 tropical-green-iced-tea-3-gallon-box-of-24", "", "english breakfast"],
+  ["two cases of filtro classico and a bag of jamaican blue mountain pls", "lavazza-filtro-classico jamaican-blue-mountain", "", ""],
+  ["Buenas! 3 bags cotton candy, 1 bag vanilla bean, pickup thursday", "cotton-candy vanilla-bean", "", ""],
+  ["whats the difference between puremade and the regular torani vanilla", "puremade-vanilla-syrup", "puremade-zero-sugar-vanilla-syrup sugar-free-vanilla-syrup", ""],
+  ["peanut butter powder 2 jars and chocolate whey", "pb2-original-powdered-peanut-butter chocolate-whey-protein", "", ""],
+  ["pure arabica dark roast", "french-roast-dark-italian", "", ""],
+  ["do you have lychee or watermelon syrup", "watermelon", "", "lychee"],
+  ["robot coupe and wilbur curtis parts list", "", "", "robot-coupe wilbur-curtis"],
+  ["jasmine tea 2 boxes, chamomile 1 box, tropical green iced tea 1 gallon", "organic-spring-jasmine chamomile-citrus tropical-green-iced-tea-1-gallon-box-of-50", "", ""],
+  ["zero sugar caramel and hazelnut, 6 each", "puremade-zero-sugar-caramel-syrup puremade-zero-sugar-hazelnut-syrup", "sugar-free-caramel-syrup sugar-free-hazelnut-syrup", ""],
+  ["hot cocoa for the school fundraiser, maybe 4 bags", "hot-cocoa", "belgian-hot-chocolate", ""],
+  ["coeliac guest, is the red velvet ok", "", "", "celiac"],
+  ["tapioca pearls and 2 bags taro", "taro", "", "tapioca"],
+  ["1 cs 100% crushed strawberry banana 1 cs 100% crushed mango", "100-crushed-strawberry-banana 100-crushed-mango", "", ""],
+  ["our cafe is out of lids and java chip", "java-chip", "", "lids"],
+  ["mojito mint 1, macadamia 1, creme de banana 1", "mojito-mint-syrup macadamia-nut-syrup creme-de-banana-syrup", "", ""],
+];
+
 /** 19. Every maker they name. */
 const MAKERS: [q: string, ids: string][] = [
   ["quote on a turbo chef oven and turbo air fridge", "turbo-air turbo-chef"], ["turbo chef oven and turbo air freezer quote", "turbo-air turbo-chef"], ["turbo air fridge and rancilio espresso machine quote", "rancilio turbo-air"], ["fix our rancilio and egro", "egro rancilio"], ["curtis brewer and robot coupe blender", "robot-coupe wilbur-curtis"],
@@ -104,6 +148,7 @@ const same = (got: Product[], want: string | number) => (typeof want === "number
 const SYRUPS = ["vanilla", "caramel", "hazelnut", "mango", "strawberry", "banana", "pineapple", "coconut", "chocolate", "cinnamon", "cocoa", "citrus", "coffee", "raspberry", "macadamia", "butterscotch", "bergamot", "black tea"];
 
 export function round16(note: Fail): void {
+  const names = PRODUCTS.map((p) => [p, plain(p.name).toLowerCase()] as const);
   for (const [see, ...said] of ROUND_16)
     for (const q of said) {
       const found = find(q);
@@ -121,8 +166,39 @@ export function round16(note: Fail): void {
     if (to !== makers) note(q, `leads to ${to || "nobody"}, not ${makers}`);
   }
 
+  for (const [q, must, may, said] of FRESH_16) {
+    const found = find(q);
+    const got = found.items.map((p) => p.id);
+    for (const id of must.split(" ").filter(Boolean)) if (!got.includes(id)) note(q, `is missing ${id}`);
+    for (const id of got) if (!`${must} ${may}`.split(" ").includes(id)) note(q, `lists ${id}`);
+    const all = [told(found), ...(found.described ?? []).map(([, line]) => line), ...found.leads.map((lead) => lead.to ?? "")].join(" ").toLowerCase();
+    for (const word of said.startsWith("robot-coupe ") ? said.split(" ") : [said]) if (!all.includes(word)) note(q, `says nothing about ${word}`);
+    if (found.unsure || (must && found.heading)) note(q, `isn't read as an order: ${found.unsure?.join() ?? found.heading}`);
+  }
+
+  // Two items at a time, along the list: one wanted and one not, however it's put.
+  const pair = (i: number) => [names[i]![1], names[(i * 17 + 23) % names.length]![1]] as const;
+  const APART = ["A(no) B(yes)", "A: no B: yes", "A=no B=yes", "A no B yes", "minus A: 2 cs B", "w/o A: B 2", "B instead of A", "instead of A, B", "swap A for B", "replace A with B", "no A, B instead", "A is too expensive, B instead", "get rid of the A, add B", "never mind the A, B please", "2 cs B, never mind the A"];
+  const PLAIN = ["2 cs B before Friday", "2 cs B, call before delivery - ask for Joe", "5 cs B. Invoice to Joe's Diner", "im a private chef need 2 B", "circle k tamuning B 2 cs", "B deliver to Pay-Less Maite", "no pizzas just B", "3 cs B for Friday. Call Mike.", "2 cs B, no substitutes"];
+  names.forEach((_, i) => {
+    const [a, b] = pair(i);
+    const [mine, other] = [find(b), find(a)];
+    if ([...mine.items, ...mine.related].some((p) => other.items.includes(p)) || other.related.some((p) => mine.items.includes(p))) return;
+    const top = mine.items[0]!;
+    for (const way of [APART[i % APART.length]!, APART[(i * 4 + 7) % APART.length]!, PLAIN[i % PLAIN.length]!]) {
+      const q = way.replace(/\bA\b/, a).replace(/\bB\b/, b);
+      const found = find(q);
+      if (found.unsure || !found.items.includes(top)) note(q, `doesn't list ${top.id}`);
+      for (const p of listed(found)) if (way.includes("A") && other.items.includes(p)) note(q, `lists ${p.id}`);
+      if (/substitutes/.test(way) && found.related.length > 0) note(q, `suggests ${ids(found.related)}`);
+    }
+    for (const q of [`don't swap ${a} for ${b}`, `you sent ${b} instead of ${a}`]) {
+      const found = find(q);
+      if (!found.unsure && found.items.length + found.related.length > 0) note(q, `lists ${ids([...found.items, ...found.related])}`);
+    }
+  });
+
   // Every item, asked for without each of these, five ways. What its page prints decides, read here and not taken from the search.
-  const names = PRODUCTS.map((p) => [p, plain(p.name).toLowerCase()] as const);
   const prints = (p: Product, food: string) => [p.name, INGREDIENTS.get(p.id), MENTIONS.get(p.id), p.warns.lists].join(" , ").toLowerCase().replace(/caramel color/g, "caramel color").includes(food);
   names.forEach(([p, name], i) =>
     SYRUPS.forEach((food, j) => {

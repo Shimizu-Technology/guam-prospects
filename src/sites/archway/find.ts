@@ -246,7 +246,7 @@ const DIET_FACTS = words("allergen allergens allergy allergies ingredient ingred
 /* ---------- Things to ask about ---------- */
 
 const PLACES = words("saipan tinian rota cnmi palau koror fsm micronesia chuuk pohnpei yap kosrae");
-const VILLAGES = words("tamuning dededo yigo mangilao barrigada hagatna agana tumon hagat agat santarita talofofo inarajan merizo umatac yona sinajana piti asan chalanpago harmon");
+const VILLAGES = words("maite toto mongmong maina ordot tamuning dededo yigo mangilao barrigada hagatna agana tumon hagat agat santarita talofofo inarajan merizo umatac yona sinajana piti asan chalanpago harmon");
 
 /** Places people here order from that the business doesn't say it delivers to. */
 const FAR = words("marshalls majuro kwajalein honolulu oahu maui philippines manila cebu japan okinawa korea taiwan samoa nauru kiribati fiji");
@@ -744,6 +744,10 @@ const turnedAway = (text: string) =>
 const sooner = (text: string) =>
   everyOne(turnedAway(caffeinated(text)))
     .replace(/(^|[,;.!?\n]\s*)([^,;.!?()\n]{3,50}?)\s*\(\s*(?:skip(?: it| this)?|no|nope|pass|out|none|cancel(?:led)?|not (?:today|this time|needed|now))\s*\)/gi, (all, before: string, what: string) => (isOurs(what) ? `${before}no ${what}` : all))
+    // "2 honeydew, never mind the taro", "forget the taro, just matcha".
+    .replace(/(^|[,;.!?\n]\s*|\b(?:and|but) )(?:(?:actually|oh|and|but|so) )?(?:(?:never ?mind|nevermind|nvm|forget)(?: about)?|(?:please )?(?:get|getting) rid of)(?: (?:the|that|those|our|my|any))? ([^,;.!?()\n]{3,60})/gi, (all, before: string, what: string) => (what.split(/\s*(?:&|\/|\band\b|\bor\b)\s*/i).every((name) => isOurs(name) && !ASKS.test(name)) ? `${before}no ${ITEM}${what}` : all))
+    // "Taro is too expensive, matcha instead".
+    .replace(/(^|[.;!?\n]\s*)([^,;.!?()\n]{3,60}?)(?:['’]?s| is| are|['’]?re) (?:way |just |a bit |a little |kind of )*(?:too|so) \p{L}+(?: (?:for|to) [^,;.!?\n]{2,20})?\s*(?:[,;.!–—-]+\s*|\s(?=so\b))(?:(?:so|can|could|we|i|you|we['’]?ll|i['’]?ll|let['’]?s|just|do|get|take|have|send|please|pls|go with|try)\s+)*([^,;.!?\n]{3,60}?) instead\b/giu, (all, before: string, no: string, yes: string) => (isOurs(no) && isOurs(yes) ? `${before}no ${ITEM}${no}; ${yes}` : all))
     // "Taro I don't need", "taro isn't what I want".
     .replace(/(^|[.!?;\n]\s*|\bbut )([^.!?;()\n]{3,80}?),? (?:(?:that |which )?(?:i|we) (?:do ?n['’]?t|do not|never|no longer) (?:need|want|like|use|sell)(?: any ?more)?|(?:is ?n['’]?t|are ?n['’]?t|is not|are not|was ?n['’]?t|not) (?:what|the ones?|the thing) (?:i|we)(?:['’]?re| are|['’]?m| am)? ?(?:want(?:ed)?|need(?:ed)?|after|looking for|meant|asked for|ordered))(?=\s*(?:$|[.,;!?\n]|\bbut\b|\bso\b))/gi, (all, before: string, what: string) => {
       const names = what.split(/\s*(?:,|\/|&|\+|\band\b|\bor\b)\s*/i);
@@ -1210,7 +1214,7 @@ const flavorful = (word: string) => read(word).all.every((w) => FLAVOR_WORDS.has
 const listable = (word: string) => !isSize(word) && PRODUCTS.some((p) => hit(tokens(p).own, word.toLowerCase(), true));
 
 /** Nothing in it is a thing, a place or a job, so it's only how the sentence starts. */
-const idle = (text: string) => !/[\ue000-\uf8ff]|\b(?:no|not|never|\p{L}+n['’]?t|cannot|stop|cancel|without|except|but|minus|skip|hold|against|hate|returns?|used|old)\b/iu.test(text) && tidy(text).every((w) => !hit(ITEM_WORDS, w, true) && !kindOf(w) && !isSize(w) && !(w in DIET) && ![GOODS, MACHINES, MACHINE_WORDS, SERVICE, FAULTS, PARTS, PRINT, PLACES, VILLAGES, FAR, DELIVERY, FLAVORS, CONTACT].some((set) => w !== "opening" && set.has(w)));
+const idle = (text: string) => !/[\ue000-\uf8ff]|\b(?:no|not|never|\p{L}+n['’]?t|cannot|stop|cancel|without|except|but|minus|skip|hold|against|hate|returns?|used|old)\b/iu.test(text) && tidy(text).every((w) => !hit(ITEM_WORDS, w, true) && !ITEM_ONLY.has(w) && !kindOf(w) && !isSize(w) && !(w in DIET) && ![GOODS, MACHINES, MACHINE_WORDS, SERVICE, FAULTS, PARTS, PRINT, PLACES, VILLAGES, FAR, DELIVERY, FLAVORS, CONTACT].some((set) => w !== "opening" && set.has(w)));
 
 /** Only about delivery, the price or the day, and nothing they'd put in the box: "Free delivery right?", "How much total?" */
 const asksOnly = (text: string) => !/[\ue000-\uf8ff]|\b(?:no|not|never|\p{L}+n['’]?t|cannot|stop|cancel|without|except|only|instead)\b/iu.test(text) && tidy(text).every((w) => (around(w) || AWAY.has(w) || FAR.has(w) || /^(?:creditcard|cash|total|altogether|discount|pickup|price)$/.test(w)) && !kindOf(w) && !FLAVOR_WORDS.has(w) && !(isSize(w) && /\d[a-z]/.test(w)) && !(w in DIET));
@@ -1636,10 +1640,17 @@ const inJapanese = (text: string) =>
 const COMMAS = [...new Set(PRODUCTS.map((p) => p.name))].filter((name) => name.includes(",")).map((name) => [new RegExp(name.replace(/[“”"]/g, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+[“\"]?").replace(/['’]/g, "['’]") + "[”\"]?", "gi"), name.replace(/[“”",]/g, "")] as const);
 /** Is any of this something to sell, print or fix? Then it isn't who's asking. */
 const ofAnything = (name: string) => isOurs(name) || tidy(name).some((w) => FLAVORS.has(w) || GOODS.has(w) || MACHINES.has(w) || listable(w)) || makerIn(read(name).all) !== undefined || fold(name).split(" ").some((w) => canLookUp(foodOf(single(w)))) || (!name.includes(" ") && (EVERYDAY.has(fold(name)) || EVERYDAY.has(single(fold(name)))));
+const AT_VILLAGE = new RegExp(`^\\s*((?:[\\p{L}'’&-]+ ){1,4}?)(?:${[...VILLAGES].join("|")}) (?=[^,;.!?\\n]{3,}$)`, "iu");
 /** "Opening Jan 15. Thanks! - Ben": who it's from isn't part of the order. */
 const signedOff = (text: string) =>
   // "Hot chocolate not belgian -Vic"
   (/[-–~]\s?\p{Lu}\p{Ll}+[\s.!]*$/u.test(text) && signature(text) && !ofAnything(/(\p{L}+)[\s.!]*$/u.exec(text)![1]!) ? text.slice(0, text.length - signature(text).length) : text)
+  // "5 cs taro. Invoice to Joe's Diner": who pays isn't something to look for.
+  .replace(/(\S)\s*[.,;!\n]+\s*(?:please |pls |and )?(?:send (?:the )?)?(?:invoice|bill|charge)(?: it| this)? (?:to |goes to )?(?!me\b|us\b|for\b|by\b)[^.,;!?\n\d]{3,40}[\s.!]*$/iu, (all, before: string, at: number) => (at > 2 ? before : all))
+  // "Im a private chef need 2 taro"
+  .replace(/^(\s*(?:(?:hi|hey|hello)[,!.]? )?)(?:i['’]?m|we['’]?re|i am|we are) (?:an?|the) ([^,;.!?\n\d]{3,40}?),? (?:and )?(?:(?:i|we) )?(?=(?:need|want)\b)/iu, (all, hi: string, who: string) => (isOurs(who) ? all : hi))
+  // "Circle K Tamuning french roast 2 cs"
+  .replace(AT_VILLAGE, (all, store: string, _at: number, whole: string) => ((/^circle k /i.test(store) || !ofAnything(store.trim())) && !ASKS.test(store) && !/\b(?:to|in|at|from|no|not|we|i|do|can|is|are)\b/i.test(store) && isOurs(whole.slice(all.length)) ? "" : all))
   // "Tumon Bay Mall - 12 taro, 6 honeydew"
   .replace(/^\s*(\p{Lu}[\p{L}'’&.]*(?: [\p{L}'’&.]+){0,5})\s+[-–—]\s+(?=\d|(?:(?:[Ww]e|[Ii]|[Pp]lease|[Pp]ls) )?(?:[Nn]eed|[Ww]ant|[Oo]rder|[Ss]end)\b)/u, (all, name: string) => (ofAnything(name) || /\b(?:no|not|skip|hold|without|except|never|cancel|stop)\b/i.test(name) ? all : ""))
   // "Running out of taro, nothing left in back"
@@ -1850,7 +1861,7 @@ export function find(asked: string, typed = asked.trim()): Found {
   const parts = found.missing ?? [];
   passed.push(...parts.filter(isPassed));
   found.missing = parts.filter((part) => !isPassed(part) && partnersFor(part).length === 0);
-  const elsewhereToo = none() ? [] : parts.filter((part) => partnersFor(part).length > 0).map((part) => `“${part}”: not on this list. Ask what we carry from ${partnersFor(part).join(" and ")}.`);
+  const elsewhereToo = none() ? [] : parts.filter((part) => partnersFor(part).length > 0).map((part) => `“${part.replace(/^.*\b(?:out of|low on|need|want|get|some|any)\s+(?=\p{L})/iu, "")}”: not on this list. Ask what we carry from ${partnersFor(part).join(" and ")}.`);
   if (elsewhereToo.length > 0) found.notes = [...(found.notes ?? []), ...elsewhereToo];
   if (none() && !found.unsure && !found.unread) {
     // "No straws left, need 3 boxes" is asking for straws.
@@ -1881,8 +1892,25 @@ function whereFrom(place: string, text: string, found: Found): void {
   else found.heading = line;
 }
 
+/** "Taro(no) matcha(yes)", "taro: no matcha: yes", "taro no matcha yes": each belongs to the name before it. */
+const EACH = /\s*(?:[,;.\n]\s*)?((?:(?!\b(?:yes|no)\b)[^=:;.!?()\n]){3,70}?)\s*(?:\(\s*(yes|no)\s*\)|[:=]\s*(yes|no)(?!\p{L})|\s(yes|no)(?!\p{L}))/iuy;
+function yesAndNo(text: string): string {
+  const [wanted, not]: [string[], string[]] = [[], []];
+  EACH.lastIndex = 0;
+  for (let at = 0; ; at = EACH.lastIndex) {
+    const found = EACH.exec(text);
+    if (!found) return wanted.length > 0 && not.length > 0 && /^[\s,;.!]*(?:(?:please|pls|thanks?|thank you|thx|tnx)[\s,.!]*)*$/i.test(text.slice(at)) ? `${not.map((name) => `no ${ITEM}${name}`).join("; ")}; ${wanted.join(", ")}` : text;
+    const name = found[1]!.trim();
+    if (!isOurs(name)) return text;
+    (/yes/i.test(found[2] ?? found[3] ?? found[4]!) ? wanted : not).push(name);
+  }
+}
+
+const EXACT = /\b(?:no (?:subs?|substitut\p{L}*|alternatives?|alternates?|replacements?|swaps)|(?:do ?n['’]?t|do not) (?:sub|substitute|swap))(?!\p{L}| (?:with|for|like|such)\b)/iu;
+
 /** The search itself, once what isn't about an item here is out of the way. */
-function answer(asked: string, typed: string): Found {
+function answer(whole: string, typed: string): Found {
+  const asked = yesAndNo(whole);
   const order = unheaded(asked);
   const { text: meant, gone, sure } = settled(WHO.test(order) ? order : mannerly(signedOff(order)));
   const query = countedAfter(plainOriginal(shorter(meant)));
@@ -1907,6 +1935,13 @@ function answer(asked: string, typed: string): Found {
     found.missing = [];
   }
   onlyThat(refusals.text, found, limited !== undefined);
+  // "2 Kona Fancy" isn't the other Kona.
+  if (/\bkona fancy\b/i.test(refusals.text) && !/\bmocha\b|\bkona\b[\s\S]*\bkona\b/i.test(refusals.text)) {
+    const other = (p: Product) => p.id !== "kona-mocha";
+    if (found.items.some((p) => p.id === "kona-fancy")) [found.items, found.related] = [found.items.filter(other), found.related.filter(other)];
+  }
+  // "No substitutes": only what they named.
+  if (found.items.length > 0 && EXACT.test(asked)) found.related = [];
   onTheWay(visible(asked), typed, found);
   if (found.items.length + found.related.length + found.leads.length === 0 && !found.heading && (found.left ?? []).length > 0) found.heading = NOTHING_LEFT;
   // Something is left after all, only not quite what they named.
@@ -2656,7 +2691,7 @@ function search(query: string, typed = query.trim()): Found {
     if (several && heading) missing = listed.filter((part) => !describes(part) && !search(part, typed).items.some((p) => printedFact(p, without))).map(shown);
   }
   // A flavor they know we might not have. Taro isn't ube.
-  const absent = [...new Set(core.filter((w) => FLAVORS.has(w)))];
+  const absent = [...new Set(core.filter((w) => FLAVORS.has(w) && !hit(ITEM_WORDS, w, true)))];
   if (source && items.length + related.length === 0 && !heading && absent.length === 1) heading = `We don’t see ${TWO_WORDS[absent[0]!] ?? absent[0]!} here. Ask us.`;
 
   // Everything with the word in its name counts. The sugar free and decaf ones come last, unless that's what they asked for.
