@@ -103,7 +103,8 @@ for (const group of only) {
   }
   for (const word of COLORS) {
     const holds = (one) => new RegExp(`\\b${word}\\b`).test(text(one)) && !some(one);
-    const says = (one) => SAYS_COLOR.test(text(one)) || codes(one).some((each) => SAYS_COLOR.test(each.toLowerCase())) || (one.codes ?? []).some(([label]) => SAYS_COLOR.test(label.toLowerCase()));
+    // Nobody makes a clear one of these.
+    const says = (one) => (word === "clear" && /\b(?:foam|styrofoam|paper|bagasse|steel|stainless|aluminum|wood|wooden)\b(?! wrapped)/i.test(one.title)) || SAYS_COLOR.test(text(one)) || codes(one).some((each) => SAYS_COLOR.test(each.toLowerCase())) || (one.codes ?? []).some(([label]) => SAYS_COLOR.test(label.toLowerCase()));
     for (const query of ways(group, word)) check(query, holds, says);
   }
   for (const [word, hold] of Object.entries(BRANDS)) {
