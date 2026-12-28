@@ -1,0 +1,11 @@
+{
+  "label": "Crown Bakery",
+  "kind": "Bakery",
+  "sky": "#3F9C7E",
+  "sea": "#0B3224",
+  "ink": "#EFE4B0",
+  "order": 6,
+  "sink": 0.1,
+  "hint": "Try an order time",
+  "words": "bread donuts cakes bagels pan de sal ensaymada pie barrigada rolls"
+}

@@ -12,3 +12,7 @@ declare module "virtual:showcase" {
 declare module "virtual:sites" {
   export const sites: { slug: string; load: () => Promise<{ default: import("react").ComponentType }> }[];
 }
+
+declare module "virtual:cards" {
+  export const cards: Record<string, import("./pages/landing/pieces").Card>;
+}

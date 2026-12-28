@@ -5,8 +5,9 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import type { OutputBundle } from "rollup";
 import { readStudioData, renderStudioIndex, STUDIO_DIR, STUDIO_FONTS } from "./scripts/concept-index.ts";
+import { cardModule } from "./scripts/cards.ts";
 import { assertPublicSafe, readShowcase, SHOWCASE_DIR, showcaseFiles } from "./scripts/showcase.ts";
-import { BUILD_DIR, includedSites, isExcluded } from "./scripts/sites.ts";
+import { BUILD_DIR, includedSites, isExcluded, includeHeld, readSites } from "./scripts/sites.ts";
 
 const PRIVATE_ASSETS_DIR = path.resolve(__dirname, "assets-private");
 const VIRTUAL_ID = "virtual:private-assets";
@@ -342,6 +343,27 @@ function showcasePlugin(): Plugin {
   };
 }
 
+/**
+ * `virtual:cards`: the drawing, colors and short name each gallery entry has on `/`. Only entries
+ * that are in `virtual:showcase` are imported, so a held concept's drawing never reaches a build.
+ */
+const CARDS_ID = "virtual:cards";
+
+function cardsPlugin(): Plugin {
+  return {
+    name: "cards-plugin",
+    resolveId(id) {
+      return id === CARDS_ID ? "\0" + CARDS_ID : null;
+    },
+    load(id) {
+      if (id !== "\0" + CARDS_ID) return null;
+      const code = cardModule(readShowcase());
+      assertPublicSafe(code);
+      return code;
+    },
+  };
+}
+
 function fontLicenses(): Plugin {
   return {
     name: "font-licenses",
@@ -356,7 +378,10 @@ function fontLicenses(): Plugin {
         });
       }
       const sites = path.resolve(__dirname, "src/sites");
+      // A held site's fonts don't ship, and its name shouldn't either.
+      const held = new Set(includeHeld ? [] : readSites().filter((site) => site.held).map((site) => site.slug));
       for (const site of fs.readdirSync(sites)) {
+        if (held.has(site)) continue;
         const dir = path.join(sites, site, "fonts");
         if (!fs.existsSync(dir)) continue;
         for (const name of fs.readdirSync(dir)) {
@@ -370,7 +395,7 @@ function fontLicenses(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [sitesPlugin(), fontLicenses(), react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin(), showcasePlugin()],
+  plugins: [sitesPlugin(), fontLicenses(), react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin(), showcasePlugin(), cardsPlugin()],
   build: {
     outDir: BUILD_DIR,
     target: "es2022",

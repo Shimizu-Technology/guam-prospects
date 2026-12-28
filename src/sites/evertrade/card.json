@@ -1,0 +1,12 @@
+{
+  "label": "Evertrade",
+  "kind": "Restaurant supplies",
+  "sky": "#FFFFFF",
+  "sea": "#A61C00",
+  "ink": "#FFFFFF",
+  "order": 8,
+  "sink": 0.05,
+  "hint": "Drag the jaw to fit a lid",
+  "words": "lids cups caliper hotel kitchen packaging containers bags boxes size",
+  "idea": "A lid has to fit the cup. So this site is a caliper. Set the rim size and it shows the cups and lids that match."
+}

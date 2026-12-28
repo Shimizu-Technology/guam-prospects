@@ -1,0 +1,11 @@
+{
+  "label": "Luen Fung",
+  "kind": "Food and household",
+  "sky": "#F0A6C2",
+  "sea": "#1C6BA8",
+  "ink": "#FFFFFF",
+  "order": 5,
+  "sink": 0.03,
+  "hint": "Pick a word off the truck",
+  "words": "seafood beef poultry pork produce dry food ice cream truck delivery distributor food wholesaler wholesale"
+}

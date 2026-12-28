@@ -1,0 +1,11 @@
+{
+  "label": "Ecolab Guam",
+  "kind": "Cleaning and sanitizing",
+  "sky": "#0062C4",
+  "sea": "#33245A",
+  "ink": "#FFFFFF",
+  "order": 14,
+  "sink": 0.12,
+  "hint": "Tap the number on your strip",
+  "words": "dish machine sanitizer laundry chemicals soap chlorine strip kitchen"
+}

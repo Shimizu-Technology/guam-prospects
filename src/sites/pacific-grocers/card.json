@@ -1,0 +1,11 @@
+{
+  "label": "Pacific Grocers",
+  "kind": "Groceries",
+  "sky": "#FFD21F",
+  "sea": "#0A3E87",
+  "ink": "#FFFFFF",
+  "order": 17,
+  "sink": 0.08,
+  "hint": "Say what ran out",
+  "words": "groceries cans shelf store delivery saipan chuuk kosrae pohnpei distributor food wholesaler wholesale"
+}
