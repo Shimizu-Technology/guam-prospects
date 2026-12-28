@@ -52,12 +52,18 @@ const KINDS: Record<string, string> = { bagel: "bagels", muffin: "muffins", croi
 /** Read as one word; this is how they're written. */
 const WRITTEN: Record<string, string> = { breadstick: "bread stick", breadroll: "bread roll", englishmuffin: "English muffin", creampuff: "cream puff", pandesal: "pan de sal", pandeleche: "pan de leche" };
 /** Says how much of the search was understood, and never what an item is. */
-export function headline({ matches, all, clear, without, kind, browse, sheets, unlisted, closest, need, sheet, named, help, other, order, unsure, unsaid, absent }: Found): string {
+export function headline(found: Found): string {
+  const { matches, all, clear, without, kind, browse, sheets, unlisted, closest, need, sheet, named, help, other, order, unsure, unsaid, absent, notHere } = found;
   if (need === "leave") return "Tell Sales what to leave out.";
   if (need === "order") return "We couldn’t match the whole order. Ask Sales with your exact wording.";
   if (need) return "We can’t tell from here. Ask us.";
   if (unsure) return "We may have read that wrong, so we haven’t guessed.";
   if (browse) return `${matches.length} breads and pastries. Ask Sales about anything else.`;
+  if (notHere) {
+    const none = `There’s no ${new Intl.ListFormat("en-US", { type: "disjunction" }).format(notHere.map((w) => WRITTEN[w] ?? w))} on this list.`;
+    if (absent || unsaid || matches.length === 0) return `${none} ${headline({ ...found, notHere: undefined })}`;
+    return `${without?.length ? headline({ ...found, notHere: undefined }) : `${matches.length} ${matches.length === 1 ? "item" : "items"}`}. ${none}`;
+  }
   if (sheets && matches.length + closest.length === 0) return `${sheets.length} price sheets`;
   if (absent) return `There’s no ${WRITTEN[absent] ?? absent} on this list. Ask Sales.`;
   if (unsaid) return `The list doesn’t say ${unsaid}. Ask Sales.`;

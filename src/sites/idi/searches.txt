@@ -875,7 +875,7 @@ customers hate raisins: danish and cookies |  |  | can’t tell
 ditch the blueberry bagels, keep plain | Plain bagel |  |
 muffins, blueberry is a no | Chocolate muffin; Banana nut muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
 croissants — absolutely zero chocolate or almond for me | Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
-everything bagel no more, plain bagel yes |  |  | can’t tell
+everything bagel no more, plain bagel yes | Plain bagel |  |
 rather than donuts send us cookies | *cookies | Oreo cookie cheesecake |
 bagels w/ no blueberry or everything for me, 2 cs muffins |  | Plain bagel; Chocolate muffin; Banana nut muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
 don't need any more croissants or danish, just bagels | *bagels |  |
@@ -1096,7 +1096,7 @@ donuts, just don't give me powdered | Frosted mini donuts; Crunch mini donuts | 
 scones, no choc no blueb |  |  | can’t tell
 croissants -almond -chocolate | Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
 pastries but keep raisins far away |  |  | can’t tell
-please substitute the cinnamon roll with danish |  | Apple danish; Bear claw danish | asks first
+please substitute the cinnamon roll with danish | Apple danish; Bear claw danish |  |
 bagels only plain and everything, nada blueberry | Plain bagel; Everything bagel |  |
 danish, apple not needed this week | Bear claw danish |  |
 muffins, any but banana |  |  | can’t tell
@@ -1655,7 +1655,7 @@ tastykake minus frosted/crunch | Powdered mini donuts; Pink snowball |  |
 I said no cheesecake and no cookies, just the brownies | Fudge nut brownie |  | asks first
 bagels = yes, muffins = no, scones = yes | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
 everything on the snack list excluding tastykake and svenhards |  |  | snack sheet
-cinnamon rolls instead of raisin rolls and raisin snails |  |  | asks first
+cinnamon rolls instead of raisin rolls and raisin snails | Large cinnamon roll |  |
 no more almond croissants and chocolate croissants, butter ones only |  | Butter croissant; Peanut butter cookie |
 pastries with neither apple nor cinnamon | Almond filled croissant; Chocolate bar croissant … 15 |  |
 desserts, X the tiramisu and the brownie | New York cheesecake; Oreo cookie cheesecake; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie |  |
@@ -1693,7 +1693,7 @@ the kids won't eat blueberry, so plain bagels | Plain bagel |  |
 not interested in batter, only baked muffins |  | *muffins |
 bagels (none with blueberry, please) | Plain bagel; Everything bagel |  |
 croissants minus almond & chocolate | Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
-take off the danish, keep the scones |  |  | can’t tell
+take off the danish, keep the scones | *scones |  |
 ain't nobody want no scones, muffins pls |  |  | asks first
 bread, but hold the hamburger buns and hot dog buns | Sandwich ciabatta square; Classic white round top loaf; Honey wheat loaf; Butterbread loaf |  |
 muffins, blueberry need not apply |  |  | can’t tell
@@ -2477,10 +2477,10 @@ cookies minus the oat | Chocolate chip cookie; Peanut butter cookie | Oreo cooki
 need plain bagels -Mia | Plain bagel |  |
 bagels no blueberry - Vic | Plain bagel; Everything bagel |  |
 need muffins -Nutella |  |  | can’t tell
-plain bagel, no napkins |  | Plain bagel |
-plain bagel, no paper towels |  | Plain bagel |
+plain bagel, no napkins | Plain bagel |  |
+plain bagel, no paper towels | Plain bagel |  |
 plain bagel, no toilet paper |  | Plain bagel |
-plain bagel, no paper cups |  | Plain bagel |
+plain bagel, no paper cups | Plain bagel |  |
 plain bagel, no milk |  |  | can’t tell
 plain bagel, no rice |  | Plain bagel |
 plain bagel, no fries |  | Plain bagel |
@@ -2578,7 +2578,7 @@ almond croissants w/o the glaze |  | Almond filled croissant |
 brownies not precut |  | Fudge nut brownie |
 loaves not frozen please |  | *loaves |
 6 inch hoagies not 8 |  | Sandwich ciabatta square | lechef sheet
-muffins no wrappers |  | Chocolate muffin; Banana nut muffin; Blueberry muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter |
+muffins no wrappers | *muffins | *batters |
 white loaf, not the honey wheat | Classic white round top loaf |  |
 donuts, just not the powdered | Frosted mini donuts; Crunch mini donuts |  |
 2 cs scones no chocolate, 1 cs cookies no peanut butter | Blueberry scone; Chocolate chip cookie; Cinnamon oat raisin cookie | Oreo cookie cheesecake |
@@ -2635,3 +2635,343 @@ gluten free bread not wheat |  |  | can’t tell
 wheat allergy, sliced bread not wheat |  |  | can’t tell
 sliced bread not whole wheat | Classic white round top loaf; Butterbread loaf |  |
 sandwich bread not wheat | Sandwich ciabatta square | Classic white round top loaf; Hot dog buns; Hamburger buns; Butterbread loaf |
+# Before round 12: swaps, a yes or no on each item, packing, rye, and this week against last week
+swap the brownies for cookies | *cookies | Oreo cookie cheesecake |
+switch the bagels to scones | *scones |  |
+replace the muffins with donuts | *donuts |  |
+swap out the loaves for buns | *buns |  |
+get rid of the muffins, add danish | Apple danish; Bear claw danish |  |
+get rid of the muffins add danish | Apple danish; Bear claw danish |  |
+lose the bagels add croissants | *croissants | *croissant doughs |
+add danish, get rid of the muffins | Apple danish; Bear claw danish |  |
+cookies instead of brownies | *cookies | Oreo cookie cheesecake |
+instead of brownies, cookies | *cookies | Oreo cookie cheesecake |
+can we swap brownies for cookies this week? | *cookies | Oreo cookie cheesecake |
+trade the scones for bagels | *bagels |  |
+change the brownies to cookies | *cookies | Oreo cookie cheesecake |
+substitute cookies for brownies | *cookies | Oreo cookie cheesecake |
+croissants(no) muffins(yes) | *muffins | *batters |
+croissants: no muffins: yes | *muffins | *batters |
+croissants no muffins yes | *muffins | *batters |
+croissants (no), muffins (yes) | *muffins | *batters |
+muffins yes croissants no | *muffins | *batters |
+muffins(yes) croissants(no) | *muffins | *batters |
+croissants - no, muffins - yes | *muffins | *batters |
+no: croissants yes: muffins | *muffins | *batters |
+muffins and donuts, no bags | Chocolate muffin; Banana nut muffin; Blueberry muffin; Powdered mini donuts; Frosted mini donuts; Crunch mini donuts | *batters |
+muffins, no boxes | *muffins | *batters |
+muffins no napkins | *muffins | *batters |
+bagels and scones, without lids | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
+2 cs muffins, no straws | *muffins | *batters |
+muffins and donuts, no labels | Chocolate muffin; Banana nut muffin; Blueberry muffin; Powdered mini donuts; Frosted mini donuts; Crunch mini donuts | *batters |
+muffins and donuts, no plastic bags please | Chocolate muffin; Banana nut muffin; Blueberry muffin; Powdered mini donuts; Frosted mini donuts; Crunch mini donuts | *batters |
+no bags, muffins and donuts | Chocolate muffin; Banana nut muffin; Blueberry muffin; Powdered mini donuts; Frosted mini donuts; Crunch mini donuts | *batters |
+muffins and donuts no paper bags or napkins | Chocolate muffin; Banana nut muffin; Blueberry muffin; Powdered mini donuts; Frosted mini donuts; Crunch mini donuts | *batters |
+bagels w/o packaging | *bagels |  |
+white bread, wheat bread, no rye | Classic white round top loaf; Honey wheat loaf |  |
+white and wheat bread, no rye | Classic white round top loaf; Honey wheat loaf |  |
+wheat bread and white bread, no rye bread | Honey wheat loaf; Classic white round top loaf |  |
+hot dog buns, loaves, no sourdough | Hot dog buns; Classic white round top loaf; Honey wheat loaf; Butterbread loaf |  |
+no rye |  |  | can’t tell
+rye allergy |  |  | can’t tell
+rye free bread |  |  | can’t tell
+no rye flour |  |  | can’t tell
+white bread, wheat bread, no rye flour |  |  | can’t tell
+white bread, wheat bread, rye allergy |  |  | can’t tell
+bagels, no rye |  |  | can’t tell
+bagels, no pita | *bagels |  |
+bread, no brioche | *breads |  |
+last week we got bagels, this week croissants | *croissants | *croissant doughs |
+last week bagels, this week croissants | *croissants | *croissant doughs |
+this week croissants, last week we got bagels | *croissants | *croissant doughs |
+we had muffins last time, scones this time | *scones |  |
+can we swap brownies for cookies? | *cookies | Oreo cookie cheesecake |
+can we swap brownies for cookies this week | *cookies | Oreo cookie cheesecake |
+swap brownies for cookies this week | *cookies | Oreo cookie cheesecake |
+is it ok to swap the brownies for cookies | *cookies | Oreo cookie cheesecake |
+2 cs croissants, swap the brownies for cookies | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie | Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough; Oreo cookie cheesecake |
+swap 2 cs brownies for 3 cs cookies | *cookies | Oreo cookie cheesecake |
+swap the plain bagels for blueberry | Blueberry bagel |  |
+swap the blueberry for plain bagels | Plain bagel |  |
+swap the 3 oz croissants for 2 oz croissants |  | Almond filled croissant; Chocolate bar croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Cream cheese filled croissant dough; Rectangle chocolate fudge croissant |
+swap the brownies for cookies and add danish | Apple danish; Bear claw danish; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie | Oreo cookie cheesecake |
+swap brownies for cookies and danish | Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie; Apple danish; Bear claw danish | Oreo cookie cheesecake |
+swap the brownies for cookies. thanks! | *cookies | Oreo cookie cheesecake |
+swap the brownies for sourdough |  |  | can’t tell
+swap the bagels for pita |  |  | can’t tell
+swap the tortillas for croissants |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+switch the delivery to friday |  |  |
+switch our delivery from monday to friday |  |  |
+change my croissant order to monday | *croissants | *croissant doughs | asks first
+change the bagels to 12 ct | *bagels |  | asks first
+swap in cookies for brownies | *cookies | Oreo cookie cheesecake |
+swap cookies in for the brownies | *cookies | Oreo cookie cheesecake |
+swap the brownies out for cookies | *cookies | Oreo cookie cheesecake |
+replace brownies by cookies | *cookies | Oreo cookie cheesecake |
+sub muffins for the scones | *muffins | *batters |
+swap half the brownies for cookies | Fudge nut brownie; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie | Oreo cookie cheesecake |
+swap some of the bagels for croissants | Plain bagel; Everything bagel; Blueberry bagel; Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | *croissant doughs |
+swap the brownies for something without nuts |  |  | can’t tell
+swap brownies for cookies, nut allergy |  |  | can’t tell
+swap brownies for cookies, no peanut butter | Chocolate chip cookie; Cinnamon oat raisin cookie | Oreo cookie cheesecake |
+swap the bagels for croissants, not the chocolate ones | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
+what can i swap the brownies for? |  |  | can’t tell
+get rid of the brownies |  |  | can’t tell
+muffins get rid of blueberry |  |  | can’t tell
+swap muffins for strawberries |  |  | can’t tell
+swap the apples for danish | Bear claw danish |  |
+swap muffins and scones for bagels | *bagels |  |
+replace the damaged bagels with new ones |  |  | can’t tell
+replace bagels with bagels | *bagels |  |
+swap out muffins, cookies instead | *cookies | Oreo cookie cheesecake |
+take off the brownies and add cookies | *cookies | Oreo cookie cheesecake |
+brownies → cookies | Fudge nut brownie; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie | Oreo cookie cheesecake |
+trade the muffin batter for muffins | *muffins |  |
+trade the muffins for muffin batter | *batters |  |
+bagels y croissants n | *bagels |  |
+croissants x 2 muffins yes |  | Almond filled croissant; Chocolate bar croissant … 15 |
+bagels(yes) croissants(no) scones(yes) | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
+bagels - yes; croissants - no; scones - no | *bagels |  |
+plain bagels: yes, blueberry bagels: no | Plain bagel |  |
+croissants no, muffins yes, donuts no | *muffins | *batters |
+croissants [no] muffins [yes] thanks | *muffins | *batters |
+muffins ✅ croissants ❌ | *muffins | *batters |
+chocolate: no blueberry: yes muffins |  |  | can’t tell
+muffins and donuts, no bags or croissants | Chocolate muffin; Banana nut muffin; Blueberry muffin; Powdered mini donuts; Frosted mini donuts; Crunch mini donuts | *batters |
+muffins no bags and croissants |  |  | can’t tell
+muffins and donuts, no bags, no croissants | Chocolate muffin; Banana nut muffin; Blueberry muffin; Powdered mini donuts; Frosted mini donuts; Crunch mini donuts | *batters |
+muffins, no lids on them | *muffins | *batters |
+no lids on the muffins | *muffins | *batters |
+no labels on the muffins please | *muffins | *batters |
+bagels, bags not needed | *bagels |  |
+bagels, we don't need bags | *bagels |  |
+bagels, dont send napkins | *bagels |  |
+bagels, no lids, straws or napkins | *bagels |  |
+bagels - no plastic | *bagels |  |
+bagels (no bags) | *bagels |  |
+bagels no bags thanks | *bagels |  |
+no bags or lids, bagels | *bagels |  |
+no bags |  |  | can’t tell
+no bags no lids |  |  | can’t tell
+do the bagels come without labels? |  | *bagels |
+bagels no nuts no bags |  |  | can’t tell
+bagels, no bagged ones |  |  | can’t tell
+croissants no butter, no bags |  |  | can’t tell
+2 cs muffins, 1 cs donuts, no straws or forks, no blueberry | Chocolate muffin; Banana nut muffin; Powdered mini donuts; Frosted mini donuts; Crunch mini donuts | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
+strawberries, no bags |  |  | produce sheet
+no boxes of bagels |  |  | can’t tell
+muffins, no 72 ct boxes | *muffins | *batters |
+muffins, not in plastic | *muffins | *batters |
+bagels last week, same again this week |  | *bagels |
+bagels last week and this week |  | *bagels |
+like last week, bagels | *bagels |  |
+same as last week, bagels and scones | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
+yesterday we ordered donuts, today we need brownies | Fudge nut brownie |  |
+last week 2 cs bagels, this week 3 cs scones | *scones |  |
+last week 2 cs bagels, this week 3 cs bagels | *bagels |  |
+last order was muffins, this order cookies | *cookies | Oreo cookie cheesecake |
+the bagels last week were stale, send croissants this week |  | Plain bagel; Everything bagel … 11 | asks first
+white bread, wheat bread, no rye, no nuts |  |  | can’t tell
+white bread, wheat bread, no rye or sourdough | Classic white round top loaf; Honey wheat loaf |  |
+white bread, no rye | Classic white round top loaf |  |
+white bread, wheat bread, without rye |  |  | can’t tell
+white bread, wheat bread, not rye | Classic white round top loaf; Honey wheat loaf |  |
+sliced bread, wheat bread, no rye thanks |  | *breads |
+white bread, wheat bread, no gluten, no rye |  |  | can’t tell
+no rye, white bread, wheat bread |  |  | can’t tell
+bagels and buns, no rye | Plain bagel; Everything bagel; Blueberry bagel; Hot dog buns; Hamburger buns |  |
+bagels, no rye bread | *bagels |  |
+bread, no wheat or rye |  |  | can’t tell
+honey wheat and butterbread and hold the rye | Honey wheat loaf; Butterbread loaf |  |
+bagels and english muffins, no pita |  | *bagels |
+cookies, no toast | *cookies | Oreo cookie cheesecake |
+no pita, white bread, wheat bread |  |  | asks first
+honey wheat and butterbread, hold the rye | Honey wheat loaf; Butterbread loaf |  |
+honey wheat, no rye | Honey wheat loaf |  |
+white bread, no rye, wheat bread |  |  | can’t tell
+bagels no rye or wheat |  |  | can’t tell
+muffins and scones, no rye |  |  | can’t tell
+no rye bagels |  |  | can’t tell
+no rye bread |  |  | can’t tell
+2 cs white bread, 2 cs wheat bread, no rye pls | Classic white round top loaf; Honey wheat loaf |  |
+white bread + wheat bread - no rye | Classic white round top loaf; Honey wheat loaf |  |
+white bread wheat bread no rye |  | Classic white round top loaf; Honey wheat loaf |
+need white bread and wheat bread but no rye | Classic white round top loaf; Honey wheat loaf |  |
+white bread, wheat bread. no rye. | Classic white round top loaf; Honey wheat loaf |  |
+white bread, wheat bread, and no rye please | Classic white round top loaf; Honey wheat loaf |  |
+white bread, wheat bread, no pumpernickel or rye | Classic white round top loaf; Honey wheat loaf |  |
+white bread, wheat bread, no barley, no rye |  |  | can’t tell
+celiac, white bread, wheat bread, no rye |  |  | can’t tell
+is there white bread and wheat bread with no rye? | Classic white round top loaf; Honey wheat loaf |  |
+do you have white bread, no rye in it |  |  | can’t tell
+white bread, wheat bread, no rye in it |  |  | can’t tell
+white bread wheat bread and rye |  | Classic white round top loaf; Honey wheat loaf |
+everything except rye |  |  | can’t tell
+bread but not rye or wheat |  |  | can’t tell
+we cant have rye, white bread and wheat bread |  |  | can’t tell
+white bread and wheat bread, nothing with rye |  |  | can’t tell
+buns and bagels, no pan de sal | Hot dog buns; Hamburger buns; Plain bagel; Everything bagel; Blueberry bagel |  |
+croissants and danish, no baguettes, no nuts |  |  | can’t tell
+croissants and danish, no baguettes, no chocolate | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant; Apple danish; Bear claw danish | *croissant doughs |
+donuts, no hoagies | *donuts |  |
+running low on hamburger buns and butterbread, but we still have plenty of ciabatta | Hamburger buns; Butterbread loaf |  |
+for the brunch saturday: danish, scones, and mini donuts. nothing with raisins | Apple danish; Bear claw danish; Chocolate scone; Blueberry scone; Powdered mini donuts; Frosted mini donuts; Crunch mini donuts |  |
+can u swap our usual blueberry scones for the chocolate ones | Chocolate scone |  |
+3 cs glazed cinnamon rolls, skip the snack packs |  | Large cinnamon roll |
+instead of the hoagies can we do hot dog buns |  | Hot dog buns |
+bear claws x2, apple danish x1, no tiramisu this round | Bear claw danish; Apple danish |  |
+plain bagels: 4, everything bagels: 0, blueberry bagels: 2 | Plain bagel; Blueberry bagel |  |
+cheesecake but not the oreo one | New York cheesecake |  |
+no lids or napkins needed, just 2 cs brownies | Fudge nut brownie |  |
+white bread, honey wheat, no rye or pumpernickel thanks | Classic white round top loaf; Honey wheat loaf |  |
+croissant dough yes / puff pastry no / muffin batter yes | Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter |  |
+last friday we ordered powdered donuts, this friday crunch donuts | Crunch mini donuts |  |
+we ran out of croissants, send butter ones, not the chocolate or almond | Butter croissant |  |
+drop the cappuccino batter and give us banana nut batter | Banana nut muffin batter |  |
+swap the hot dog buns for hamburger and keep the loaves | Classic white round top loaf; Honey wheat loaf; Butterbread loaf; Hamburger buns |  |
+cookies without raisins, no boxes pls | Chocolate chip cookie; Peanut butter cookie | Oreo cookie cheesecake |
+dont need any bread this week only pastries | Almond filled croissant; Chocolate bar croissant … 17 |  |
+get rid of everything except the bagels | *bagels |  |
+snowballs and swedish horns, no claws | Pink snowball; Swedish horns |  |
+is there a croissant that isnt sweet, no fruit no chocolate |  |  | can’t tell
+cancel everything but the bagels and scones | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
+out of muffins, need blueberry ones | Blueberry muffin | Blueberry muffin batter |
+bagels, plain ones | Plain bagel |  |
+2 cs bagels, plain ones please | Plain bagel |  |
+croissants, no chocolate ones | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
+croissants, butter ones and almond ones |  | Butter croissant; Almond filled croissant |
+last monday bagels, this monday donuts | *donuts |  |
+last year we got bagels, this month scones | *scones |  |
+this friday we need bagels | *bagels |  |
+don't swap the brownies for cookies | Fudge nut brownie |  |
+please do not replace the muffins with donuts | *muffins | *batters |
+no need to swap brownies for cookies |  |  | can’t tell
+never sub muffins for scones | *scones |  |
+you swapped the brownies for cookies last time, send brownies |  | Fudge nut brownie; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie; Oreo cookie cheesecake | asks first
+last time you swapped our brownies for cookies |  | Fudge nut brownie; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie; Oreo cookie cheesecake | asks first
+why did you swap the muffins for scones? |  |  | can’t tell
+do you swap brownies for cookies? | *cookies | Oreo cookie cheesecake |
+if you're out of brownies, swap for cookies |  |  | can’t tell
+swap for cookies |  |  | can’t tell
+no swaps: brownies |  | Fudge nut brownie |
+if no brownies swap cookies |  |  | can’t tell
+swap the brownies for cookies unless they have nuts |  |  | can’t tell
+swap the brownies for cookies or danish | Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie; Apple danish; Bear claw danish | Oreo cookie cheesecake |
+swap brownies or muffins for cookies | *cookies | Oreo cookie cheesecake |
+swap brownies for cookies and muffins for scones |  |  | can’t tell
+swap brownies for cookies, muffins for scones |  |  | can’t tell
+swap brownies for cookies, bagels | Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie; Plain bagel; Everything bagel; Blueberry bagel | Oreo cookie cheesecake |
+swap brownies for cookies but keep the muffins | Chocolate muffin; Banana nut muffin; Blueberry muffin; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie | Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter; Oreo cookie cheesecake |
+no muffins yes scones |  | *scones |
+yes muffins no scones |  | Chocolate muffin; Banana nut muffin; Blueberry muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter |
+muffins no scones yes | *scones |  |
+muffins yes, scones no, bagels | Chocolate muffin; Banana nut muffin; Blueberry muffin; Plain bagel; Everything bagel; Blueberry bagel | *batters |
+muffins no nuts yes |  | Fudge nut brownie |
+muffins: no nuts, scones: yes |  |  | can’t tell
+bagels? no. scones? yes. | *scones |  |
+croissants yes chocolate no | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
+croissants yes, chocolate no | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
+no bags for the croissants, no chocolate ones | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
+no paper cups, croissants without chocolate | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
+no plastic, no muffins, bagels |  |  | asks first
+no trays of muffins, bagels |  |  | asks first
+no box of muffins, bagels |  |  | can’t tell
+bagels, no bag of muffins |  |  | can’t tell
+no snack packs no labels, muffins |  |  | asks first
+bread, no plastic bags or sliced ones |  |  | can’t tell
+no sandwich bread, bagels |  |  | asks first
+no cups, muffins or scones |  |  | can’t tell
+no lids, muffins, or scones |  |  | can’t tell
+no bags, no muffins or scones, just bagels | *bagels |  |
+last week we got bagels | *bagels |  |
+last week we got no bagels, this week send bagels |  |  | asks first
+last week we got bagels but no scones, this week scones |  |  | asks first
+last week we didnt get bagels, this week send them | *bagels |  |
+this week no bagels, last week we got bagels |  |  | asks first
+bagels last week, no bagels this week |  |  | can’t tell
+everything we got last week, no bagels |  |  | can’t tell
+last week bagels. this week no bagels, croissants |  |  | asks first
+get rid of everything except the bagels and no blueberry |  |  | can’t tell
+drop everything but the bagels at the back door |  |  | can’t tell
+cancel everything but the kitchen order |  |  | can’t tell
+bagels, send no plain ones | Everything bagel; Blueberry bagel |  |
+bagels, not plain ones | Everything bagel; Blueberry bagel |  |
+bagels, the plain ones are stale | Plain bagel |  | asks first
+scones, any chocolate ones? | Chocolate scone |  |
+croissants, send the almond ones not butter ones |  |  | can’t tell
+don't swap out the bagels for croissants please | *bagels |  |
+do not sub cookies for brownies | Fudge nut brownie |  |
+bagels, no bags, muffins | Plain bagel; Everything bagel; Blueberry bagel; Chocolate muffin; Banana nut muffin; Blueberry muffin | *batters |
+no bags, bagels and scones | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
+no bags or lids, bagels and scones | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
+don't replace anything |  |  | can’t tell
+don't replace the bagels |  |  | can’t tell
+we don't want you to swap the brownies for cookies |  |  | can’t tell
+no rye, just white bread | Classic white round top loaf |  |
+no rye, only the white loaf | Classic white round top loaf |  |
+no rye, just bagels |  |  | can’t tell
+no labels on the box, butter croissants | Butter croissant |  |
+no lids on the cups, bagels |  | *bagels |
+no bags on the muffins or the scones | Chocolate muffin; Banana nut muffin; Blueberry muffin; Chocolate scone; Blueberry scone | *batters |
+bagels(no) loaves(yes) buns(yes) | Classic white round top loaf; Honey wheat loaf; Butterbread loaf; Hot dog buns; Hamburger buns |  |
+switch the snowballs over to crunch donuts | Crunch mini donuts |  |
+white loaf and honey wheat, not rye | Classic white round top loaf; Honey wheat loaf |  |
+we got too many scones last week, this week just brownies | Fudge nut brownie |  |
+4 trays cinnamon rolls, no stickers, no plastic | Large cinnamon roll |  |
+exchange our peanut butter cookies for chocolate chip | Chocolate chip cookie |  |
+can you replace the ciabatta with hamburger buns starting friday | Hamburger buns |  |
+2 everything bagels 2 plain bagels no straws no lids thank u |  | Everything bagel; Plain bagel |
+get rid of the tiramisu and add a cheesecake | *cheesecakes |  |
+puff pastry sheets, croissant dough, no batters | Puff pastry sheets; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |  |
+apple danish: yes, bear claw: no | Apple danish |  |
+lose the powdered donuts, add frosted |  | Frosted mini donuts |
+no napkins, 3 cs hot dog buns and 2 cs hamburger buns | *buns |  |
+yesterday was muffins, today do cookies | *cookies | Oreo cookie cheesecake |
+butter croissants plz, no labels on the box | Butter croissant |  |
+swap the oreo cheesecake for new york | New York cheesecake |  |
+no pumpernickel, just the white loaf | Classic white round top loaf |  |
+mini donuts but skip the crunch and the bags |  | Powdered mini donuts; Frosted mini donuts |
+bagels for monday, scones for tuesday, no croissants either day | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
+all your muffins minus the banana nut, minus napkins | Chocolate muffin; Blueberry muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter |
+claws: no; horns: yes, thanks | Swedish horns |  |
+claws: no; horns: yes | Swedish horns |  |
+bagels: no; scones: yes, thanks | *scones |  |
+muffin batter instead of muffins | *batters |  |
+2 cs croissants, cookies instead of brownies | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie | Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough; Oreo cookie cheesecake |
+cookies instead of brownies, danish | Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie; Apple danish; Bear claw danish | Oreo cookie cheesecake |
+muffins: no; muffin batter: yes, thanks | *batters |  |
+croissant dough instead of croissants | *croissant doughs |  |
+delivery friday instead of monday |  |  | show islands
+bagels on friday instead of monday |  |  | can’t tell
+sliced bread instead of buns |  | Sandwich ciabatta square; Classic white round top loaf; Honey wheat loaf; Butterbread loaf |
+plain instead of blueberry bagels | Plain bagel |  |
+can we get scones instead of the bagels this week? | *scones |  |
+muffins rather than donuts please | *muffins | *batters |
+not muffins, cookies instead of scones | *cookies | Oreo cookie cheesecake |
+no cookies instead of scones |  |  | can’t tell
+swap the bagels for no scones |  |  | can’t tell
+swap the bagels for no nuts |  |  | can’t tell
+swap for no bagels |  |  | can’t tell
+instead of bagels, no scones |  |  | can’t tell
+don't swap the brownies for cookies. thank you! |  |  | can’t tell
+don't swap the brownies for cookies, ty :) |  |  | can’t tell
+don't you dare swap the brownies for cookies |  |  | can’t tell
+please don't ever swap the brownies for cookies | Fudge nut brownie |  |
+why don't we swap the brownies for cookies | *cookies | Oreo cookie cheesecake |
+why not swap the brownies for cookies? |  |  | can’t tell
+you can't swap our brownies for cookies |  |  | can’t tell
+stop swapping our brownies for cookies |  |  | can’t tell
+don't switch the bagels to scones and send danish |  |  | can’t tell
+don't replace muffins with scones, need croissants |  |  | can’t tell
+don't get rid of the muffins, add danish |  | Apple danish; Bear claw danish | asks first
+don't get rid of everything except the bagels |  |  | can’t tell
+swap out muffins, cookies instead please | *cookies | Oreo cookie cheesecake |
+swap out muffins, cookies instead 🙏 | *cookies | Oreo cookie cheesecake |
+last week we got bagels, this week croissants, ty :) | *croissants | *croissant doughs |
+croissants(no) muffins(yes) :) | *muffins | *batters |
+white bread, wheat bread, no rye 😊 | Classic white round top loaf; Honey wheat loaf |  |
+white bread, wheat bread, no rye, ty :) | Classic white round top loaf; Honey wheat loaf |  |
+don't give us cookies instead of brownies |  |  | can’t tell
+no substitutions, muffins and donuts | Chocolate muffin; Banana nut muffin; Blueberry muffin; Powdered mini donuts; Frosted mini donuts; Crunch mini donuts | *batters |
+don't sub anything, 2 cs muffins | *muffins | *batters |
+don't change the bagels to scones next week |  |  | can’t tell

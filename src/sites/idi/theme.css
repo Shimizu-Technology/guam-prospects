@@ -887,6 +887,24 @@
     --lines: 3;
   }
 }
+/* The same on a tablet held upright, where the words are bigger still */
+@media (min-width: 700px) and (max-width: 1023px) and (orientation: portrait) {
+  [data-site="idi"] .stage {
+    --foot: calc(var(--hd) + 28px + 11vw * 1.96 + 2 * 1.4625rem + 18.6vw);
+    --tall: calc(var(--foot) + var(--tray) + 20px + 180px);
+  }
+  [data-site="idi"] .stage[data-still] {
+    --tall: calc(var(--foot) + var(--tray) + 34px + var(--card) + 128px);
+  }
+  [data-site="idi"] .stage:has([data-sheet="produce"].stage-now) {
+    --high: max(var(--tall), min(1100px, 100svh - var(--peek)));
+    --k: max(67.4vw, var(--cover));
+    --u: min(52vw, 39svh, 480px, (var(--high) - var(--tray) - 20px - var(--foot)) / 0.93);
+  }
+  [data-site="idi"] .stage[data-still]:has([data-sheet="produce"].stage-now) {
+    --still: max(128px, min(62svh - 400px, 300px, (var(--high) - var(--tray) - 34px - var(--card) - var(--foot)) / 0.93));
+  }
+}
 
 /* ---- The trucks ---- */
 [data-site="idi"] .trucks-photo {
