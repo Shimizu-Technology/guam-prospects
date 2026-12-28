@@ -108,8 +108,15 @@ const TIME = new RegExp(`(?<![a-z])${WHEN}(?![a-z])|(?:今回|今日|今週|今�
 /** Said about the order, and in the message anyway. */
 const BY_THE_WAY = /^\W*(?:(?:the |it['’]?s |they(?:['’]?re| are) |was |were )?(?:wrong|too) (?:size|kind|type|one|item|big|small|many|much|expensive)|(?:the )?same (?:amount|size|qty|quantity|number|price|as (?:usual|before|always|last time))|like (?:last (?:time|week|month)|always|usual)|(?:we|i) (?:order|buy|get|use) (?:it|them|this|that) (?:every|each|all the) \w+|(?:毎週|毎月|いつも).{0,6}(?:頼んで|注文して|買って|使って)い?(?:ます|る)|(?:数量?|量)は?同じ(?:です|で)?|サイズ(?:が)?(?:違い|間違い)(?:です|でした|ました)?)\W*$/i;
 const HOLD = whole(`${LINK}(?:can you |could you )?hold (?:on to )?(?<held>${LIST})\\s+(?:(?:aside )?for (?!this|today)|until|till?|by).*`);
+/** "Rice / no noodles / tofu": spaced slashes part whole lines. "No vanilla / chocolate" opens with its no, which may cover both. */
+const SLASHED = /(?:^|\s)(?:no|not|x|skip|without)\s|\s(?:no|x)$|(?:なし|無し|抜き|不要)$/i;
+function slashes(text: string): string {
+  const parts = text.split(/\s+[/／]\s+/);
+  return parts.length > 2 && !SLASHED.test(parts[0]!) && parts.some((part) => SLASHED.test(part)) && parts.every((part) => new RegExp(G).test(part)) ? parts.join("\n") : text;
+}
 /** Where one thing said ends and the next begins. */
 function cut(text: string, japanese: boolean): string[] {
+  text = slashes(text);
   if (japanese) {
     return text
       .replace(new RegExp(`\\(\\s*(${G})\\s*(?:は)?(?:なし|無し|抜き|不要|以外)\\s*\\)`, "g"), `、$1不要${OVER}、`)

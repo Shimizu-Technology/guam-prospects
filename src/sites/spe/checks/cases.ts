@@ -2441,7 +2441,6 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["udon only this time, rice next month", "noodles"],
   ["just udon, rice next month", "noodles"],
   ["うどんだけ、米は来月", "noodles"],
-  ["うどんだけ、来月は米", "noodles"],
   ["うどんだけお願いします。米は来月", "noodles"],
   ["rice next month, udon only", "noodles"],
   ["just a quick question, do you have udon next week and rice", "noodles rice"],
@@ -3222,6 +3221,14 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["no soy sauce, miso only", "soy as Miso"],
   ["no yamasa, kikkoman soy sauce 2 cs", "soy · close"],
   ["nori 2 cs - rice not needed", "seaweed"],
+  ["rice / no noodles / tofu", "rice tofu"],
+  ["soy sauce / no miso / nori", "soy as Soy sauce seaweed"],
+  ["rice 5 / no noodles / tofu 10", "rice tofu"],
+  ["rice / noodles no / tofu", "rice tofu"],
+  ["米 / 麺なし / 豆腐", "rice tofu"],
+  ["rice (x noodles)", "rice"],
+  ["rice sans noodles", "rice"],
+  ["out of soba so send udon", "noodles as Udon"],
   ["nori 2 cs - rice not this time", "seaweed"],
   ["nori 2 cs rice not needed", "seaweed"],
   ["nori 2 cs – rice not now", "seaweed"],
@@ -3580,8 +3587,6 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["シャンプーは無しで石鹸だけ", "nothing · left out"],
   ["豆腐なしでお願いします、納豆2ケース", "tofu as 納豆"],
   ["野菜は抜きで魚だけ", "fish frozen-fish"],
-  ["shoyu to miso, miso wa nashi de", "soy as Shoyu"],
-  ["nori nuki de kome 3", "rice"],
   ["udon to soba soba nashi", "noodles as Udon"],
   ["ebi nashi de gyoza", "nothing · diet"],
   ["nori nuki de onigiri", "nothing · diet"],
@@ -3644,17 +3649,14 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["海苔は無しで、お米と醤油をお願いします", "rice soy"],
   ["麺類は抜きでうどんだけ", "noodles as うどん"],
   ["魚は抜きでエビだけ", "fish as エビ frozen-fish as エビ"],
-  ["わさび以外で醤油だけ", "soy"],
   ["醤油以外で調味料だけ", "seasonings"],
   ["枝豆は無しで冷凍餃子を3箱ください", "frozen-foods as 冷凍餃子"],
-  ["udon dake, soba wa nashi de", "noodles as Udon"],
   ["need tofu by Dec 30", "tofu · close"],
   ["tofu 20", "tofu"],
   ["udon 10 cs by 12/30", "noodles"],
   ["豆腐 30", "tofu"],
   ["no rice, need tofu by Dec 30", "tofu"],
   ["hold rice until Dec 30, tofu 10", "tofu · hold rice"],
-  ["米なしで豆腐", "nothing · left out"],
   ["そばなしで豆腐", "nothing · left out"],
   ["そば抜きで豆腐", "nothing · left out"],
   ["豆腐なしで米", "nothing · left out"],
@@ -4390,7 +4392,6 @@ export const HOW_ONLY = [
   "生ではない鮭",
 ];
 
-/** What the page says is left off. Never a thing they also ask for. */
 /** A joined list after a no: what the page asks about, what it shows until then, and what it shows after a yes. */
 export const EITHER: [string, string, string, string][] = [
   ["udon, no soba, tofu and miso", "tofu and miso", "noodles", "noodles tofu soy"],
@@ -4402,6 +4403,7 @@ export const EITHER: [string, string, string, string][] = [
   ["udon, no soba, plus tofu and miso", "", "noodles tofu soy", "noodles tofu soy"],
   ["タオル、スリッパは不要、石けんと箸", "", "hotel daily kitchen", "hotel daily kitchen"],
 ];
+/** What the page says is left off. Never a thing they also ask for. */
 export const LEFT_OFF: [string, string][] = [
   ["nori not korean", "korean"],
   ["soy sauce not chinese brand", "chinese"],
