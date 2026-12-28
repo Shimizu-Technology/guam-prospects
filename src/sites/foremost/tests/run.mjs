@@ -17,6 +17,7 @@
  * 10. A "no" with a kind and a size after it, "except:" and other marks, what is in an item, a "no" in brackets, orders of two to six items, every name left out,
  *    a hello or a thank-you in front, and names one letter wrong. See mixed.mjs.
  * 11. An order that says no, or both, in other words, and marks: "last time A, this time B", "besides A we also need B", "A ❌ B ✅". See shapes.mjs.
+ * 12. Every name one letter at a time, as the search box shows it. See letters.mjs.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { answer, done, PRODUCTS, searchProducts } from "./load.mjs";
@@ -26,6 +27,7 @@ import { pairTest, useTest } from "./uses.mjs";
 import { insteadTest, packTest } from "./packs.mjs";
 import { noRowJoinedTest, noRowTest } from "./norow.mjs";
 import { shapesTest } from "./shapes.mjs";
+import { lettersTest } from "./letters.mjs";
 import { misreadTest } from "./misread.mjs";
 import { eachTest, sizeTest } from "./sizes.mjs";
 import { bothTest } from "./both.mjs";
@@ -94,4 +96,4 @@ for (const want of cases) {
 }
 console.log(`${cases.length - wrongs} of ${cases.length} buyers' searches right`);
 const notTyped = typedTest([...fresh.map(({ search }) => search), ...cases.map(({ search }) => search)]);
-await done(failed + wrongs + notTyped + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest() + sizeTest() + eachTest() + placeTest() + outTest() + avoidTest() + noTest() + longTest() + bothTest() + mixTest() + bracketTest() + markTest() + contentsTest() + orderTest() + afterTest() + freeTest() + Math.max(0, swapTest() - 10) + namesTest() + noRowTest() + noRowJoinedTest() + packTest() + insteadTest() + shapesTest() + politeTest(cases.map(({ search }) => search)) + Math.max(0, spellingTest() - 10) + misreadTest(cases));
+await done(failed + wrongs + notTyped + lettersTest(cases.map(({ search }) => search)) + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest() + sizeTest() + eachTest() + placeTest() + outTest() + avoidTest() + noTest() + longTest() + bothTest() + mixTest() + bracketTest() + markTest() + contentsTest() + orderTest() + afterTest() + freeTest() + Math.max(0, swapTest() - 10) + namesTest() + noRowTest() + noRowJoinedTest() + packTest() + insteadTest() + shapesTest() + politeTest(cases.map(({ search }) => search)) + Math.max(0, spellingTest() - 10) + misreadTest(cases));

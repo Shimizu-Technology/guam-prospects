@@ -49,20 +49,22 @@ export function mixTest(every = 1) {
 
 /** A "no" in brackets, with one or two more items around it. */
 const OTHERS = [["dasani", /^dasani/], ["whole milk", /^milk-whole/], ["quench 6L", /quench-6l/], ["barq's root beer", /barqs/], ["blend mocha", /blend-mocha/], ["sprite cans", /sprite-cans/]];
+const onlyIn = (is, a) => (/^cans?$/.test(a) ? fits(is).every((p) => / cans?\b/.test(p.pack)) : /^20 oz(?: bottles?)?$/.test(a) ? fits(is).every((p) => /20 oz bottle/.test(p.pack)) : false);
 export function bracketTest() {
   let wrong = 0;
   let n = 0;
   for (const [head, all, pieces] of HEADS) for (const [a, isA] of pieces) for (const [i, [other, isOther]] of OTHERS.entries()) {
     if (all.test(fits(isOther)[0].id)) continue;
     const [third, isThird] = OTHERS[(i + 1) % OTHERS.length];
-    for (const no of ["no", "not", "without"]) for (const [typed, want] of [
-      [`${head} (${no} ${a}) and ${other}`, [isOther]], [`${other}, ${head} (${no} ${a})`, [isOther]], [`${head} (${no} ${a}), ${other} and ${third}`, all.test(fits(isThird)[0].id) ? [isOther] : [isOther, isThird]],
+    for (const no of ["no", "not", "without"]) for (const [typed, want, said = want] of [
+      [`${head} (${no} ${a}) and ${other}`, [isOther]], // At the end it's about every line, so one that only comes in cans goes too.
+      [`${other}, ${head} (${no} ${a})`, onlyIn(isOther, a) && !/cans$/.test(other) ? [] : [isOther], [isOther]], [`${head} (${no} ${a}), ${other} and ${third}`, all.test(fits(isThird)[0].id) ? [isOther] : [isOther, isThird]],
     ]) {
       n += 1;
       const f = searchProducts(typed);
       const rows = [...f.items, ...f.close];
       const own = rows.filter((p) => all.test(p.id));
-      const why = own.some((p) => isA.test(p.id) && !want.some((w) => w.test(p.id)) && !OTHERS.some(([name, is]) => typed.includes(name) && is.test(p.id))) ? "shows what they left out" : own.length === 0 ? "lost the item" : want.some((w) => !rows.some(row(w))) ? "lost another" : sideFor(undefined, typed) !== (want.some((w) => coke(fits(w)[0])) === want.some((w) => !coke(fits(w)[0])) || coke(own[0]) !== coke(fits(want[0])[0]) ? "both" : coke(own[0]) ? "coke" : "foremost") ? "office" : "";
+      const why = own.some((p) => isA.test(p.id) && !want.some((w) => w.test(p.id)) && !OTHERS.some(([name, is]) => typed.includes(name) && is.test(p.id))) ? "shows what they left out" : own.length === 0 ? "lost the item" : want.some((w) => !rows.some(row(w))) ? "lost another" : sideFor(undefined, typed) !== (said.some((w) => coke(fits(w)[0])) === said.some((w) => !coke(fits(w)[0])) || coke(own[0]) !== coke(fits(said[0])[0]) ? "both" : coke(own[0]) ? "coke" : "foremost") ? "office" : "";
       if (why) {
         wrong += 1;
         if (wrong <= 30) console.log(`BRACKETS ${typed}: ${why} | ${f.say ?? ""} | ${rows.slice(0, 6).map((p) => p.id).join(" ")}`);

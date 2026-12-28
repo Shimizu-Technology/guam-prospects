@@ -7,7 +7,7 @@ import { GROUPS, PRODUCTS, type Group, type Product } from "../data";
 import { whole } from "../places";
 import { dropWaiting, pickPlace, sendNow, sendSoon, useAsk, useKeep, usePlace } from "../useAsk";
 import { Named, Office } from "./Rows";
-import { retrySearch, useSearch } from "./search";
+import { KEEP_GOING, retrySearch, useSearch } from "./search";
 
 const SHAPES: SpotShape[] = ["shoulder", "cheek", "knee"];
 
@@ -148,16 +148,23 @@ export function ProductsPage() {
   const fromUrl = params.get("q") ?? "";
   // The box keeps its own text, so the cursor stays put while the address catches up.
   const [q, setQ] = useState(fromUrl);
+  // What they typed, once they've stopped or pressed Enter. Until then nothing says a search failed.
+  const [settled, setSettled] = useState(fromUrl.trim());
+  const stops = useRef(0);
   const [seen, setSeen] = useState(visit);
   if (seen !== visit) {
     setSeen(visit);
     // Came from a link or the Back button, not from this page's own controls.
-    if (moved === "POP" || !(state as { own?: boolean } | null)?.own) setQ(fromUrl);
+    if (moved === "POP" || !(state as { own?: boolean } | null)?.own) {
+      setQ(fromUrl);
+      setSettled(fromUrl.trim());
+    }
   }
   const typed = q.trim();
   const show = GROUPS.find((g) => g.id === params.get("show"))?.id ?? null;
   const { search, failed } = useSearch(typed !== "");
-  const answer = typed && search ? search.searchProducts(typed) : null;
+  const typing = typed !== settled;
+  const answer = typed && search ? (typing ? search.whileTyping(typed) : search.onceTyped(typed)) : null;
   // A sentence we may have misread shows no item until they ask to see what matched. A new search closes it again.
   const [opened, setOpened] = useState<string | null>(null);
   const count = useRef<HTMLParagraphElement>(null);
@@ -171,9 +178,12 @@ export function ProductsPage() {
     edit(next);
     setParams(next, { replace: true, state: { ...(state as object | null), own: true } });
   }
-  function set(value: string) {
+  function set(value: string, pasted = false) {
     setQ(value);
     setOpened(null);
+    window.clearTimeout(stops.current);
+    if (pasted) setSettled(value.trim());
+    else stops.current = window.setTimeout(() => setSettled(value.trim()), 800);
     sendSoon(() => change((next) => (value ? next.set("q", value) : next.delete("q"))));
   }
   /** The first filter is a step of its own, so Back returns to the whole list and Forward brings the filter back. */
@@ -195,6 +205,31 @@ export function ProductsPage() {
     return () => {
       document.removeEventListener("click", sendNow, true);
       dropWaiting();
+      window.clearTimeout(stops.current);
+    };
+  }, []);
+
+  // A pasted order makes the bar taller, and what has the keyboard's focus still stops under it.
+  useEffect(() => {
+    const own = bar.current;
+    if (!own) return;
+    const root = document.documentElement;
+    const watch = new ResizeObserver(() => root.style.setProperty("scroll-padding-top", `${Math.ceil(own.offsetHeight) + 14}px`));
+    watch.observe(own);
+    // Safari sometimes stops a row under the bar when tabbing backwards.
+    const uncover = (e: FocusEvent) => {
+      const to = e.target as HTMLElement;
+      if (own.contains(to) || !to.matches(":focus-visible")) return;
+      requestAnimationFrame(() => {
+        const hidden = own.getBoundingClientRect().bottom - to.getBoundingClientRect().top;
+        if (hidden > 0 && own.getBoundingClientRect().top <= 0) window.scrollBy({ top: -hidden - 8, behavior: "instant" });
+      });
+    };
+    document.addEventListener("focusin", uncover);
+    return () => {
+      watch.disconnect();
+      document.removeEventListener("focusin", uncover);
+      root.style.removeProperty("scroll-padding-top");
     };
   }, []);
 
@@ -247,12 +282,14 @@ export function ProductsPage() {
               aria-label="Search products"
               placeholder="Try milk, Sprite or 5 gal"
               value={q}
-              onChange={(e) => set(e.target.value)}
+              onChange={(e) => set(e.target.value, (e.nativeEvent as InputEvent).inputType === "insertFromPaste")}
               onKeyDown={(e) => {
                 // Enter searches. Shift and Enter starts a line, for a pasted or typed order.
                 if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
                 e.preventDefault();
                 sendNow();
+                window.clearTimeout(stops.current);
+                setSettled(typed);
                 // Puts a phone's keyboard away, so the results show.
                 if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
               }}
@@ -300,7 +337,7 @@ export function ProductsPage() {
         </p>
       )}
       <p ref={count} tabIndex={-1} className="count" role="status" data-plain={found && search?.firstOf(found) && found.kind !== "place" ? undefined : ""}>
-        {found && search?.headline(found)}
+        {found && search && (typing && !search.firstOf(found) && found.kind === "none" ? KEEP_GOING : search.headline(found))}
       </p>
       {typed && !(found && search) ? (
         <div className="none">
@@ -320,6 +357,7 @@ export function ProductsPage() {
         <search.Results
           found={found}
           typed={typed}
+          typing={typing}
           place={found.far ? undefined : place}
           onShow={() => {
             setOpened(typed);

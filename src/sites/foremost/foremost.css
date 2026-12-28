@@ -961,8 +961,8 @@
 }
 
 /* Jumps and focus stop under the sticky search bar. */
-html:has([data-site="foremost"] .products) { scroll-padding-top: 126px; }
-@media (min-width: 640px) { html:has([data-site="foremost"] .products) { scroll-padding-top: 74px; } }
+html:has([data-site="foremost"] .products) { scroll-padding-top: 138px; }
+@media (min-width: 640px) { html:has([data-site="foremost"] .products) { scroll-padding-top: 86px; } }
 
 /* Outside the block above: browsers ignore keyframes nested in a rule. */
 @keyframes foremost-rise { from { opacity: 0; transform: translateY(8px); } }

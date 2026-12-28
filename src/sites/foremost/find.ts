@@ -2371,7 +2371,7 @@ function bracketed(typed: string): Found | undefined {
   const lists = found.map(({ part, f }) => [...f.items, ...f.close].filter((p) => !left(part, p) && found.every((other) => other.part === part || !other.f.gone.includes(p) || says(part, p))));
   const rows = [...new Set([...lists.flatMap((l) => l.slice(0, 1)), ...lists.flat()])];
   const all = found.every(({ f }) => f.items.length > 0 && f.close.length === 0);
-  const sides = [...found.map(({ f }) => f.named), ...lists.filter((l) => l.length > 0).map((l) => together(l.map(sideOfItem)))].filter((side) => side !== undefined);
+  const sides = [...found.map(({ f }) => f.named), ...lists.map((l, i) => (l.length > 0 || !last ? l : [...(found[i]?.f.items ?? []), ...(found[i]?.f.close ?? [])])).filter((l) => l.length > 0).map((l) => together(l.map(sideOfItem)))].filter((side) => side !== undefined);
   const both = { named: together(sides), items: all ? rows : [], close: all ? [] : rows, places: found.flatMap(({ f }) => f.places), parts: lists.filter((l) => l.length > 0), missing: unplaced(found), gone: PRODUCTS.filter((p) => !rows.includes(p) && found.some(({ f }) => f.gone.includes(p))) };
   // One piece we can't read holds the rest back, as it does everywhere else.
   if (found.some(({ f }) => f.say === MISREAD)) return { ...both, kind: "none", items: [], close: [], parts: [], missing: [], say: MISREAD, held: { ...both, kind: "close", items: [], close: rows } };

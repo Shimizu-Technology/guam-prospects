@@ -6,6 +6,7 @@ import { CANT_TELL, deliveryLine, firstOf, headline, MISREAD, NOT_LISTED, sideOf
 import { aboutPlace, GUAM, ISLANDS, SAIPAN, SLUG, tel, whole, type Island, type Office as OfficeAddress } from "../places";
 import { useAsk, useKeep } from "../useAsk";
 import { Office, Rows } from "./Rows";
+import { KEEP_GOING } from "./search";
 
 /** Coca-Cola sizes come from past orders. */
 const SUPPLIED = "These sizes have been supplied before. Ask which are available now.";
@@ -62,7 +63,7 @@ function Grouped({ items: all, close: closest, parts }: { items: Product[]; clos
   );
 }
 
-export function Results({ found: f, typed, place, onAll, onShow }: { found: Found; typed: string; place?: Island; onAll: () => void; onShow: () => void }) {
+export function Results({ found: f, typed, typing, place, onAll, onShow }: { found: Found; typed: string; typing: boolean; place?: Island; onAll: () => void; onShow: () => void }) {
   const ask = useAsk();
   const cow = useKeep()(`/${SLUG}/chamoorita`);
   const { parts, missing } = f.held ?? f;
@@ -115,6 +116,14 @@ export function Results({ found: f, typed, place, onAll, onShow }: { found: Foun
             </button>
           </p>
         )}
+      </div>
+    );
+  }
+  if (typing && !firstOf(f) && f.kind === "none") {
+    return (
+      <div className="none">
+        <h2>{KEEP_GOING}</h2>
+        <p className="btns">{askThis}</p>
       </div>
     );
   }

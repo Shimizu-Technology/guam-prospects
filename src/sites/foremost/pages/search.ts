@@ -1,10 +1,12 @@
 import { useEffect, useReducer, useState } from "react";
 
-type Search = typeof import("../find") & typeof import("./Results");
+type Search = typeof import("../find") & typeof import("../typing") & typeof import("./Results");
+/** Stands where the rows go while a name is half typed. */
+export const KEEP_GOING = "Keep typing, or ask us.";
 let loaded: Search | undefined;
 export const loadSearch = () =>
-  Promise.all([import("../find"), import("./Results")]).then(([find, results]) => {
-    loaded = { ...find, ...results };
+  Promise.all([import("../find"), import("../typing"), import("./Results")]).then(([find, typing, results]) => {
+    loaded = { ...find, ...typing, ...results };
   });
 
 /** The search, once it's here. It's fetched when the page is idle, or at once when there are words to look up. The words wait in the box. */
