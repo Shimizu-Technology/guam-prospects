@@ -2,6 +2,7 @@
 import { splitOrder, withoutHeading } from "../src/kit/order.ts";
 
 const CASES = {
+  "2 cs pita. no taro": ["2 cs pita", "no taro"], "I need pita. Please leave out taro and napkins": ["I need pita", "Please leave out taro", "napkins"], "P.O. No 4471 pita": ["P.O. No 4471 pita"], "2 cs pita. no rush": ["2 cs pita. no rush"],
   "last time taro this time pita": ["last time taro", "this time pita"], "do not include taro with my pita": ["do not include taro", "with my pita"], "taro with my pita": ["taro with my pita"], "this time pita": ["this time pita"],
   "pita instead of taro": ["pita", "instead of taro"], "instead of taro can we get pita": ["instead of taro", "can we get pita"], "swap taro for pita": ["swap taro", "for pita"], "don't swap taro for pita": ["don't swap taro for pita"], "you sent pita instead of taro": ["you sent pita instead of taro"],
   "taro(no) pita(yes)": ["taro(no)", "pita(yes)"], "taro: no pita: yes": ["taro: no", "pita: yes"], "taro=no pita=yes": ["taro=no", "pita=yes"], "taro no pita yes": ["taro no", "pita yes"], "pita yes taro no": ["pita yes", "taro no"],
