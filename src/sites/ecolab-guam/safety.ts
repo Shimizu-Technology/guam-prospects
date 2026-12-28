@@ -480,6 +480,8 @@ function readingOf(query: string): string {
 /** What's left to look for once that's out of it: "looking for gloves". Undefined when there was nothing of the kind. */
 export function withoutPreventing(query: string): string | undefined {
   const text = readingOf(query);
+  // "Degreaser, avoid Orange Force" is a no, and nobody is being kept safe from it.
+  if (!rx(String.raw`\b(?:${SKIN}|${EYES}|${WORN}|${PERSON}|mouth|breath\w*|swallow\w*|splash\w*|spill\w*|fumes?|clothes|kids?|nobody|anyone)\b`).test(reading(query))) return undefined;
   return PREVENTING.test(query.toLowerCase().replace(/['’]/g, "")) && text !== reading(inEnglish(query)) ? text : undefined;
 }
 
@@ -553,9 +555,9 @@ function hitThem(text: string): Route[] {
 function whereIt(at: string): Route[] {
   return at === "mouth" ? ["swallowed"] : at === "face" ? ["eyes", "skin"] : rx(String.raw`^${EYES}$`).test(at) ? ["eyes"] : ["skin"];
 }
-/** What nobody here sells and nobody should put with bleach. Named beside it, with nothing else said, it's no order. */
-const NEVER_WITH = /\b(?:ammonia|windex|vinegar|acids?|muriatic|peroxide|drano|lye|alcohol)\b/;
-const BESIDE = /^(?:(?:i|we|need|want|get|have|some|any|the|a|of|for|price|using|use|is|can|\d+|cases?|cs|gal\w*) )*; (?:(?:and|with|plus|n|in|on|to|then) )?(?:(?:some|the|a|of|\d+|cases?|cs|gal\w*) )*;(?: (?:please|pls|price|together|ok|safe))*$/;
+/** What nobody here sells and nobody should put with bleach. Only the two of them, with no amount or price, is no order. */
+const NEVER_WITH = /\b(?:ammonia|windex|vinegar|acids?|muriatic|peroxide|drano|lye|drain (?:opener|cleaner)|rubbing alcohol)\b/;
+const BESIDE = /^(?:(?:the|some|using|use) )?; (?:(?:and|with|plus|n) )?(?:(?:the|some) )?;$/;
 
 function read(query: string): Answer {
   const said = asThings(readingOf(query));
@@ -606,7 +608,8 @@ function read(query: string): Answer {
   const again = /\b(?:another|replacements?|replaced?|refund|credit|new one|exchange)\b/.test(left) && !/\b(?:floor|ground|everywhere|all over|help|how|clean\w*|what|now|under|puddle|carpet|truck|car)\b/.test(left);
   const spilt = again ? "" : left.replace(NOT_A_SPILL, " ");
   if (kinds.size > 0 && ((SPILLED.test(spilt) && !(PLUMBED.test(text) && !/\bspill/.test(spilt))) || /^; on (?:the |our |my )?(?:floor|ground|tile|carpet)s?$/.test(spilt))) return { danger: { need: "spill", routes: [] }, maybe };
-  if (kinds.has("chlorine") && two && NEVER_WITH.test(text) && BESIDE.test(left)) return { danger: { need: "mix", routes: [] }, maybe: true };
+  const pair = chemicals(reading(query.replace(/[+&]/g, " and ")));
+  if (pair.kinds.has("chlorine") && pair.two && NEVER_WITH.test(text) && BESIDE.test(pair.left)) return { danger: { need: "mix", routes: [] }, maybe: true };
   if (joined(query, text)) {
     // "Went down the drain together", "what's that gas": it has happened, so somebody may be breathing it.
     const happened = !/\b(?:if|can|could|should|does|do|will|would|is it|ok|okay)\b/.test(left) && /\b(?:went (?:in|into|down)|got (?:in|into)|topped (?:off|up)|(?:that|the|this|some) gas|gas smell|(?:making|now) (?:\w+ )?(?:fumes?|gas|smoke)|stinks?|reeks?)\b/.test(left);

@@ -91,16 +91,16 @@ const NOT_FOR = new RegExp(String.raw`\b(?:sanitizer|disinfect\w*|bleach|chlorin
 /** The same for a person, a child's things, what goes in a mouth or an eye, and care that isn't a kitchen's. */
 const ON_A_PERSON = new RegExp(
   String.raw`\b(?:sanitizer|disinfect\w*|bleach|chlorine|clorox|quat|oasis(?: 146)?|ultrasan|sink (?:and )?surface|degreaser|cleaner)\b (?:(?!hand\b)\w+ ){0,3}?for (?:(?:the|my|our|your|his|her|a|an|some|cleaning|washing|sanitizer|treating) )*` +
-    String.raw`(?:drinks?$|drinking(?! (?:glass\w*|fountains?|cups?|straws?))|(?:well|water|ice|food|air|cuts?|me|body)$|bab(?:y|ys|ies)|infants?|newborns?|kids?|child|children|toddlers?|mouth|teeth|gums|hair|feet|foot|eyes?|ears?|nose|contact lens(?:es)?|contacts$|dentures?|retainers?|mouth ?guards?|(?:face )?masks?|cpap|humidifiers?|nebulizers?|medical|surgical|dental|tattoo\w*|needles?|plants|garden\w*)\b(?! (?:tables?|chairs?|high|seats?|menus?|areas?|rooms?|restrooms?|bathrooms?|sections?|clubs?|salons?|shops?|nets?|dryers?|schools?|clinics?|offices?|level|cent(?:er|re)s?))`,
+    String.raw`(?:drinks?$|drinking(?! (?:glass\w*|fountains?|cups?|straws?))|(?:well|water|ice|food|air|cuts?|body)$|bab(?:y|ys|ies)|infants?|newborns?|kids?|child|children|toddlers?|mouth|teeth|gums|hair|feet|foot|eyes?|ears?|nose|contact lens(?:es)?|contacts$|dentures?|retainers?|mouth ?guards?|(?:face )?masks?|cpap|humidifiers?|nebulizers?|medical|surgical|dental|tattoo\w*|needles?|plants|garden\w*)\b(?! (?:tables?|chairs?|high|seats?|menus?|areas?|rooms?|restrooms?|bathrooms?|sections?|clubs?|salons?|shops?|nets?|dryers?|schools?|clinics?|offices?|level|showers?|(?:\w+ )?(?:teams?|part(?:y|ies)|birthdays?|class(?:es)?|events?|camps?|leagues?)|dining|play\w*|day ?cares?|parks?|museums?|corners?|meals?|cent(?:er|re)s?))`,
 );
 /** "Sanitizer for", "bleach for my", "quat for drin": what it's for isn't finished, and it could be one of those. */
-const UNSAID_USE = /\b(?:for|on|in|to|with)(?: (?:the|my|our|your|his|her|their|a|an|some))*(?: (?:th?|m|o|ou|yo?|you))?\s*$/i;
+const UNSAID_USE = /\bfor(?: (?:the|my|our|your|his|her|their|a|an|some))*(?: (?:th?|m|o|ou|yo?|you))?\s*$/i;
 const COULD_BECOME = "drinking water well skin hands face body baby babies infant bottles pets dogs cats fish aquarium pool vegetables veggies fruit produce lettuce meat chicken food mouth teeth hair eyes kids children toddler wounds cuts contact dentures humidifier medical surgical plants silver ice".split(" ");
 export function unfinishedUse(query: string): boolean {
   if (/^\W*(?:whats?|which|who|where|how)\b/i.test(query) || !/\b(?:sani\w*|disinf\w*|bleach|chlor\w*|quat\w*|oasis|ultra ?san|cleaner|degreaser|sink (?:and|&) surface)\b/i.test(query)) return false;
-  if (UNSAID_USE.test(query)) return !/\b(?:looking for|need to|want to|goes? (?:in|on|with)|log ?in|come in)\s*$/i.test(query);
+  if (UNSAID_USE.test(query)) return !/\b(?:looking|go(?:es)?|going|asking|what|price|cost) for\s*$/i.test(query);
   const last = /\bfor (?:(?:the|my|our|your|his|her|their|a|an|some|cleaning|washing|sanitizing|drinking) )*([a-z]{1,9})$/i.exec(query)?.[1]?.toLowerCase();
-  return !!last && !OURS.has(last) && COULD_BECOME.some((w) => w.startsWith(last) && w !== last);
+  return !!last && !OURS.has(last) && !/^(?:me|us|him|them|it|now|his|her)$/.test(last) && COULD_BECOME.some((w) => w.startsWith(last) && w !== last);
 }
 const forSomebody = (part: string) => ON_A_PERSON.test(reading(part)) && !/\bhand (?:soap|sanitizer|wash|care)\b/.test(reading(part));
 const notFor = (part: string) => {
@@ -912,6 +912,7 @@ const A_UNIT = String.raw`(gallons?|gals?|ounces?|oz|lit(?:er|re)s?)`;
 const UNIT_ONLY = new RegExp(String.raw`(?<!\d\s*)\b${A_UNIT}\s+(?:(?:jugs?|sizes?|packs?|bottles?|ones?)\s+)?only\b|\b(?:only|just)\s+(?:(?:want|need|in|the|a)\s+)*${A_UNIT}\b`, "i");
 const JUST_A_UNIT = new RegExp(`^${A_UNIT}$`, "i");
 const fitsOnly = (only: string, size: string) => (JUST_A_UNIT.test(only) ? (/^g/i.test(only) ? /\bgal\b/ : /^o/i.test(only) ? /\boz\b/ : /\bL\b/).test(size) : sameSize(only, size));
+export const OTHER_SIZE = "The size we list is the one you don’t want. Ask Harmon about other sizes.";
 /** A row with only the packs they'd take, and what to say about them. A pack they said no to isn't named. */
 function leftOf(p: Product, refused: Set<string>, without: Set<string>, only: string[], wish = ""): Product {
   if (!p.packs) return p;
@@ -933,7 +934,9 @@ function leftOf(p: Product, refused: Set<string>, without: Set<string>, only: st
     if (some && k.also && !wants(k.also)) note = `Ecolab prints more than one pack for ${code}. Confirm the ${k.size} with Harmon before you order.`;
     return [some && k.also && !wants(k.also) ? { size: k.size, code } : k];
   });
-  if (packs.length === 0) note = `Only the ${new Intl.ListFormat("en").format([...new Set(p.packs.map((k) => k.size))])} ${p.packs.length > 1 ? "are" : "is"} listed. Ask Harmon about other sizes.`;
+  // The size they turned down isn't said back to them.
+  if (packs.length === 0 && only.length === 0) note = OTHER_SIZE;
+  else if (packs.length === 0) note = `Only the ${new Intl.ListFormat("en").format([...new Set(p.packs.map((k) => k.size))])} ${p.packs.length > 1 ? "are" : "is"} listed. Ask Harmon about other sizes.`;
   // "6102047, no wipes": the code is printed for something else, and that isn't named again.
   else if (packs.some((k) => (k.code ?? SHARED_CODE.code) === SHARED_CODE.code) && SHARED_CODE.items.some((i) => i.id !== p.id && refused.has(i.id))) note = `${SHARED_CODE.code} is also printed for another item. Say this is the one you want.`;
   // "Gallons only", and it comes in three of them: which one is theirs to say.

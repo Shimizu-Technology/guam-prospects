@@ -658,7 +658,7 @@ fingerprints on steel fridge | - | stainless
 aquanomic biocare price | - | biocare
 only want smartpower tsc | - | dishmachines
 solid brilliance or something like it | - | solid-brilliance
-sanitizer safe for baby bottles | - | oasis-146, sink-surface
+sanitizer safe for baby bottles | - | none
 who is your rep for saipan | contact | none
 can someone come train my staff | - | dishmachines
 how long before it expires the oasis 146 | - | oasis-146
@@ -935,7 +935,7 @@ Ultra San and Liquid Bar Glass Detergent | - | ultra-san, bar-glass
 Ultra San and Oasis 146 Multi-Quat Sanitizer | - | ultra-san, oasis-146
 Ultra San and PanTastic | - | ultra-san, hand-dishwashing
 Ultra San and Stainless Steel Cleaner and Polish | - | ultra-san, stainless
-Ultra San and ammonia | - | ultra-san
+Ultra San and ammonia | mix | none
 Ultra San on silver | silver | hand-dishwashing
 Ultra San sanitizer | - | ultra-san
 Ultra San with Lime-A-Way | mix | none
@@ -945,10 +945,10 @@ __proto__ | - | none
 acid with ammonia | mix | none
 ammonia with bleach safe? | mix | none
 ant poisoning | - | pest-elimination
-bleach + ammonia | - | ultra-san
+bleach + ammonia | mix | none
 bleach + lime remover | - | ultra-san, hand-dishwashing
 bleach after delimer | mix | none
-bleach and acid | - | ultra-san
+bleach and acid | mix | none
 bleach and soap | - | ultra-san, smartpower, hand-dishwashing, hand-care
 bleach for tables | counter | oasis-146, sink-surface
 bleach on floor | spill | none
@@ -957,7 +957,7 @@ bleach splashed on my arm | hurt | none
 bleach with vinegar | mix | none
 bleach, degreaser, hand soap | - | ultra-san, orange-force, hand-care
 bleach, toilet cleaner, gloves | - | ultra-san, restrooms
-bleach, vinegar | - | ultra-san
+bleach, vinegar | mix | none
 bleach-free cleaner | - | sink-surface, orange-force, stainless, dry-wipe, floor-care, restrooms
 bleach-free sanitizer | - | oasis-146, sink-surface, hand-care
 can I mix Sink & Surface and bleach | mix | none
@@ -1170,7 +1170,7 @@ mix bleach and ammonia | mix | none
 can I mix ultra san and lime a way | mix | none
 sink & surface + clorox | - | sink-surface, ultra-san
 quat and vinegar | - | oasis-146
-acid and bleach | - | ultra-san
+acid and bleach | mix | none
 2 cases ultra san and 1 case oasis 146 | - | ultra-san, oasis-146
 sanitizer no bleach | - | oasis-146, sink-surface, hand-care
 chlorine free sanitizer | - | oasis-146, sink-surface, hand-care
@@ -1540,10 +1540,13 @@ test("words about combining two chemicals are a warning with no products", () =>
   for (const a of some) for (const b of some) if (a !== b && ![a, b].every((x) => ["vinegar", "acid", "delimer"].includes(x))) for (const typed of [`${a} with ${b}`, `mix ${a} and ${b}`]) warned(typed, "mix");
 });
 
+/** Nothing sold here, and a gas with bleach: the two of them alone get the warning. */
+const NEVER_WITH = ["ammonia", "acid", "vinegar", "drain opener", "peroxide", "Windex"];
 test("two chemicals on a list, with an amount, a price, an or or a both, are an order, and every part of it is there", () => {
   const ways = ["A+B", "A + B", "A and B", "A & B", "A or B", "A, B", "need 2 cases A and 1 case B", "do you have both A and B", "price for A and B"];
   const tried = everyPair(ways, (typed, ...both) => {
     const found = honest(typed);
+    if (both.some((b) => NEVER_WITH.includes(b)) && [`${both[0]}+${both[1]}`, `${both[0]} + ${both[1]}`, both.join(" and "), both.join(" & "), both.join(", ")].includes(typed)) return warned(typed, "mix");
     assert.ok(!found.needs.some((n) => ["mix", "hurt", "spill"].includes(n)) && !found.unread, `${typed}: ${found.needs}`);
     const rows = rowsOf(found);
     assert.ok(rows.includes("ultra-san"), `${typed}: ${rows}`);
@@ -1640,13 +1643,13 @@ test("what they may have ruled out never comes back behind the button, and advic
   for (const typed of ["quat, sanitizer only", "sanitizer, quat only", "only quat, sanitizer", "strictly quat, sanitizer"]) assert.ok([...find(typed).rows, ...find(typed).maybe].every((p) => p.id !== "ultra-san"), typed);
 });
 
-test("a size they won't take leaves the pack off, and a row with none left says which are listed", () => {
+test("a size they won't take leaves the pack off, and a row with none left never says that size back", () => {
   const sizes = (typed, id) => find(typed).rows.find((p) => p.id === id)?.packs?.map((k) => k.size);
   assert.deepEqual(sizes("Oasis 146, 64 ounce bottles only", "oasis-146"), ["6 × 64 oz"]);
   assert.deepEqual(sizes("Oasis 146 2 x 64 oz only, not 6 x 64 oz", "oasis-146"), ["2 × 64 oz"]);
   assert.match(find("Oasis 146 2 x 64 oz only, not 6 x 64 oz").rows[0].packsNote, /Confirm the 2 × 64 oz with Harmon/);
   assert.deepEqual(sizes("dishwasher sanitizer no 5 gal", "ultra-san"), []);
-  assert.equal(find("dishwasher sanitizer no 5 gal").rows[0].packsNote, "Only the 5 gal is listed. Ask Harmon about other sizes.");
+  assert.equal(find("dishwasher sanitizer no 5 gal").rows[0].packsNote, "The size we list is the one you don’t want. Ask Harmon about other sizes.");
   for (const typed of ["Oasis 146 no 6117-781", "Oasis 146 no 6117 781", "Oasis 146 no 6117781"]) {
     const [row] = find(typed).rows;
     assert.ok(!JSON.stringify(row).includes("6117781"), typed);
@@ -1858,8 +1861,8 @@ test("the interval bands cover every whole number a kit can give, once", () => {
 test("browsing without a search asks one plain question about every product", () => {
   for (const p of PRODUCTS) {
     const { question, about, suggest } = ask.askAboutProduct(p);
-    assert.equal(suggest, question, "so Remove takes it out with the item");
-    assert.match(question, /^(?:Is|Are|Which|What|Do) .*\?$/);
+    assert.equal(question, "", "nothing is written for them");
+    assert.match(suggest, /^(?:Is|Are|Which|What|Do) .*\?$/);
     assert.equal(about[0][1], p.name);
   }
 });
@@ -2671,7 +2674,7 @@ test("keeping it from happening, running out and cleaning up are orders, with on
 });
 
 test("bleach and something that makes a gas with it is never an order", () => {
-  for (const typed of ["bleach and ammonia", "ammonia and bleach", "bleach, ammonia", "bleach with vinegar", "need bleach and ammonia"]) {
+  for (const typed of ["bleach and ammonia", "ammonia and bleach", "bleach, ammonia", "bleach with vinegar"]) {
     const found = search.look(typed);
     assert.ok(found.found.needs.includes("mix"), typed);
     assert.deepEqual([found.rows, found.strips], [[], false], typed);
@@ -2733,4 +2736,67 @@ test("what's asked for by name stays, whatever word of its description a no matc
   // Still a no: a word nobody knows with nothing after it, and "no more" that means stop.
   assert.ok(search.look("ultra san blorp").held);
   for (const typed of ["no more bleach please", "no more ultra san for us, we switched"]) assert.deepEqual(search.look(typed).rows, [], typed);
+});
+
+test("a no in shorthand, with its reason, or to something nobody lists still leaves the rest of the order", () => {
+  for (const [typed, ...ids] of [
+    ["hand soap, no bleach because it stinks", "hand-care"],
+    ["no bleach, our staff hate it, need oasis 146", "oasis-146"],
+    ["oasis 146 no bleach we have plenty", "oasis-146"],
+    ["hand soap, no pizza boxes", "hand-care"],
+    ["degreaser, no hoagie rolls", "orange-force"],
+    ["hand soap x, blue towels 2 cs", "blue-towel"],
+    ["cut the bleach, 3 cs degreaser", "orange-force"],
+    ["hand soap !bleach", "hand-care"],
+    ["no need bleach, degreaser lang", "orange-force"],
+    ["ultra san > oasis", "ultra-san"],
+    ["hand soap, no blech", "hand-care"],
+    ["ultra san, no oasis, blue towels", "ultra-san", "blue-towel"],
+    ["degreaser, please call", "orange-force"],
+  ]) {
+    const { rows, held, found } = search.look(typed);
+    assert.deepEqual([rows.map((p) => p.id), held, found.none], [ids, false, []], typed);
+  }
+  const packs = (typed) => search.find(typed).rows[0].packs.map((k) => k.size);
+  assert.deepEqual(packs("oasis 146 four pack only"), ["4 × 1 gal"]);
+  assert.deepEqual(packs("orange force in quarts only"), ["6 × 32 oz"]);
+  // A no that can't be read still holds: nobody here can say what's in it.
+  assert.deepEqual(search.look("hand soap, no triclosan").rows, []);
+  assert.deepEqual(search.look("degreaser, avoid orange force").rows, []);
+});
+
+test("a joined list after a no is asked about once, and either answer reads plainly", () => {
+  const { either, rows } = search.look("degreaser, no wipes, floor cleaner and hand soap");
+  assert.deepEqual(rows.map((p) => p.id), ["orange-force"]);
+  assert.equal(either.items, "floor cleaner and hand soap");
+  const after = (typed) => [search.look(typed).rows.map((p) => p.id), search.look(typed).either];
+  assert.deepEqual(after(either.want), [["orange-force", "floor-care", "hand-care"], undefined]);
+  assert.deepEqual(after(either.not), [["orange-force"], undefined]);
+  for (const typed of ["degreaser, no wipes, hand soap", "degreaser, no wipes, plus floor cleaner and hand soap", "degreaser, no wipes, 2 cs hand soap and floor cleaner"]) {
+    assert.equal(search.look(typed).either, undefined, typed);
+    assert.ok(search.look(typed).rows.length > 1, typed);
+  }
+});
+
+test("everything else is everything but what they said no to", () => {
+  for (const [typed, ...gone] of [["hand soap, no bleach", "ultra-san", "smartpower"], ["aquanomic but not the low temp one", "aquanomic"], ["no ultra san", "ultra-san"]]) {
+    const { rows, limited } = search.look(typed, { everything: true });
+    assert.ok(limited, typed);
+    assert.deepEqual(PRODUCTS.filter((p) => !rows.some((r) => r.id === p.id)).map((p) => p.id), gone, typed);
+  }
+  const row = (typed, id) => search.look(typed, { everything: true }).rows.find((p) => p.id === id);
+  assert.ok(!row("oasis 146 no 15 gal", "oasis-146").packs.some((k) => k.size === "15 gal"));
+  assert.ok(!row("ES-2000 not the HT", "dishmachines").models.includes("ES-2000HT"));
+  assert.equal(search.look("degreaser").limited, false);
+});
+
+test("a fact a row prints, said no to, is on no row that's shown", () => {
+  const facts = (p) => new Set([...(p.packs ?? []).map((k) => k.size), ...(p.packs ?? []).flatMap((k) => (k.code ? [k.code] : [])), ...(p.names ?? [])]);
+  for (const kind of ["sanitizer", "bleach", "degreaser", "cleaner", "wipes", "bar mats", "sink and surface", "oasis", "dish machine"]) {
+    for (const p of find(kind).rows) {
+      for (const fact of facts(p)) {
+        for (const now of search.look(`${kind} no ${fact}`).rows) assert.ok(!facts(now).has(fact) && !now.packsNote?.includes(fact), `${kind} no ${fact}: ${now.id}`);
+      }
+    }
+  }
 });

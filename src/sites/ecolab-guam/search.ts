@@ -1,5 +1,5 @@
 import { ruledOut as saysNoTo, turnsAway } from "../../kit/guard.ts";
-import { find as search, namedIn, type Found } from "./find.ts";
+import { find as search, namedIn, OTHER_SIZE, type Found } from "./find.ts";
 import { needs } from "./needs.ts";
 import { askAboutProduct as ask, type AskAbout, type Pack } from "./questions.ts";
 import { justHalf, ruledOut, sizesIn } from "./ruled-out.ts";
@@ -21,7 +21,7 @@ export function find(query: string, typing = false): Found | null {
     // "Gloves so my staff don't get bleach on their hands" asks for gloves.
     const wanted = withoutPreventing(query);
     const instead = wanted && checked(wanted, typing);
-    return instead && !instead.unread && instead.unsure.length === 0 ? { ...instead, asked: found.asked, needs: found.needs, routes: found.routes } : found;
+    return instead && !instead.unread && instead.unsure.length === 0 && found.refused.size === 0 ? { ...lastCheck(query, instead, typing), asked: found.asked, needs: found.needs, routes: found.routes } : found;
   } catch {
     const asked = query.trim();
     return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), cant: [], notHere: [], both: [], none: [], others: false, softener: false, skin: false, leftNames: [], apart: [], aside: new Set(), inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: true, understood: false, all: false };
@@ -37,10 +37,35 @@ function checked(query: string, typing: boolean): Found | null {
   const isGone = (name: string) => gone.some((g) => oneName(name).startsWith(g));
   const less = (rows: Product[]) => (gone.length === 0 ? rows : rows.flatMap((p) => (isGone(p.name) ? [] : p.models?.some(isGone) ? { ...p, models: p.models.filter((m) => !isGone(m)) } : p)));
   const inside = gone.length === 0 ? first.inside : new Map([...first.inside].map(([id, says]) => [id, says.filter((name) => !isGone(name))] as const).filter(([, says]) => says.length > 0));
-  const rest = gone.reduce((text, name) => text.replace(`, not the ${name}`, ""), plain);
+  const rest = besideFamily(plain);
   const found = lastCheck(justHalf(rest), { ...first, asked: query.trim(), rows: less(first.rows), maybe: less(first.maybe), inside }, typing);
-  return oneOddWord(plain, found) ? { ...found, unsure: [] } : found;
+  const read = oneOddWord(plain, found) ? { ...found, unsure: [] } : found;
+  const count = COUNT_ONLY.exec(plain);
+  return count ? { ...read, rows: read.rows.map((p) => ofCount(p, count[1] ?? count[2]!)) } : read;
 }
+
+/** "Four pack only": how many come together. */
+const COUNT_ONLY = /\b(?:only|just)\s+(?:the\s+|a\s+|in\s+)*(\d+)[\s-]?(?:packs?|pk|count|ct)\b|\b(\d+)[\s-]?(?:packs?|pk|count|ct)\s+only\b/i;
+function ofCount(p: Product, count: string): Product {
+  if (!p.packs?.length) return p;
+  const packs = p.packs.filter((k) => new RegExp(`^${count} (?!gal|oz|L\\b)`).test(k.size));
+  if (packs.length === p.packs.length) return p;
+  return { ...p, packs, which: undefined, packsNote: packs.length > 0 ? p.packsNote : `Only the ${new Intl.ListFormat("en").format(p.packs.map((k) => k.size))} ${p.packs.length > 1 ? "are" : "is"} listed. Ask Harmon about other sizes.` };
+}
+
+const IN_DIGITS: [RegExp, string][] = "one two three four five six seven eight nine ten eleven twelve".split(" ").map((word, i) => [new RegExp(String.raw`\b${word}(?=[\s-](?:packs?|pk|count|gal\w*|oz|ounces?|lit\w+)\b)`, "gi"), `${i + 1}`]);
+/** Why they don't want it, or that they have plenty: said about the no, and nothing in it is being ordered. */
+const A_REASON = [
+  /(\b(?:no|not|without|skip|hold|dont want|don['’]t want|dont need|don['’]t need)\b[^,;.!?\n]*?)[\s,]+(?:because|bec|cause|coz|cuz|since|due to)\b([^,;.!?\n]*)/gi,
+  /(\b(?:no|not|without|skip|hold|dont want|don['’]t want|dont need|don['’]t need)\b[^;.!?\n]*?)[\s,]+((?:(?:our|my|the|his|her)\s+)?(?:\w+\s+){1,2}?(?:hates?|dislikes?|dont like|don['’]t like|doesnt like|doesn['’]t like|cant stand|can['’]t stand|complain\w*|wont use|won['’]t use)\b[^,;.!?\n]*)/gi,
+  /(\b(?:no|not|without|skip|hold|dont want|don['’]t want|dont need|don['’]t need)\b[^;.!?\n]*?)[\s,]+((?:(?:we|i)(?:['’]ve)?\s+)(?:still\s+|already\s+)?(?:have\s+|got\s+)?(?:plenty|enough|lots|tons|a lot|too much|too many)\b[^,;.!?\n]*)/gi,
+];
+/** Things nobody here sells. "Hand soap, no pizza boxes" still wants the hand soap. */
+const NOT_OURS = /\b(?:and\s+|but\s+)?(?:no|not|without|dont (?:want|need)|don['’]t (?:want|need))\s+(?:any\s+|the\s+)?((?:[a-z'’-]+\s+){1,2}(?:rolls?|box(?:es)?|bags?|cups?|lids?|plates?|bowls?|trays?|containers?|buns?|forks?|spoons?|knives|straws?|napkins?|wraps?|foil|sticks?))\b(?:\s+(?:please|pls|thanks))?/gi;
+
+
+/** Their words without the one of a family they said no to, which is already out by its whole name. */
+const besideFamily = (plain: string) => FAMILY.reduce((text, [, , name]) => text.replace(`, not the ${name}`, ""), plain);
 
 /** The names that are one part of a bigger family, and how that part is asked for alone. */
 const FAMILY: [base: RegExp, part: string, name: string][] = [
@@ -65,7 +90,19 @@ const THEY_OUT = /^(\s*(?:hi|hello|hey|hafa adai)?[\s,]*)(?:(?:we|i)(?:['’]?ve
  * the 2.5" would take either.
  */
 function plainer(query: string): string {
-  let text = query;
+  let text = IN_DIGITS.reduce((t, [word, digit]) => t.replace(word, digit), query)
+    .replace(/\bhalf[\s-]gal(?:lon)?s?\b/gi, "64 oz")
+    .replace(/\bquarts?\b/gi, "32 oz");
+  for (const reason of A_REASON) text = text.replace(reason, (all: string, no: string, why: string) => (aName(why) ? all : no));
+  text = text.replace(NOT_OURS, (all: string, what: string) => (sizesIn(what).size > 0 || aName(what) || listed(what) ? all : " ").replace(/^ $/, ""));
+  // Shorthand for a no: "hand soap x", "cut the bleach", "!bleach", "no need bleach", "Ultra San > Oasis".
+  text = text
+    .replace(/(^|[\s,])!\s?(?=[a-z])/gi, "$1no ")
+    .replace(/\bno need\s+(?:for\s+|the\s+|na\s+)?(?=[a-z])(?!to\b)/gi, "no ")
+    .replace(/(^|[,;\n]\s*)([a-z][^,;\n]*?)\s+x(?=\s*(?:[,;\n]|$))/gi, (all: string, start: string, what: string) => (listed(what) && !SAYS.all.some((n) => n.words.join(" ").startsWith(bare(`${what} x`))) ? `${start}no ${what}` : all))
+    .replace(/(^|[,;\n]\s*)cut\s+(?:out\s+)?the\s+([^,;\n]+?)(?=\s*(?:[,;\n]|$))/gi, (all: string, start: string, what: string) => (listed(what) ? `${start}no ${what}` : all))
+    .replace(/\s+>\s+(?=[a-z])/gi, ", not ")
+    .replace(/\s+lang\b/gi, "");
   for (const [base, part, name] of FAMILY) {
     if (!base.test(text)) continue;
     text = text.replace(new RegExp(String.raw`${NOT_THE}(?:${part})\b(?!\s*(?:gal|oz|ppm))(?:\s+(?:one|ones|version|model|kind|type)\b|\s+aquanomic\b(?:\s+laundry)?)?`, "gi"), `, not the ${name}`);
@@ -73,7 +110,7 @@ function plainer(query: string): string {
     if (name.startsWith("Aquanomic") && text !== query && !/aquanomic(?! 2\.0 low-temp laundry)/i.test(text)) text = `aquanomic${text}`;
   }
   const out = THEY_OUT.exec(text);
-  if (out && listed(out[2]!) && !/\b(?:please|pls|thanks|thank you|for (?:us|me|now)|until|from|ever)\b/i.test(out[2]!) && !(out[3] && aName(out[3]))) text = `${out[1]}out of ${text.slice(out[0].length - out[2]!.length)}`;
+  if (out && listed(out[2]!) && !/\b(?:please|pls|thanks|thank you|for (?:us|me|now)|until|from|ever)\b/i.test(out[2]!) && /^(?:\s*(?:\d+|more|some|another|a|an|us|me|it|them|cases?|cs|boxe?s?|pails?|packs?|bottles?|jugs?|gal(?:lons?)?|rolls?|asap|today|tomorrow|please|pls|thanks|thank you)\b[\s,.!]*)*$/i.test(out[3] ?? "")) text = `${out[1]}out of ${text.slice(out[0].length - out[2]!.length)}`;
   // "Floor cleaner without bleach and restroom cleaner" is two cleaners.
   text = text.replace(/\b(cleaner|soap|detergent|sanitizer|polish)(s?\s+(?:without|with no|no)\s+\w+)\s+and\s+(?=\w+\s+\1\b)/gi, "$1$2, and need ");
   return text.replace(/\bif\s+(?:u|you|ya|they|there)\s+(?:dont|don['’]t|do not|no|cant|can['’]t)\s+(?:have|got|get)\s+(?:the\s+|any\s+)?(\d[\d.x×\s]*(?:gal(?:lons?)?|oz|l|liters?))\b[\s,]*(?:then\s+)?(?:(?:just|please|pls|can|u|you)\s+)*(?:send|give|get|bring|do)\s+(?:me\s+|us\s+)?(.+)$/i, "$2 or $1");
@@ -90,6 +127,22 @@ function oneOddWord(query: string, { unsure, rows, unread, refused }: Found): bo
   if (at < 0) return false;
   const before = words.slice(0, at).join(" ");
   return aName(before) && /^\d/.test(words[at + 1] ?? "");
+}
+
+/**
+ * "Degreaser, no wipes, floor cleaner and hand soap" can be read two ways, so the page asks once. Either answer
+ * is their own words with that part said plainly, for the box they can see.
+ */
+export function twoWays(query: string): { first: string; items: string; want: string; not: string } | undefined {
+  const said = /^\s*([^;\n]+?),?\s+(?:no|without|not)\s+([^,;\n]+?),\s*((?:[^,;\n]+?(?:,\s*(?:and\s+)?|\s+(?:and|&|n)\s+))+[^,;\n]+?)\s*[.!]*$/i.exec(query);
+  if (!said) return undefined;
+  const [, head, no, items] = said as unknown as [string, string, string, string];
+  // An amount, "also" or "plus" makes them wanted, and another no doesn't.
+  if (/\d|\b(?:also|plus|need|send|want|get|order|add|no|not|without|only|just|instead|please|pls|\w+ dozen)\b/i.test(items)) return undefined;
+  const each = items.split(/,\s*(?:and\s+)?|\s+(?:and|&|n)\s+/i).filter(Boolean);
+  if (each.length < 2 || !each.every(listed) || !listed(head)) return undefined;
+  const first = `${head}, no ${no}`;
+  return { first, items, want: `${head}, ${items}, no ${no}`, not: `${first}, ${each.map((one) => `no ${one}`).join(", ")}` };
 }
 
 /* ---------- The last check ---------- */
@@ -162,7 +215,7 @@ function allowed(p: Product, typed: string, typing = false): Product | null {
   // A name left out of the list has to leave the sentence it's in, and that's for the row's own words to do.
   if (none(names, p.names) || none(models, p.models) || names?.length !== p.names?.length) return null;
   // "Ultra San smaller than 5 gallons": the item without that pack, and who to ask, as the search does it.
-  if (none(packs, p.packs)) return { ...p, models, packs, packsNote: `Only the ${new Intl.ListFormat("en").format(p.packs!.map((k) => k.size))} ${p.packs!.length > 1 ? "are" : "is"} listed. Ask Harmon about other sizes.` };
+  if (none(packs, p.packs)) return { ...p, models, packs, packsNote: OTHER_SIZE };
   return { ...p, models, packs };
 }
 /**
@@ -171,7 +224,9 @@ function allowed(p: Product, typed: string, typing = false): Product | null {
  */
 export function lastCheck(typed: string, found: Found, typing = false): Found {
   // "Stainless polish, not a cleaner": it's both, and the page says so beside it.
-  const look = (rows: Product[]) => rows.flatMap((p) => (found.both.some((b) => b.id === p.id) ? p : (allowed(p, typed, typing) ?? [])));
+  // "Towels, no wipes" named nothing of ours, so a towel that's called a wipe isn't it.
+  const loosely = found.both.length > 0 && bare(ruledOut(typed).rest).split(" ").filter((w) => w && !LEAD_WORD.test(w) && !HOW_MUCH.test(w)).length < 2;
+  const look = (rows: Product[]) => rows.flatMap((p) => (!loosely && found.both.some((b) => b.id === p.id) ? p : (allowed(p, typed, typing) ?? [])));
   const [rows, maybe, apart] = [look(found.rows), look(found.maybe), look(found.apart)];
   const noStrips = (found.strips || found.maybeStrips) && refusedBy(typed, "Test strips", typing);
   // A name they said no to is never read back to them.
@@ -339,11 +394,24 @@ export interface Look {
   held: boolean;
   /** Not read yet: only the question can be sent. */
   wait: boolean;
+  /** Words after a no that could be wanted or not. */
+  either: ReturnType<typeof twoWays>;
+  /** They said no to something, so "everything" is everything but that. */
+  limited: boolean;
   rows: Product[];
   strips: boolean;
 }
-export function look(query: string, { typing = false, shown = false, hurt = false } = {}): Look {
-  const found = find(query, typing);
+export function look(query: string, { typing = false, shown = false, hurt = false, everything = false } = {}): Look {
+  let found = find(query, typing);
+  const either = !hurt && !typing && found && (found.unread || found.unsure.length > 0) && found.needs.length === 0 ? twoWays(query) : undefined;
+  if (either) found = { ...find(either.first)!, asked: found!.asked };
+  const limited = !!found && !found.all && !found.others && (found.refused.size > 0 || found.leftNames.length > 0 || found.rows.some((p) => !PRODUCTS.includes(p)));
+  if (everything && limited && !hurt && !typing) {
+    const { refused, rows } = found!;
+    const all = PRODUCTS.filter((p) => !refused.has(p.id)).map((p) => rows.find((r) => r.id === p.id) ?? p);
+    const rest = lastCheck(besideFamily(plainer(query)), { ...found!, rows: all, strips: !refused.has("strips"), others: true, unread: false, unsure: [], needs: [], apart: [] });
+    return { found: { ...rest, others: true }, begins: null, begun: null, held: false, wait: false, either: undefined, limited, rows: rest.rows, strips: rest.strips };
+  }
   const held = !!found?.unsure.length && !shown;
   const begins = query.trim() && !shown ? begun(query, found) : null;
   const early = typing && !shown && !!found && !found.all && !plainSoFar(query);
@@ -357,6 +425,8 @@ export function look(query: string, { typing = false, shown = false, hurt = fals
     begun: now,
     held,
     wait,
+    either,
+    limited,
     rows: none ? [] : now ? now.rows : shown ? (found?.maybe ?? []) : held ? [] : (found?.rows ?? []),
     strips: none ? false : now ? now.strips : shown ? !!found?.maybeStrips : !held && !!found?.strips,
   };

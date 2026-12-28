@@ -2379,6 +2379,12 @@
   color: var(--blue);
   font-weight: 650;
 }
+.eg-either {
+  margin-block: 12px 4px;
+}
+.eg-either p {
+  font-weight: 650;
+}
 /* The code that was typed. */
 .eg-packs [data-typed] {
   box-shadow: inset 0 0 0 2px var(--ink);

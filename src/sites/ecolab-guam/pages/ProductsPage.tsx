@@ -417,9 +417,11 @@ export function ProductsPage() {
   const hurt = first?.need === "hurt";
   /** They asked to see what an unsure search matched. The next search closes it. */
   const [shown, setShown] = useState(false);
+  /** They asked for the whole list. What they said no to stays out of it until Clear. */
+  const [everything, setEverything] = useState(false);
   /** What can be tapped is read in the same step as what it's for, so no product is ever a letter ahead of that. */
-  const look = useMemo(() => search?.look(query, { typing, shown, hurt }), [search, query, typing, shown, hurt]);
-  const { found = null, begins = null, begun = null, held = false, wait = false, rows = [], strips = false } = look ?? {};
+  const look = useMemo(() => search?.look(query, { typing, shown, hurt, everything }), [search, query, typing, shown, hurt, everything]);
+  const { found = null, begins = null, begun = null, held = false, wait = false, either, limited = false, rows = [], strips = false } = look ?? {};
   const urgent = first && !found ? { needs: [first.need], asked: typed } : found;
   const waiting = !!typed && !search;
   const sounds = useMemo(() => !!typed && couldBe(query.trim().replace(/[^\S\n]+/g, " ")), [query, typed]);
@@ -504,6 +506,7 @@ export function ProductsPage() {
     entered.current = false;
     setQuery(next);
     setShown(false);
+    setEverything(false);
     unsaved.current = next.trim() ? next : "";
     window.clearTimeout(later.current);
     later.current = window.setTimeout(save, 250);
@@ -511,6 +514,13 @@ export function ProductsPage() {
     if (next.trim()) still.current = window.setTimeout(() => setSettled(next), 800);
     else setSettled(next);
     fresh.current = true;
+  }
+
+  /** Their answer goes in the box, where they can see it and change it. */
+  function settle(words: string) {
+    type(words);
+    window.clearTimeout(still.current);
+    setSettled(words);
   }
 
   const showMatched = (
@@ -600,9 +610,6 @@ export function ProductsPage() {
               <button type="button" className="eg-button" onClick={() => ask(askAnything(typed))}>
                 Review my question
               </button>
-              <button type="button" className="eg-link" onClick={() => type("")}>
-                Show everything
-              </button>
             </div>
           </div>
         )}
@@ -628,9 +635,24 @@ export function ProductsPage() {
             {!shown && !typing && !begun && found.unknown.length > 0 && <p>We couldn’t match {found.unknown.join(" or ")}.</p>}
             {!shown && !typing && !begun && found.also.length > 0 && <p>Also in your question: {found.also.join(", ")}.</p>}
             {!shown && found.shared && <p>Ecolab’s bar sheet prints {SHARED_CODE.code} for both of these. Tap the pack you mean.</p>}
+            {either && (
+              <div className="eg-either" role="group" aria-label={`Do you want ${either.items}?`}>
+                <p>
+                  Do you want {either.items}, or no {either.items}?
+                </p>
+                <div className="eg-actions">
+                  <button type="button" className="eg-button" onClick={() => settle(either.want)}>
+                    I want {either.items}
+                  </button>
+                  <button type="button" className="eg-button" onClick={() => settle(either.not)}>
+                    No {either.items}
+                  </button>
+                </div>
+              </div>
+            )}
             {/* The whole request, before any one item in it. */}
             <div className="eg-actions">
-              <button type="button" className={found.understood || begun ? "eg-link" : "eg-button"} onClick={() => ask(askAnything(typed, found.needs.every((n) => n === "delivery") && (rows.length > 0 || strips)))}>
+              <button type="button" className={found.understood || begun || either ? "eg-link" : "eg-button"} onClick={() => ask(askAnything(typed, found.needs.every((n) => n === "delivery") && (rows.length > 0 || strips)))}>
                 Review my question
               </button>
               {found.all && (
@@ -639,9 +661,9 @@ export function ProductsPage() {
                 </a>
               )}
               {found.unread && !shown && !begun && maybe && showMatched}
-              {!found.unread && !found.all && (
-                <button type="button" className="eg-link" onClick={() => type("")}>
-                  Show everything
+              {!found.unread && !found.all && !everything && (
+                <button type="button" className="eg-link" onClick={() => (limited ? setEverything(true) : type(""))}>
+                  {limited ? "Show everything else" : "Show everything"}
                 </button>
               )}
             </div>

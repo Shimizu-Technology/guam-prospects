@@ -216,7 +216,7 @@ for (const engine of ["chromium", "webkit"]) {
         await page.close();
       }
       const page = await open(engine, products("dishwasher sanitizer no 5 gal"));
-      await page.getByText("Only the 5 gal is listed. Ask Harmon about other sizes.").waitFor();
+      await page.getByText("The size we list is the one you don’t want. Ask Harmon about other sizes.").waitFor();
       await page.close();
     });
 
