@@ -3538,10 +3538,10 @@ short rib 2 cs, tri tip no thank you | ~ short-rib
 short rib 2 cs, tri tip nvm | asks first; ~ short-rib
 short rib 2 cs, tri tip nevermind | asks first; ~ short-rib
 short rib 2 cs, tri tip cancelled | none; unclear no
-short rib 2 cs, tri tip later | ~ short-rib
-short rib 2 cs, tri tip next time | ~ short-rib
-short rib 2 cs, tri tip next week | = short-rib tri-tip
-short rib 2 cs, tri tip some other time | ~ short-rib
+short rib 2 cs, tri tip later | ~ short-rib; also tri tip later
+short rib 2 cs, tri tip next time | ~ short-rib; also tri tip next time
+short rib 2 cs, tri tip next week | ~ short-rib; also tri tip next week
+short rib 2 cs, tri tip some other time | ~ short-rib; also tri tip some other time
 short rib 2 cs, tri tip we're good | asks first; ~ short-rib
 short rib 2 cs, tri tip we have enough | none; unclear no
 short rib 2 cs, tri tip is fine for now | asks first; ~ short-rib
@@ -3668,3 +3668,77 @@ i got brisket last time, can i get ribeye this time | none; unclear no
 besides tyson what else do you have? | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
 besides milk what do you have | none; can't tell
 besides brisket and ribeye, what do you carry | ~ tenderloin patties strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+# Wrong deliveries, things no longer needed, and "besides"
+2 cs ribeye, no brisket, also tri tip | ~ ribeye tri-tip
+2 cs ribeye, no brisket, plus 1 cs tri tip | ~ ribeye tri-tip
+2 cs ribeye, no problem if out of brisket | ~ ribeye rib-roast brisket tomahawk
+2 cs ribeye. no brisket | ~ ribeye
+2 cs ribeye. not the brisket | ~ ribeye
+4 cs ribeye no subs for Tumon cafe Friday | ~ ribeye rib-roast tomahawk; on Guam
+5 cs ribeye, brisket later | ~ ribeye rib-roast tomahawk; also brisket later
+5 cs ribeye, brisket next week | ~ ribeye rib-roast tomahawk; also brisket next week
+5 cs ribeye. brisket later | ~ ribeye rib-roast tomahawk; also brisket later
+I need ribeye. Please leave out brisket and tri tip | ~ ribeye
+[x] ribeye [ ] brisket | none; unclear no
+another beef than certified angus beef | none; for sales; left out cab; all angus
+another cut than brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib; browsing
+another steak than strip | ~ ribeye t-bone tomahawk tenderloin; browsing
+any cut but ribeye | ~ tenderloin brisket patties strip tri-tip t-bone short-rib; browsing
+any other cuts than brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib; browsing
+any other fries than simplot | none; for sales; left out simplot
+any steak but ribeye | ~ strip t-bone tenderloin; browsing
+beef except brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+brisket (x) ribeye (check) | none; unclear no
+brisket no longer needed, send ribeye | ~ ribeye
+brisket not needed anymore. ribeye 2 cs | ~ ribeye
+brisket not needed. 5 cs ribeye | ~ ribeye
+brisket ❌ ribeye ✅ | ~ ribeye
+brisket 👎 ribeye 👍 | none; unclear no
+brisket, no longer needed. 5 cs ribeye | ~ ribeye
+cancel brisket. keep ribeye | ~ ribeye
+cancel the brisket and keep the ribeye | ~ ribeye
+don't want to run out of brisket | ~ brisket
+dont want to run out of ribeye this weekend | ~ ribeye rib-roast tomahawk
+got 2 cs brisket but we wanted ribeye | asks first; none
+got brisket but wanted ribeye | asks first; none
+got brisket, wanted ribeye | asks first; ~ ribeye rib-roast tomahawk
+hi got the brisket, wanted the ribeye | asks first; ~ ribeye rib-roast tomahawk
+keep ribeye, drop brisket | asks first; none
+last time brisket so this time ribeye | ~ ribeye
+last week 2 cs brisket, wanted ribeye | ~ brisket ribeye rib-roast tomahawk
+looking for the certified angus beef ribeye | = ribeye rib-roast cab + tomahawk
+no brisket or tri tip just ribeye and tomahawk | ~ ribeye tomahawk
+no problem if out of brisket, 2 cs ribeye is fine | ~ ribeye
+no problem if you're out of brisket, ribeye works | ~ ribeye
+no subs for brisket | none; can't tell
+no subs for the strip | none; can't tell
+no worries if ur out of tomahawk, 3 cs strip works | ~ strip
+not a huge order, just 2 cases brisket | ~ brisket
+not a huge order, just 2 cs ribeye and 1 brisket | ~ ribeye brisket
+other brands than tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+other cut than brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib; browsing
+other fries than simplot | none; for sales; left out simplot
+ribeye (x) brisket (check) | none; unclear no
+ribeye 5 cases. brisket later | ~ ribeye rib-roast tomahawk; also brisket later
+ribeye exclude brisket | ~ ribeye
+ribeye if you have it, if not brisket | ~ ribeye rib-roast brisket tomahawk
+ribeye, no brisket, plus tomahawk | ~ ribeye tomahawk
+ribeye, no brisket, plus tri tip and tomahawk | ~ ribeye tri-tip tomahawk
+ribeye, not brisket, also tri tip | ~ ribeye tri-tip
+ribeye. skip the brisket | ~ ribeye
+send ribeye. not the brisket one | ~ ribeye
+some other brand than kraft | ~ cab simplot hereford pauls california-sunshine tyson dreyers hormel hawaii-water pampangas saags nathans; browsing
+switch from brisket to ribeye | ~ ribeye
+the brisket is no longer needed. send 2 cs tenderloin | ~ tenderloin
+tomahawk not needed anymore | none; for sales; left out tomahawk
+tri tip no longer needed, just 2 cs strip | ~ strip
+we don't have any brisket left for the weekend | ~ brisket
+we dont have any ribeye left for the weekend | ~ ribeye rib-roast tomahawk
+we got brisket last week so this week only ribeye | ~ ribeye
+we had tomahawk last month, this month 2 cs brisket | ~ brisket
+you sent brisket, we ordered ribeye | asks first; ~ ribeye rib-roast tomahawk
+you sent brisket, we wanted ribeye | asks first; ~ ribeye rib-roast tomahawk
+no worries if tomahawk is out, 2 cs t-bone is ok | ~ t-bone
+no problem if you dont have tomahawk, ribeye works | ~ ribeye
+no problem if ur out of tomahawk, ribeye works | ~ ribeye
+no problem if the brisket is sold out, tri tip is fine | ~ tri-tip

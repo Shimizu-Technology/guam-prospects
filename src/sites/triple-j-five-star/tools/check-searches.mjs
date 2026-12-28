@@ -710,6 +710,7 @@ for (const [one, two] of pairsOf(PLAIN).filter((_, i) => i % 4 === 0 || process.
   for (const [i, no] of [`${a} not today`, `${a} not yet`, `${a}'s a no this week`, `${a} is a no`, `${a} not until next month`, `${a} some other time`, `we have plenty of ${a}`, `${a} not needed`, `${a} not right now`].entries())
     for (const query of [`2 cs ${b}, ${no}`, `hi ${no}, 2 cs ${b}`, `${no}. 2 cs ${b} thanks`].slice(i % 3, (i % 3) + (process.env.FULL ? 3 : 1))) wants("not today", query, two, one);
   wants("not today", `${b} x1 (skip ${a}), thanks`, two, one);
+  for (const query of [`last time ${a}, this time ${b}`, `we got ${a} last week so this week only ${b}`, `${a}, no longer needed. 2 cs ${b}`, `no problem if you're out of ${a}, ${b} works`, `cancel ${a}. keep ${b}`]) wants("not today", query, two, one);
 }
 /* Raw is the cut itself, with no cooked dish beside it. */
 for (const cut of CUTS)

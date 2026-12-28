@@ -1033,7 +1033,14 @@ const INSTEAD = [
   // "Last time 2 cs brisket, this time ribeye"
   new RegExp(`^(?<start>.*?)\\blast ${WHEN} (?:(?:we|i|it was|was|had|got|ordered|bought|took) )*(?<out>[^.;!?\\n]{3,60}?)[\\s,;.]+(?:but |and |so )?this ${WHEN}[\\s,]+(?<want>[^]+)$`, "iu"),
   // "Brisket last time, ribeye this time"
-  new RegExp(`^(?<start>\\s*)(?<out>[^,.;!?\\n]{3,60}?) last ${WHEN}[\\s,;.]+(?:but |and |so )?(?<want>[^,.;!?\\n]{3,60}?) this ${WHEN}\\s*[.!]?$`, "iu"),
+  new RegExp(`^(?<start>\\s*(?:(?:hi|hey|hello|ok|okay|morning|thanks|sorry)[ ,!]+)*)(?!(?:hi|hey|hello|ok|okay|morning|thanks|sorry) )(?<out>[^,.;!?\\n]{3,60}?) last ${WHEN}[\\s,;.]+(?:but |and |so )?(?<want>[^,.;!?\\n]{3,60}?) this ${WHEN}\\s*[.!]?$`, "iu"),
+  // "We got brisket last week so this week only ribeye"
+  new RegExp(`^(?<start>\\s*(?:(?:hi|hey|hello|ok|okay|morning|thanks|sorry)[ ,!]+)*)(?:we|i) (?:got|had|ordered|bought|took) (?<out>[^,.;!?\\n]{3,60}?) last ${WHEN}[\\s,;.]+(?:but |and |so )?this ${WHEN}[\\s,]+(?:(?:just|only|we want|we need) )*(?<want>[^]+)$`, "iu"),
+  // "Brisket, no longer needed. 5 cs ribeye"
+  /^(?<start>\s*(?:(?:hi|hey|hello|ok|okay|morning|thanks|sorry)[ ,!]+)*)(?!(?:hi|hey|hello|ok|okay|morning|thanks|sorry) )(?<out>[^,.;!?\n]{3,40}?),? (?:(?:is|are) )?(?:no longer|not) (?:needed|wanted|required)(?: any ?more)?[\s,;.]+(?<want>[^]+)$/iu,
+  // "No problem if you're out of brisket, ribeye works"
+  /^(?<start>.*?)\bno (?:problem|prob|worries|biggie|big deal) if (?:(?:you[’']?re|you are|ur|u r|it[’']?s|it is) )?(?:(?:all |sold )?out(?: of)?|(?:you |u )?(?:don[’']?t|do not) have) (?<out>[^,.;!?\n]{3,40}?)[,;.]\s*(?<want>[^]+?)(?: (?:is|are) (?:fine|ok|okay|good)(?: too)?| works?(?: too)?)?\s*[.!]?$/iu,
+  /^(?<start>.*?)\bno (?:problem|prob|worries|biggie|big deal) if (?:the )?(?<out>[^,.;!?\n]{3,40}?) (?:is|are) (?:all |sold )?(?:out|gone|unavailable)[,;.]\s*(?<want>[^]+?)(?: (?:is|are) (?:fine|ok|okay|good)(?: too)?| works?(?: too)?)?\s*[.!]?$/iu,
   // "Do not include brisket with my ribeye"
   /^(?<start>\s*)(?:please |pls )?(?:do not|don[’']?t|never) (?:include|add|send|put|pack|throw in) (?:any |the )?(?<out>[^,.;!?\n]{3,40}?) (?:with|in|to) (?:my|our|the) (?<want>[^]+)$/iu,
 ];
@@ -1082,6 +1089,14 @@ function tidy(said: string): string {
     .replace(/^(\s*(?:(?:hi|hey|hello)[ ,!]+)*)besides ([^.;!?\n]{3,40}?),? (?:we|i)(?:[’']d)? (?:also )?(?:need|want|will take|would like|like|order) ([^.;!?\n]{3,60}?)(?: too| also| as well)?(?=\s*(?:[.;!?\n]|$))/iu, (all: string, hi: string, one: string, two: string) => (names(one) && names(two) ? `${hi}${one} and ${two}` : all))
     .replace(/^\s*(?:(?:hi|hey|hello)[ ,!]+)*besides ([^.;!?\n]{3,40}?),? what (?:else )?(?:do |can |have )?(?:you|u) (?:guys )?(?:have|got|carry|sell|offer|stock)\s*[?.!]*$/iu, (all: string, one: string) => (names(one) ? `everything except ${one}` : all))
     .replace(/(?<=\p{L}) (?:exclude|excludes|excluded) (?=\p{L})/giu, " except ")
+    // "Got brisket, wanted ribeye" is a wrong delivery, the same as "you sent brisket".
+    .replace(/^(\s*(?:(?:hi|hey|hello)[ ,!]+)*)(?:we |i )?(?:got|received) ([^.;!?\n]{3,40}?)[\s,]+(?:but )?(?:we |i )?(?:wanted|ordered|asked for) (?=\p{L}|\d)/iu, (all: string, hi: string, one: string) => (names(one) ? `${hi}you sent ${one}, we ordered ` : all))
+    // "Any other cut than brisket"
+    .replace(/\b(?:(?:any|some) )?(?:other|another) ((?:beef )?(?:cuts?|steaks?|brands?)) (?:than|then|besides) (?=\p{L})/giu, "any $1 except ")
+    // "Ribeye, no brisket, plus tri tip": the plus starts something they want.
+    .replace(/([,;] ?(?:but )?(?:no|not|without|skip|hold the) [^,.;!?\n]{3,40}), ?(?:and )?(?:plus|also)(?: also)? ([^.;!?\n]{3,})/giu, (all: string, no: string, more: string) => (names(more) ? `${no}. ${more}` : all))
+    // "No subs for Tumon Cafe" says who it's for, not what.
+    .replace(/[\s,;.]+no (?:subs?|substitut\w*|swaps?) (for [^.;!?\n]+)/giu, (all: string, whom: string) => (names(whom) ? all : ` ${whom}`))
     .replace(/(?<=\p{L}),? but (only|just) (?=\p{L})/giu, " $1 ")
     .replace(/\b(no \p{L}[\p{L}’ -]{2,30}?) (?:anymore|any more|any longer)(?=\s*(?:[.,;!?\n]|$))/giu, "$1")
     // "No Tyson - 2 cs brisket": the dash is where the order starts.
