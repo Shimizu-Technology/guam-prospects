@@ -192,6 +192,8 @@ export function Range() {
     const one = found.length === 1;
     const { diet, rest, off, hold, unlisted } = result;
     const exact = result.exact || typing;
+    /** Japanese puts how a thing is wanted and what is turned down in the same words, so there it only says that all of it goes along. */
+    const naming = lang === "en" && !/[\u3041-\u9fff]/.test(typed);
     // What no line lists has its own answer below.
     const beside = result.also?.filter((part) => !unlisted?.includes(part));
     const also = beside?.length && !typing ? beside : undefined;
@@ -205,14 +207,14 @@ export function Range() {
             {lang === "ja" ? also.join("、") : ` ${also.join(", ")}.`}
           </span>
         )}
-        {off && (
+        {off && naming && (
           <span className="spe-also">
             {t(copy.off)}
-            {lang === "ja" ? off.join("、") : ` ${off.join(", ")}.`}
+            {` ${off.join(", ")}.`}
           </span>
         )}
         {hold && <span className="spe-also">{t(copy.hold, { item: hold.join(lang === "ja" ? "」「" : ", ") })}</span>}
-        {rest && <span className="spe-also">{t(copy.allOfIt)}</span>}
+        {(rest || (!naming && (off || result.no))) && <span className="spe-also">{t(copy.allOfIt)}</span>}
         <span>{t(diet ? copy.cantTell : copy.pickOne)}</span>
       </>
     );

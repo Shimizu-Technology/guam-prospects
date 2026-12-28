@@ -1668,10 +1668,27 @@ export function search(query: string, wanted?: boolean): Result {
   answerGiven = wanted ?? before;
   try {
     prepare();
-    const said = plainly(typed);
-    const read = plainlyOff(said, cleaned(said, stillAsked(said, lastCheck(said, plainNo(said, lastCheck(said, wholeMessage(said)))))));
+    const list = amounts(typed);
+    if (list === null) return { found: [], held: [], other: { topic: "general", text: typed } };
+    const { order, without } = asWanted(list);
+    // 餃子はえびなしで: whether there is any in it is for a person to say.
+    if (without.some(({ thing }) => IN_FOOD.test(thing))) return { found: [], other: { topic: "general", text: typed }, left: true, no: true };
+    const said = plainly(order);
+    let read = plainlyOff(said, cleaned(said, stillAsked(said, lastCheck(said, plainNo(said, lastCheck(said, wholeMessage(said)))))));
+    // What they want it without is on no card either.
+    if (without.length) {
+      const { off } = read;
+      read = { ...cleaned(said, { ...read, off: [...(off ?? []), ...without.map(({ thing }) => thing)] }), off };
+      const says = (thing: string, ...pairs: (Pair | undefined)[]) => pairs.some((pair) => pair && [pair.en, printed(pair.ja)].some((text) => text.toLowerCase().includes(thing.toLowerCase())));
+      const found = read.found.flatMap((one) => {
+        // 焼売は冷凍以外で: not from the line of frozen foods.
+        if (without.some(({ thing, goods }) => says(thing, one.line.name) && goods.some((word) => linesOf(word).includes(one.line.id)))) return [];
+        return [without.some(({ thing }) => says(thing, one.line.detail)) && "line" in one.subject ? { ...one, subject: { ...one.subject, brief: true } as Subject } : one];
+      });
+      read = found.length || !read.found.length ? { ...read, found, ...(found.length ? { no: true } : {}) } : { found: [], other: read.other, left: true, no: true };
+    }
     // えびは殻なしで: how they want it goes in the message, and the page says so.
-    if (said !== typed && HOW_CUT.test(typed) && read.found.length) read.rest = true;
+    if (said !== typed && (HOW_CUT.test(typed) || without.length) && read.found.length) read.rest = true;
     return said === typed ? read : inTheirWords(typed, read);
   } catch (error) {
     // Whatever goes wrong in here, the page stays up with their words in the box, and they can send them.
@@ -1680,6 +1697,33 @@ export function search(query: string, wanted?: boolean): Result {
   } finally {
     answerGiven = before;
   }
+}
+/** Things people can't have, as often as not. */
+const IN_FOOD = /魚|えび|エビ|海老|かに|カニ|蟹|卵|たまご|玉子|小麦|グルテン|乳|牛乳|そば粉|ナッツ|落花生|ピーナ|アレル|豚|ポーク|アルコール|添加物|shrimp|egg|wheat|gluten|dairy|milk|nuts?\b|pork/i;
+/** 豆腐と味噌、味噌はだしなしで: the miso was asked for already, and this is how they want it. */
+const WITHOUT = /[、,。\s]+([^\s、,。はがをも]{1,10})(?:は|が|も)(?!今回|今週|今日|今月|本日|当面|もう|まだ|別に|特に|とりあえず|一旦|しばらく|在庫|注文|追加|好き|やっぱり|やはり)([^\s、,。]{1,10}?)(?:は|を)?(?:(?:なし|無し|抜き|ぬき|以外)(?:の(?:もの|やつ|方))?|(?:じゃ|では)ない(?:もの|やつ|方))(?:で|が|を)?(?:お願い(?:します|いたします)|ください|下さい|希望(?:です)?|いい(?:です)?)?(?=\s*(?:$|[、,。\n]))/g;
+function asWanted(typed: string): { order: string; without: { thing: string; goods: readonly string[] }[] } {
+  const without: { thing: string; goods: readonly string[] }[] = [];
+  const order = typed.replace(isJapanese(typed) ? WITHOUT : /[,;.]\s*(?:the\s+)?([a-z][a-z ]*?)\s+not\s+(frozen|shelf[- ]stable)(?=[\s.!]*$)/gi, (whole, one: string, thing: string, at: number) => {
+    const before = goodsIn(typed.slice(0, at));
+    if (!goodsIn(one).length || !goodsIn(one).every((word) => before.some((other) => sameThing(word, other))) || goodsIn(thing).some((word) => before.includes(word))) return whole;
+    without.push({ thing, goods: goodsIn(one) });
+    return "";
+  });
+  return { order, without };
+}
+const NOT_ANY = /^(?:(?:今回は?)?(?:不要|なし|無し|(?:い|要)ら(?:ない|ん)|(?:い|要)りません)(?:です)?|(?:0|zero)(?:\s*[^\d\s]{1,6})?|none|no|nope|skip|not needed|[x×✕✗❌-])$/i;
+/** "Udon: 5 cases, soba: none", うどん：5ケース、そば：不要. Written out plainly, or null when a line of it can't be read. */
+function amounts(typed: string): string | null {
+  const lines = typed.normalize("NFKC").split(/[、,;。\n]+/).map((line) => line.trim()).filter(Boolean).map((line) => /^([^:→]+?)\s*(?::|→|->|=>)\s*(.+?)\.?$/.exec(line));
+  if (lines.length < 2 || lines.filter(Boolean).length < 2) return typed;
+  if (!lines.some((line) => line && NOT_ANY.test(line[2]!))) return lines.some((line) => line && /^\d.*(?:なし|無し|抜き|不要|以外)/.test(line[2]!) && goodsIn(line[1]!).length > 0) ? null : typed;
+  const read = lines.map((line) => (line && goodsIn(line[1]!).length === 1 && !refuses(line[1]!) ? { name: line[1]!, many: line[2]!, no: NOT_ANY.test(line[2]!) } : undefined));
+  if (read.some((line) => !line || (!line.no && !/^(?:x\s*)?[1-9]\d*(?:\.\d+)?\s*[^\s\d]{0,8}$/i.test(line.many)))) return lines.some((line) => !line || new RegExp(`^(?:${NO_LABEL}|${YES_LABEL})`).test(line[1]!)) ? typed : null;
+  const all = read as { name: string; many: string; no: boolean }[];
+  if (all.every(({ no }) => no)) return typed;
+  const japanese = isJapanese(typed);
+  return [...all.filter(({ no }) => no), ...all.filter(({ no }) => !no)].map(({ name, many, no }) => (japanese ? (no ? `${name}は今回不要` : `${name} ${many}`) : no ? `no ${name} this time` : `need ${many} ${name}`)).join(japanese ? "、" : ", ");
 }
 const NO_LABEL = "(?:今回)?(?:(?:い|要)ら(?:ない|ん)|必要(?:の|が|で|では)?ない|不必要|不要|除外)";
 const YES_LABEL = "(?:必要|要る|いる|欲しい|ほしい|注文|発注|希望)";
@@ -1735,6 +1779,7 @@ function plainly(typed: string): string {
     // "No frozen udon, shelf-stable only": the udon, kept the other way.
     .replace(/^(\s*(?:no|not|skip)\s+(?:the\s+)?(?:frozen|shelf[- ]stable)\s+([a-z]+(?: [a-z]+)?)\s*[,;.]\s*)(?:(?:just|only|need|want)\s+)*(?:the\s+)?(frozen|shelf[- ]stable)(?:\s+(?:ones?|kind|type))?(?:\s+(?:only|please|pls))*[\s.!]*$/i, (whole, no: string, one: string, form: string) => (goodsIn(one).length ? `${no}need ${form} ${one}` : whole));
   const said = labels(typed)
+    .replace(/プラスチック製(?:品|の(?:もの|容器))?/g, "プラスチック")
     .replace(new RegExp(HOW_CUT.source, "g"), (how, at: number, all: string) => (goodsIn(all.slice(0, at).split(/[、。,\s]/).at(-1)!).length ? "" : how))
     .replace(new RegExp(NO_MATERIAL.source, "g"), "$1は不要")
     .replace(RESTOCK, (whole, one: string) => (goodsIn(one).length && !refuses(one) ? `${one}をください` : whole))
@@ -1764,7 +1809,7 @@ const FORM = /^(?:(?:frozen|fresh|shelf[- ]stable)\s+|(?:冷凍(?!庫)|常温|�
 function cleaned(typed: string, read: Result): Result {
   const denied = (read.off ?? []).flatMap((name) => { const kind = name.match(KIND_WORD)?.[0]; return [...goodsIn(name), ...(kind ? [kind] : [])]; });
   // "Udon, not frozen": the line comes both ways, so the words that say so go.
-  const how = [...(typed.match(HOW_IT_COMES) ?? []), ...(typed.match(NOT_KEPT_JA) ?? []), ...(read.off ?? []).flatMap((name) => name.match(FORM) ?? [])].join(" ");
+  const how = [...(typed.match(HOW_IT_COMES) ?? []), ...(typed.match(NOT_KEPT_JA) ?? []), ...(read.off ?? []).flatMap((name) => name.match(FORM) ?? name.match(/^(?:(?:冷凍|常温|生)品?|frozen|shelf[- ]stable)$/i) ?? [])].join(" ");
   if (how) {
     const said = [/frozen|冷凍/i, /fresh|生/i, /shelf|常温/i].filter((one) => one.test(how));
     const brief = (rows: Found[]) => rows.map((one) => {
