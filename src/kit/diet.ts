@@ -107,7 +107,7 @@ function fold(text: string): string[] {
     // "no pig", "pig free", "we don't eat swine": pork. "pigs feet" reads the same in a printed name, so it still matches.
     .replace(/\b(?:pigs?|swine|hogs?)\b/g, "pork")
     // "pork-less"
-    .replace(/([a-z]{3,})-less\b/g, "$1less")
+    .replace(/([a-z]{3})-less\b/g, "$1less")
     .replace(/\bg\.\s?f\b\.?/g, "gf")
     .replace(/['’‘`´]/g, "")
     .replace(FALLBACK, "if short ")
@@ -530,6 +530,10 @@ const SAYS_NO = new RegExp(
 /** The slips that turn "leave this out" into a plain search: "other then Dove", "exept Dove", "witout Dove", "insted of Dove". Lowercase. */
 export function spellNo(typed: string): string {
   return typed.replace(/\b(other|rather) then\b/g, "$1 than")
+    // "86 list: shrimp, squid", "not this week: shrimp": a list of what they don't want. A person reads it.
+    .replace(/\b(?:86(?:['\u2019]?e?d)?(?= ?(?:list|items|board)\b| ?:)|not (?:for )?(?:this (?:week|time|month|order)|today|tonight|now|yet)(?= ?:))/g, "banned")
+    // "tri tip not today, 2 cs strip", "brisket's a no this week". Not "deliver not today, tomorrow".
+    .replace(/(?<=[a-z\d])(?<!\b(?:but|if|or|why|maybe))(?: is| are|['\u2019]?s)? (?:not (?:today|tonight|this (?:time|week|month|order|round))|a (?:hard |big )?no(?: (?:for )?(?:today|tonight|this (?:time|week|month|order|round)|for (?:us|me|now)))?)(?= ?(?:$|[,;.!|\n]))(?! ?[,;.!|\n]+ ?(?:but |maybe |just |rather )?(?:tomorrow|tmrw?|tonight|next|on|by|for|after|later|(?:mon|tues?|wed(?:nes)?|weds|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:days?)?)\b)/g, " not needed")
     // "don't want to run out of X", "we don't have any X left for the weekend"
     .replace(/\b(?:don['\u2019]?t|do not) (?:want to|wanna|want) (?:run|be) (?:out of|short on|low on) (?=[a-z\d])/g, "running low on ")
     .replace(/\b(?:don['\u2019]?t|do not) have any ((?:(?!(?:room|space|use|need|demand|budget|money|patience|interest)\b)[\w&]+ ){1,3})left for (?=(?:the |this |our )?(?:weekend|week|month|fiesta|party|event|holidays?|christmas|tomorrow|today|tonight)\b)/g, "have no $1left for ")
@@ -539,6 +543,8 @@ export function spellNo(typed: string): string {
     .replace(/\b(?:some |any )?(?:other|another) (?!than\b)((?:(?!(?:and|or|but|than|days?|times?|way|place|reason|address|number)\b)[\w&%'\u2019-]+ ){1,4})(?<!\b(?:cheaper|better|bigger|smaller|larger|stronger|lighter|sweeter|thicker|milder|more|less|worse|later|sooner|rather|faster|newer|lower|higher) )than (?=[a-z\d])/g, "$1other than ").replace(/\b(?:forgt|foget|frget|fogret|forgett|forgat)\b/g, "forget").replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|just|then) )bin (?=(?:the |that |those )?[a-z]{3})(?!(?:liners?|bags?|lids?|covers?|labels?|scoops?|size|number)\b)/g, "$1drop ").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|xecpt|xcept|xept|xcpt|exepted|excep|'?cept|expect(?= for\b))\b/g, "except")
     // "everything exc mug", "all cans ex. dew". Not "ex large", "my ex"
     .replace(/\bexc(?:\. ?|\s)(?=[a-z])/g, "except ").replace(/\b((?:all|any|every|everything|anything)(?: \w+){0,4}) ex\.? (?=[a-z])(?!(?:large|lg|small|sm|strong|hot(?! ?dogs?\b)|long|thin|thick|tender|virgin|wife|husband|boss|employee)\b)/g, "$1 except ")
+    // "you have no taro?", "why no taro", "how come there's no taro": they want it.
+    .replace(/(^ ?|[,;.!?|\n] ?|\b(?:so|hi|hey|hello|wait) )(?:(?:you|u|ya|yall|y['\u2019]all) (?:guys )?(?:(?:have|got|carry|sell) no|(?:dont|don['\u2019]t|do not) (?:have|carry|sell) any) (?=[^,;.!?|\n]{3,50}\?)|(?:why|how come)(?: is| are|['\u2019]s)?(?: there(?:['\u2019]?s| is| are)?| you(?: guys)?(?: have| got| carry| sell)?)? no (?=[a-z]))(?!(?:one|response|reply|answer|delivery|call|email|more)\b)/g, "$1do you have ")
     // "any cakes accept taro"
     .replace(/\b((?:any|every|all|everything|anything)(?: \w+){0,3}) accept (?=[a-z]|\d+%)(?!(?:ebt|snap|wic|cards?|credit|checks?|cash|visa|amex|food|payments?)\b)/g, "$1 except ")
     .replace(/\b(?:witout|whitout|witohut|withot|wihtout|wihout|withuot|wthout)\b/g, "without").replace(/\b(?:insted|instaed|insead|intead)\b/g, "instead").replace(/\bbeside (?=[a-z])(?!the |my |our |your |a |an |it\b|us\b|me\b|you\b)/g, "besides ");
