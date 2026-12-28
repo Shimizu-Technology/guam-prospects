@@ -27,6 +27,15 @@ function follow(before: string, after: string, start: number, length: number): n
 const theirs = (text: string, at: number, length: number) => (at < 0 || length === 0 ? text : `${text.slice(0, at)} ${text.slice(at + length)}`).trim();
 const names = (places: Island[]) => listed(places.map((i) => i.name));
 
+/** The words they wrote since, in whole words. */
+function written(before: string, after: string): string {
+  let [start, end] = [0, 0];
+  while (start < before.length && start < after.length && before[start] === after[start]) start += 1;
+  while (end < before.length - start && end < after.length - start && before[before.length - 1 - end] === after[after.length - 1 - end]) end += 1;
+  const head = after.slice(0, start).replace(/\S+$/, "");
+  const tail = after.slice(after.length - end).replace(/^\S+/, "");
+  return after.slice(head.length, after.length - tail.length).trim();
+}
 /** One question about one thing. The place decides which office gets it, and the message says so. */
 function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry; onClose: () => void }) {
   const known = usePlace();
@@ -78,11 +87,15 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const item = off ? undefined : inquiry.product;
   const words = useDeferredValue(text);
   // "Make that 2 cases of Sprite only", or "no Quench" after tapping Quench: they decide, and the item stays in the message until they do.
-  const [kept, setKept] = useState(() => keptOn.has(request));
+  const [kept, setKept] = useState(() => keptOn.get(request));
   const suggested = inquiry.suggest?.length ?? 0;
   const doubts = (now: string) => {
     const at = ours.get(request) ?? (inquiry.ours ? 0 : -1);
-    return item !== undefined && !kept && leavesOut(item, theirs(now, at, suggested), now !== inquiry.question && (at < 0 || suggested === 0));
+    if (item === undefined || now === kept) return false;
+    // They kept it once, so only a new no counts.
+    const added = kept === undefined ? undefined : written(kept, now);
+    if (added !== undefined && !leavesOut(item, added) && !/\b(?:no|not|cancel|skip|stop|remove)\b/i.test(added)) return false;
+    return leavesOut(item, theirs(now, at, suggested), now !== inquiry.question && (at < 0 || suggested === 0)) || (added !== undefined && leavesOut(item, added));
   };
   const doubted = doubts(words);
   const about = off ? [] : inquiry.about;
@@ -111,16 +124,12 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const length = inquiry.suggest?.length ?? 0;
   const start = () => ours.get(request) ?? (inquiry.ours ? 0 : -1);
   function keep() {
-    keptOn.add(request);
-    setKept(true);
+    keptOn.set(request, text);
+    setKept(text);
     box.current?.focus();
   }
   function takeOff(next: boolean) {
     setOff(next);
-    // Put back is a yes to the item.
-    if (next) keptOn.delete(request);
-    else keptOn.add(request);
-    setKept(!next);
     let rest = text;
     if (next) {
       takenOff.add(request);
@@ -142,6 +151,10 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
       rest = drafts.get(request) ?? inquiry.question;
       setText(rest);
     }
+    // Put back is a yes to the item, for the words there now.
+    if (next) keptOn.delete(request);
+    else keptOn.set(request, rest);
+    setKept(next ? undefined : rest);
     // They changed what it's about, so the company is worked out again. One they picked stays, if it sells the item they put back.
     const own = sideFor(inquiry.product, "");
     decide({ read: rest, chosen: next || settled.chosen === "both" || settled.chosen === own ? settled.chosen : undefined });

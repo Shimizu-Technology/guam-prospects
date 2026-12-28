@@ -273,6 +273,8 @@ export function ProductsPage() {
     };
   }, [typed, show]);
 
+  // A company whose every item they said no to has nowhere to jump to.
+  const sells = (h: (typeof HALVES)[number]) => !off || PRODUCTS.some((p) => !off.has(p) && GROUPS.some((g) => g.id === p.group && g.side === h.side));
   const halves = HALVES.map((h) => {
     const groups = GROUPS.filter((g) => g.side === h.side);
     return { ...h, groups, shown: groups.filter((g) => (!show || g.id === show) && !(off && PRODUCTS.every((p) => p.group !== g.id || off.has(p)))) };
@@ -326,7 +328,7 @@ export function ProductsPage() {
           </div>
           {!typed && (
             <nav className="jump" aria-label="Jump to">
-              {HALVES.map((h) => (
+              {HALVES.filter(sells).map((h) => (
                 <Link key={h.id} to={keep(`${pathname}${without ? `?no=${encodeURIComponent(without)}` : ""}#${h.id}`)} replace aria-current={(show ? halves[0]?.id === h.id : dark === (h.side === "coke")) ? "true" : undefined}>
                   {h.title}
                 </Link>
@@ -434,7 +436,7 @@ export function ProductsPage() {
             {h.shown.length === 0 && <p className="grp">You said no to these. Clear that above to see them.</p>}
             {h.shown.map((group) => (
               <Section key={group.id} group={group} items={PRODUCTS.filter((p) => p.group === group.id && p.id !== LEAD && !off?.has(p))} lead={group.id === "packaged" && !(off && PRODUCTS.some((p) => p.id === LEAD && off.has(p))) && <Lead />} open={show === group.id}>
-                {group.id === "water" && (
+                {group.id === "water" && HALVES.every(sells) && (
                   <>
                     Dasani, Smartwater and Topo Chico Sabores are under <Link to={keep(`${pathname}#coca-cola`)}>{whole("Coca-Cola")}</Link>.
                   </>

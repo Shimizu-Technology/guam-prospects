@@ -103,6 +103,8 @@ export function shapesTest(turn = 0, turns = 1) {
       if (c && d) for (const form of PLUS) check(put(form, { A: a, B: b, C: c, D: d }), { want: [THINGS[a], THINGS[c], ...(/\bD\b/.test(form) ? [THINGS[d]] : [])], never: [THINGS[b]] });
       // One item after the no is wanted. A list there is left out and asked about.
       if (c) check(put("A, no B, C", { A: a, B: b, C: c }), { want: [THINGS[a], THINGS[c]], never: [THINGS[b]] });
+      // A new line, a slash, a semicolon or a dash ends the no, and an amount after a comma does, too.
+      if (c) for (const form of ["A 5 cs\nno B\nC 2 cs", "A / skip the B / C", "A 5; no B; C", "A - no B - C 3", "A 3, no B, C 4 cs", "A, no B, 2 cs C"]) check(put(form, { A: a, B: b, C: c }), { want: [THINGS[a], THINGS[c]], never: [THINGS[b]] });
       if (c && d) {
         const listed = put("A, no B, C and D", { A: a, B: b, C: c, D: d });
         check(listed, { never: [THINGS[b], THINGS[c], THINGS[d]], held: true });
