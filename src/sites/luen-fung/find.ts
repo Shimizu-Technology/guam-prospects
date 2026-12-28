@@ -2693,6 +2693,8 @@ const REWORDS: [said: RegExp, make: (words: Reworded, at: number, m: RegExpExecA
   [/(?<!\d[ -]?)(?<![\d/])(?:1\/2|½|half(?: a)?)[ -]?(?:gallons?|gal)\b\.?/gi, (words, at, m) => words.put(at, at + m[0].length, "64 oz")],
   // "Vinegar, no gallon jugs".
   [/(?<=\b(?:no|not|without|w\/o|skip) (?:(?:any|the|a|in) )*)(?:gallon|gal)s?(?: (?:jugs?|cartons?|bottles?|sizes?|packs?|containers?|ones?|cans?|jars?|tubs?|boxes))?(?=\s*(?:$|[,;.\n!?)]|\b(?:and|or|please|pls)\b))/gi, (words, at, m) => words.put(at, at + m[0].length, "1 gallon")],
+  // "Napkins if you have it", "rice if available".
+  [/(?<=[a-z\d)]),? (?:only )?if (?:(?:you|u|ya|yall)(?: guys)? (?:still )?(?:have|got|carry|sell)(?: (?:it|them|any|some|that|those))?(?: (?:in stock|left))?|(?:it['’]?s |they['’]?re |its )?(?:available|in stock))(?=\s*(?:$|[,;.\n!?)]|\b(?:please|pls|thanks?)\b))/gi, (words, at, m) => words.put(at, at + m[0].length, "")],
   // "Foam cups 12z".
   [/(?<=\b\d{1,3}(?:\.\d+)?) ?z(?![a-z\d])/gi, (words, at, m) => words.put(at, at + m[0].length, " oz")],
   [/(?<=[a-z] )(?<!\ball of it\b[^,;.\n]*)cept(?= [a-z])/gi, (words, at, m) => words.put(at, at + m[0].length, "except")],
