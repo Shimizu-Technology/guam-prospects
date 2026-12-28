@@ -1851,13 +1851,32 @@ const HI = "(?:(?:hi|hello|hey|so|but|and|good (?:morning|afternoon|evening|day)
 /** "Last time taro, this time honeydew". */
 const LAST_FIRST = new RegExp(`^(\\s*${HI})(?:(?:we|i) )?${THEN}\\b(?!['’])[\\s,:]*(?:(?:it )?was |(?:we|i|you) (?:got|had|ordered|bought|took|sent|did) )?([^;.!?\\n]{3,80}?)[\\s,;.]+(?:but |and |so )?this ${WHEN}\\b[\\s,:]*(?=\\S)`, "iu");
 /** "Taro last time, honeydew this time". */
-const LAST_AFTER = new RegExp(`^(\\s*${HI})([^;.!?\\n]{3,80}?) ${THEN}\\b(?!['’])[\\s,;.]+(?:but |and |so )?(?=(?:[^;!?\\n]*\\S )?this ${WHEN}\\b)`, "iu");
+const LAST_AFTER = new RegExp(`^(\\s*${HI})(?:(?:we|i|you) (?:got|had|ordered|bought|took|sent) )?([^;.!?\\n]{3,80}?) ${THEN}\\b(?!['’])[\\s,;.]+(?:but |and |so )?(?=(?:[^;!?\\n]*\\S )?this ${WHEN}\\b)`, "iu");
 /** "This time honeydew, last time taro". */
 const LAST_LAST = new RegExp(`(?=.*\\bthis ${WHEN}\\b)(.*?)[\\s,;.]+(?:but |and )?${THEN}\\b(?!['’])[\\s,:]*(?:(?:it )?was |(?:we|i|you) (?:got|had|ordered|bought|took|sent|did) )?([^;.!?\\n]{3,80}?)[\\s.!]*$`, "iu");
 const BESIDES = new RegExp(`^(\\s*${HI})(?:besides|aside from|other than|on top of)(?: the)? ([^;.!?\\n]{3,60}?),? (?=(?:we|i)(?:['’]?d| would)? (?:also )?(?:need|want|like|have to get)\\b)`, "iu");
+/** "Got taro, wanted honeydew", "switch from taro to honeydew": only the second. */
+const MIXED_UP = new RegExp(`^(\\s*${HI})(?:(?:we|i|you|they|u) )?(?:just |only )?(?:got|received|sent|delivered|gave|brought|shipped) (?:me |us )?(?:the )?([^,;.!?\\n]{3,60}?)[\\s,;.]+(?:but |and |when )?(?:(?:we|i) )?(?:had |actually |really )*(?:wanted|ordered|asked for|needed|need|want) (?=\\p{L}|\\d)`, "iu");
+const SWITCHED = new RegExp(`^(\\s*${HI})(?:(?:we|i)(?:['’]?(?:re|m|d|ll)| are| am| want to| need to| would like to)? |please |can we |can i )*(?:switch|chang|mov|swapp?)(?:e|ing)? (?:over )?from (?:the )?([^,;.!?\\n]{3,60}?) to (?=\\p{L}|\\d)`, "iu");
+/** "Taro, no longer needed", "honeydew later". */
+const NOT_NEEDED = /(^|[,;.!\n]\s*)(?:and |but )?(?:the )?([^,;.!?\n]{3,60}?),? (?:(?:is |are |was |were )?(?:no longer|not) |(?:is|are)n['’]?t )(?:needed|wanted|necessary|required)(?=\s*(?:[,;.!\n]|$))/giu;
+const FOR_LATER = /([,;.!\n]\s*)(?:and |but |then )?(?:the )?([^,;.!?\n]{3,60}?) (?:later|next (?:time|week|month|order)|another time)(?=[\s.!]*$)/giu;
+/** "Vanilla or caramel syrup in 20 oz": the size is for both. */
+const EITHER = /^([^,;.!?\n]{3,40}?) or ([^,;.!?\n]{3,40}?) in (?:the |a )?(\d+(?:\.\d+)? ?(?:oz|lbs?|gallons?|gal|kg|ml))[\s?.!]*$/iu;
+function either(text: string, typed: string): Found | undefined {
+  const [, one = "", other = "", size = ""] = EITHER.exec(text) ?? [];
+  if (!size || !things(one) || !things(other)) return undefined;
+  const kind = /\b(?:syrups?|sauces?|teas?|coffees?|frappes?)$/i.exec(other)?.[0];
+  const each = [`${one}${kind && !tidy(one).some((w) => kindOf(w) !== undefined) ? ` ${kind}` : ""} ${size}`, `${other} ${size}`].map((part) => answer(part, typed));
+  if (!each.every((found) => found.items.length + found.related.length > 0)) return undefined;
+  const items = [...new Set(each.flatMap((found) => found.items))];
+  const all = each.every((found) => found.items.length > 0);
+  return { ...each[0]!, items, related: [...new Set(each.flatMap((found) => found.related))].filter((p) => !items.includes(p)), notes: [...new Set(each.flatMap((found) => found.notes ?? []))], missing: [], heading: undefined, top: undefined, named: undefined, understood: all && each.every((found) => found.understood), sure: false };
+}
 /** What's about another order goes, and "besides", "if no" and "with my" are read for which of the two they want. */
-function lately(typed: string): { text: string; gone: string[] } {
-  const text = mannerly(typed);
+function lately(typed: string): { text: string; gone: string[]; strict?: boolean } {
+  // A name with a comma in it is still one name.
+  const text = COMMAS.reduce((left, [name, whole]) => left.replace(name, whole), mannerly(typed));
   const same = { text: typed, gone: [] };
   if (/\blast\b/i.test(text)) {
     if (/\b(?:same|again|repeat|more|another|usual)\b|\b(?:like|as|from|since|than) last\b/i.test(text)) return same;
@@ -1865,10 +1884,25 @@ function lately(typed: string): { text: string; gone: string[] } {
       const names = things(one.exec(text)?.[was] ?? "");
       if (!names) continue;
       const left = text.replace(one, rest).replace(new RegExp(`[\\s,]*\\bthis ${WHEN}\\b[\\s,:]*`, "giu"), " ").trim();
-      if (isOurs(left)) return { text: left, gone: names };
+      if (isOurs(left)) return { text: left.replace(/^(?:only|just) /i, ""), gone: names };
     }
     return same;
   }
+  for (const swap of [MIXED_UP, SWITCHED]) {
+    const other = swap.exec(text)?.[2] ?? "";
+    // "Switching from starbucks to lavazza": the first isn't ours to leave out.
+    const names = things(other) ?? (swap === SWITCHED && other && !isOurs(other) ? [] : undefined);
+    const left = text.replace(swap, "$1");
+    if (names && isOurs(left)) return { text: left, gone: names };
+  }
+  const off: string[] = [];
+  const cleared = [NOT_NEEDED, FOR_LATER].reduce((left, one) => left.replace(one, (all, before: string, name: string) => {
+    const names = things(name);
+    if (!names) return all;
+    off.push(...names);
+    return before.trim() && ";";
+  }), text).replace(/^[\s,;.!]+|[\s,;.!]+$/g, "");
+  if (off.length > 0 && isOurs(cleared)) return { text: cleared, gone: off, strict: true };
   // "Besides taro we also need honeydew" wants both. "Besides taro, what do you have" doesn't.
   const also = BESIDES.exec(text);
   if (also && things(also[2]!) && /\b(?:also|too|as well)\b/i.test(text) && !/\b(?:what|which|any|anything|else|no|not|never|don['’]?t|without)\b/i.test(text)) return { text: text.replace(BESIDES, `$1${also[2]!.replaceAll("$", "$$$$")}, `), gone: [] };
@@ -1880,6 +1914,14 @@ function lately(typed: string): { text: string; gone: string[] } {
       .replace(/\b(?:do ?n['’]?t|do not) (?:include|send|put|add|bring) (?:the |any )?([^,;.!?\n]{3,60}?) with (?:my|our|this) (?!order\b)([^;.!?\n]{3,60})/giu, (all, no: string, yes: string) => (things(no) && things(yes) ? `no ${no}; ${yes}` : all))
       // "Torani but just the vanilla".
       .replace(/^([^,;.!?\n]{3,30}?),? but (?:just|only) (?:the )?(?=\p{L})/iu, (all, name: string) => (BRANDS.some((brand) => fold(brand) === fold(name)) ? `${name} ` : all))
+      // "Yes to honeydew, no to taro".
+      .replace(/^(?=.*\byes to\b)(?=.*\bno to\b).*$/isu, (all) => all.replace(/\byes to (?:the )?/gi, "").replace(/\bno to (?:the )?/gi, "no "))
+      // "We don't have any taro left for the weekend" asks for it.
+      .replace(/(^|[,;.!\n]\s*)(?:(?:we|i) )?(?:do ?n['’]?t|do not) have (?:any |enough |much )([^,;.!?\n]{3,60}?) left(?: (?:for|in|at|on) [^,;.!?\n]{2,30})?(?=\s*(?:[,;.!\n]|$))/giu, (all, before: string, name: string) => (things(name) ? `${before}${name}` : all))
+      // "Taro, no honeydew, plus java chip and thai tea": the no is about the honeydew.
+      .replace(/(\b(?:no|not|without) [^,;.!?\n]{3,60}?),? plus (?=\p{L}|\d)/giu, "$1; ")
+      // "Anything but caramel sauce" is the sauces.
+      .replace(/^((?:(?:do )?you (?:have|got|carry) )?)any(?:thing)? but (?:the )?([\p{L} ]{3,30}?) (syrups?|sauces?|coffees?|teas?|frappes?|smoothies?)[\s?.!]*$/iu, (all, lead: string, flavor: string, kind: string) => (things(flavor) ? `${lead}${kind}, no ${flavor}` : all))
       // "20z" is 20 oz.
       .replace(/(\d)z\b/gi, "$1 oz");
   return read === text ? same : { text: read, gone: [] };
@@ -1889,14 +1931,14 @@ function lately(typed: string): { text: string; gone: string[] } {
 const hasWater = (text: string, typed: string) => { const { items, related } = answer(text, typed); return [...items, ...related].some((p) => mentions(p, "water")); };
 /** `typed` is what the message will say. It's the whole search, even when this is one part of it. */
 export function find(asked: string, typed = asked.trim()): Found {
-  const { text: now, gone } = lately(asked);
+  const { text: now, gone, strict } = lately(asked);
   const aside = passing(now);
   // Water isn't sold here, but the syrups are made with it.
   const wet = aside.passed.some((one) => /\bwater\b/i.test(one) && !/\b(?:bottled|sparkling|drinking|water bottles?)\b/i.test(one)) && hasWater(aside.text, typed);
   const { text: said, passed } = wet ? { text: now, passed: [] } : aside;
   const origin = ORIGIN.exec(visible(said));
   const text = origin ? said.replace(/\b(?:100 ?(?:%|percent) ?(?:pure |real )?|pure )(?=(?:kona|hawaiian|colombian|columbian|jamaican|blue mountain|robusta)\b)/gi, "") : said;
-  const found = answer(text, typed);
+  const found = either(text, typed) ?? answer(text, typed);
   if (origin && !found.unsure) whereFrom(origin[1]!.toLowerCase(), text, found);
   const none = () => found.items.length + found.related.length === 0;
   if (HOUSE.test(text) && !OUR_HOUSE.test(text) && !(found.partners ?? []).length && !found.leads.some((lead) => lead.to)) {
@@ -1905,7 +1947,15 @@ export function find(asked: string, typed = asked.trim()): Found {
     if (none() || (!found.items.length && !found.heading)) Object.assign(found, { heading: `We don’t see a ${what} here. Ask us.`, related: coffees, relatedTitle: undefined, notes: [], items: [], missing: [], unsure: undefined, understood: false, sure: false });
     else if (![...(found.missing ?? []), ...(found.notes ?? [])].some((one) => /\bhouse\b/i.test(one))) found.missing = [...(found.missing ?? []), what];
   }
+  // "Gallon jug of lotus": theirs is a half gallon.
+  if (/(?:^|[\s,;])(?:gallons?|gal)\b/i.test(now) && !/(?:\d|half|½|two|three)[\s-]*(?:a )?(?:gallons?|gal)\b/i.test(now)) {
+    const halves = found.items.filter((p) => /half gallon/i.test(p.pack ?? ""));
+    if (halves.length > 0) Object.assign(found, { items: found.items.filter((p) => !halves.includes(p)), related: [...halves, ...found.related], understood: false, sure: false });
+  }
   if (gone.length > 0 && !none()) {
+    // "Vanilla syrup not needed": none of those, unless what they do want is one of them.
+    const theirs = strict ? gone.flatMap((name) => answer(name, name).items) : [];
+    if (found.items.some((p) => !theirs.includes(p))) Object.assign(found, { items: found.items.filter((p) => !theirs.includes(p)), related: found.related.filter((p) => !theirs.includes(p)) });
     const away = gone.filter((name) => !answer(name, name).items.some((p) => found.items.includes(p) || found.related.includes(p)));
     found.left = [...new Set(away.map(calledHere)), ...(found.left ?? [])];
   }

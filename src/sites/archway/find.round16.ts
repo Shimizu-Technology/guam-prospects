@@ -82,6 +82,13 @@ export const ROUND_16: Case[] = [
   [{ items: "", related: "taro" }, "5 cs taro 20z", "5 cs taro 20 oz"],
   [{ items: "puremade-vanilla-syrup puremade-zero-sugar-vanilla-syrup sugar-free-vanilla-syrup" }, "torani but just the vanilla", "torani, but only the vanilla", "torani vanilla"],
   [{ items: "lavazza-dek-decaf-espresso" }, "lavazza but only the decaf", "lavazza decaf"],
+  [{ items: "honeydew-creme", left: "Taro" }, "taro no longer needed, 2 honeydew", "taro not needed. 5 cs honeydew", "5 cs honeydew. taro later", "5 cs honeydew, taro next week", "got taro, wanted honeydew", "you sent taro, we ordered honeydew", "switch from taro to honeydew", "we got taro last week so this week only honeydew"],
+  [{ items: "honeydew-creme java-chip taro", never: /thai/ }, "taro, no thai tea, plus honeydew and java chip", "2 cs taro, no thai tea, plus honeydew and java chip"],
+  [{ items: "puremade-dark-chocolate-sauce puremade-white-chocolate-sauce" }, "anything but caramel sauce", "sauces, no caramel"],
+  [{ never: /vanilla|taro|coffee/, items: 25 }, "anything but vanilla syrup"],
+  [{ items: "", related: "mango-passion-lotus-fruit-fusion-concentrate strawberry-lotus-fruit-fusion-concentrate" }, "gallon lotus", "a gallon of lotus", "1 gallon lotus"],
+  [{ items: "mango-passion-lotus-fruit-fusion-concentrate strawberry-lotus-fruit-fusion-concentrate" }, "1/2 gallon lotus", "half gallon lotus", "½ gallon lotus"],
+  [{ items: "taro" }, "dont want to run out of taro this weekend", "we dont have any taro left for the weekend", "taro, no honeydew please", "4 cs taro no subs for Tumon cafe Friday"],
   // 9. From our own list
   [{ items: "hot-cocoa", never: /belgian/ }, "hot chocolate not belgian -Vic", "hot chocolate not belgian - Vic", "hot chocolate, not belgian. -Vic", "hot chocolate not belgian", "hot chocolate, no belgian", "hot chocolate but not belgian", "hot chocolate not the belgian one", "hot chocolate not belgian please -Vic"],
   [{ items: "honeydew-creme", never: /^taro/ }, "taro no, honeydew", "taro no, honeydew yes", "taro: no, honeydew", "no taro, honeydew", "taro no. honeydew please", "taro no, honeydew please", "not taro, honeydew", "taro no, 2 honeydew"],
@@ -189,7 +196,7 @@ export function round16(note: Fail): void {
 
   // Two items at a time, along the list: one wanted and one not, however it's put.
   const pair = (i: number) => [names[i]![1], names[(i * 17 + 23) % names.length]![1]] as const;
-  const APART = ["last time A, this time B", "last week 2 cs A, this week 3 cs B", "A last time, B this time", "do not include A with my B", "the customers dont like A, send B", "nobody buys A, send B", "B exclude A", "2 cs B. no A", "I need B. Please leave out A", "B. skip the A", "A(no) B(yes)", "A: no B: yes", "A=no B=yes", "A no B yes", "minus A: 2 cs B", "w/o A: B 2", "B instead of A", "instead of A, B", "swap A for B", "replace A with B", "no A, B instead", "A is too expensive, B instead", "get rid of the A, add B", "never mind the A, B please", "2 cs B, never mind the A"];
+  const APART = ["cancel A. keep B", "A, no longer needed. 5 cs B", "A not needed. 5 cs B", "5 cs B. A later", "5 cs B, A next week", "we got A last week so this week only B", "got A, wanted B", "you sent A, we ordered B", "yes to B, no to A", "switch from A to B", "send B. not the A one", "last time A, this time B", "last week 2 cs A, this week 3 cs B", "A last time, B this time", "do not include A with my B", "the customers dont like A, send B", "nobody buys A, send B", "B exclude A", "2 cs B. no A", "I need B. Please leave out A", "B. skip the A", "A(no) B(yes)", "A: no B: yes", "A=no B=yes", "A no B yes", "minus A: 2 cs B", "w/o A: B 2", "B instead of A", "instead of A, B", "swap A for B", "replace A with B", "no A, B instead", "A is too expensive, B instead", "get rid of the A, add B", "never mind the A, B please", "2 cs B, never mind the A"];
   const PLAIN = ["2 cs B before Friday", "2 cs B, call before delivery - ask for Joe", "5 cs B. Invoice to Joe's Diner", "im a private chef need 2 B", "circle k tamuning B 2 cs", "B deliver to Pay-Less Maite", "no pizzas just B", "3 cs B for Friday. Call Mike.", "2 cs B, no substitutes"];
   names.forEach((_, i) => {
     const [a, b] = pair(i);
