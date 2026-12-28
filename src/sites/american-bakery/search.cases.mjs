@@ -856,6 +856,39 @@ for (const [a, isA] of PAIRED) {
   for (const t of ["bread w/ seeds", "bread with seeds", "seeded bread", "rolls with seeds"]) { typedAll.push(t); check(t, anyRow(find(t))[0]?.name === "Hamburger Buns with Seeds", "The one named with seeds first:"); }
 }
 
+/* 10za. The lead's third check: "last time A, this time B", "besides A we also need B", "B if no A". And every way to turn one down, letter by letter, as the page shows it. */
+{
+  const isIt = (is) => (typeof is === "function" ? is : (b) => is.test(b.name));
+  const swaps = [...PAIRED, ["wheat", (b) => /wheat|roman/i.test(b.name)], ["white", (b) => /^Pullman(?:, Regular)?$/.test(b.name)]];
+  const kindOnly = (x) => /^(?:white|wheat)$/.test(x);
+  for (const [a, isA] of swaps) for (const [b, isB] of swaps) {
+    if (a === b || (a === "wheat" && /^(?:roman meal|cream cheese rolls)$/.test(b)) || (/^(?:white|pullman)$/.test(a) && /^(?:white|pullman)$/.test(b))) continue;
+    for (const t of [`last time ${a}, this time ${b}`, `last week 2 cs ${a}, this week 3 cs ${b}`, `${a} last time, ${b} this time`, `do not include ${a} with my ${b}`, `the customers dont like ${a}, send ${b}`, `nobody buys ${a}, send ${b}`, `2 cs ${b}. no ${a}`, `${b}. skip the ${a}`]) {
+      typedAll.push(t);
+      none(t, (x) => isIt(isA)(x) && !(a === "white" && /wheat/i.test(x.name)), "They turned it down:");
+      // Texas Toast is a white bread, so "texas toast. no white" can't be told.
+      if (!(a === "white" && /\. (?:no|skip)/.test(t))) check(t, anyRow(find(t)).some(isIt(isB)), "Leaves out the one they want:");
+    }
+    for (const t of [`besides ${a} we also need ${b}`, `besides ${a} we need ${b} too`, ...(kindOnly(a) === kindOnly(b) ? [`${a} if you have it, if not ${b}`, `${b} if no ${a}`] : [])]) {
+      typedAll.push(t);
+      check(t, [isA, isB].every((is) => anyRow(find(t)).some(isIt(is))), "Both are wanted:");
+    }
+    const t = `besides ${a} what do you have`;
+    typedAll.push(t);
+    none(t, isIt(isA), "They have it already:");
+  }
+  for (const [t, never] of [["dinner rolls if no wheat", /wheat/i], ["hamburger buns if no seeds", /seeds|king/i], ["rolls if no butter", /butter/i], ["buns if there's no sesame", /./]]) { typedAll.push(t); none(t, (x) => never.test(x.name), "It may be about what's in them:"); }
+  for (const [t, only] of [["5 cs pullman 24z", /24 oz/], ["pullman 280z", /28 oz/], ["texas toast 28z", /28 oz/]]) { typedAll.push(t); check(t, anyRow(find(t)).length > 0 && anyRow(find(t)).every((x) => only.test(x.pack)), "z is oz:"); }
+  // "Pita no pita focaccia": nothing between them, and still a no.
+  for (const [a, isA] of PAIRED) for (const [b] of PAIRED) for (const no of ["no X", "not X", "skip the X", "minus X", "without X", "hold the X", "dont want X", "forget the X", "cancel X", "X is out", "leave out the X", "no more X"]) {
+    if (a === b) continue;
+    for (const t of [`${a} ${no.replace("X", a)} ${b}`]) {
+      typedAll.push(t);
+      none(t, isIt(isA), "They turned it down:");
+    }
+  }
+}
+
 /* 10u. A complaint nobody taught the search. What it's about never stands in the list beside the rest of the order. */
 const COMPLAINTS = ["is overkill", "are too soft for us", "was a flop", "cost too much", "went stale", "sat on the shelf", "got sent back", "need not apply", "didn't sell", "won't work", "we have plenty of", "make people mad", "can stay there"];
 const ABOUT = [["wheat", (b) => /wheat/i.test(b.name)], ["king size", (b) => /king/i.test(b.name)], ["the japanese ones", (b) => /japanese/i.test(b.name)], ["taro", (b) => /taro/i.test(b.name)], ["brioche", (b) => /brioche/i.test(b.name)], ["the uncut one", (b) => /uncut/i.test(b.name)], ["raisin", (b) => /raisin/i.test(b.name)], ["the 28 oz", (b) => /28 oz/.test(b.pack)], ["the ones with seeds", (b) => /seeds/i.test(b.name)], ["the spanish one", (b) => /spanish/i.test(b.name)]];

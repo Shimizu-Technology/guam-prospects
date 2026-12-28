@@ -12441,3 +12441,54 @@ We couldn’t match that wording. Ask us.
 » 3 japanese pullman half loaf, unwrapped is fine
 2 items
 = Japanese Pullman, Half Loaf | Wheat Japanese Pullman, Half Loaf
+
+» pita is out
+We may have read that wrong, so we haven’t guessed.
+
+» pita pita is out
+We may have read that wrong, so we haven’t guessed.
+
+» pita no pita focaccia
+We may have read that wrong, so we haven’t guessed.
+
+» last week 2 cs pita, this week 3 cs focaccia
+1 item
+= Focaccia
+
+» besides pita we also need focaccia
+2 items
+= Pita Bread | Focaccia
+
+» focaccia if no pita
+2 items
+= Focaccia | Pita Bread
+
+» dinner rolls if no wheat
+These come closest, without “wheat” in the name.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Japanese Dinner Roll
+
+» hamburger buns if no seeds
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Wheat Hamburger Buns
+
+» do not include pita with my focaccia
+1 item
+= Focaccia
+
+» 5 cs pullman 24z
+2 items
+= Pullman, Regular | Wheat Bread Pullman
+
+» 2 cs wheat. no pita
+7 items
+= Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat
+
+» wheat exclude sungrain
+10 items
+= Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Wheat Hamburger Buns | Wheat Hot Dog Buns | Wheat Dinner Roll | English Muffin, Wheat
+
+» wheat except sungrain
+10 items
+= Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Wheat Hamburger Buns | Wheat Hot Dog Buns | Wheat Dinner Roll | English Muffin, Wheat

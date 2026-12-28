@@ -1001,11 +1001,11 @@ function covered(typed: string): { breads: Bread[]; words: string[]; listed: boo
       (!listed || fits(b, size, words.includes("raisin"))) &&
       (words.length > 0 || bare === undefined || [listedOz(b), listedInches(b), listedCount(b)].includes(bare)),
   );
+  // "No pita focaccia" is two breads with nothing between them, and no to both.
+  const each = words.filter((w) => NAMES.has(w) || (VOCABULARY.includes(w) && !KINDS.has(w) && !DESCRIBING.has(w)));
+  if (!breads.length && !listed && each.length > 1) return { breads: BREADS.filter((b) => each.some((w) => wordsOf.get(b)!.all.has(w))), words, listed };
   // There are no pullman rolls, and "no king, wheat or pullman rolls" is about the pullman.
   if (!breads.length && !listed && words.some((w) => NAMES.has(w)) && words.some((w) => KINDS.has(w))) return covered(words.filter((w) => !KINDS.has(w)).join(" "));
-  // "No pita focaccia" is two breads with nothing between them, and no to both.
-  const each = words.filter((w) => NAMES.has(w));
-  if (!breads.length && !listed && each.length > 1) return { breads: BREADS.filter((b) => each.some((w) => wordsOf.get(b)!.all.has(w))), words, listed };
   // "Not taro - 10 packs": no taro, whatever the number is.
   if (!breads.length && listed && words.some(naming)) return { breads: BREADS.filter((b) => words.every((w) => (Object.hasOwn(TRAITS, w) ? TRAITS[w]!(b) : wordsOf.get(b)!.all.has(w)))), words, listed: false };
   return { breads, words, listed };
@@ -1705,10 +1705,28 @@ const nowNotLater = (all: string, now: string, later: string) => {
   return withoutAmount(not) === not && isOurs(not) && isOurs(withoutAmount(wanted)) ? ` ${leaveOff(not, withoutAmount(wanted))} ; need ${asKind(wanted)} ` : all;
 };
 
+/** Both are breads here: the first is turned down, and the second is what they want. */
+const onlySecond = (all: string, not: string, wanted: string) => {
+  const [no, yes] = [withoutAmount(bare(not)), bare(wanted)];
+  return isOurs(no) && isOurs(withoutAmount(yes)) ? ` ${leaveOff(no, withoutAmount(yes))} ; need ${asKind(yes)} ` : all;
+};
+/** Both are wanted. */
+const bothOf = (all: string, a: string, b: string) => (isOurs(withoutAmount(bare(a))) && isOurs(withoutAmount(bare(b))) ? ` need ${asKind(bare(a))} , ${asKind(bare(b))} ` : all);
+/** "Focaccia if no pita" takes either. "Rolls if no wheat" and "buns if no seeds" are about what's in them. */
+const eitherOf = (all: string, a: string, b: string) => {
+  const named = (what: string) => covered(foldWell(withoutAmount(bare(what))))?.words.some((w) => (NAMES.has(w) || KINDS.has(w)) && !FLAVORS.has(w)) ?? false;
+  return (named(a) && named(b)) || (JUST_KIND.test(bare(a)) && JUST_KIND.test(bare(b))) ? bothOf(all, a, b) : all;
+};
+const LAST = "(?:(?:last|the other) (?:time|week|month|order|day)|yesterday|previously)", THIS = "(?:this (?:time|week|month|order)|today|now)", HAD = "(?:(?:i|we) )?(?:(?:had|got|ordered|bought|used|did|was|were) )?";
+const PEOPLE = "(?:(?:the|our|my) )?(?:customers?|guests?|clients?|kids|people|diners|family|staff|they|nobody|no ?one)", DISLIKE = "(?:don['’]?t|do not|doesn['’]?t|won['’]?t|never|didn['’]?t)? ?(?:really )?(?:likes?|buys?|eats?|wants?|orders?|touch(?:es)?|cares? for)";
+
 type Plainer = string | ((all: string) => string) | typeof notButInstead | typeof dropThenKeep | typeof keepThenDrop | typeof enoughOf;
 /** Ordinary ways to ask that hold a word the search would take for a "no". Each says the same thing without it. */
 const SAID_PLAINLY: [RegExp, Plainer][] = [
   [/(?<![\p{L}\p{N}])['’]?cept\b/giu, "except"],
+  // "240z" and "24z" are 24 oz
+  [/(?<![\d.])(\d{2,})0z\b/gi, "$1 oz"],
+  [/(?<![\d.])(\d+) ?z\b/gi, "$1 oz"],
   // "Wheat(no) white(yes)"
   [/^[^]*\p{L}\s*\((?:no|yes)\)[^]*\p{L}\s*\((?:no|yes)\)[^]*$/iu, ticked],
   // "No wheat, white instead"
@@ -1723,6 +1741,24 @@ const SAID_PLAINLY: [RegExp, Plainer][] = [
   [new RegExp(`(?<![^,;.!?()\\n:])\\s*${UP_TO} out\\s*[,;]?\\s+(?:and )?${UP_TO} in(?: please| pls)?${ENDS}`, "giu"), (all: string, out: string, wanted: string) => nowNotLater(all, wanted, out)],
   // "Raisin roll 3, spanish roll 6, nothing else"
   [/,\s*(?:and )?nothing else(?: please| pls| thanks| thank you)?[\s.!]*$/gi, ""],
+  // "Last time pita, this time focaccia", "pita last time, focaccia this time"
+  [new RegExp(`(?<![\\p{L}\\p{N}])${LAST},? ${HAD}${UP_TO}\\s*[,;.\\n]\\s*(?:(?:and|but|so) )?${THIS},? ${UP_TO}(?: please| pls)?${ENDS}`, "giu"), onlySecond],
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*${UP_TO} ${LAST}\\s*[,;.\\n]\\s*(?:(?:and|but|so) )?${UP_TO} ${THIS}(?: please| pls)?${ENDS}`, "giu"), onlySecond],
+  // "Besides pita we also need focaccia". "Besides pita, what do you have" is a no.
+  [new RegExp(`(?<![\\p{L}\\p{N}])(?:besides|in addition to|on top of|aside from|apart from) (?:the |our |my )?${UP_TO}\\s*,?\\s+(?:i|we)(?:['’]ll| will)? (?:also |still )(?:need|want|get|take) ${UP_TO}(?: too| also| as well)?(?: please| pls)?${ENDS}`, "giu"), bothOf],
+  [new RegExp(`(?<![\\p{L}\\p{N}])(?:besides|in addition to|on top of|aside from|apart from) (?:the |our |my )?${UP_TO}\\s*,?\\s+(?:i|we)(?:['’]ll| will)? (?:need|want|get|take) ${UP_TO} (?:too|also|as well)(?: please| pls)?${ENDS}`, "giu"), bothOf],
+  // "Don't include pita with my focaccia"
+  [new RegExp(`(?<![\\p{L}\\p{N}])(?:do not|don['’]?t) (?:include|put|add|pack|send|throw in) (?:the |any )?${UP_TO} (?:with|in) (?:the|my|our) ${UP_TO}(?: order)?${ENDS}`, "giu"), onlySecond],
+  // "Pita if you have it, if not focaccia", "focaccia if no pita"
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*${UP_TO} if (?:you|u) (?:have|got) (?:it|them|any|some)\\s*[,;.]?\\s*(?:(?:and|or|but) )?(?:if not|otherwise|or else|or),? (?:then )?${UP_TO}(?: please| pls)?${ENDS}`, "giu"), eitherOf],
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*${UP_TO} if (?:there(?:['’]?s| is| are) |(?:you|u) (?:have|got) )?no (?:more )?${UP_TO}(?: left)?(?: please| pls)?${ENDS}`, "giu"), eitherOf],
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*if (?:there(?:['’]?s| is| are) |(?:you|u) (?:have|got) )?no (?:more )?${UP_TO}(?: left)?(?:\\s*,\\s*(?:then )?| then )${UP_TO}(?: please| pls)?${ENDS}`, "giu"), eitherOf],
+  // "The customers don't like pita, send focaccia", "nobody buys pita, send focaccia"
+  [new RegExp(`(?<![\\p{L}\\p{N}])(${PEOPLE}) (${DISLIKE}) (?:the |our |any )?${UP_TO}(?:\\s*[,;.\\n]\\s*|\\s+)(?:(?:so|and|but|just|please) )*(?:send|need|get|give me|we need|i need|want) ${UP_TO}(?: please| pls| instead)*${ENDS}`, "giu"), (all: string, who: string, how: string, not: string, wanted: string) => (/^(?:nobody|no ?one)$/i.test(who) !== /(?:n['’]?t|not|never)\b/i.test(how) ? onlySecond(all, not, wanted) : all)],
+  // "Wheat exclude Sungrain" is "wheat except Sungrain".
+  [new RegExp(`^${UP_TO} exclude (?=\\p{L}|\\d)`, "iu"), (all: string, what: string) => (isOurs(withoutAmount(bare(what))) ? `${what} except ` : all)],
+  // "2 cs wheat. No pullman"
+  [new RegExp(`^(\\s*${AMOUNT_OF}(?:${WHEAT_OR_WHITE}))\\s*[.;\\n]\\s*(?:please )?(?:no|skip|not|leave out|without) (?:the |any )?${UP_TO}${ENDS}`, "giu"), (all: string, wanted: string, not: string) => onlySecond(all, not, wanted)],
   // "Cancel the pita keep the brioche", "hold the wheat, double the white", and the other way round
   [new RegExp(`\\b${DROPS} (?:the |my |our )?${UP_TO}\\s*[,;.]?\\s+(?:and |but )?${KEEPS} (?:the |my |our )?(?=\\p{L}|\\d)(?:(${WHEAT_OR_WHITE})(?: ones?)?${ENDS})?`, "giu"), dropThenKeep],
   [new RegExp(`\\b${KEEPS} (?:the |my |our )?${UP_TO}\\s*[,;.]?\\s+(?:and |but )?${DROPS} (?:the |my |our )?${UP_TO}${ENDS}`, "giu"), keepThenDrop],
