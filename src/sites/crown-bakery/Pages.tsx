@@ -71,7 +71,7 @@ export function Cakes() {
         <div>
           <CakeToday />
         </div>
-        <Photo name="guamcake" className="cb-lead cb-cake-out" alt="Round cake with the Guam flag printed on top, edged in red piping" sizes="(max-width: 699px) 100vw, 460px" priority fallback={<CakeTop w={9} h={9} round />} />
+        <Photo name="haupia" className="cb-lead cb-cake-out" alt="Round Haupia Sunrise cake covered in coconut, with its name piped on top" sizes="(max-width: 699px) 100vw, 460px" priority fallback={<CakeTop w={9} h={9} round />} />
       </section>
       <section className="cb-sizes on-dark" aria-labelledby="cb-feeding">
         <div className="cb-wrap">
@@ -108,7 +108,8 @@ export function Cakes() {
               <h3>Have these ready</h3>
               <p>Your name and number, the day and time you’ll pick it up, the size or how many people, the flavor, the words and their color, and any design you have in mind.</p>
             </div>
-            <div>
+            <div className="cb-printed">
+              <Photo later name="guamcake" alt="Round cake with the Guam flag printed on top, edged in red piping" sizes="(max-width: 699px) 100vw, 400px" fallback={<CakeTop w={9} h={9} round />} />
               <h3>A picture on top</h3>
               <p>Send the picture and place the order at least 24 hours ahead. Some flavors and sizes need longer. A same-day print may be possible for a rush fee, if there’s staff for it.</p>
             </div>

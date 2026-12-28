@@ -42,7 +42,7 @@ export interface Group {
   note?: string;
   art?: BreadArtName;
   /** A photo kept beside the list. */
-  photo?: "ube" | "slices";
+  photo?: "ube" | "slices" | "haupia";
   /** On a phone it's a heading and a count until it's opened. */
   folds?: boolean;
   /** The notice most of the list needs, already said in the note, so its rows don't repeat it. */
@@ -269,7 +269,7 @@ export const bands: Record<Page, Band[]> = {
       id: "cakes",
       label: "Cakes",
       ground: "cream",
-      groups: [group("Chiffon cakes", "Chiffon cakes", "cakes", { note: "Light and airy, with your choice of filling and frosting on many of them.", choices: true, folds: true })],
+      groups: [group("Chiffon cakes", "Chiffon cakes", "cakes", { note: "Light and airy. Some come with your choice of filling and frosting.", choices: true, folds: true, photo: "haupia" })],
     },
     {
       id: "more-cakes",

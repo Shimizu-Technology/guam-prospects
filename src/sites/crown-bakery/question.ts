@@ -26,7 +26,7 @@ const CAKE_POLICY = /deposit|refund|cancel|\bpay|deliver|notice|ahead|advance|cu
 export const CUSTOM: Subject = { name: "Custom cakes", page: "cakes", custom: true };
 const an = (text: string) => (/^(8|11|18)\b|^[aeiou]/i.test(text) ? `an ${text}` : `a ${text}`);
 
-/** The plain questions. One is in the box when they tapped something and typed nothing; after a search it's only offered under the box. */
+/** The plain questions. They're only ever offered under the box, so nothing is in the message that the buyer didn't put there. */
 const COST = "How far ahead should I order, and what would it cost?";
 const REGULAR = "How do regular orders work, and what would it cost?";
 const BREAD_COST = "What does it cost, and do I need to order ahead?";
@@ -40,9 +40,9 @@ export interface Question {
   terms?: Row[];
   /** What tells the item apart, when its name alone doesn't. */
   send?: Row[];
-  /** What's in the box: everything they typed, exactly as typed, or a plain question when they only tapped. */
+  /** What's in the box: everything they typed, exactly as typed. Empty when they only tapped. */
   text: string;
-  /** Questions to add with a tap: a plain one under their own words, or one with a day in it under ours. */
+  /** Questions to add with a tap: a plain one, and when they've typed nothing, ones with a day in them. */
   offers: string[];
   /** Has a field for the day. It can always be left empty. */
   when?: boolean;
@@ -84,7 +84,7 @@ function addressFor(page: Page, typed: string, now: OrderClock): string {
 export function question(about: Asking, now: OrderClock, tried?: OrderClock, words = ""): Question {
   const typed = (about.kind === "search" ? about.words : about.typed)?.trim();
   /** Their own words, whole, whenever there are any. */
-  const ask = (plain: string, days: string[] = []) => (typed ? { text: typed, offers: [plain] } : { text: plain, offers: days });
+  const ask = (plain: string, days: string[] = []) => ({ text: typed ?? "", offers: typed ? [plain] : [plain, ...days] });
 
   if (about.kind === "supply") return { title: "Ask about regular orders", rows: [["For", "A restaurant, hotel or store"], TERMS], ...ask(REGULAR), to: SHOP_EMAIL };
   if (about.kind === "search") return { title: "Ask a question", subject: "", rows: [], text: typed!, offers: [], to: addressFor(about.page, typed!, now) };
@@ -191,7 +191,6 @@ export function withoutItem(about: Asking, now: OrderClock, { question: words }:
       title: "Ask a question",
       subject: "",
       rows: [],
-      // Our plain question was about the item, so it goes too. Theirs stays.
       text: (about.kind === "search" ? about.words : about.typed)?.trim() ?? "",
       offers: [],
       when: whole.when,
@@ -245,16 +244,16 @@ export interface Answers {
  */
 export function cautions(about: Asking, now: OrderClock, answers: Answers): string[] {
   const { question: words, day = "" } = answers;
-  const typed = (about.kind === "search" ? about.words : about.typed)?.trim();
   // The time in the field for it, or the one in their own words.
-  const time = timeIn(day) ?? timeIn(typed || words !== question(about, now).text ? words : "");
+  const time = timeIn(day) ?? timeIn(saidBy(about, now, words));
   const shut = time && (time.minutes < OPENS || time.minutes >= CLOSES) ? [`The shop is open 6\u00a0am to 8\u00a0pm, so it’s closed at ${time.typed.replace(" ", "\u00a0")}.`] : [];
   return [...dayLines(about, now, answers), ...shut];
 }
+/** What the buyer said for themselves. A question of ours they added with a tap, alone in the box, isn't that. */
+const saidBy = (about: Asking, now: OrderClock, words: string) => (question(about, now).offers.includes(words.trim()) ? "" : words);
 function dayLines(about: Asking, now: OrderClock, { question: words, day: when = "", dayAt = now, size: chosen = "", flavor = "", photo }: Answers): string[] {
   const typed = (about.kind === "search" ? about.words : about.typed)?.trim();
-  // The plain question this sheet opened with isn't something they said.
-  const theirs = typed || words !== question(about, now).text ? words : "";
+  const theirs = saidBy(about, now, words);
   const page = pageOf(about);
   // In a whole order, the size beside this item is the one that's about it.
   const said = read(page, about.kind === "item" ? wordsFor(about.item, theirs, now) : theirs, now);
@@ -279,7 +278,7 @@ function dayLines(about: Asking, now: OrderClock, { question: words, day: when =
     if (day === undefined && !held && rows.length > 0) return rows.length > 3 ? [] : limitLines(rows, order);
     // A search for a bread we don't list is still an order for bread, most likely for the next day.
     if (day === undefined && !(page === "breads" && typed && !held)) return [];
-    return limitLines([page === "cakes" ? CUSTOM : page === "breads" ? { lead: "next" } : {}], { ...order, size: undefined }).filter((line) => !/^(?:Custom|The cutoff)/.test(line));
+    return limitLines([page === "cakes" ? CUSTOM : page === "breads" ? { lead: "next" } : {}], { ...order, size: undefined }).filter((line) => !/^Custom|guarantee has passed/.test(line));
   }
   if (about.kind === "supply") return limitLines([{ lead: "next" }], { ...order, regular: true });
   if (about.kind === "item" && !about.item.custom && !madeToOrder(about.item)) return limitLines([about.item], { ...order, regular: about.kitchen || isRegular(page, theirs) });

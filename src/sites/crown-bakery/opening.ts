@@ -72,7 +72,7 @@ const HOLIDAYS = "The shop is open most holidays.";
 /** What the page says first: the clock, the bread they can have, and what to do about it. */
 export function opening(now: OrderClock): Opening {
   const { today, minutes, phase } = now;
-  const time = clockTime(minutes);
+  const time = clockTime(minutes).replace(" ", NB);
   const state = doors(now);
   const action = state === "closed" ? "breads" : "call";
 
@@ -103,7 +103,7 @@ export function tryAt(now: OrderClock, shown: OrderClock): string {
   const { promise, past2 } = rule({ item: BREAD, at: shown });
   if (isPast(now, shown) && now.minutes > CUTOFF && !past2) {
     const then = rule({ item: BREAD, at: now });
-    return `Orders in by${NB}2 are for ${dayName(promise!.day, now.today)}. It’s ${clockTime(now.minutes)} now, so ${then.holiday === null ? `yours is for ${weekday(then.promise!.day)}` : "call to check pickup days"}.`;
+    return `Orders in by${NB}2 are for ${dayName(promise!.day, now.today)}. It’s ${clockTime(now.minutes).replace(" ", NB)} now, so ${then.holiday === null ? `yours is for ${weekday(then.promise!.day)}` : "call to check pickup days"}.`;
   }
   return `${past2 ? `That’s past${NB}2. ` : ""}${promiseLine(shown, now.today)}`;
 }

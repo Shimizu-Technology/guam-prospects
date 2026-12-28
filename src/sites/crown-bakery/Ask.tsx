@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { CALL } from "./Frame";
 import { clockTime } from "./order-clock";
@@ -36,7 +36,7 @@ function clearHeading(form: HTMLFormElement | null) {
 function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
   const { now, shown, trial } = useShop();
   const key = draftKey(asking);
-  const [draft, setDraft] = useState<Draft>(() => tapAgain(asking, drafts.get(key) ?? {}));
+  const [draft, setDraft] = useState<Draft>(() => tapAgain(drafts.get(key) ?? {}));
   function edit(change: Draft) {
     const next = { ...draft, ...change };
     drafts.set(key, next);
@@ -83,24 +83,11 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     // They said no to the item in the box. It comes off, with Put back beside it, before anything is shown as their message.
-    const refused = refusedSince(asking, draft, form);
+    const refused = refusedSince(draft, form);
     if (refused) return edit(refused);
-    if (draft.words !== undefined) edit(typeWords(asking, draft, form, words, draft.since ?? now));
     setPreview(true);
   };
   const box = useRef<HTMLTextAreaElement>(null);
-  /** Where they were typing, when our question has just stepped out from around it. */
-  const caret = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    if (caret.current !== null) box.current?.setSelectionRange(caret.current, caret.current);
-    caret.current = null;
-  }, [words]);
-  function type({ value, selectionStart: at }: HTMLTextAreaElement, mid = false) {
-    const next = typeWords(asking, draft, form, value, now, mid);
-    const left = next.words ?? value;
-    if (left !== value) caret.current = left.startsWith(value.slice(0, at)) ? at : Math.max(0, left.length - (value.length - at));
-    edit(next);
-  }
   /** The button that was tapped goes, so the next thing to do is the box. */
   function change(next: Draft) {
     edit(next);
@@ -155,7 +142,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
                   <dt>{asked.kind === "item" && asked.closest && asked.typed ? "Closest item" : "Item"}</dt>
                   <dd>{item}</dd>
                   <dd>
-                    <button type="button" className="kit-remove" onClick={() => change(takeOff(asking, draft, form))} aria-label={`Remove ${item} from the message`}>
+                    <button type="button" className="kit-remove" onClick={() => change(takeOff(draft, form))} aria-label={`Remove ${item} from the message`}>
                       Remove
                     </button>
                   </dd>
@@ -200,7 +187,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
           </div>
           <label className="kit-field">
             <span>Your question</span>
-            <textarea ref={box} rows={3} required value={words} onChange={(e) => type(e.target, (e.nativeEvent as InputEvent).isComposing)} onCompositionEnd={(e) => type(e.currentTarget)} />
+            <textarea ref={box} rows={3} required value={words} onChange={(e) => edit(typeWords(draft, form, e.target.value, now))} />
           </label>
           {elsewhere && (
             <button type="button" className="kit-suggest" onClick={() => change(sendTo(draft, elsewhere))}>
@@ -208,7 +195,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
             </button>
           )}
           {offers.map((offer) => (
-            <button key={offer} type="button" className="kit-suggest" onClick={() => change(addOffer(asking, draft, form, offer, now))}>
+            <button key={offer} type="button" className="kit-suggest" onClick={() => change(addOffer(draft, form, offer, now))}>
               Add “{offer}”
             </button>
           ))}

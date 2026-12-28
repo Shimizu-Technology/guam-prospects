@@ -8,8 +8,6 @@ interface Ours {
   at: number;
   /** It went in with a line break of its own in front of it. */
   broke?: boolean;
-  /** They tapped Add, so it stays whatever else they type. */
-  added?: boolean;
 }
 
 /** What they've filled in on a sheet. Nothing here is ever filled in for them. */
@@ -62,8 +60,6 @@ export interface Form {
   notes: string[];
 }
 
-const startsWithTheirs = (asking: Asking) => asking.kind === "search" || !!asking.typed?.trim();
-
 export function formFor(asking: Asking, draft: Draft, now: OrderClock, tried?: OrderClock): Form {
   try {
     return readForm(asking, draft, now, tried);
@@ -81,8 +77,8 @@ function readForm(asking: Asking, draft: Draft, now: OrderClock, tried?: OrderCl
   const tapped = picked(asking);
   const off = tapped !== null && !!draft.off;
   const whole = question(asking, now, tried, draft.words);
-  // Until they change it, the plain question follows the clock. It's about the item, so it leaves with it. Anything they typed stays.
-  const words = draft.words ?? (off && !startsWithTheirs(asking) ? "" : whole.text);
+  // What they typed before the sheet opened, or an empty box.
+  const words = draft.words ?? whole.text;
   const { day = "", dayAt = now, size = "", flavor = "", wording = "", photo = false } = draft;
   const filled: Answers = { question: words, day, dayAt, size, flavor, wording, photo };
   // What they chose after taking the item off stays chosen when it comes back.
@@ -114,8 +110,7 @@ function readForm(asking: Asking, draft: Draft, now: OrderClock, tried?: OrderCl
     first: !off && draft.own && again ? tapped : null,
     elsewhere: other === about.to ? null : other,
     words,
-    // The plain question the sheet opened with is offered again once it's out of the box.
-    offers: [...(off || startsWithTheirs(asking) ? [] : [about.text]), ...about.offers].filter((offer) => !words.includes(offer)),
+    offers: about.offers.filter((offer) => !words.includes(offer)),
     fields,
     notes: [...(reading ? [reading] : []), ...cautions(asked, now, shown)],
   };
@@ -123,9 +118,6 @@ function readForm(asking: Asking, draft: Draft, now: OrderClock, tried?: OrderCl
 
 /** The message as Preview shows it. */
 export const messageFor = ({ about, asked, words, fields }: Form, who: { name: string; reply: string }) => message(about, { question: words, ...fields, ...(asked.kind === "size" && { size: "" }), ...who });
-
-/** Where our questions are now. A sheet opens with one when they typed nothing first. */
-const oursIn = (asking: Asking, draft: Draft, { words }: Form): Ours[] => draft.ours ?? (draft.words === undefined && !startsWithTheirs(asking) && words ? [{ text: words, at: 0 }] : []);
 
 /** Where a question of ours is after they edit the box. Once they change its own words it's theirs. */
 function follow(before: string, after: string, one: Ours): Ours[] {
@@ -155,60 +147,55 @@ const without = (words: string, ours: Ours[]): string =>
     return theirs.trimEnd() + ((lines(start) > lines(end) ? start : end) || start || " ") + tail.trimStart();
   }, words);
 
-/**
- * What they typed in the box. The question the sheet opened with is there for someone who has none of their own, so it steps out
- * as they start one, and it's offered under the box instead. One they added with a tap, or changed, stays.
- * `mid` is while a phone keyboard is still putting a word together, when the box can't be touched.
- */
-export function typeWords(asking: Asking, draft: Draft, form: Form, words: string, now: OrderClock, mid = false): Draft {
-  const ours = oursIn(asking, draft, form).flatMap((one) => follow(form.words, words, one));
-  const opened = ours.filter(({ added }) => !added);
-  const alone = mid || opened.length === 0 ? words : without(words, opened);
-  if (alone === words || !without(words, ours).trim()) return { ...draft, words, since: now, ours };
-  const [first] = opened;
-  // One they added stays where it was, less what left in front of it.
-  return { ...draft, words: alone, since: now, ours: ours.filter(({ added }) => added).map((one) => ({ ...one, at: one.at > first!.at ? alone.indexOf(one.text, Math.max(0, one.at - (words.length - alone.length))) : one.at })) };
-}
+/** What they typed in the box, and where the questions they added with a tap are now. */
+export const typeWords = (draft: Draft, form: Form, words: string, now: OrderClock): Draft => ({ ...draft, words, since: now, ours: (draft.ours ?? []).flatMap((one) => follow(form.words, words, one)) });
 
 /** One of our questions, added under what's in the box. */
-export function addOffer(asking: Asking, draft: Draft, form: Form, offer: string, now: OrderClock): Draft {
+export function addOffer(draft: Draft, form: Form, offer: string, now: OrderClock): Draft {
   const broke = /\S[^\n]*$/.test(form.words);
   const words = `${form.words.trim() ? form.words : ""}${broke ? "\n" : ""}${offer}`;
-  return { ...draft, words, since: now, ours: [...oursIn(asking, draft, form), { text: offer, at: words.length - offer.length, broke, added: true }] };
+  return { ...draft, words, since: now, ours: [...(draft.ours ?? []), { text: offer, at: words.length - offer.length, broke }] };
 }
 
-/** Our own questions say "this", so they leave with the item wherever they are, and come back with it if nothing changed. Their words never leave, even when they're the same. */
-export function takeOff(asking: Asking, draft: Draft, form: Form): Draft {
+/** Our own questions say "this", so they leave with the item wherever they are, and come back with it. Their words never leave, even when they're the same. */
+export function takeOff(draft: Draft, form: Form): Draft {
   if (draft.words === undefined) return { ...draft, off: true, own: false };
-  const ours = oursIn(asking, draft, form);
+  const ours = draft.ours ?? [];
   const after = without(form.words, ours);
   return { ...draft, off: true, own: false, words: after, ours: [], cut: { before: form.words, after, ours } };
 }
 /** Their words with everything else they wrote on the form. */
 const allTyped = ({ words, fields: { flavor = "", wording = "" } }: Form) => [words, flavor, wording].filter((one) => one.trim()).join(". ");
 /** Before Preview: the item leaves when what they've typed since says no to it. Null when it may stay. */
-export function refusedSince(asking: Asking, draft: Draft, form: Form): Draft | null {
+export function refusedSince(draft: Draft, form: Form): Draft | null {
   const typed = allTyped(form);
   if (form.off || form.item === null || draft.kept === typed) return null;
   const { asked } = form;
   const no = asked.kind === "item" ? saidNoTo(typed, asked.item) : asked.kind === "size" && saidNoToSize(typed, asked.size);
-  return no ? { ...takeOff(asking, draft, form), refused: true } : null;
+  return no ? { ...takeOff(draft, form), refused: true } : null;
 }
 /** The other address, with a tap. A field they left empty isn't one they've filled in. */
 export const sendTo = (draft: Draft, to: string): Draft => ({ ...draft, to, size: draft.size || undefined, flavor: draft.flavor?.trim() ? draft.flavor : undefined, wording: draft.wording?.trim() ? draft.wording : undefined, photo: draft.photo || undefined });
+/** The questions Remove took out go back where they were. When they've typed since, their words stay as they are and the questions go under them. */
+const putBackOurs = ({ before, after, ours }: NonNullable<Draft["cut"]>, words: string): Pick<Draft, "words" | "ours"> =>
+  after === words
+    ? { words: before, ours }
+    : ours.reduce<{ words: string; ours: Ours[] }>((box, { text }) => {
+        if (box.words.includes(text)) return box;
+        const broke = /\S[^\n]*$/.test(box.words);
+        const all = `${box.words.trim() ? box.words : ""}${broke ? "\n" : ""}${text}`;
+        return { words: all, ours: [...box.ours, { text, at: all.length - text.length, broke }] };
+      }, { words, ours: [] });
 export function bringBack(draft: Draft, { words }: Form): Draft {
   const { cut, flavor } = draft;
   const own = !!flavor?.trim();
-  const back = { ...draft, off: false, own, refused: false, to: undefined, cut: undefined, flavor: own ? flavor : undefined, ...(cut?.after === words && { words: cut.before, ours: cut.ours }) };
+  const back = { ...draft, off: false, own, refused: false, to: undefined, cut: undefined, flavor: own ? flavor : undefined, ...(cut && putBackOurs(cut, words)) };
   return { ...back, kept: draft.refused ? [back.words ?? words, back.flavor ?? "", back.wording ?? ""].filter((one) => one.trim()).join(". ") : undefined };
 }
-/**
- * The row tapped again after Remove: the item is back on the message, with their words as they left them. Our own question isn't put
- * back in the box. It's offered under it.
- */
-export function tapAgain(asking: Asking, draft: Draft): Draft {
+/** The row tapped again after Remove: the item is back on the message, with their words as they left them. Our own questions are offered under the box. */
+export function tapAgain(draft: Draft): Draft {
   if (!draft.off) return draft;
-  return { ...draft, off: false, own: false, to: undefined, cut: undefined, flavor: undefined, words: draft.words ?? (startsWithTheirs(asking) ? undefined : ""), ours: [] };
+  return { ...draft, off: false, own: false, to: undefined, cut: undefined, flavor: undefined, ours: [] };
 }
 /** Their own flavor out, and the item they tapped first in its place. */
 export function backToFirst(draft: Draft): Draft {

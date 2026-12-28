@@ -121,7 +121,7 @@ export function rule({ item = {}, size, photo, regular, day, at }: Order): Rule 
   if (check && day === earliest) limits.push({ kind: "check", text: `Artisan breads take two days, and it’s past 2\u00a0pm. Call to check ${weekday(day)}.` });
   if (promise && day > today && day < promise.day) {
     named.push(promise.day);
-    limits.push({ kind: "late", text: `The cutoff for ${weekday(day)} was 2\u00a0pm today.${near(promise.day) === null ? ` Order by 2\u00a0pm tomorrow, with a deposit, and it’s guaranteed for ${longDate(promise.day)}.` : ""}` });
+    limits.push({ kind: "late", text: `${weekday(day)}’s guarantee has passed.${near(promise.day) === null ? ` Call to check stock, or order with a deposit by 2\u00a0pm ${weekday(promise.by)} for ${weekday(promise.day)}.` : ""}` });
   }
   if (photo && day <= placed + 2) {
     limits.push({ kind: "photo", text: "For a photo cake, send the order and the picture at least 24 hours ahead. Some flavors and sizes need longer. A same-day print may be possible for a rush fee, if there’s staff for it." });
@@ -133,6 +133,8 @@ export function rule({ item = {}, size, photo, regular, day, at }: Order): Rule 
 
 /** These say themselves what they're about, or are about the whole shop. */
 const NAMES_ITSELF = /^(?:Ask about|Custom|For a photo|The shop)/;
+/** A day of the week keeps its capital after a name. */
+const DAY_FIRST = /^(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day/;
 /** The four artisan breads are the only ones these are about. Beside any other bread, the line names the one it means. */
 const ARTISAN = /^Artisan/;
 const list = (names: string[]) => (names.length > 3 ? `${names[0]}, ${names[1]} and ${names.length - 2} more` : names.join(", ").replace(/, ([^,]*)$/, " and $1"));
@@ -148,7 +150,7 @@ export function limitLines(items: Subject[], order: Omit<Order, "item">, named =
     }
   }
   const all = new Set(items.map(({ name }) => name)).size;
-  const lines = [...about].map(([text, names]) => ((!named && names.length === all) || NAMES_ITSELF.test(text) || (ARTISAN.test(text) && names.length === 4) ? text : `${list(names)}: ${text[0]!.toLowerCase()}${text.slice(1)}`));
+  const lines = [...about].map(([text, names]) => ((!named && names.length === all) || NAMES_ITSELF.test(text) || (ARTISAN.test(text) && names.length === 4) ? text : `${list(names)}: ${DAY_FIRST.test(text) ? text : `${text[0]!.toLowerCase()}${text.slice(1)}`}`));
   return holiday ? [holiday, ...lines] : lines;
 }
 

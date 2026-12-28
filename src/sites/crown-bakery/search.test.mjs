@@ -157,7 +157,7 @@ const FOUND = {
     ["maple bacon for sunday","Maple Bacon",1], ["ube donut on friday","Ube (with Ube Cream or Toasted Coconut)",1],
     ["dozen half glazed half chocolate","Half-Half dozen (half glazed, half chocolate)",1], ["aple fritter","Apple Fritter",0],
     ["fruity peebles","Fruity Pebbles (on Vanilla, Blueberry or Strawberry Glazed)",1], ["glazed twist and cinnamon swirl","Twist Donuts (Glazed, Sugar, or Cinnamon Sugar)",2],
-    ["chocolate w sprinkles","Chocolate",0], ["anything except maple","Ube (with Ube Cream or Toasted Coconut)",0], ["2 dozen glazed, 1 dozen blueberry, 6 ube","Glazed",11],
+    ["chocolate w sprinkles","Chocolate (with rainbow sprinkles)",1], ["anything except maple","Ube (with Ube Cream or Toasted Coconut)",0], ["2 dozen glazed, 1 dozen blueberry, 6 ube","Glazed",11],
     ["boston cream","Custard-topped Chocolate",0], ["donuts for 30 kids at school","Maple Bacon",0], ["cherry donut","Cherry-topped Glazed",1],
     ["whats fresh today","Ube (with Ube Cream or Toasted Coconut)",0], ["Do you make ube?","Ube (with Ube Cream or Toasted Coconut)",1], ["ube tomorrow","Ube (with Ube Cream or Toasted Coconut)",1],
     ["Do you have maple bacon?","Maple Bacon",1], ["mapel bakon","Maple Bacon",1], ["maple bakon","Maple Bacon",1], ["half half dozen","Half-Half dozen (half glazed, half chocolate)",1],
@@ -311,7 +311,7 @@ const FOUND = {
     ["ubae","Ube Cheesecake",1], ["cake no rush","Custom and photo cakes",38], ["carrot cake without writing for 20","Carrot Cake",0], ["cheesecake without the crust","Cheesecake",0],
     ["latia","Latiya",2], ["haupea","Haupia Cake",3], ["tiramazu","Tiramisu (Coffee Cake)",1], ["12 kids and 15 adults","Custom and photo cakes",30], ["2 cakes for 15","Custom and photo cakes",30],
     ["which cakes have coconut","Chocolate Haupia Cake",5], ["cake for nana, she's not a fan of carrot","Custom and photo cakes",0],
-    ["any cake as long as it's not haupia","Custom and photo cakes",0], ["cookies, my dad is sick of oatmeal","Chocolate Sugar Cookies",0], ["don't forget the candles, carrot cake","Carrot Cake",0],
+    ["any cake as long as it's not haupia","Custom and photo cakes",35], ["cookies, my dad is sick of oatmeal","Chocolate Sugar Cookies",0], ["don't forget the candles, carrot cake","Carrot Cake",0],
     ["cake to take away today","Custom and photo cakes",0], ["is one 9 inch enough for 12 people","Custom and photo cakes",0], ["we are over 40 people, haupia cake","Haupia Cake",0],
     ["carrot cake, not tiramisu","Carrot Cake",1], ["no candles, carrot cake","Carrot Cake",1], ["carrot cake, no writing, no candles","Carrot Cake",0],
     ["anyting but choclate","Chocolate Chiffon Cake",0], ["cake for 20","Custom and photo cakes",30], ["cake for friday","Custom and photo cakes",37], ["ready made","Black Forest Cake",0],
@@ -577,7 +577,7 @@ test("regular orders get their own line", () => {
 
 test("a day's rule is there when the rows have different ones, and names its item", () => {
   const dates = (page, typed, at) => find(page, typed, guam(at)).dates.map(plain);
-  assert.deepEqual(dates("breads", "pandesal for tomorrow", "2026-12-26T17:30:00"), ["Pan de Sal: the cutoff for Sunday was 2 pm today. Order by 2 pm tomorrow, with a deposit, and it’s guaranteed for Monday, December 28."]);
+  assert.deepEqual(dates("breads", "pandesal for tomorrow", "2026-12-26T17:30:00"), ["Pan de Sal: Sunday’s guarantee has passed. Call to check stock, or order with a deposit by 2 pm Sunday for Monday."]);
   assert.deepEqual(dates("cakes", "cheesecake 8x12 for Thursday", "2027-01-12T10:30:00"), ["Cheesecake: this size needs 4 days, so Saturday, January 16 at the earliest.", "Ube Cheesecake: any size needs 3 days, so Friday, January 15 at the earliest."]);
 });
 
@@ -744,18 +744,18 @@ test("whatever they typed is the question, exactly, on every way in, and nothing
   assert.ok(cases > 12000, String(cases));
 });
 
-test("a tap with nothing typed opens with a plain question, a day is only offered, and after a search so is the question", () => {
+test("a tap with nothing typed opens with an empty box, and our questions are only offered", () => {
   const dated = /\b(?:today|tomorrow|\w+day)\b/i;
   for (const at of [now, guam("2027-01-12T15:00:00"), guam("2027-01-12T21:00:00"), guam("2027-01-01T15:00:00")]) for (const [page, it] of everyItem) {
     const { text, offers } = open({ kind: "item", item: it }, at).asked;
-    assert.ok(text.endsWith("?") && !dated.test(text) && offers.every((offer) => offer.endsWith("?") && offer !== text), it.full);
-    assert.equal(offers.length > 0, page === "breads" || !!it.days, it.full);
+    assert.ok(text === "" && !dated.test(offers[0]) && offers.every((offer) => offer.endsWith("?")), it.full);
+    assert.equal(offers.length > 1, page === "breads" || !!it.days, it.full);
     // One question to a line, and never "Are you open today? If not…".
     assert.doesNotMatch(offers.join(" "), /If not/, it.full);
     const typed = picked(page, it.name, it, at).asked;
     assert.ok(typed.text === it.name && typed.offers.length === 1 && typed.offers[0].endsWith("?") && !dated.test(typed.offers[0]), it.full);
   }
-  for (const about of [{ kind: "supply" }, aboutSize(SIZES[0])]) assert.ok(open(about).asked.text.endsWith("?"));
+  for (const about of [{ kind: "supply" }, aboutSize(SIZES[0])]) assert.deepEqual([open(about).asked.text, open(about).asked.offers.length], ["", 1]);
 });
 
 /** The searches from the ninth round, and the foods that may never be on a row for them. */
@@ -899,15 +899,15 @@ function agrees(form, where) {
 
 test("Preview holds only what the form shows, after every order of tap, change, Remove, type and Put back", () => {
   const steps = {
-    remove: (about, draft, form) => (form.off || !form.item ? draft : takeOff(about, draft, form)),
+    remove: (about, draft, form) => (form.off || !form.item ? draft : takeOff(draft, form)),
     back: (about, draft, form) => (form.off ? bringBack(draft, form) : draft),
-    type: (about, draft, form) => typeWords(about, draft, form, "no thanks, just ensaymada", now),
-    around: (about, draft, form) => typeWords(about, draft, form, `Hi, ${form.words} I need 20.`, now),
+    type: (about, draft, form) => typeWords(draft, form, "no thanks, just ensaymada", now),
+    around: (about, draft, form) => typeWords(draft, form, `Hi, ${form.words} I need 20.`, now),
     day: (about, draft, form) => (form.fields.day === undefined ? draft : { ...draft, day: "tomorrow at 7", dayAt: now }),
     size: (about, draft, form) => (form.fields.size === undefined ? draft : { ...draft, size: SIZES[0].name }),
     flavor: (about, draft, form) => (form.fields.flavor === undefined ? draft : { ...draft, flavor: "Guava" }),
     clear: (about, draft, form) => (form.fields.flavor === undefined ? draft : { ...draft, flavor: "" }),
-    add: (about, draft, form) => (form.offers[0] ? addOffer(about, draft, form, form.offers[0], now) : draft),
+    add: (about, draft, form) => (form.offers[0] ? addOffer(draft, form, form.offers[0], now) : draft),
   };
   const names = Object.keys(steps);
   const starts = [
@@ -939,51 +939,45 @@ test("Preview holds only what the form shows, after every order of tap, change, 
   assert.deepEqual([flavor.instead, flavor.first], ["The flavor you typed stands in for Carrot Cake.", "Carrot Cake"]);
   const first = formFor(starts[3], backToFirst(after(starts[3], "remove", "flavor", "back")), now);
   assert.deepEqual([first.item, first.fields.flavor, first.first], ["Carrot Cake", undefined, null]);
-  // Remove takes our question and leaves theirs, even when it's the same words, and Put back brings ours back.
+  // A sheet opens with an empty box. Remove takes the question they added and leaves their words, and Put back brings it back.
   for (const about of starts.slice(0, 6)) {
-    const ours = formFor(about, {}, now).words;
-    assert.equal(formFor(about, after(about, "remove"), now).words, "");
-    assert.equal(formFor(about, after(about, "remove", "back"), now).words, ours);
-    if (formFor(about, {}, now).offers.length > 0) {
-      const added = formFor(about, after(about, "add"), now).words;
-      assert.equal(formFor(about, after(about, "add", "remove"), now).words, "");
-      assert.equal(formFor(about, after(about, "add", "remove", "back"), now).words, added);
-    }
-    // Written around, ours still leaves and theirs stays. Changed, it's theirs.
-    assert.equal(formFor(about, after(about, "around", "remove"), now).words, "Hi, I need 20.");
-    assert.equal(formFor(about, after(about, "around", "remove", "back"), now).words, "Hi, I need 20.");
-    const offer = formFor(about, {}, now).offers[0];
-    const opened = formFor(about, {}, now);
-    // One key at a time, in front and behind, with and without a question added by a tap.
-    for (const start of [{}, after(about, "add")]) for (const gap of [" ", "\n"]) {
-      let draft = start;
-      const key = (text) => (draft = typeWords(about, draft, formFor(about, draft, now), text, now));
+    const { words, offers: [ours] } = formFor(about, {}, now);
+    assert.equal(words, "");
+    const added = after(about, "add");
+    assert.equal(added.words, ours);
+    assert.equal(after(about, "add", "remove").words, "");
+    assert.equal(after(about, "add", "remove", "back").words, ours);
+    // One key at a time, in front and behind.
+    for (const gap of [" ", "\n"]) {
+      let draft = added;
+      const key = (text) => (draft = typeWords(draft, formFor(about, draft, now), text, now));
       const box = () => formFor(about, draft, now).words;
       const line = () => box().replace(/\s+/g, " ");
-      // The question the sheet opened with steps out as they start their own. One they added stays between.
-      const ourOwn = start.words ? ` ${offer}` : "";
       for (const letter of [..."Hi, for our cafe.".split(""), gap].reverse()) key(letter + box());
       for (const letter of [gap, ..."Please call Monday."]) key(box() + letter);
       const full = box();
-      assert.equal(line(), `Hi, for our cafe.${ourOwn} Please call Monday.`);
-      draft = takeOff(about, draft, formFor(about, draft, now));
-      assert.equal(line(), "Hi, for our cafe. Please call Monday.");
-      assert.ok(!messageFor(formFor(about, draft, now), WHO).includes(ours));
-      const taken = draft;
-      draft = bringBack(draft, formFor(about, draft, now));
-      assert.equal(box(), full);
-      // And again, the same way.
-      draft = takeOff(about, draft, formFor(about, draft, now));
-      assert.equal(box(), formFor(about, taken, now).words);
-      // More typed while it's off stays, and ours isn't put back over it.
+      assert.equal(line(), `Hi, for our cafe. ${ours} Please call Monday.`);
+      for (let again = 0; again < 2; again++) {
+        draft = takeOff(draft, formFor(about, draft, now));
+        assert.equal(line(), "Hi, for our cafe. Please call Monday.");
+        assert.ok(!messageFor(formFor(about, draft, now), WHO).includes(ours));
+        draft = bringBack(draft, formFor(about, draft, now));
+        assert.equal(box(), full);
+      }
+      // More typed while it's off stays as typed, and the question goes under it.
+      draft = takeOff(draft, formFor(about, draft, now));
       key(`${box()} Thanks.`);
+      const typed = box();
       draft = bringBack(draft, formFor(about, draft, now));
-      assert.equal(line(), "Hi, for our cafe. Please call Monday. Thanks.");
+      assert.equal(box(), `${typed}\n${ours}`);
+      // It's still ours, so it leaves again.
+      assert.equal(takeOff(draft, formFor(about, draft, now)).words, typed);
     }
-    const changed = typeWords(about, {}, opened, ours.replace("?", " for 20?"), now);
-    assert.equal(formFor(about, takeOff(about, changed, formFor(about, changed, now)), now).words, ours.replace("?", " for 20?"));
-    const same = { words: ours };
-    assert.equal(formFor(about, takeOff(about, same, formFor(about, same, now)), now).words, ours);
+    // Changed, or typed by them, it's theirs.
+    const changed = typeWords(added, formFor(about, added, now), ours.replace("?", " for 20?"), now);
+    assert.equal(takeOff(changed, formFor(about, changed, now)).words, ours.replace("?", " for 20?"));
+    const same = typeWords({}, formFor(about, {}, now), ours, now);
+    assert.equal(takeOff(same, formFor(about, same, now)).words, ours);
   }
 });
 
@@ -995,7 +989,7 @@ test("typing never swaps an item, a field or an address", () => {
   const starts = [item("Pullman White"), item("Glazed"), item("Carrot Cake"), custom, item("Pecan Pie")].map((it) => ({ kind: "item", item: it })).concat([aboutSize(SIZES[2]), { kind: "item", item: item("Carrot Cake"), typed: "carrot for 20" }, { kind: "search", words: "do you open sunday", page: "cakes" }, { kind: "supply" }]);
   for (const about of starts) {
     const opened = {};
-    const removed = formFor(about, opened, now).item ? takeOff(about, opened, formFor(about, opened, now)) : null;
+    const removed = formFor(about, opened, now).item ? takeOff(opened, formFor(about, opened, now)) : null;
     const back = removed && bringBack(removed, formFor(about, removed, now));
     const mixed = removed && "flavor" in formFor(about, removed, now).fields ? bringBack({ ...removed, flavor: "Guava" }, formFor(about, { ...removed, flavor: "Guava" }, now)) : null;
     for (const [name, draft] of Object.entries({ opened, removed, back, mixed })) {
@@ -1009,7 +1003,7 @@ test("typing never swaps an item, a field or an address", () => {
   }
   // Words that belong at the other address get an offer, and the tap does it.
   const carrot = { kind: "item", item: item("Carrot Cake") };
-  const off = { ...takeOff(carrot, {}, formFor(carrot, {}, now)), words: "do you have rye bread" };
+  const off = { ...takeOff({}, formFor(carrot, {}, now)), words: "do you have rye bread" };
   const form = formFor(carrot, off, now);
   assert.deepEqual([form.about.to, form.elsewhere], ["cakeorders@crownbakeryguam.com", "info@crownbakeryguam.com"]);
   const moved = formFor(carrot, { ...off, to: form.elsewhere }, now);
@@ -1053,7 +1047,7 @@ test("Remove reads the cake from their words before it calls it custom", () => {
   const about = { kind: "item", item: item("Carrot Cake"), typed: "carrot cake for 20 saturday" };
   const draft = { day: "Thursday", dayAt: now, size: SIZES[1].name };
   const before = formFor(about, draft, now);
-  const after = formFor(about, takeOff(about, draft, before), now);
+  const after = formFor(about, takeOff(draft, before), now);
   const rules = (form) => form.notes.map(plain).filter((line) => !/We read/.test(line)).join(" ");
   assert.match(rules(before), /3 days/);
   assert.match(rules(after), /3 days/);
@@ -1290,7 +1284,7 @@ test("a printed name from another page points there, and nothing here comes clos
 
 test("sent to the shop's address, the cake fields go unless one is filled in", () => {
   const carrot = { kind: "item", item: item("Carrot Cake") };
-  const off = { ...takeOff(carrot, {}, formFor(carrot, {}, now)), words: "Do you have apple pie today?" };
+  const off = { ...takeOff({}, formFor(carrot, {}, now)), words: "Do you have apple pie today?" };
   const { elsewhere } = formFor(carrot, off, now);
   const sent = sendTo({ ...off, flavor: "", wording: " " }, elsewhere);
   assert.deepEqual(Object.keys(formFor(carrot, sent, now).fields), ["day"]);
@@ -1306,15 +1300,15 @@ test("sent to the shop's address, the cake fields go unless one is filled in", (
 
 test("Remove clears the kitchen, and keeps a blank line they typed", () => {
   const buns = { kind: "item", item: item("Hot Dog Buns"), kitchen: true };
-  const typed = typeWords(buns, {}, formFor(buns, {}, now), "A birthday cake for 20", now);
-  const off = takeOff(buns, typed, formFor(buns, typed, now));
+  const typed = typeWords({}, formFor(buns, {}, now), "A birthday cake for 20", now);
+  const off = takeOff(typed, formFor(buns, typed, now));
   const form = formFor(buns, { ...off, to: "cakeorders@crownbakeryguam.com" }, now);
   assert.doesNotMatch(messageFor(form, { name: "Ana", reply: "1" }), /kitchen/i);
   assert.match(messageFor(formFor(buns, bringBack(off, formFor(buns, off, now)), now), { name: "Ana", reply: "1" }), /For: A kitchen/);
   const rye = { kind: "item", item: item("Rye"), typed: "rye" };
-  let draft = typeWords(rye, {}, formFor(rye, {}, now), "First line\n\n\nSecond", now);
-  draft = addOffer(rye, draft, formFor(rye, draft, now), formFor(rye, draft, now).offers[0], now);
-  assert.equal(takeOff(rye, draft, formFor(rye, draft, now)).words, "First line\n\n\nSecond");
+  let draft = typeWords({}, formFor(rye, {}, now), "First line\n\n\nSecond", now);
+  draft = addOffer(draft, formFor(rye, draft, now), formFor(rye, draft, now).offers[0], now);
+  assert.equal(takeOff(draft, formFor(rye, draft, now)).words, "First line\n\n\nSecond");
 });
 
 test("round eleven: Show what we matched never brings back what they turned down", () => {
@@ -1377,31 +1371,10 @@ test("a refusal beside a head count keeps the size, and the question is the bake
   for (const typed of ["no cake for 20 people", "cake for 20 is off"]) assert.deepEqual(find("cakes", typed, now).held ? [] : find("cakes", typed, now).sizes, [], typed);
 });
 
-test("our question steps out when they type their own, unless they added it", () => {
-  const ube = { kind: "item", item: pages.donuts.items.find(({ name }) => name === "Ube") };
-  const opened = formFor(ube, {}, now);
-  const ours = opened.words;
-  for (const [box, left] of [[`${ours}\nIs there a dozen left?`, "Is there a dozen left?"], [`${ours} Is there a dozen left?`, "Is there a dozen left?"], [`Is there a dozen left? ${ours}`, "Is there a dozen left?"], [`Hi\n\n${ours}\n\nThanks`, "Hi\n\nThanks"], [`${ours}I`, "I"]]) {
-    const draft = typeWords(ube, {}, opened, box, now);
-    const form = formFor(ube, draft, now);
-    assert.equal(draft.words, left);
-    assert.ok(form.offers.includes(ours) && !messageFor(form, { name: "Ana", reply: "1" }).includes(ours));
-    const added = addOffer(ube, draft, form, ours, now);
-    const more = typeWords(ube, added, formFor(ube, added, now), `${added.words}\nThanks!`, now);
-    assert.equal(more.words, `${left}\n${ours}\nThanks!`);
-    assert.equal(takeOff(ube, more, formFor(ube, more, now)).words, `${left}\nThanks!`);
-  }
-  // A space, or half a word on a phone keyboard, isn't a question yet. A change to ours makes it theirs.
-  assert.equal(typeWords(ube, {}, opened, `${ours}\n`, now).words, `${ours}\n`);
-  assert.equal(typeWords(ube, {}, opened, `${ours}Is`, now, true).words, `${ours}Is`);
-  assert.equal(typeWords(ube, {}, opened, ours.replace("?", " for two dozen?"), now).words, ours.replace("?", " for two dozen?"));
-  assert.ok(messageFor(opened, { name: "Ana", reply: "1" }).includes(ours));
-});
-
 test("a holiday warning follows what's left after Remove, and a delivery with a day", () => {
   const near = guam("2026-12-28T07:40:00");
   const cheesecake = { kind: "item", item: item("Ube Cheesecake") };
-  const off = { ...takeOff(cheesecake, {}, formFor(cheesecake, {}, near)), words: "Do you have a coconut cream pie?" };
+  const off = { ...takeOff({}, formFor(cheesecake, {}, near)), words: "Do you have a coconut cream pie?" };
   assert.ok(formFor(cheesecake, {}, near).notes.some((line) => /New Year/.test(line)));
   assert.deepEqual(formFor(cheesecake, off, near).notes, []);
   assert.ok(formFor(cheesecake, { ...off, words: "Do you have a coconut cream pie for Friday?" }, near).notes.some((line) => /New Year/.test(line)));
@@ -1620,8 +1593,8 @@ test("round twelve: whatever follows a no, in brackets or after a comma, keeps i
 test("round twelve: tapping an item again puts it back on the message, and not our question in the box", () => {
   for (const words of [undefined, "Hello there"]) {
     const about = { kind: "item", item: item("Carrot Cake") };
-    let draft = words === undefined ? {} : typeWords(about, {}, formFor(about, {}, now), words, now);
-    draft = tapAgain(about, takeOff(about, draft, formFor(about, draft, now)));
+    let draft = words === undefined ? {} : typeWords({}, formFor(about, {}, now), words, now);
+    draft = tapAgain(takeOff(draft, formFor(about, draft, now)));
     const form = formFor(about, draft, now);
     assert.deepEqual([form.off, form.item, form.words], [false, "Carrot Cake", words ?? ""]);
     assert.ok(form.offers.length > 0);
@@ -1951,16 +1924,69 @@ test("the last check, on every flavor in a row and on the item they tapped", () 
   assert.ok(no("breads", "rye? no. sourdough", "Rye"));
   // They tap Rye, then write that they don't want it.
   const tapped = { kind: "item", item: item("breads", "Rye"), typed: "rye" };
-  let draft = typeWords(tapped, {}, formFor(tapped, {}, now), "2 challah, no rye please", now);
-  draft = refusedSince(tapped, draft, formFor(tapped, draft, now));
+  let draft = typeWords({}, formFor(tapped, {}, now), "2 challah, no rye please", now);
+  draft = refusedSince(draft, formFor(tapped, draft, now));
   const off = formFor(tapped, draft, now);
   assert.ok(off.off && !/Item|About Rye/.test(messageFor(off, { name: "Ana", reply: "1" })) && messageFor(off, { name: "Ana", reply: "1" }).includes("2 challah, no rye please"));
-  assert.equal(refusedSince(tapped, draft, off), null);
+  assert.equal(refusedSince(draft, off), null);
   // Put back, it stays until they change their words again.
   draft = bringBack(draft, off);
-  assert.equal(refusedSince(tapped, draft, formFor(tapped, draft, now)), null);
-  draft = typeWords(tapped, draft, formFor(tapped, draft, now), "2 challah, no rye at all", now);
-  assert.ok(refusedSince(tapped, draft, formFor(tapped, draft, now))?.off);
-  const plainly = typeWords(tapped, {}, formFor(tapped, {}, now), "2 rye, no raisins", now);
-  assert.equal(refusedSince(tapped, plainly, formFor(tapped, plainly, now)), null);
+  assert.equal(refusedSince(draft, formFor(tapped, draft, now)), null);
+  draft = typeWords(draft, formFor(tapped, draft, now), "2 challah, no rye at all", now);
+  assert.ok(refusedSince(draft, formFor(tapped, draft, now))?.off);
+  const plainly = typeWords({}, formFor(tapped, {}, now), "2 rye, no raisins", now);
+  assert.equal(refusedSince(plainly, formFor(tapped, plainly, now)), null);
+});
+
+test("round thirteen: the graders' searches", () => {
+  const at = guam("2027-01-12T15:00:00");
+  const look = (page, typed) => find(page, typed, at);
+  const full = (page, typed) => look(page, typed).rows.map((one) => plain(one.full));
+  const said = ({ heading, notes }) => [heading, ...notes].join(" ");
+  // The no covers every variant that prints the word, and a line says why the one they named is gone.
+  for (const [page, typed, row, gone, why] of [
+    ["breads", "stuffed pan de sal and ciabatta, no pan de sal", "Ciabatta", /Pan de Sal/, "Stuffed Pan de Sal is pan de sal too, so we left it out. Ask if you still want it."],
+    ["donuts", "maple bacon and glazed, no maple", "Glazed", /Maple/, "Maple Bacon has maple too, so we left it out. Ask if you still want it."],
+    ["cakes", "ube cheesecake and guava cake. Actually, skip all cheesecake", "Guava Cake", /Cheesecake/, "Ube Cheesecake is cheesecake too, so we left it out. Ask if you still want it."],
+  ]) {
+    assert.equal(full(page, typed)[0], row, typed);
+    assert.ok(!full(page, typed).some((name) => gone.test(name)) && said(look(page, typed)).includes(why), typed);
+    assert.deepEqual(reading(page, typed, at, false).notes, look(page, typed).notes, typed);
+  }
+  // Everyone is counted, and the smallest size that covers them is the one.
+  for (const lead of ["", "cake for "]) for (const [who, people, size] of [["10 kids and 2 adults and me", 13, "8 × 12 in"], ["15 kids and 5 adults and me", 21, "12 × 16 in"]]) {
+    const { sizes, notes } = look("cakes", lead + who);
+    assert.deepEqual([sizes.map(({ name }) => plain(name)), notes], [[size], [`That’s ${people} people in all.`]], lead + who);
+  }
+  for (const typed of ["10 kids and some adults", "cake for 12 kids and their parents"]) assert.equal(look("cakes", typed).sizes.length, 4, typed);
+  assert.deepEqual(look("cakes", "10 kids and i need it friday").sizes.map(({ name }) => plain(name)), ["9 in round"]);
+  // The choice they name is the one listed. "Plain" is only for someone who named none.
+  for (const [page, typed, row, line] of [
+    ["donuts", "vanilla glazed without sprinkles", "Vanilla Glazed (plain or with rainbow sprinkles)", "The menu has plain vanilla glazed."],
+    ["donuts", "ube with cream, no toasted coconut please", "Ube (with Ube Cream or Toasted Coconut)", "The menu lists ube cream for Ube."],
+    ["donuts", "ube with cream not coconut", "Ube (with Ube Cream or Toasted Coconut)", "The menu lists ube cream for Ube."],
+    ["donuts", "twist donuts cinnamon sugar not glazed", "Twist Donuts (Glazed, Sugar, or Cinnamon Sugar)", "The menu lists cinnamon sugar for Twist Donuts."],
+    ["cakes", "cheesecake blueberry not strawberry", "Cheesecake", "The menu lists blueberry for Cheesecake."],
+    ["cakes", "cheesecake with mango, no strawberry", "Cheesecake", "The menu lists mango for Cheesecake."],
+    ["breads", "milkbread with custard, coconut not strawberry", "Milkbread with Custard (Plain, Coconut, Strawberry, or Blueberry)", "The menu lists coconut for Milkbread with Custard."],
+  ]) assert.deepEqual([full(page, typed)[0], look(page, typed).heading], [row, `${line} Ask the bakery to confirm.`], typed);
+  for (const typed of ["maple plain, not the bacon one", "maple, not the bacon one"]) assert.deepEqual(full("donuts", typed), ["Maple (Plain or with Nuts, Sprinkles, or Coconut)"], typed);
+  assert.deepEqual([look("cakes", "cheesecake with banana, no strawberry").heading, full("cakes", "cheesecake with banana, no strawberry")], ["The menu doesn’t list banana for Cheesecake. Ask the bakery.", []]);
+  assert.equal(look("cakes", "cheesecake no strawberry").heading, "The menu has a plain cheesecake. Ask the bakery for that one.");
+  // It may be an allergy, so nothing is listed.
+  for (const [page, typed] of [["cakes", "cheesecake with mango, allergic to strawberry"], ["donuts", "maple with coconut, no nuts"]]) assert.deepEqual([look(page, typed).heading, full(page, typed)], [CANT_TELL, []], typed);
+  // 4 is how many, unless it's beside a roll or an inch.
+  assert.deepEqual(full("breads", "no rye left, send 4"), ["Rye", "Pumpernickel"]);
+  for (const typed of ["french rolls 4", "4 in rolls"]) assert.deepEqual(full("breads", typed), ['French Rolls 4"'], typed);
+  // Any part of an order that matches is listed, and the rest is named.
+  for (const [page, typed, row, missing] of [["cakes", "carrot cake and tres leches", "Carrot Cake", "tres leches"], ["cakes", "pecan pie and buko pie", "Pecan Pie", "buko pie"], ["breads", "pan de leche or pan de coco", "Pan de Leche", "pan de coco"], ["breads", "ciabatta and focaccia", "Ciabatta", "focaccia"]]) {
+    assert.deepEqual([full(page, typed), look(page, typed).missing, !!look(page, typed).held], [[row], [missing], false], typed);
+  }
+  assert.equal(full("donuts", "chocolate w nuts")[0], "Chocolate (with Nuts or Coconut)");
+  assert.deepEqual(full("cakes", "any cake as long as it isnt mocha or carrot"), full("cakes", "any cake but not mocha or carrot"));
+  assert.ok(full("cakes", "any cake as long as it isnt mocha or carrot").length > 20);
+  const reveal = look("cakes", "gender reveal cake pink or blue inside, 40ppl");
+  assert.deepEqual([reveal.rows.map(({ name }) => name), reveal.sizes.map(({ name }) => plain(name)), reveal.missing], [["Gender reveal cakes"], ["12 × 16 in"], []]);
+  // One day, one rule, both names.
+  assert.deepEqual(look("breads", "pan de sal and hoagies tomorrow").dates.map(plain), ["Pan de Sal and Hoagies: Wednesday’s guarantee has passed. Call to check stock, or order with a deposit by 2 pm Wednesday for Thursday."]);
 });

@@ -93,6 +93,12 @@ function DayRail() {
           if (across >= DRAG && across > along) down.dragging = true;
           if (down.dragging) point(e.clientX);
         }}
+        // After a touch tap the browser sends a mouse press as well, which would take the focus back to the page.
+        onMouseDown={(e) => {
+          if (e.button !== 0 || e.target === input.current) return;
+          e.preventDefault();
+          input.current?.focus({ preventScroll: true });
+        }}
         onPointerUp={(e) => {
           const down = press.current;
           if (!down) return;

@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
 import { createContext, Fragment, useContext, useDeferredValue, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
+import { CakeTop } from "./CakeTop";
 import { BreadArt, type BreadArtName } from "./BreadArt";
 import { BASE, Jump, Photo, SEARCH_ID } from "./Frame";
 import { bands, FILLINGS, FROSTINGS, noticeText, pages, type Group, type Item, type Page } from "./menu";
@@ -43,6 +44,7 @@ const DRAWN: Record<string, BreadArtName> = { "French Baguette": "baguette", "So
 const PICTURE = {
   ube: "Ube cream being piped onto purple-glazed donuts, with a row topped in toasted coconut",
   slices: "Slices of dark pumpernickel and a lighter bread, fanned out on a wooden board",
+  haupia: "Haupia Sunrise cake covered in coconut, surrounded by coconuts, mangoes and guava",
 };
 
 function Row({ item, side, detail, art, usual, closest, found }: { item: Item; closest?: boolean; /** In search results, where nothing above says which menu it is on. */ found?: boolean; side?: string | null; detail?: string; art?: BreadArtName; usual?: string }) {
@@ -91,7 +93,7 @@ function GroupList({ group, folded, onFold, picture }: { group: Group; /** On a 
       className={tucked ? `cb-group-photo cb-photo-${group.photo}` : ""}
       alt={PICTURE[group.photo]}
       sizes={tucked ? "(max-width: 699px) 100vw, 330px" : "(max-width: 699px) 100vw, 420px"}
-      fallback={<BreadArt name={group.photo === "ube" ? "donut" : "rye"} />}
+      fallback={group.photo === "haupia" ? <CakeTop w={9} h={9} round /> : <BreadArt name={group.photo === "ube" ? "donut" : "rye"} />}
     />
   );
   const choices = group.choices && (

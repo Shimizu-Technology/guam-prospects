@@ -82,7 +82,7 @@ test("a day that can't work is named with the bakery's rule, and one that can is
 test("two limits at once are both said, and a holiday is never guaranteed", () => {
   const NEW_YEAR = "Friday, January 1 is New Year’s Day. The shop is open most holidays, so call first.";
   assert.deepEqual(lines(GERMAN, day("2027-01-01"), "2026-12-31T10:00:00"), [NEW_YEAR, "Any size needs 3 days, so Sunday, January 3 at the earliest."]);
-  assert.deepEqual(lines(PULLMAN, day("2026-12-31"), "2026-12-30T15:00:00"), [NEW_YEAR, "The cutoff for Thursday was 2 pm today."]);
+  assert.deepEqual(lines(PULLMAN, day("2026-12-31"), "2026-12-30T15:00:00"), [NEW_YEAR, "Thursday’s guarantee has passed."]);
   assert.deepEqual(lines(BAGUETTE, day("2026-12-30"), "2026-12-29T20:30:00"), [NEW_YEAR, "Artisan breads take two days, so Friday, January 1 at the earliest."]);
   assert.deepEqual(lines(UBE, day("2026-12-30"), "2026-12-29T20:30:00"), [NEW_YEAR, "Made on Tuesday and Thursday. Next is Thursday, December 31."]);
 });
@@ -164,12 +164,12 @@ test("one date rule: search, the item's sheet, the general sheet and Preview agr
     assert.equal(said.includes("so call first"), right.holiday !== null, `${where}: ${said}`);
     if (right.holiday !== null) assert.ok(said.includes(plain(holidayLine(right.holiday))), `${where}: ${said}`);
     // The only day ever called guaranteed is the promised one, and never one on or next to a big holiday.
-    const sure = /guaranteed for (\w+day, \w+ \d+)/.exec(said)?.[1];
-    if (/guaranteed/.test(said)) assert.ok(sure === plain(longDate(right.first)) && ![-1, 0, 1].some((d) => holidayOn(right.first + d)), `${where}: ${said}`);
+    const sure = /deposit by 2 pm \w+day for (\w+day)\./.exec(said)?.[1];
+    if (sure) assert.ok(sure === longDate(right.first).split(",")[0] && ![-1, 0, 1].some((d) => holidayOn(right.first + d)), `${where}: ${said}`);
     assert.equal(/at the earliest/.test(said), right.early, `${where}: ${said}`);
     if (right.early) assert.ok(said.includes(`${right.needs === 2 ? "two" : right.needs} days, so ${plain(longDate(right.placed + right.needs))} at the earliest`), `${where}: ${said}`);
-    assert.equal(/The cutoff for/.test(said), !!right.late, `${where}: ${said}`);
-    if (right.late && right.holiday === null) assert.ok(said.includes(`guaranteed for ${plain(longDate(right.first))}`), `${where}: ${said}`);
+    assert.equal(/day’s guarantee has passed/.test(said), !!right.late, `${where}: ${said}`);
+    if (right.late && right.holiday === null) assert.ok(sure === longDate(right.first).split(",")[0], `${where}: ${said}`);
     assert.equal(/Made on/.test(said), !!it.days && (!right.made || right.closed), `${where}: ${said}`);
     assert.equal(/has closed/.test(said), right.closed, `${where}: ${said}`);
   }
@@ -289,8 +289,8 @@ test("a sheet opened with the slider moved is about now, says so, and offers the
   const rows = Object.fromEntries(about.rows.map(([label, value]) => [plain(label), plain(value)]));
   assert.match(rows["Ordering now"], /^Tuesday pickup\. Order with a deposit by 2 pm Monday/);
   assert.match(rows["Ordering tomorrow at 4:25 pm"], /^Wednesday pickup\. Order with a deposit by 2 pm Tuesday/);
-  assert.doesNotMatch(words, /day/);
-  assert.deepEqual(offers.map(plain), ["Can I order this for pickup on Tuesday, January 12?", "Can I order this for pickup on Wednesday, January 13?"]);
+  assert.equal(words, "");
+  assert.deepEqual(offers.map(plain), ["What does it cost, and do I need to order ahead?", "Can I order this for pickup on Tuesday, January 12?", "Can I order this for pickup on Wednesday, January 13?"]);
   // Earlier today can't be ordered any more, so only now is on the sheet.
   const late = guam("2027-01-11T15:00:00");
   assert.deepEqual(formFor({ kind: "item", item: PULLMAN }, {}, late, orderClockAt(late.today, 600)).about.rows.filter(([label]) => /Ordering/.test(label)).length, 1);
