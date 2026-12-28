@@ -530,6 +530,10 @@ const SAYS_NO = new RegExp(
 /** The slips that turn "leave this out" into a plain search: "other then Dove", "exept Dove", "witout Dove", "insted of Dove". Lowercase. */
 export function spellNo(typed: string): string {
   return typed.replace(/\b(other|rather) then\b/g, "$1 than")
+    // "86 list: shrimp, squid", "not this week: shrimp": a list of what they don't want. A person reads it.
+    .replace(/\b(?:86(?:['\u2019]?e?d)?(?= ?(?:list|items|board)\b| ?:)|not (?:for )?(?:this (?:week|time|month|order)|today|tonight|now|yet)(?= ?:))/g, "banned")
+    // "tri tip not today, 2 cs strip", "brisket's a no this week". Not "deliver not today, tomorrow".
+    .replace(/(?<=[a-z\d])(?<!\b(?:but|if|or|why|maybe))(?: is| are|['\u2019]?s)? (?:not (?:today|tonight|this (?:time|week|month|order|round))|a (?:hard |big )?no(?: (?:for )?(?:today|tonight|this (?:time|week|month|order|round)|for (?:us|me|now)))?)(?= ?(?:$|[,;.!|\n]))(?! ?[,;.!|\n]+ ?(?:but |maybe |just |rather )?(?:tomorrow|tmrw?|tonight|next|on|by|for|after|later|(?:mon|tues?|wed(?:nes)?|weds|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:days?)?)\b)/g, " not needed")
     // "don't want to run out of X", "we don't have any X left for the weekend"
     .replace(/\b(?:don['\u2019]?t|do not) (?:want to|wanna|want) (?:run|be) (?:out of|short on|low on) (?=[a-z\d])/g, "running low on ")
     .replace(/\b(?:don['\u2019]?t|do not) have any ((?:(?!(?:room|space|use|need|demand|budget|money|patience|interest)\b)[\w&]+ ){1,3})left for (?=(?:the |this |our )?(?:weekend|week|month|fiesta|party|event|holidays?|christmas|tomorrow|today|tonight)\b)/g, "have no $1left for ")
