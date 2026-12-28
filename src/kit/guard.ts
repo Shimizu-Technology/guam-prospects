@@ -19,14 +19,17 @@ const NO = new RegExp(
 
 /** Where a no stops: a new wish, an amount, or the end of the sentence. */
 const STOP =
-  /[;!?|\n)]|\.(?!\d)|(?<!\d(?:pack|piece|oz)),\s*\d+(?:pack|piece) (?!(?:or|and|nor)\b)[a-z]| - (?=\S)|(?:,| and| plus| but)?\s*\b(?:til|till|until|what|which|just|only|need|needs|want|wants|wanted|give|gimme|get|send|also|plus|but|instead|looking|look|ill|take|please|pls|plz|thanks|thank|for|is|are|ok|okay|fine|will|works?|then|so|because|cuz|since|we|i|can|could|do|does|add|bring|order|quote|make|with|prefer|preferably|rather|ideally|lets|switch|go)\b|(?:,| and| or)\s*(?:\d+|an?|one|two|three|four|five|six|ten|dozen|some|more) (?:x |cs\b|cases?\b|cartons?\b|boxe?s?\b(?! )|pallets?\b|dozen\b|dz\b|bags? of\b|packs? of\b|(?!(?:oz|ounces?|fl|g|gram|kg|lbs?|pounds?|ml|l|liters?|litres?|gal|gallons?|in|inch|inches|ct|count|pc|pcs|pk|pack|qt|quart|mm|cm|percent|x)\b)[a-z])/;
+  /[;!?|\n)]|\.(?!\d)|(?<!\d(?:pack|piece|oz)),\s*\d+(?:pack|piece) (?!(?:or|and|nor)\b)[a-z]| - (?=\S)|(?:,| and| plus| but)?\s*\b(?:til|till|until|what|which|just|only|need|needs|want|wants|wanted|give|gimme|get|send|also|plus|but|instead|looking|look|ill|take|please|pls|plz|thanks|thank|for|is|are|ok|okay|fine|will|works?|then|so|because|cuz|coz|bc|b c|since|we|i|can|could|do|does|add|bring|order|quote|make|with|prefer|preferably|rather|ideally|lets|switch|go)\b|(?:,| and| or)\s*(?:\d+|an?|one|two|three|four|five|six|ten|dozen|some|more) (?:x |cs\b|cases?\b|cartons?\b|boxe?s?\b(?! )|pallets?\b|dozen\b|dz\b|bags? of\b|packs? of\b|(?!(?:oz|ounces?|fl|g|gram|kg|lbs?|pounds?|ml|l|liters?|litres?|gal|gallons?|in|inch|inches|ct|count|pc|pcs|pk|pack|qt|quart|mm|cm|percent|x)\b)[a-z])/;
 
 /** Too common to set a row apart. */
 const PLAIN = new Set(
-  "flavor flavors flavored flavour flavoured product products pieces like please the a an and or nor any all other others else of in on at to for from with as it its that this these those them they some more kind kinds type types sort sorts style brand brands item items thing things stuff anything one ones my our your you us me we i please size sizes pack packs case cases cs ct count fl oz ounce ounces g gram grams kg lb lbs pound pounds ml l liter liters litre gal gallon gallons in inch inches pc pcs pk qt quart x per each new time today week month now already still following below".split(" "),
+  "either flavor flavors flavored flavour flavoured product products pieces like please the a an and or nor any all other others else of in on at to for from with as it its that this these those them they some more kind kinds type types sort sorts style brand brands item items thing things stuff anything one ones my our your you us me we i please size sizes pack packs case cases cs ct count fl oz ounce ounces g gram grams kg lb lbs pound pounds ml l liter liters litre gal gallon gallons in inch inches pc pcs pk qt quart x per each new time today week month now already still following below".split(" "),
 );
 
-const stem = (w: string) =>
+/** Plurals the endings below get wrong. A cookie isn't cooked and a brownie isn't brown. "Not from Korea" is also about a Korean one; china, chile, turkey and danish are things to buy, so they're left out. */
+const ONE: Record<string, string> = Object.fromEntries("knives knife,loaves loaf,halves half,shelves shelf,leaves leaf,calves calf,hooves hoof,geese goose,buses bus,gases gas,lenses lens,octopuses octopus,teeth tooth,mice mouse,cookies cookie,cookie cookie,brownies brownie,brownie brownie,smoothies smoothie,smoothie smoothie,japanese japan,korean korea,thai thailand,polish poland,vietnamese vietnam,taiwanese taiwan,filipino philippine,filipina philippine,philippines philippine,mexican mexico,italian italy,spanish spain,german germany,brazilian brazil,indonesian indonesia,malaysian malaysia,australian australia,canadian canada,indian india".split(",").map((pair) => pair.split(" ")));
+const stem = (word: string) => ending((Object.hasOwn(ONE, word) ? ONE[word] : undefined) ?? word.replace(/(?<=[a-z]{3}[tdgk])oes$/, "o").replace(/(?<=[a-z]{2})ies?$/, "y").replace(/(?<=[a-z]{2}ch)es?$/, ""));
+const ending = (w: string) =>
   w.startsWith("caffein") ? "caffeine" : /^\d+s$/.test(w) ? w.slice(0, -1) : /^\d/.test(w) || w.length < 4 ? w : w.replace(/(?<=[a-z]{2})ies$/, "y").replace(/(?<=(?:ch|sh|ss|x|z))es$/, "").replace(/(?<=[a-z]{2}[^su])s$/, "").replace(/(?<=[a-z]{3}(?:t|c|k|p|d|g|z|n|l|r))(?:ed|y)$/, "");
 
 /** Sizes that mean the same are spelled the same. */
@@ -57,10 +60,18 @@ const noBullets = (text: string) => {
 
 const plainly = (text: string) =>
   noBullets(text)
+    // Struck through.
+    .replace(/~~([^~\n]+)~~/g, " ; no $1 ; ")
     // US beef, not "call us".
     .replace(/\bU\.S\.(?:A\.)?|\bUSA\b/g, "usa")
     .replace(/\bUS\b/g, (us) => (/[a-z]/.test(text) ? "usa" : us))
     .replace(/(?=[\u00bc-\u00be])/g, " ")
+    // Or "Ultra San\u2122" is spelled "santm".
+    .replace(/[\u2122\u00ae\u00a9\u2120]/g, "")
+    // "Torani !vanilla"
+    .replace(/(?<=^|[\s,(])!(?=[a-z]{3})/gi, " no ")
+    // "Bacon \u2260 hormel"
+    .replace(/\s*(?:\u2260|!=|<>)\s*/g, " no ")
     .normalize("NFKD")
     .toLowerCase()
     .replace(/(?<=[a-z])[\u0300-\u036f]+/g, "")
@@ -69,22 +80,35 @@ const plainly = (text: string) =>
     .replace(/\bno\. ?(?=\d+ cans?\b|\d{3,}\b)/g, "")
     .replace(/(?<![\d/.])(?:(\d+)[ -])?([13])[/\u2044]([24])(?![\d/])/g, (_, n: string | undefined, a: string, b: string) => `${Number(n ?? 0) + Number(a) / Number(b)}`);
 
+/** "Brisket x ribeye \u2713", "brisket? no ribeye? yes", "brisket: skip ribeye: 2 cs": a form they filled in. */
+const formMarks = (text: string) =>
+  (/^\s*[\u2713\u2714\u2611\u2705\u2717\u2718\u274c]/.test(text) ? text.replace(/[\u2713\u2714\u2611\u2705]\ufe0f?/g, " ; ").replace(/[\u2717\u2718\u274c]\ufe0f?/g, " ; no ") : /[\u2713\u2714\u2611\u2705\u2717\u2718\u274c]/.test(text) ? text.replace(/[ :-]*[\u2713\u2714\u2611\u2705]\ufe0f?/g, " yes ; ").replace(/[ :-]*(?:[\u2717\u2718\u274c]\ufe0f?| x(?= |$))/g, " no ; ") : text)
+    .replace(/\?\s*(yes|no)\b(?=[\s,;.]*(?:$|[^?]{2,40}\?\s*(?:yes|no)\b))/g, " $1 ; ")
+    .replace(/: ?(?:skip|none|no)(?=[\s,;]+[a-z][a-z ]{1,40}:)/g, " no ; ");
+
 const clean = (text: string) =>
   sizes(
-    spellNo(text)
+    spellNo(formMarks(text))
       .replace(/['\u2019\u2018`\u00b4]/g, "")
       .replace(/\bnon[ -]fat\b/g, "nonfat")
       .replace(/\b(x{1,3}|extra)[ -]?(large|small)\b/g, "$1$2")
       .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
       .replace(/(^|[\s(,;:])[-\u2212\u2013](?=[a-z]{3})/g, "$1no ")
+      // "X lager, only stout"
+      .replace(/(^|[,;.!?] ?)x (?=[a-z]{3})(?!(?:large|small|case|pack|each|ray)[a-z]*\b)/g, "$1no ")
+      // "Whole milk (low fat x)"
+      .replace(/(?<=\([^()]*[a-z]{3}) x(?= ?\))/g, " no")
+      // "Chips x doritos". "2 x taro", "2 cases x taro" and "x4" are amounts.
+      .replace(/(?<=[a-z]{3}\)? ?[,(]?)(?<!\b\d[\d.]{0,6} ?[a-z]{1,8} ?) ?\bx (?=[a-z]{4})(?!(?:large|small|case|pack|each)[a-z]*\b)/g, " no ")
       .replace(/(?<=[a-z])[-/&+](?=[a-z])/g, " ")
       .replace(/[\u2010-\u2015\u2212]/g, " - ")
       .replace(/(?<=\d),(?=\d{3}\b)/g, "")
       .replace(/\s+/g, " "),
   ).replace(/ +(?=[ ,;.])/g, "");
 
-/** "Brisket yes ribeye no tri tip yes", "kraft: yes / tyson: no": each answer is about the words before it. */
-const yesAndNo = (text: string) =>
+/** "Brisket yes ribeye no tri tip yes", "kraft: yes / tyson: no", "eggs y ham n": each answer is about the words before it. */
+const yesAndNo = (text: string) => answers(/[a-z] y\b/.test(text) && / n\s*$/.test(text) ? text.replace(/(?<=[a-z]) y(?= |$)/g, " yes").replace(/ n\s*$/, " no") : text);
+const answers = (text: string) =>
   /^\W*(?:yes|no)\b/.test(text) || !/\byes\b/.test(text) || !/\w[\s:(-]*\bno\b/.test(text) ? text : text.replace(/[\s:(-]*\b(yes|no)\b\)?/g, " $1 ; ");
 
 /** Each pattern starts at a clause or a set word and has one open-ended part, or a long message without punctuation takes seconds.
@@ -104,9 +128,42 @@ const unsaid = (text: string) => {
   };
   const SELF = "(?:i|we|ive|weve|im|were)";
   return text
+    // "10 taro 5 matcha 0 pita". "Coke 0 sugar" is a drink.
+    .replace(/(?<=\b[1-9]\d* [a-z][^;.!?]{0,200})\b0 (?=[a-z]{3})(?!(?:sugar|cal|carb|fat|trans|sodium|degree|proof)[a-z]*\b)/g, " ; no ")
     .replace(/\b(?:(?:i|we) (?:have|got) )?no (?:need|use|room|space) for (?=[a-z])/g, "no ")
-    // "Taro not today", "taro is a no", "taro - 0"
-    .replace(/(?<![^,;.!?()])([^,;.!?()]+?)(?: not (?:today(?!,? (?:but )?(?:tomorrow|next|on|mon|tue|wed|thu|fri|sat|sun))|tomorrow|now|yet|this (?:week|month|time|order))|(?: (?:is|are))? not (?:needed|wanted|required)(?: (?:today|this (?:week|month|time)))?| (?:is|are) (?:a )?no(?: go)?(?: (?:today|this (?:week|month|time)))?| ?[-:=] ?0)(?=\s*(?:[,;!?()]|\.(?!\d)|$))/g, (all, about: string) => (!/[a-z]{3}/.test(about) || /\b(?:why|is|are|do|did|have|can|if)\b/.test(about) ? all : no(about)))
+    // "Not looking for cans or bottles", "my customers hate taro but love matcha"
+    .replace(/\bnot (?:looking for|interested in|after|a fan of|big on) (?=[a-z\d])/g, "no ")
+    .replace(/\b(?:(?:i|we|they|my|our|the|most|customers?|people|guests?|kids?|boss|chef|wife|husband) ){0,3}(?:hates?|(?:cant|cannot) stand) (?!(?:it|to|when|that|how|if|this|having|being|running|waiting|asking|calling)\b)(?=[a-z\d])/g, "no ")
+    // "Cut the taro, 3 matcha", but not "cut the brisket in half". "Take off taro", "take the taro off", "delete taro", "pause taro".
+    .replace(/(?<!\b(?:you|u|they|who|to|i|we|not) )\bcut (?:out )?(?:the|all|all the|my|our) (?=[a-z\d])(?!(?:fat|bone|bones|skin|price|prices|cost|line|crap|crust|ends?|check)\b)(?![^,;.!?()]*\b(?:to|into|in|down|off|from|for|thin|thinner|thick|small|smaller|up|open|half|like|as|with|by)\b)/g, "no ")
+    .replace(/(?<!\b(?:i|we|they|you|u|to) )\btake off (?:the |all )?(?=[a-z])(?!(?:at|on|work|for|from|in|early|today|tomorrow|this|that|it)\b)/g, "no ")
+    .replace(/(?<!\b(?:i|we|they|you|u|to|can|could) )\btake (?:the |all the |all )?([a-z][^,;.!?()%]{2,40}?) off(?= *(?:[,;.!?()]|$)| (?:and|of|from)\b| (?:my|the|this|our) (?:order|list)\b)(?: (?:(?:of|from) )?(?:my|the|this|our) (?:order|list))?/g, (_, about: string) => no(about))
+    .replace(/(?<!\b(?:to|i|we|you|u) )\b(?:delete|pause) (?:the )?(?=[a-z])(?!(?:it|that|this|my|our|everything|all|order|delivery|deliveries)\b)/g, "no ")
+    // "Wala low fat", "ayaw ko ng taro". "Wala kaming taro" is why they're here.
+    .replace(/\b(?:walang|wala|ayaw|ayoko|huwag)(?: (?:ko|ng|nang|na|mga|muna|yung|po))* (?!(?:ko|ng|nang|na|mga|muna|yung|po|pa|pang|kami|kaming|ako|akong|kang|ka)\b)(?=[a-z])/g, "no ")
+    .replace(/\bno need (?:of |for |the )*(?=[a-z])(?!(?:of|for|the|to|rush|hurry|worry|now|today|yet|anymore|thanks|thank)\b)/g, "no ")
+    .replace(/\b(?:(?:i|we|im|were|ive|weve) )?(?:are |am |is |got )?over ?stocked (?:on|with) ([^,;.!?()]+?)(?= (?:and|but|so) (?:i |we )?(?:need|want|just|only|send)| *[,;.!?()]| *$)/g, (_, about: string) => no(about))
+    .replace(/(?<!\b(?:not|have|there|got|get|isnt|nt|be) )\benough (?!(?:for|to|of)\b)([a-z][^,;.!?()]{2,40}?) (?:already|as it is)\b/g, (_, about: string) => no(about))
+    // "Leave the taro out", "nobody buys taro". "Can I leave the taro out overnight" is a question.
+    .replace(/(?<!\b(?:i|to|you|u|we|dont|not|cant|never) )\bleave (?:the |all the |all |my |our )?([a-z][^,;.!?()]{1,40}?) out(?= *(?:[,;.!?()]|$)| (?:and|but|of (?:it|this|my|the|our) ?(?:order|list|one)?)\b)(?: of (?:it|this|my|the|our) ?(?:order|list|one)?)?/g, (_, about: string) => no(about))
+    .replace(/\b(?:nobody|no ?one|no body)(?: (?:here|ever|really))* (?:buys?|orders?|wants?|likes?|drinks?|eats?|touches|asks for) (?!(?:it|them|that|this|those|these)\b)(?=[a-z])/g, "no ")
+    // "You don't sell taro?" asks for it.
+    .replace(/\b(?:you|u|yall|they) (?:guys )?(?:dont|do not) (?:sell|carry|stock|have) (?=[^,;.!?]*\?)/g, " ")
+    // "No longer need the taro", "don't want taro anymore"
+    .replace(/\bno longer (?=(?:need|want|use|take|like)\b)/g, "dont ")
+    .replace(/\b((?:dont|do not) (?:want|need|use|like)\b[^,;.!?()]*?) any ?more\b/g, "$1")
+    // "2 cs taro scratch that 2 cs matcha" takes back what came before. "Taro scratch that matcha" can be read both ways, so it's a no to both.
+    .replace(/(?<![^,;.!?()])([^,;.!?()]{3,200}?)[ ,;.]+(?:actually |no |wait |oops |sorry ){0,2}(?:scratch|cancel|forget|skip|drop|strike|nix|never ?mind) (?:that|it|this)\b(?! (?:off|at|if|by|in|for|on|to|with|when|unless|like|before|after|over)\b)( last one| one)?(?=( *(?:\d|[,;.!?()]|$|(?:i |we |just |make |give |need|send|get|want|lets |instead)))?)/g, (all, about: string, _, clear: string | undefined) => {
+      const what = about.replace(/^\s*(?:(?:hi|hello|hey|ok|please|can|could|i|we|you|u|id|like|to|need|want|send|get|give|me|us|order) )+/, "");
+      return /[a-z]{3}/.test(what) && !/\b(?:no|not|dont|never)\b/.test(what) ? `${no(what)}${clear === undefined ? all.slice(about.length) : " ; "}` : all;
+    })
+    // "Forget the taro", "never mind the taro", "changed my mind about the taro", "rather have matcha than taro"
+    .replace(/(?<!\b(?:dont|cant|cannot|never|not|wont|didnt|i|we|you|u|to|ill) )(?:forget(?: about)?|never ?mind(?: about)?|nvm|scrap|lose) (?!(?:it|this|that|them|those|i|we|you|u|to|my|what|its|im|if|about)\b)(?=[a-z\d])/g, "no ")
+    .replace(/\bchanged? (?:my|our) minds? (?:about|on) (?!(?:it|this|that)\b)/g, "no ")
+    .replace(/\b(rather (?:have|get|take|do|go with|use) [^,;.!?()]+?) than (?=[a-z\d])/g, "$1 ; no ")
+    .replace(/(?<![^,;.!?()])([^,;.!?()]+?)(?: (?:never ?mind|nvm)| (?:is|are|was|were)(?: not|nt) what (?:i|we) (?:want|need|wanted|needed|ordered|asked for))(?=\s*(?:[,;.!?()]|$))/g, (all, about: string) => (/[a-z]{3}/.test(about) ? no(about) : all))
+    // "Taro not today", "taro is a no", "taro no good", "taro - 0"
+    .replace(/(?<![^,;.!?()])([^,;.!?()]+?)(?: not (?:today(?!,? (?:but )?(?:tomorrow|next|on|mon|tue|wed|thu|fri|sat|sun))|tomorrow|now|yet|this (?:week|month|time|order))|(?: (?:is|are))? not (?:needed|wanted|required)(?: (?:today|this (?:week|month|time)))?| (?:is|are) (?:an? )?(?:(?:hard |big )?no(?: go)?|pass|out of the question|off the table|deal ?breaker)(?: (?:today|this (?:week|month|time)))?| (?:wont|dont|doesnt|does not|do not|will not|cant|cannot) work(?: (?:for|with) (?:us|me|my \w+|our \w+))?(?: today)?|(?: (?:is|are|was|were))? (?:no|not) (?:good|go|bueno|gd)(?: (?:today|this (?:week|month|time)))?| (?:is|are) over| no need(?: na)?| (?:(?:is|are|was|were)(?: not|nt)|not) (?:selling|moving)| (?:doesnt|dont|does not|do not|didnt|did not|never|hardly|barely) (?:ever )?(?:sells?|moves?)| ?[-:=] ?0)(?=\s*(?:[,;!?()]|\.(?!\d)|$))/g, (all, about: string) => (!/[a-z]{3}/.test(about) || /\b(?:why|is|are|do|did|have|can|if)\b/.test(about.replace(/^(?!.*\b(?:why|do|did|if)\b).* (?:but|though|while) (?=[^ ]*[a-z]{3})/, "")) ? all : no(about)))
     .replace(/(^|[,;.!?] ?)already (?:have|got) (?!(?:to|no|been|a|an)\b)([^,;.!?()]+?)(?= (?:and|but|so) (?:i |we )?(?:need|want|just|only|send)|[,;.!?()]|$)/g, (_, start: string, about: string) => `${start}${no(about)}`)
     .replace(/(?:(?<![^,;.!?()])|(?<= wait))([^,;.!?()]+?) (?:can|could|will have to|has to|have to) wait\b/g, (all, about: string) => (/[a-z]/.test(about) ? no(about) : all))
     .replace(new RegExp(`\\b(?:${SELF} )?(?:accidentally |already )?(?:ordered|got|bought|sent|sent us|sent me) ([^,;.!?()]+?) by (?:mistake|accident)\\b`, "g"), (_, about: string) => no(about))
@@ -127,6 +184,10 @@ const notANo = (text: string) =>
     .replace(/\b(?:i|we|ive|weve|guy|vendor|supplier|company|distributor) (?:still )?(?:has|had|have|got)(?: got)? no (?!(?:need|use|room|space|interest|time|more)\b)(?=[a-z])/g, " ")
     // "Honeydew if no taro", "if not vanilla is fine"
     .replace(/\bif (?:(?:theres|there is|there are|its|(?:you|u|they) (?:have|got|are)) )?not?,? (?=\w)/g, " ; ")
+    // "Is there no more taro?" asks for it.
+    .replace(/\b(?:is|are) there no (?:more )?(?=[a-z])/g, " ")
+    // "Drop the taro to 5 cases" is a new amount.
+    .replace(/\bdrop (?=[^,;.!?]* to \d)/g, " ")
     // "Don't cancel the taro"
     .replace(/\b(?:dont|do not|never|not)(?: (?:want|need|have) to)? (?:cancel|drop|skip|remove|hold|leave (?:out|off)|exclude|omit|ditch|forget|scratch)\b/g, " ")
     // "Hold the rye for me": keep it for them.
@@ -313,4 +374,20 @@ export function ruledOut(typed: string, printed: string, typing = false): boolea
     if (named.some((w) => /^(?:zero|diet|lite|light)$/.test(w) && !row.has(w))) return false;
     return named.length === 0 || named.some((w) => row.has(w)) || ![...wanted].some((w) => /^[a-z]/.test(w) && !named.includes(w) && !thing.includes(w) && row.has(w));
   });
+}
+
+const MOVED = /\b(?:changed? (?:my|our) minds?|not (?:this|that) (?:one|item)|never ?mind|nvm|forget (?:it|this|that)|something else|(?:a )?different (?:one|item|product|thing)|wrong (?:one|item)|(?:swap|switch|trade|exchange|change) (?:this|it|that)|instead(?! of))\b/;
+
+/**
+ * For the question box, before Preview: true when their words turn down the item they tapped, or have moved on to something else without
+ * naming it ("actually I want the matcha instead", "not this one"). Then ask "Still asking about ...?". Never use it to hide a row.
+ * `name` is the item's own name, `printed` everything its row prints.
+ */
+export function turnsAway(typed: string, name: string, printed = name): boolean {
+  if (ruledOut(typed, printed)) return true;
+  if (!MOVED.test(clean(typed.toLowerCase()))) return false;
+  // They name it and don't turn it down, so it's still the one they want.
+  const said = new Set(words(clean(typed.toLowerCase())));
+  const own = words(clean(name.toLowerCase()));
+  return own.filter((word) => said.has(word)).length * 2 < own.length || own.length === 0;
 }
