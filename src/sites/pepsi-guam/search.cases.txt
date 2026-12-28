@@ -3345,9 +3345,9 @@ no-dew order: pepsi, mug | ~ pepsi-20oz pepsi-cans pepsi-bib mug-bib
 pepsi (no dew) | ~ pepsi-20oz pepsi-cans pepsi-bib
 pepsi/dew/mug no crush | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib mug-bib // baja-blast
 pepsi & dew & mug & no crush | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib mug-bib // baja-blast
-pepsi, dew, no crush, mug | asks: Did you want Mug? Yes, Mug / No Mug
+pepsi, dew, no crush, mug | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib mug-bib // baja-blast
 pepsi, no dew, crush, mug | asks: Did you want Crush and Mug? Yes, Crush and Mug / No Crush or Mug
-pepsi, no dew or crush, mug | asks: Did you want Mug? Yes, Mug / No Mug
+pepsi, no dew or crush, mug | = pepsi-20oz pepsi-cans pepsi-bib mug-bib
 2 pepsi, 3 mug, not the diet dr pepper, 1 7up | ~ pepsi-20oz pepsi-cans pepsi-bib mug-bib 7up-cans 7up-loose
 drpepper but we are allergic to nothing | nothing ?
 stop the dew, start mug | ~ mug-bib
@@ -4162,7 +4162,7 @@ pepsi, dew and dr pepper cans | = pepsi-cans dew-cans dr-pepper-cans // diet-dr-
 gatorade and pepsi, cans only | ~ pepsi-cans + Gatorade
 gatorade cans only | ~ gatorade gatorade-2025
 only cans: mug and pepsi | ~ pepsi-cans + Mug
-just bottles: dew | ~ dew-cans dew-bib
+just bottles: dew | nothing
 water only bottles | = sealed-water
 crush, no orange, only strawberry | = strawberry-crush-cans
 brisk, only raspberry | = brisk-raspberry
@@ -4809,3 +4809,95 @@ we're not picky, any cola | = pepsi-20oz pepsi-cans pepsi-bib // sugar-free-cola
 what do you charge per case for pepsi | ~ pepsi-20oz pepsi-cans
 whole case of pepsi | ~ pepsi-20oz pepsi-cans
 x pepsi, mug | asks: Did you want Mug? Yes, Mug / No Mug
+pepsi, no dew, mug and crush | asks: Did you want Mug and Crush? Yes, Mug and Crush / No Mug or Crush
+2 cases pepsi, no mug, dr pepper please | = pepsi-20oz pepsi-cans dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans
+pepsi cans, no mug, dr pepper cans | = pepsi-cans dr-pepper-cans // diet-dr-pepper-cans
+pepsi, no 7up, orange crush | = pepsi-20oz pepsi-cans pepsi-bib orange-crush-cans
+pepsi, no mug, gatorade | = pepsi-20oz pepsi-cans pepsi-bib gatorade gatorade-2025
+no pepsi, no mug, dew | asks: Did you want Mountain Dew? Yes, Mountain Dew / No Mountain Dew
+no pepsi, mug, dew | asks: Did you want Mug and Mountain Dew? Yes, Mug and Mountain Dew / No Mug or Mountain Dew
+crush, no strawberry, orange | asks: Did you want orange drinks? Yes, orange drinks / No orange drinks
+gatorade, no orange, grape | ~ gatorade-2025 gatorade-cool-blue gatorade-fruit-punch gatorade-lemon-lime gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry gatorade-zero // strawberry-crush-cans + grape
+pepsi x 2 | ~ pepsi-20oz pepsi-cans pepsi-bib
+pepsi x 2, mug x 3 | ~ pepsi-20oz pepsi-cans pepsi-bib mug-bib
+pepsi x, mug x, dr pepper | nothing ? no
+dr pepper lang | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+no need pepsi, just mug | ~ mug-bib
+is there no more pepsi cans? | = pepsi-cans
+is there no more red bull? | nothing ? no
+no red bull | nothing ? no
+pepsi valueOf | nothing ? no
+hasOwnProperty | nothing
+no coke, 2 cases pepsi | ~ pepsi-20oz pepsi-cans
+no coke, pepsi cans | ~ pepsi-cans
+no red bull, pepsi cans | ~ pepsi-cans + no red bull
+no sprite, 7up cans | ~ 7up-cans
+pepsi, no coke | ~ pepsi-20oz pepsi-cans pepsi-bib
+no monster or red bull, gatorade | ~ gatorade gatorade-2025 + no monster - Red Bull
+2 cases pepsi, no red bull | ~ pepsi-20oz pepsi-cans + no red bull
+no coke | nothing ? no
+no napkins, 2 cases pepsi | ~ pepsi-20oz pepsi-cans + no napkins
+no chips or napkins, 2 cases pepsi | ~ pepsi-20oz pepsi-cans + or napkins; no chips
+pepsi; no mug; dr pepper | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+pepsi, no mug, 7up please | = pepsi-20oz pepsi-cans pepsi-bib 7up-cans 7up-loose
+cans, no pepsi, bottles | = dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans dr-pepper-20oz aw-root-beer-20oz sealed-water
+pepsi, no cans, bottles | asks: Did you want bottles? Yes, bottles / No bottles
+pepsi, no cans, syrup | asks: Did you want syrup? Yes, syrup / No syrup
+toString pepsi | nothing ? no
+pepsi, no mug, dr pepper | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+pepsi syrup, no bottles, cans | asks: Did you want cans? Yes, cans / No cans
+no hoagie rolls, 2 cases pepsi | nothing ? no
+no straws, pepsi cans | ~ pepsi-cans + no straws
+pepsi no peper | ~ pepsi-20oz pepsi-cans pepsi-bib
+gatorade, no dr peper | ~ gatorade gatorade-2025
+soda no pepsy | ~ 15 rows
+bottles only | = pepsi-20oz dr-pepper-20oz aw-root-beer-20oz sealed-water
+in cans only | = pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans
+pepsi twelve oz only | = pepsi-cans
+pepsi 20 oz only | = pepsi-20oz
+eight pack only | nothing
+only 12 oz cans of dr pepper | = dr-pepper-cans
+no pepsi, our customers hate it | = 31 rows
+no pepsi because of the ban | = 31 rows
+make that 2 cases pepsi, we have plenty of the dew | ~ pepsi-20oz pepsi-cans
+make that 2 cases dr pepper, we have plenty of the pepsi | ~ dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans
+pepsi x, dr pepper 2 cs | ~ dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans
+dr pepper x, mug 2 cs | ~ mug-bib
+cut the pepsi, 3 cs dr pepper | ~ dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans
+crush !orange | ~ strawberry-crush-cans
+no need pepsi, dr pepper lang | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+is there no more pepsi? | = pepsi-20oz pepsi-cans pepsi-bib
+is there no more dr pepper? | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+pepsi, please call | ~ pepsi-20oz pepsi-cans pepsi-bib + call
+pepsi constructor | nothing ? no
+dr pepper without cans and a case of pepsi | ~ dr-pepper-20oz dr-pepper-bib pepsi-20oz
+2 cases pepsi, no dew, 3 cases mug | ~ pepsi-20oz pepsi-cans mug-bib
+pepsi, no dew, also mug | = pepsi-20oz pepsi-cans pepsi-bib mug-bib
+pepsi, no dew, gatorade and water | asks: Did you want Gatorade and water? Yes, Gatorade and water / No Gatorade or water
+cola no frozen | nothing ? no
+crush, no orange, strawberry | asks: Did you want strawberry drinks? Yes, strawberry drinks / No strawberry drinks
+crush, no strawberry | ~ orange-crush-cans
+pepsi zebra | nothing ? no
+diet pepsi cans only | nothing
+diet dr pepper bottles only | nothing
+mug cans only | nothing
+7up bottles only | = 7up-20oz
+dew bottles only | nothing
+crush bottles only | nothing
+only mug in cans | nothing
+strictly bottles of dew | nothing
+pepsi syrup only | = pepsi-bib
+12 oz only root beer | ~ aw-root-beer-cans root-beer-soda
+dr pepper cans only, mug | ~ dr-pepper-cans + Mug
+dew 20 oz only | nothing
+dew twenty oz only | nothing
+pepsi, mug and dew, cans only | ~ pepsi-cans dew-cans + mug
+pepsi cans or nothing | nothing ? no
+pepsi syrup only, dr pepper cans | = pepsi-bib dr-pepper-cans
+just need some mug in cans | ~ mug-bib
+just 2 cans of pepsi | ~ pepsi-cans
+pepsi cans only | = pepsi-cans
+only cans of crush | = orange-crush-cans strawberry-crush-cans
+soda in cans only | = pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans
+only have cans of pepsi left | nothing ? no
+mug bottles only please | nothing

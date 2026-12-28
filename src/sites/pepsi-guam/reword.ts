@@ -45,7 +45,7 @@ export interface Reworded {
   /** Who is asking was left unread: "our bakery in Mangilao". */
   who: boolean;
   /** They took something back, or went on after a "no", and it may be read two ways. */
-  asks?: { question: string; readings: Reading[] };
+  asks?: { question: string; readings: Reading[]; /** It's one flavor after another: "Crush, no orange, strawberry". */ flavor?: boolean };
 }
 
 const tidy = (typed: string) =>
@@ -907,6 +907,7 @@ export function rewords(tools: Tools) {
       .replace(/[; ]+$/, "");
     const bits = text.split(SPLIT);
     const asked: { from: number; to: number; names: string[] }[] = [];
+    let flavor = false;
     for (let i = 0; i < bits.length; i += 2) {
       const last = [...bits[i]!.matchAll(NOES)].at(-1);
       if (!last) continue;
@@ -1019,6 +1020,12 @@ export function rewords(tools: Tools) {
           end();
           break;
         }
+        // "Pepsi, no Mug, Dr Pepper": they're in the middle of an order, so the one drink after the "no" goes on with it.
+        if (comma && more.length === 1 && then === "drink" && i > 1 && tools.kind(before) === "drink" && !new RegExp(NOES.source, "i").test(bits.slice(0, i - 1).join("")) && !/^ *no\b/i.test(bits[0]!)) {
+          end();
+          break;
+        }
+        flavor = then === "flavor" && more.length === 1 && i > 1;
         asked.push({ from: j + 1, to: more.at(-1) ?? j + 2, names: more.map((k) => bits[k]!.trim().replace(WHEN, "")) });
         i = (more.at(-1) ?? j + 2) - 2;
         break;
@@ -1035,7 +1042,7 @@ export function rewords(tools: Tools) {
     const names = [...new Set(asked.flatMap((a) => a.names))].map((name) => tools.spell(bare(name).replace(/^(?:yes|yeah|ok) /, "")));
     return {
       text: bits.join(""),
-      asks: { question: `Did you want ${list(names)}?`, readings: [{ label: `Yes, ${list(names)}`, text: closes(typed, "wanted").text }, { label: `No ${list(names, "or")}`, text: closes(typed, "out").text }] },
+      asks: { ...(flavor ? { flavor } : {}), question: `Did you want ${list(names)}?`, readings: [{ label: `Yes, ${list(names)}`, text: closes(typed, "wanted").text }, { label: `No ${list(names, "or")}`, text: closes(typed, "out").text }] },
     };
   }
 

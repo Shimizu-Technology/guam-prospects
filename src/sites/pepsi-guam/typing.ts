@@ -16,11 +16,31 @@ export { refused, turnedDown } from "./kept";
 
 /** The search, and then a last look that nothing they turned down is on it. When we asked which they meant, `as` is their answer. */
 export function lookUp(text: string, as?: string): Found {
-  const found = kept(as ?? text, search(text, as));
+  const found = onlyThatPack(as ?? text, kept(as ?? text, search(text, as)));
   // "Kirin tea" and "regulator for CO2" turn nothing down, so there is no "no" to have read wrong.
   if (found.why !== "no" || found.hits.length + found.beside.length > 0 || AGAINST.test(text) || !(GEAR.test(text) || ONE_MORE.test(text)) || refusals(text).refused.length > 0) return found;
   return { ...found, unsure: false, why: undefined, elsewhere: true };
 }
+/** "Mug cans only", "strictly bottles of Dew", "Dew, twenty oz only". */
+const A_PACK = "(?:(?:(?:12|20|twelve|twenty)[ -]?(?:oz|ounces?)\\.?)(?: (?:cans?|bottles?))?|cans?|bottles?|(?:fountain )?syrups?|bibs?|bag[ -]in[ -]box(?:es)?)";
+const ONLY_THIS = new RegExp(`\\b(?:just|only|strictly|solely|exclusively)(?: (?:in|the|as|want|need|[a-z&]+ in))* (${A_PACK})(?![a-z\\d])|\\b(${A_PACK}),? (?:please |pls )?(?:only|strictly|exclusively|or nothing)\\b`, "i");
+/** A pack said with "only" rules the others out of the close ones too. A drink with no size on record stays, since it may come that way. */
+function onlyThatPack(text: string, found: Found): Found {
+  const said = ONLY_THIS.exec(text);
+  // Read in full, "Pepsi and Mug, Mug only in syrup" has already put the "only" with its own drink.
+  if (!said || (found.exact && brandsIn(text).length > 1) || found.hits.length + found.beside.length === 0) return found;
+  const pack = (said[1] ?? said[2]!).toLowerCase();
+  // "Pepsi syrup only, and Dr Pepper cans" names another pack for another drink.
+  const others = text.replace(said[0], " ");
+  const form = (words: string) => (/syrup|bib|bag/i.test(words) ? "syrup" : /can|12|twelve/i.test(words) ? "can" : /bottle|20|twenty/i.test(words) ? "bottle" : undefined);
+  const other = new RegExp(`\\b${A_PACK}(?![a-z\\d])`, "i").exec(others);
+  if (other && form(other[0]) !== form(pack)) return found;
+  const fits = ({ item }: { item: Product }) => !item.pack || item.pack.form === form(pack);
+  const [hits, beside] = [found.hits.filter(fits), found.beside.filter(fits)];
+  if (hits.length === found.hits.length && beside.length === found.beside.length) return found;
+  return hits.length > 0 ? { ...found, hits, beside, exact: false } : { ...found, hits: [], beside: [], exact: false, strict: true, several: false, near: undefined, closest: undefined, showing: undefined, rest: undefined, without: undefined };
+}
+
 /** What goes with a fountain, asked for by itself. */
 const GEAR = /^(?:[a-z\d&?' -]+ )?(?:regulators?|gauges?|hoses?|tubing|fittings?|valves?|nozzles?|pumps?|wrench(?:es)?|cups?|lids?|straws?|signs?|posters?|stickers?|menu boards?|t-?shirts?)(?: (?:for|to go with|with) [a-z\d&?' -]+)?[ ?.!]*$/i;
 /** Another tea or water than ours: "Kirin tea". */

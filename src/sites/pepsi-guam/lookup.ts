@@ -1309,12 +1309,13 @@ function readOf(text: string, as?: string, first = as === undefined): Found {
     const ask = inTheirWords(text.trim(), PRICE);
     const asking: Found = { searched: true, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [], ask };
     // "No blue Gatorade, Pepsi": there's no use asking which they meant when we'd have to hold either one back.
-    const blind = first ? said.asks.readings.map((reading) => lookUp(text, reading.text)).find((f) => f.hits.length === 0) : undefined;
+    // "Crush, no orange, strawberry": with both out there'd be no Crush left, so that one is still worth asking.
+    const blind = first && !(said.asks.flavor && lookUp(text, said.asks.readings[0]!.text).hits.length > 0) ? said.asks.readings.map((reading) => lookUp(text, reading.text)).find((f) => f.hits.length === 0) : undefined;
     return blind ? { ...asking, unsure: true, why: blind.why ?? "no" } : { ...asking, ...said.asks };
   }
   const found = search(said, text, (all, clear) => {
     unread = !clear || unreadNo(all);
-    color = outs(all).some(unsaid);
+    color = outs(all).some((thing) => unsaid(thing) && !thing.includes("bull"));
     doubt = !unread && (otherScript(text) || doubtful(all, said.text));
   });
   const why = color ? "color" : said.change || CHANGE.test(text) ? "change" : "no";
@@ -1614,7 +1615,7 @@ function differs(answers: Answer[]): string | undefined {
   const missing = answers.flatMap(({ matches, tokens }) => {
     if (matches.length === 0) return [];
     const poured = matches.some((m) => m.entry.item.group === "fountain");
-    const pack = tokens.filter((t, i) => !(poured && /^(?:syrup|bib)$/.test(said(t))) && !t.not && !t.no && (t.as !== undefined || (t.t === "word" && said(t) in FORM && (said(t) !== "glass" || tokens[i + 1]?.w === "bottle"))) && !matches.some((m) => m.covered.has(i) && !m.loose.has(i)));
+    const pack = tokens.filter((t, i) => !(poured && /^(?:syrup|bib)$/.test(said(t))) && !t.not && !t.no && (t.as !== undefined || (t.t === "word" && Object.hasOwn(FORM, said(t)) && (said(t) !== "glass" || tokens[i + 1]?.w === "bottle"))) && !matches.some((m) => m.covered.has(i) && !m.loose.has(i)));
     // It comes that way, and they left it out.
     const whole = (t: Token) => answer(tokens.filter((u) => !u.not && !u.no && (u === t || !pack.includes(u))), []).matches.some((m) => m.loose.size === 0 && [...m.covered].some((i) => tokens.filter((u) => !u.not && !u.no && (u === t || !pack.includes(u)))[i] === t) && m.level >= matches[0]!.level);
     if (pack.length === 0 || pack.every(whole)) return [];

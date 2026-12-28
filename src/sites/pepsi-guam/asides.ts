@@ -24,6 +24,13 @@ const NOT_PICKY = /(^|[,;.!?\n] *)(?:(?:we|i)(?:['’]?re|['’]?m| are| am)? )?
 const ICE_IN_IT = /(^|[,;.!?\n] *)(?:no|without|skip(?: the)?|hold(?: the)?) ice (?:in|with) (?:the |our |my |any |those |these )?(?:drinks?|cups?|sodas?|glass(?:es)?|it|them|pepsi)[,;.]? *(?:(?:and|but) +)?/gi;
 const BUT_THEIRS = /\b(anything|everything|whatever|any (?:drinks?|sodas?|colas?|pop)|all (?:the )?(?:drinks?|sodas?|colas?)) (?:but|except(?: for)?|besides|other than|that isn['’]?t|that['’]?s not) ([^,;.!?\n]{2,30}?)(?= *(?:$|[,;.!?\n]))/gi;
 
+/** "Pepsi x, Dr Pepper 2 cs": the x is a no. "Pepsi x 2" is an amount. */
+const MARKED_X = /(^|[,;\n] *)([^,;.!?\n]{2,30}?) x(?= *(?:$|[,;\n]))/gi;
+/** "No need Pepsi, Dr Pepper lang": only the second. */
+const LANG = /^(?:no need|wala|ayaw)(?: (?:the|of|for|ng|ang|na))* ([^,;.!?\n]{2,30}?)[,;] *([^,;.!?\n]{2,40}?) (?:lang|only|nalang|na lang)(?: po)?[ .!]*$/i;
+/** "Is there no more Pepsi?" asks for it. */
+const ANY_LEFT = /^(?:is|are) there (?:really )?no more ([^,;.!?\n]{2,40}?)(?: left| in stock)?[ ?.!]*$/i;
+
 /** A filled-in form: "syrup not Dr Pepper, cans yes Dr Pepper". */
 const FILLED = new RegExp(`^(${PACK}) ?[:-]? ?(yes|no|not|ok) ?[:-]? (.+)$`, "i");
 
@@ -34,6 +41,9 @@ export function withoutAsides(typed: string, words: Words): string {
   }
   const drink = (what: string) => words.names(what) && !words.goods(what);
   let text = typed
+    .replace(MARKED_X, (whole, before: string, what: string) => (drink(what) && typed.trim() !== whole.trim() ? `${before}no ${what}` : whole))
+    .replace(LANG, (whole, first: string, other: string) => (words.ours(first) && words.ours(other) ? `no ${first}; ${other}` : whole))
+    .replace(ANY_LEFT, (whole, what: string) => (drink(what) ? what : whole))
     .replace(REASON, (whole, no: string, what: string, why: string) => (drink(what) && !words.names(why.replace(/\bdrinks?\b/gi, "")) ? `${no}${what}; ` : whole))
     .replace(COMPLAINED, (whole, what: string) => (drink(what) ? `; no ${what}; ` : whole))
     .replace(LEAVE_OUT, (whole, what: string) => (words.ours(what) ? `; no ${what}; ` : whole))
