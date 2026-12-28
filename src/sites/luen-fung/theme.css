@@ -2212,3 +2212,100 @@
     margin-bottom: 24px;
   }
 }
+
+/* ---------- on paper ---------- */
+.lf .lf-paper {
+  display: none;
+}
+@media print {
+  /* The list. The other pages print as they are. */
+  .lf:has([data-shut="false"]) :is(.lf-eave nav, .lf-bar, .lf-lamp, .lf-strip:not(:has(.lf-kinds)), .lf-along, .lf-kinds-more, .lf-more, .lf-button, .lf-show-it, .lf-cargo-ask, .lf-cargo-end, .lf-aside button, .lf-line-ask, .lf-ground nav),
+  .lf:has([data-shut="false"]) .lf-kinds button:is(:first-child, [aria-pressed="false"]) {
+    display: none !important;
+  }
+  .lf:has([data-shut="false"]) .lf-paper {
+    display: block;
+    margin-top: 12px;
+    font-weight: 700;
+  }
+  .lf:has([data-shut="false"]) :is(.kit-notice, .lf-eave-phone, .lf-ground, .lf-ground a, .lf-ground dt, .lf-ground dd, .lf-ground address) {
+    color: #000;
+    text-shadow: none;
+  }
+  .lf:has([data-shut="false"]) :is(.kit-notice, .lf-eave, .lf-ground),
+  .lf:has([data-shut="false"]) {
+    background: none;
+  }
+  /* The kind they picked is what the page is a list of, so it stays, as words. */
+  .lf:has([data-shut="false"]) .lf-kinds button[aria-pressed="true"] {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #000;
+  }
+  /* The truck is only for the screen. The list takes the width of the sheet. */
+  .lf:has([data-shut="false"]) :is(.lf-yard, .lf-truck, .lf-opening, .lf-cargo, .lf-lintel) {
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: none;
+  }
+  .lf:has([data-shut="false"]) :is(.lf-cargo, .lf-lintel) {
+    padding-inline: 20px;
+  }
+  .lf:has([data-shut="false"]) .lf-cargo-head {
+    margin-top: 14px;
+  }
+  .lf:has([data-shut="false"]) .lf-ground {
+    break-inside: avoid;
+  }
+  .lf:has([data-shut="false"]) .lf-cargo {
+    --cols: minmax(0, 1fr) 9rem 5.25rem 8rem 3.5rem;
+  }
+  .lf:has([data-shut="false"]) .lf-cols,
+  .lf:has([data-shut="false"]) .lf-line {
+    display: grid;
+    grid-template: none / var(--cols);
+    gap: 10px;
+    padding: 4px 0 5px;
+    font-size: 0.8125rem;
+  }
+  .lf:has([data-shut="false"]) .lf-line {
+    grid-template-areas: "what pack sold brand no";
+    align-items: baseline;
+  }
+  .lf:has([data-shut="false"]) .lf-lines li {
+    break-inside: avoid;
+  }
+  .lf:has([data-shut="false"]) :is(.lf-line-foot, .lf-line-whose) {
+    display: contents;
+  }
+  .lf:has([data-shut="false"]) .lf-line-brand {
+    grid-area: brand;
+  }
+  .lf:has([data-shut="false"]) .lf-line-brand:not(:empty)::after {
+    content: none;
+  }
+  .lf:has([data-shut="false"]) .lf-line-no {
+    grid-area: no;
+  }
+  .lf:has([data-shut="false"]) .lf-line-pack {
+    justify-self: start;
+    max-width: none;
+    text-align: left;
+  }
+  .lf:has([data-shut="false"]) .lf-line-sold {
+    justify-self: start;
+  }
+  .lf:has([data-shut="false"]) :is(.lf-line-name, .lf-line-pack b) {
+    font-size: 0.875rem;
+  }
+  .lf:has([data-shut="false"]) :is(.lf-line-plain, .lf-line-pack > span, .lf-line-read span, .lf-line-brand, .lf-line-no, .lf-line-sold) {
+    font-size: 0.8125rem;
+    color: #333;
+  }
+}

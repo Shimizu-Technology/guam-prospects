@@ -7,7 +7,8 @@ import { Painted, type Lettering } from "./Painted";
 import { readPack, soldBy, spellOut } from "./plain";
 import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
 import type { Line, OrderPart } from "./find";
-import { CANT_TELL, eitherSays, yesJust, FROZEN, heading, items, KEEP_TYPING, leftOutSays, MISREAD, MORE as MORE_LINES, NO_PORK, partSays, PRODUCE_TOO, SHOW_IT, WHOLE_LIST } from "./says";
+import { CANT_TELL, EDIT_IT, eitherSays, paperSays, yesJust, FROZEN, heading, items, KEEP_TYPING, leftOutSays, MISREAD, MORE as MORE_LINES, NO_PORK, partSays, PRODUCE_TOO, SHOW_IT, WHOLE_LIST } from "./says";
+import { usePrinting } from "./paper";
 import { useList, useSearch } from "./useList";
 import meta from "./catalog-meta.json";
 
@@ -89,7 +90,10 @@ interface Listed {
 }
 
 function Rows({ lines, visit, first = FIRST, now, closest, alive, headed = false }: Listed) {
-  const [shown, setShown] = useState(openedTo.get(visit) ?? first);
+  const [opened, setShown] = useState(openedTo.get(visit) ?? first);
+  const printing = usePrinting();
+  // Paper has no "Show more", so it gets every row. The whole list would run to a book, so that one says where it stops.
+  const shown = printing && lines.length < meta.total ? lines.length : opened;
   const list = useRef<HTMLOListElement>(null);
   const rest = lines.length - shown;
   return (
@@ -124,6 +128,11 @@ function Rows({ lines, visit, first = FIRST, now, closest, alive, headed = false
         >
           Show {Math.min(MORE, rest)} more of {lines.length.toLocaleString("en-US")}
         </button>
+      )}
+      {rest > 0 && (
+        <p className="lf-paper" aria-hidden="true">
+          {paperSays(shown, lines.length)}
+        </p>
       )}
     </>
   );
@@ -363,7 +372,9 @@ export function Cargo({ view, still, now, typing }: { view: View; still: boolean
     note.current?.focus({ preventScroll: true });
   };
   const found = answer?.lines ?? [];
-  const asked = query ? now : undefined;
+  const just = !held && !wait ? answer?.just : undefined;
+  // Tapping a row says which one they mean, so what goes with it is the order without the other.
+  const asked = query ? () => (just && newer() === null ? just.q : now()) : undefined;
   const alive = /\b(?:live|alive|fresh|chilled|never frozen|not frozen)\b/i.test(query);
   const guam = useGuamNow();
   const facts = answer?.day ? [daySays(answer.day, guam), ...answer.facts] : (answer?.facts ?? []);
@@ -388,6 +399,12 @@ export function Cargo({ view, still, now, typing }: { view: View; still: boolean
     setParams(next);
   }
 
+  function editIt() {
+    const box = document.querySelector<HTMLTextAreaElement>("#lf-find");
+    box?.focus();
+    box?.setSelectionRange(box.value.length, box.value.length);
+  }
+
   function says(): string {
     if (failed) return "The list didn’t load.";
     if (!list) return "Bringing up the list…";
@@ -410,6 +427,11 @@ export function Cargo({ view, still, now, typing }: { view: View; still: boolean
         ) : (
           <Heading place={place}>{place ? place.name : "The whole list"}</Heading>
         )}
+        {query && (
+          <p className="lf-paper" aria-hidden="true">
+            Search: “{query}”
+          </p>
+        )}
         <div className="lf-cargo-says">
           <p className="lf-cargo-note" role="status" ref={note} tabIndex={-1}>
             {says()}
@@ -419,10 +441,16 @@ export function Cargo({ view, still, now, typing }: { view: View; still: boolean
               </button>
             )}
           </p>
-          {answer?.just && !held && !wait && (
-            <button type="button" className="lf-show-it" onClick={() => setParams({ q: answer.just?.q ?? "" })}>
-              {yesJust(answer.just)}
-            </button>
+          {/* An order that says yes and no to one thing is settled here first, so no message ever goes with both in it. */}
+          {just && (
+            <>
+              <button type="button" className="lf-show-it" onClick={() => setParams({ q: just.q })}>
+                {yesJust(just)}
+              </button>
+              <button type="button" className="lf-show-it" onClick={editIt}>
+                {EDIT_IT}
+              </button>
+            </>
           )}
           {answer && answer.leftOut.length > 0 && <p className="lf-cargo-fact lf-left-out">{leftOutSays(answer.leftOut)}</p>}
           {answer?.byName && !held && <p className="lf-cargo-fact">{NO_PORK}</p>}
@@ -449,7 +477,7 @@ export function Cargo({ view, still, now, typing }: { view: View; still: boolean
               Call <a href={TEL}>646-7072</a> for current price and stock.
             </p>
           )}
-          {answer && (held || wait || answer.kind === "order" || answer.kind !== "all" || answer.browse || answer.ask || answer.torn || answer.others || answer.facts.length > 0) && !onlyProduce && (
+          {answer && (held || wait || answer.kind === "order" || answer.kind !== "all" || answer.browse || answer.ask || answer.torn || answer.others || answer.facts.length > 0) && !onlyProduce && !just && (
             <button type="button" className="lf-button" onClick={() => ask(askUs(now(), newer() === null ? answer.to : undefined))}>
               {answer.kind === "order" ? "Ask about this whole request" : "Ask us"}
             </button>
@@ -488,7 +516,7 @@ export function Cargo({ view, still, now, typing }: { view: View; still: boolean
         <Beside title={MORE_LINES} visit={`${view.visit}|${query}|close`} lines={answer.close} now={asked} closest alive={alive} />
       )}
       {/* An exact match has only its own Ask on each row, and what they're after may not be one of them. */}
-      {lines.length + groups.length > 0 && !held && !onlyProduce && (
+      {lines.length + groups.length > 0 && !held && !onlyProduce && !just && (
         <p className="lf-cargo-end">
           Didn’t see what you need?{" "}
           <button type="button" onClick={() => ask(askUs(now(), newer() === null ? answer?.to : undefined))}>

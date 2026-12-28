@@ -47,6 +47,8 @@ export const tornSays = (torn: string[]) => `You asked for ${listed(torn.map((na
 const BY_THE_NAME = /(?:sauce|napkin|noodle|cracker|cookie|chip|bean|cup|plate|fork|spoon|glove|juice|drink|candy|vinegar|towel)s?$/i;
 /** "12 soy sauces from other brands". */
 export const othersSay = (n: number, name: string) => `${n} ${n === 1 ? `${oneOf(name)}${BY_THE_NAME.test(name) ? "" : " line"} from another brand` : BY_THE_NAME.test(name) ? `${oneOf(name).replace(/(?<=[^aeiou])y$/i, "ie")}s from other brands` : `${oneOf(name)} lines from other brands`}`;
+/** Under rows that stop short on paper, where there's nothing to tap. */
+export const paperSays = (shown: number, of: number) => `Showing ${shown.toLocaleString("en-US")} of ${of.toLocaleString("en-US")}. Call 646-7072 for the full list.`;
 /** What's left when they've left out something they'd asked for. It's a question first, with a button that keeps just that. */
 export const justSays = ({ said, number }: { said: string; number: boolean }) => (number ? `Did you mean ${said} only?` : `Just ${said}?`);
 export const yesJust = ({ said, number }: { said: string; number: boolean }) => (number ? `Yes, ${said} only` : `Yes, just ${said}`);
@@ -56,6 +58,7 @@ export const markedSays = (n: number, { name, mark, need }: Marked) =>
   need
     ? `We list ${n === 1 ? `one ${BY_THE_NAME.test(name) ? oneOf(name) : `${oneOf(name)} line`}` : manyOf(name)} marked “${mark}.” Ask us if ${n === 1 ? "it meets" : "any meet"} your ${need} requirement.`
     : `${n} ${n === 1 ? (BY_THE_NAME.test(name) ? oneOf(name) : `${oneOf(name)} line`) : manyOf(name)} labeled ${mark}.`;
+export const EDIT_IT = "No, let me edit it";
 /** It could be read either way, so they're asked once. */
 export const eitherSays = (said: string) => `Do you want ${short(said)}, or no ${short(said)}?`;
 /** The brand they don't want isn't one of ours. */
