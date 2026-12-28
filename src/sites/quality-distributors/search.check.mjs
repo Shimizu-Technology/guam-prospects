@@ -561,6 +561,9 @@ Breakfast list: bacon, eggs, waffles | Sliced bacon, Eggs, Liquid eggs, Waffles 
 for chili: ground beef, beans | Ground beef, Green beans, Canned kidney beans | 3 items
 allergy list: shrimp, bacon | nothing | We can’t confirm ingredients or allergens here. Ask us.
 86 list: shrimp, bacon | nothing | We’ve left out shrimp and bacon. Ask us what else is in.
+cancelled items: shrimp, bacon | nothing | We’ve left out shrimp and bacon. Ask us what else is in.
+removed: shrimp, bacon | nothing | We’ve left out shrimp and bacon. Ask us what else is in.
+rejected items: shrimp, bacon | nothing | We’ve left out shrimp and bacon. Ask us what else is in.
 2 bags of rice. No other brands. | Rice | These come closest.
 our usual guy is out, need 5 cases bacon by tomorrow | Sliced bacon | Sliced bacon
 we have no more eggs, send two cases | Eggs, Liquid eggs | These come closest.

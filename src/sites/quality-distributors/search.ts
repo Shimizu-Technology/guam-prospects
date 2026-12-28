@@ -1035,9 +1035,9 @@ function setAside(typed: string): string {
   // "Fruit platter: melon". A list of what they can't have isn't a heading.
   const bare = withoutHeading(text);
   const heading = text.slice(0, text.length - bare.length);
-  if (heading && !UNWANTED.test(heading) && !/\b(?:allerg\w*|intoleran\w*|86|eighty|ban|banned|forbidden|refus\w*|return\w*|recall\w*|bad|wrong|stay|stop\w*|quit|less|nope|nah|hates?|dislikes?|unwanted|exclu\w*|omit\w*|cut|kill|past|old|last|previous)\b/i.test(heading)) text = bare;
+  if (heading && !UNWANTED.test(heading) && !/\b(?:allerg\w*|intoleran\w*|86|eighty|ban|banned|forbidden|refus\w*|return\w*|recall\w*|bad|wrong|stay|stop\w*|quit|less|nope|nah|hates?|dislikes?|unwanted|exclu\w*|omit\w*|cancel\w*|remov\w*|reject\w*|drop\w*|delet\w*|declin\w*|discontinu\w*|paus\w*|skip\w*|cut|kill|past|old|last|previous)\b/i.test(heading)) text = bare;
   // "86 list: shrimp, bacon"
-  text = text.replace(/^\W*(?:(?:our|the|my) )?(?:86(?:['’]?d)?|eighty[ -]six|banned|ban|forbidden|skip|avoid|exclude|no[ -](?:buy|go|order)|(?:do not|don['’]?t) (?:buy|order|send|want|need))(?: (?:list|items?|foods?|stuff))?\s*:\s*([^.;\n]*)/i, (_, items: string) => {
+  text = text.replace(/^\W*(?:(?:our|the|my) )?(?:86(?:['’]?d)?|eighty[ -]six|banned|ban|forbidden|skip(?:ped)?|avoid|excluded?|cancell?ed|removed?|rejected|dropped|deleted|declined|discontinued|paused|returned|recalled|no[ -](?:buy|go|order)|(?:do not|don['’]?t) (?:buy|order|send|want|need))(?: (?:list|items?|foods?|stuff))?\s*:\s*([^.;\n]*)/i, (_, items: string) => {
     const list = items.replace(/ for (?:me|us)\s*$/i, "");
     return refusing(list) ?? `no: ${list}`;
   });
