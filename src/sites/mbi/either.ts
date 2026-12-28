@@ -25,10 +25,16 @@ const OURS = String.raw`(?:(?:the|our|my|usual|regular|last\s+week['’]?s)\s+)*
 const WHEN = String.raw`(?:\s+(?:this|next)\s+(?:time|week|month|order)|\s+(?:today|tomorrow|now|please|pls|thanks?|from\s+now\s+on|going\s+forward))*`;
 
 const made = (source: string) => new RegExp(source, "iu");
+const made2 = (source: string) => new RegExp(source, "giu");
 const HAD = String.raw`(?:(?:we|i)\s+(?:got|had|ordered|bought|took|did|used)\s+|(?:it\s+)?was\s+|you\s+sent\s+(?:us\s+)?)?`;
 const [LAST, THIS] = [String.raw`last\s+(?:time|week|month|order|delivery|year)`, String.raw`this\s+(?:time|week|month|order|delivery|year|round)`];
 /** Tried in order. The names say which side is which. */
 const FORMS: RegExp[] = [
+  // "2 cs ketchup, scratch the ketchup, get oats instead"
+  made(`${HELLO}(?:\\d+\\s*(?:cs|cases?|boxes|bx)?\\s*(?:of\\s+)?)?(?<no>[^,;.]+?)\\s*[,;.]\\s*(?:actually\\s+)?(?:scratch|cancel|drop|remove|skip|forget|lose|delete|nix)\\s+(?:the\\s+|that\\s+)?\\k<no>\\s*[,;.]\\s*(?:(?:just|and|then)\\s+)*(?:get|send|add|need|want|give\\s+(?:us|me))\\s+(?:the\\s+|some\\s+)?(?<yes>.+?)(?:\\s+instead)?${WHEN}${END}`),
+  made(`${HELLO}not\\s+(?!only\\b|just\\b|sure\\b)(?:the\\s+)?(?<no>[^,;.]+?)\\s*,?\\s+but\\s+(?:the\\s+)?(?<yes>.+?)${WHEN}${END}`),
+  made(`${HELLO}(?:(?:we|i)(?:['’]?ve)?\\s+)?(?:already|still)\\s+(?:have|got)\\s+(?:some\\s+|the\\s+)?(?<no>[^,;.]+?)${GAP}(?:${WANT}|looking\\s+for\\s+|(?=\\d))(?<yes>.+?)${WHEN}${END}`),
+  made(`${HELLO}(?:(?:we['’]?re|i['’]?m)\\s+)?(?:returning|sending\\s+back|return)\\s+(?:the\\s+)?(?<no>[^,;.]+?)${GAP}${WANT}(?<yes>.+?)${WHEN}${END}`),
   made(`${HELLO}${HAVE}(?<no>.+?)${GAP}${WANT}(?<yes>.+?)${END}`),
   made(`${HELLO}${HAVE}(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s*[,;.]\\s*(?<yes>[^,;]+?)\\s+(?:please|pls|plz)${END}`),
   made(`${HELLO}(?:just\\s+|only\\s+)?(?:the\\s+)?(?<yes>(?:[^,;.]|\\.(?=\\S))+?)\\s*[,;.]\\s*(?:but\\s+|and\\s+)?(?:i\\s?['’]?m|i\\s+am|we\\s?['’]?re|we\\s+are|we|i)\\s+${HAVE}(?<no>[^,;]+?)${END}`),
@@ -71,6 +77,8 @@ const ANSWER = String.raw`\s*((?!(?:no|yes)\b)[\p{L}\d][^,;:=()\n]*?)\s*[:=(,]?\
 /** Each way the words split into one wanted and one not. The first that names two real things wins. */
 export function eithers(text: string): Either[] {
   const got: Either[] = [];
+  const counted = counts(text);
+  if (counted) return [counted];
   for (const form of [...FORMS, MINUS]) {
     const { yes, no } = form.exec(text)?.groups ?? {};
     if (yes && no) got.push({ yes, no });
@@ -144,3 +152,59 @@ export const runningOut = (text: string) => {
 };
 /** "Any other chips than Doritos", "another gum than Eclipse". */
 export const otherThan = (text: string) => text.replace(/\b(?:(?:any|some|the)\s+)?(?:an)?other\s+((?:[\p{L}'’&-]+\s+){1,3}?)(?:than|besides|except)\s+(?=\p{L})/giu, "$1other than ");
+
+const EIGHTY_SIX = /^\W*(?:(?:the|our|today['’]?s?|on)\s+)*86(?:['’]?e?d)?(?:\s+list)?\b\s*[:–-]?\s*(?!(?:cs|cases?|bx|box(?:es)?|ct|pcs?|pkts?|packs?|bags?|bottles?|cans?|x|oz|lbs?|kg|g|ml|l|each|ea)\b|\d)(?=\p{L})/iu;
+/** "86 list: spam, hot sauce", "86 ketchup, need oats": all of it is off, up to where they say what they need. */
+export function eightySix(text: string): { no: string; yes: string } | undefined {
+  const list = text.replace(EIGHTY_SIX, "");
+  if (list === text) return undefined;
+  const [no = "", ...yes] = list.split(/[\s,;.]+(?:(?:but|and|so)\s+)?(?:(?:we|i)\s+)?(?:still\s+)?(?:need|want|send|get|looking\s+for)\s+/iu);
+  return { no, yes: yes.join(", ") };
+}
+const SWAPS = String.raw`(?:swap|switch|sub|substitute|trade|put)`;
+const STOP = String.raw`(?=\s*(?:$|[,;.!?\n]|(?:please|pls|this|next|and|today|tomorrow)(?!\p{L})))`;
+/** "Swap oats in for the ketchup", "swap in oats for ketchup", "swap ketchup out for oats", "substitute ketchup with oats": all "swap ketchup for oats". */
+export const swapped = (text: string) =>
+  text
+    .replace(made2(String.raw`(?<!\p{L})${SWAPS}\s+in\s+(?:the\s+|some\s+)?([^,;.\n]+?)\s+for\s+(?:the\s+|our\s+|my\s+)?([^,;.\n]+?)${STOP}`), "swap $2 for $1")
+    .replace(made2(String.raw`(?<!\p{L})${SWAPS}\s+(?:the\s+|some\s+)?([^,;.\n]+?)\s+in\s+for\s+(?:the\s+|our\s+|my\s+)?([^,;.\n]+?)${STOP}`), "swap $2 for $1")
+    .replace(made2(String.raw`(?<!\p{L})${SWAPS}\s+(?:out\s+)?(?:the\s+|our\s+|my\s+)?([^,;.\n]+?)\s+(?:out\s+for|with)\s+(?:the\s+|some\s+)?([^,;.\n]+?)${STOP}`), "swap $1 for $2");
+export const SWAP = made(String.raw`(?<!\p{L})(?<!(?:n['’]?t|not|never)\s)swap\s+[^,;.\n]+?\s+for\s+[^,;.\n]+?${STOP}`);
+const THERE = String.raw`(?:\s+(?:here|in\s+stock|today|on\s+(?:the|your|this)\s+(?:list|site|page)))?[\s?!.]*$`;
+const WHY_NO = [
+  made(`${HELLO}(?:why|y|how\\s+come)\\s+(?:(?:is|are|do|does)\\s+)?(?:there(?:['’]?s)?\\s+|(?:you|u)(?:\\s+guys)?\\s+)?(?:(?:is|are|have|got|carry|sell)\\s+)?(?:no(?:\\s+more)?|not\\s+any(?:\\s+more)?)\\s+(?<yes>[^,;.?]+?)${THERE}`),
+  made(`${HELLO}(?:you|u|y['’]?all)(?:\\s+guys)?\\s+(?:have|got|carry|sell)\\s+no\\s+(?<yes>[^,;.?]+?)(?=[^?]*\\?)${THERE}`),
+  made(`${HELLO}(?:(?:why|how\\s+come)\\s+)?(?:you|u|y['’]?all)(?:\\s+guys)?\\s+(?:don['’]?t|do\\s+not)\\s+(?:have|got|carry|sell)\\s+(?:any\\s+)?(?<yes>[^,;.?]+?)(?=[^?]*\\?)${THERE}`),
+];
+/** "Why is there no ketchup", "you have no oats?": a question about something they want. "Why is there no sugar in it" isn't. */
+export const whyNo = (text: string) => {
+  const yes = WHY_NO.map((form) => form.exec(text)?.groups?.yes).find(Boolean);
+  return yes && !/\b(?:in|with|inside|more|left)\b/i.test(yes) ? yes : text;
+};
+/** "Ketchup fresh, please don't be late", "need sum ketchup n oats 4 da weekend": how and when, not what. */
+export const plainWords = (text: string) =>
+  text
+    .replace(/(?:[\s,]+fresh(?=[\s,.;–-]))?[\s,.;–-]*(?:(?:and|but|please|pls|plz|just)\s+)*(?:do ?n[o'’]?t|do not)\s+(?:be|come|arrive|deliver|show\s+up)\s+(?:\p{L}+\s+)?late(?:\s+(?:please|pls|again|this\s+time))?[\s.!]*$/iu, "")
+    .replace(/(?<=\p{L})\s+n\s+(?=\p{L}{3})/giu, " and ")
+    .replace(/(?<=\b(?:need|want|get|send|got)\s)sum(?=\s+\p{L})/giu, "some")
+    .replace(/\s+(?:4|for)\s+(?:da|the|dis|this)\s+(?:weekend|wknd|wkend|party|fiesta)[\s.!]*$/iu, "");
+export const NEVER_FROZEN = /[\s,]*(?:\bfresh[\s,]+)?(?:and\s+)?\b(?:never|not)\s+(?:been\s+)?frozen[\s.!]*$/iu;
+/** "Ketchup - 2, butter - 0, oats - 3". */
+export function counts(text: string): Either | undefined {
+  const parts = text.split(/\s*[,;\n]\s*/).filter(Boolean).map((part) => /^\s*([\p{L}][^,;\d]*?)\s*[-–:=]\s*(\d{1,3})\s*$/u.exec(part));
+  if (parts.length < 2 || !parts.every(Boolean)) return undefined;
+  const all = parts.map((part) => ({ name: part?.[1] ?? "", many: Number(part?.[2]) }));
+  const [yes, no] = [all.filter(({ many }) => many > 0), all.filter(({ many }) => many === 0)];
+  return yes.length > 0 && no.length > 0 ? { yes: yes.map(({ name, many }) => `${many} cs ${name}`).join(", "), no: no.map(({ name }) => name).join(", ") } : undefined;
+}
+/** "No condiments, just ketchup": one kind of what they turned down, or another name for it. find.ts tells which. */
+export const JUST_ONE = made(`${HELLO}no\\s+(?:the\\s+)?(?<no>[^,;.]+?)\\s*,?\\s+(?:just|only)\\s+(?:the\\s+)?(?<yes>[^,;.]+?)${END}`);
+export const cantEat = (no: string) => CANT_EAT.test(no.trim()) || /^(?:milk|fish|macadamias?(?: nuts?)?|beef|chicken|butter|cheese|cream|chocolate)$/i.test(no.trim());
+/** "Hot sauce, no chips" */
+export const WITHOUT = made(`${HELLO}(?<yes>[^.;]+?)\\s*,\\s*(?:but\\s+)?(?:no|skip(?:\\s+the)?)\\s+(?<no>[^,;.]+?)${END}`);
+const NOT_THIS = [
+  made(`${HELLO}no\\s+(?:the\\s+)?(?<no>[^,;.]+?)\\s*[,;.]\\s*(?:${WANT})?(?<yes>[^,;.]+?)(?:\\s+(?:please|pls|only))?${END}`),
+  made(`${HELLO}(?<yes>[^,;.]+?)\\s*,?\\s+(?:but\\s+)?(?:no|not)\\s+(?:the\\s+)?(?<no>[^,;.]+?)(?:\\s+(?:please|pls))?${END}`),
+];
+/** "No crisps, chips please", "chips, no crisps" */
+export const notThis = (text: string) => NOT_THIS.map((form) => form.exec(text)?.groups).find(Boolean);

@@ -1041,3 +1041,29 @@ test("last time and this time, besides, if not, and “20z”", () => {
   for (const typed of ["2 cs butter sheets, Doritos, ketchup next week", "2 cs butter sheets, Doritos, ketchup can wait till next month"]) assert.doesNotMatch(rowsFor(typed).rows, /ketchup/i, typed);
   for (const typed of ["chocolate if no nuts", "ice cream if no milk", "besides nuts, need chocolate"]) assert.equal(shownFor(typed).length, 0, typed);
 });
+
+test("swaps every way round, one kind of what they turned down, and “86 list”", () => {
+  const names = ["ketchup", "oats", "butter", "gum", "corned beef", "coffee", "toothpaste", "Doritos", "pizza", "creamer"];
+  const forms = ["swap B in for the A", "swap in B for A", "sub in B for A", "switch B in for A please", "swap in 2 cs B for 3 cs A", "substitute A with B", "sub A with B", "swap A for B", "replace A with B", "not A but B", "2 cs A, scratch the A, get B instead", "already have A. looking for B", "A is a no this week, 3 cs B", "returning 2 cs A, need B", "A - 0, B - 3", "86 A, need B"];
+  const wrong = [];
+  for (const [n, [a, b]] of pairsOf(names).entries()) for (const [f, form] of forms.entries()) {
+    if ((n + f) % 8) continue;
+    for (const typed of [form, `2 cs dish soap, ${form}`].slice(0, /^(?:swap|sub|switch)/.test(form) ? 2 : 1).map((one) => one.replace(/\b([AB])\b/g, (_, key) => (key === "A" ? a : b)))) {
+      const got = find(products, typed);
+      const rows = ids([...got.items, ...got.like]);
+      const [mine, theirs] = [ids(shownFor(b)), ids(shownFor(a))];
+      if (rows.some((id) => theirs.includes(id) && !mine.includes(id))) wrong.push(`${typed}: shows ${a}`);
+      if (got.unsure || !rows.some((id) => mine.includes(id)) || (typed.includes("dish soap") && !rows.some((id) => /palmolive/.test(id)))) wrong.push(`${typed}: lost one`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+  for (const typed of ["86 list: ketchup, oats", "86 list: spam, ketchup", "86 list: butter", "no oats, just oatmeal", "no chips, just crisps", "no crisps, chips please", "no candy, just sweets", "swap crisps for chips", "no ketchup, just catsup"]) assert.equal(shownFor(typed).length, 0, typed);
+  for (const typed of ["sub ketchup for oats", "substitute oats for ketchup"]) assert.ok(find(products, typed).unsure || shownFor(typed).length === 0, typed);
+  for (const [typed, id] of [["no condiments just ketchup", "heinz-tomato-ketchup"], ["no ice cream, just Drumstick", "drumstick-lil-drums"], ["no snacks, just chips", "lays-potato-chips"], ["no pasta, just spaghetti", "fiesta-spaghetti"], ["no cereal, just oats", "quaker-old-fashioned-oats"]]) {
+    const got = find(products, typed);
+    assert.ok(ids(got.items).includes(id) && got.left.length === 0, typed);
+  }
+  assert.ok(!ids(shownFor("no ice cream, just Drumstick")).includes("poultry"));
+  assert.deepEqual(ids(find(products, "no condiments, just ketchup and oats").items).sort(), ["heinz-tomato-ketchup", "quaker-old-fashioned-oats"]);
+  for (const typed of ["why is there no ketchup", "how come no ketchup", "you have no ketchup?", "you don't have any ketchup?", "ketchup please, don't be late", "ketchup fresh, never frozen", "need sum ketchup 4 da weekend", "2 cs ketchup, no fries"]) assert.deepEqual(ids(shownFor(typed)), ["heinz-tomato-ketchup"], typed);
+});
