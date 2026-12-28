@@ -1436,11 +1436,11 @@ const sameWords = (typed: string) => typed
   .replace(/(?<![\d./])(\d+) (?:½|1\/2)[ -]?(?=gal[a-z]*\b(?=.*\bmilk\b))|(?<=\bmilk\b.*)(?<![\d./])(\d+) (?:½|1\/2)[ -]?(?=gal)/gi, (_all, a?: string, b?: string) => `${a ?? b} half `)
   // None of these is a no to an item: "not a huge order", "no subs", "don't want to run out of Coke".
   .replace(/\b(?:it[’']?s |its |this is )?(?:not|isn[’']?t) (?:a |an )?(?:very |that |super |really )?(?:huge|big|large|major) (?:order|one|deal)\b[\s,.;:–—-]*(?:but |just |only )*/gi, "")
-  .replace(/[\s,.;(–—-]*\b(?:no|without|do not|don[’']?t|dont|please don[’']?t) (?:any )?(?:subs?|substitut(?:es?|ions?|ing))\b(?: (?:please|pls))?\)?(?=\s*(?:[,.;!?\n]|$)|( (?:for|to|at|on|today|tomorrow|this|next) [^,.;!?\n]*))/gi, (all, tail?: string) => (tail && tail.trim().split(/ (?:for|with) |^(?:for|to|at|on) /i).some((part) => cleanly(part.replace(/^(?:the|my|our|a|an) /i, ""))) ? all : " "))
+  .replace(/[\s,.;(–—-]*\b(?:no|without|do not|don[’']?t|dont|please don[’']?t) (?:any )?(?:subs?|substitut(?:es?|ions?|ing))\b(?: (?:please|pls))?\)?(?=\s*(?:[,.;!?\n]|$)|( (?:for|to|at|on|today|tomorrow|this|next) [^,.;!?\n]*))/gi, (all, tail?: string) => (tail && tail.trim().split(/ (?:for|with) |^(?:for|to|at|on) /i).some((part) => { const said = part.trim().replace(/^(?:the|my|our|a|an) /i, "").split(" "); return [1, 2, 3].some((n) => cleanly(said.slice(0, n).join(" "))); }) ? all : " "))
   // "Coke diet coke sprite" is three of them.
   .replace(/(?<!\b(?:cherry|diet|free|vanilla) )\bcoke (?=(?:diet coke|coke zero|cherry coke|caffeine free)\b)/gi, "coke, ")
   .replace(/^(\s*(?:(?:hi|hello|hey|please|pls)[\s,.!]+)*)(?:(?:we|i) )?(?:do not|don[’']?t|dont|can[’']?t|cannot|cant|can not) (?:want to |wanna |afford to )?(?:run|be) out of (?=[a-z\d])/i, "$1need ")
-  .replace(/^(\s*(?:(?:hi|hello|hey|please|pls)[\s,.!]+)*)(?:we|i) (?:do not|don[’']?t|dont) have (?:any |much |enough )?([^,.;:!?\n]{2,50}?) left\b(?! (?:to|in the walk))/i, "$1need $2")
+  .replace(/^(\s*(?:(?:hi|hello|hey|please|pls)[\s,.!]+)*)(?:we|i) (?:do not|don[’']?t|dont) have (?!(?:any |much |enough )?(?:[a-z]+ )?(?:room|space|money|budget|time|cash)\b)(?:any |much |enough )?([^,.;:!?\n]{2,50}?) left\b(?! (?:to|in the walk))/i, "$1need $2")
   // "Water, do not show Dasani" says what they don't want.
   .replace(/(?<!\b(?:you|u|site|page|website|it|that|they|we|i|list|why|if|does|did) )(?:(?:please|pls|just|but|and) )*\b(?:do not|don[’']?t|dont) (?:show|list|give|bring up|display)(?: (?:me|us))?(?: (?:the|any|your))? (?!(?:everything|all|it|that|this|them|more|anything|prices?|me|us|up)\b)(?=[a-z\d])/gi, "no ")
   .replace(/^(\s*(?:please |pls )?|.*[,.;] *(?:please |pls |but |and )?)hide (?:(?:the|any|all) )*(?=[a-z])/gi, "$1no ")
@@ -1454,7 +1454,7 @@ const sameWords = (typed: string) => typed
   .replace(/\b(?:there[’']?s |theres )?no need for (?:the |any |more )?(?=[a-z\d])(?!now\b|that\b|it\b|this\b|a (?:quote|call|reply)\b)/gi, "no ")
   .replace(/\b(instead of|switch from|in place of) (?:(?:my|our|the|your) )?(?:usual|normal) (?=[a-z\d])/gi, "$1 ")
   .replace(/^(.*\bmilk\b[^\n]*?\b(?:no|not|without|skip|except)) (?:the |any )?(?:little|small|tiny|mini)(?: (?:ones?|cartons?|size|sizes|boxes))\b/i, "$1 250 mL")
-  .replace(/[,.;]+ *(?:the |a |an |home )?(?:delivery|invoice|receipt|quote|straws?|cups?|ice) (?:is |are )?not (?:needed|required|necessary|wanted)(?=\s*(?:[,.;!?]|$))/gi, "")
+  .replace(/[,.;]+ *(?:the |a |an |home )?(?:delivery|invoice|receipt|quote|straws?|cups?|ice) (?:is |are )?not (?:needed|required|necessary|wanted)(?=\s*(?:[,.;!?]|$|(?:please|pls|thanks|tnx|thx|today|this|for now|in the|on this)\b))/gi, "")
   // "Milk that keeps on a boat" is why they want it.
   .replace(/ (?:that|which)(?: (?:will|can))? (?:keeps?|lasts?|stays? good|(?:won[’']?t|doesn[’']?t|don[’']?t) (?:spoil|go bad))(?: (?!and\b|no\b|not\b|but\b)[a-z]+){0,5}(?=\s*(?:[,.;!?]|$))/gi, "")
   .replace(/\bc0 ?2\b/gi, "co2")
@@ -1473,7 +1473,9 @@ const sameWords = (typed: string) => typed
   .replace(/\b(for (?:(?:my|our|the|a|an|his|her|their|kids?|son[’']?s|daughter[’']?s|\d+(?:st|nd|rd|th)|first|[a-z]+[’']s) )*)(?:birthday|bday|b-day)\b(?! ?(?:cake|batter|shake))/gi, "$1party")
   // "Soda water for cocktails" asks for no alcohol.
   .replace(/\b(?:for|to make|to mix)(?: (?:our|my|the|some|making|a|mixing|use in))* (?:cocktails?|mixed drinks|mocktails?)(?: (?:bar|hour|night|menu|party|parties|service))?\b/gi, " ")
-  .replace(/\bcocktail (?=(?:party|hour|night|bar|menu|reception|event)\b)/gi, "");
+  .replace(/\bcocktail (?=(?:party|hour|night|bar|menu|reception|event)\b)/gi, "")
+  // "Coke cans this week" is Coke cans.
+  .replace(/^.*$/s, (all) => (/\b(?:another|other|last|next|later|tomorrow|until|now|not)\b/i.test(all) ? all : all.replace(/\s+/g, " ").replace(/(?<=\b(?:week|today|time)),? (?:thanks|thank you|tnx|thx|ty)[\s.!]*$/i, "").replace(LAST_WORDS, "")));
 
 /** "Powerade or Dasani in 20oz": the size is for both. */
 function inOneSize(said: string): Found | undefined {
@@ -1483,10 +1485,13 @@ function inOneSize(said: string): Found | undefined {
   const none = [a, b].map((name) => /^We don’t list (.+) (in .+ Ask about that size\.)$/.exec(searchProducts(`${name.replace(HOW_MANY, "")} ${size}`).say ?? ""));
   return none.every(Boolean) ? { ...f, say: `We don’t list ${none[0]?.[1]} or ${none[1]?.[1]} ${none[0]?.[2]}` } : f;
 }
+/** "Tnx", "this week", "on this order": nothing in it is an item. */
+const SIGN_OFF = /(?:[\s,]+(?:please|pls|plz|thanks|thank you|tnx|thx|ty|hi|hello|today|tomorrow|this (?:week|time|month|order)|(?:on|in|for) (?:this|the) (?:order|time|week)|for now))+[\s.!?]*$/i;
 /** What they'd like, then what's out, once both halves are plainly ours. The one they want may be the one they had: "last week 2 cs Coke, this week 3 cs Coke". */
-const told = (typed: string, out: string, want: string) => {
+const told = (typed: string, out: string, wish: string) => {
+  const want = wish.replace(SIGN_OFF, "");
   const bare = (text: string) => plain(text.replace(HOW_MANY, ""));
-  const wants = want.split(/\s*(?:,|&|\+|\band\b)\s*/i).map((part) => bare(part.replace(/^(?:(?:just|only|need|want|send|we|i|us|me|please|pls) )+|[\s.!?]+$|,? (?:please|pls|thanks|only|instead|now)[\s.!]*$/gi, "")));
+  const wants = want.split(/\s*(?:,|&|\+|\band\b)\s*/i).map((part) => bare(part.replace(/^(?:(?:just|only|need|want|send|we|i|us|me|please|pls) )+|[\s.!?]+$|,? (?:please|pls|thanks|thank you|tnx|thx|ty|hi|only|instead|now|today|this (?:week|time|month)|(?:on|in) (?:this|the) order|for now)[\s.!]*$/gi, "")));
   const outs = out.split(/\s*(?:,|\/|&|\+|\b(?:n?or|and)\b)\s*/i).map((part) => part.replace(HOW_MANY, "").trim()).filter(Boolean);
   const left = outs.filter((part) => !wants.includes(bare(part)));
   if (outs.length === 0 || !outs.every((part) => cleanly(part))) return typed;
@@ -1552,7 +1557,7 @@ const noEnds = (typed: string) => {
   return trim(wants).split(/\s*(?:,|&|\+|\b(?:and|plus)\b)\s*/i).filter(Boolean).every((part) => cleanly(part.replace(HOW_MANY, ""))) ? `${before}. need ${wants}` : typed;
 };
 /** "Anything but chocolate ice cream" is about ice cream. The rest of the list isn't what they asked for. */
-const restOfKind = (typed: string) => typed.replace(/^\s*(?:(?:we|i|you|do|have|got|need|want|like|take|get|give|send|me|us|can|please|pls|i[’']?ll|we[’']?ll) )*(?:any|every)(?:thing|one)?(?: (?:else|you have|you(?:[’']ve)? got))? (?:but|except(?: for)?|besides|other than|apart from|minus) (?:the |your |a |any )?([^.;:!?\n]{2,60}?)(?=,? (?:please|pls|thanks)\b|[\s.!?]*$)/i, (all, out: string) => {
+const restOfKind = (typed: string) => typed.replace(/^\s*(?:(?:we|i|you|do|have|got|need|want|like|take|get|give|send|me|us|can|please|pls|i[’']?ll|we[’']?ll) )*(?:any|every)(?:thing|one)?(?: (?:else|you have|you(?:[’']ve)? got))? (?:but|except(?: for)?|besides|other than|apart from|minus) (?:the |your |a |any )?([^.;:!?\n]{2,60}?)(?=,? (?:please|pls|thanks|thank you|tnx|thx|ty|hi|hello|this|today|tomorrow|for|in the|on)\b|[\s.!?]*$)/i, (all, out: string) => {
   const kind = /\b(?:ice ?creams?|(?:milk)?shakes?|smoothies|sodas?|soft drinks?|teas?|coffees?|juices?|waters?|sports drinks?)$/i.exec(out)?.[0];
   const words = out.slice(0, out.length - (kind?.length ?? 0)).replace(/[\s,-]+$/, "").replace(/^flavou?red? /i, "");
   const parts = words.split(/\s*(?:,|\/|&|\+|\b(?:n?or|and)\b)\s*/i).filter(Boolean);
@@ -1565,12 +1570,16 @@ const TRAILS = [
   /^(.*[a-z\d%)]) *[,.;]+ +(?:but |and )?(?:the )?([^,.;:!?\n]{2,40}?) (?:is|are|[’']s) (?:fine|ok(?:ay)?|good) to (?:leave|skip|drop)(?: (?:off|out|it|this time))*[\s.!?]*$/i,
   /^(.*[a-z\d%)])(?: *[,.;]+| but) +(?:but |and )?(?:the )?([^,.;:!?\n]{2,40}?)(?: order)? (?:(?:you|we|u) can (?:leave (?:out|off)|skip|drop)|can (?:wait|be left out|be skipped)|(?:(?:is|are) )?not (?:included|needed|necessary|required))(?: (?:this time|for now|till later|until later))*[\s.!?]*$/i,
 ];
-const trailingNo = (typed: string) => {
+const trailingNo = (said: string) => {
+  const typed = said.replace(SIGN_OFF, "");
   for (const test of TRAILS) {
     const [, want = "", out = ""] = test.exec(typed) ?? [];
+    // "Coke, Sprite didn't sell" may be about both. A new sentence, "but" or "the" before it, or an amount on what they want, tells the two apart.
+    const joint = typed.slice(want.length);
+    if (test !== TRAILS[0] && !/^ *[.;]|^ *,? *(?:but|and|the|our)\b/i.test(joint) && !(/\d ?(?:x|cs|cases?|box(?:es)?|packs?)\b/i.test(want) && !want.includes(",")) && !/^ *,? *(?:(?!and\b|or\b|&)\S+ ){1,4}not (?:included|needed|necessary|required)\b/i.test(joint)) continue;
     if (want && !ALLERGY.test(typed) && !SAYS_NO.test(want) && out.split(/\s*(?:&|\/|\band\b|\bor\b)\s*/i).every((part) => cleanly(part) ?? /^(?:(?:diets?|low[ -]?fat|zeros?)(?: ones?)?|(?:red|blue|cherry)(?: ones?)?)$/i.test(part))) return `${want}, no ${out.replace(/ (?:and|&) /gi, " or ").replace(/ ones?$/i, "")}`;
   }
-  return typed;
+  return said;
 };
 const reworded = (typed: string) => {
   const text = trailingNo(noEnds(restOfKind(otherThan(typed)))).replace(/(?<=[a-z\d] )(?:exclud(?:e|es|ing)|excl\.?) (?=[a-z])/gi, "except ").replace(/^\s*exclude (?=[a-z])/i, "no ");
@@ -1622,7 +1631,7 @@ function marked(typed: string): string | undefined {
   if (rest) wants.push(...rest.split(/\s*[,;\n]\s*/).filter(Boolean));
   const polite = wants.map((part) => part.replace(/(?:^|,? )(?:please|pls|thanks|thank you)$/i, "")).filter(Boolean);
   if (![...outs, ...polite].every((part) => part.split(/\s*(?:&|\+|\/|\band\b|\bor\b)\s*/i).every((piece) => cleanly(piece)))) return undefined;
-  return polite.length > 0 ? leftOut(polite.join(", "), outs.flatMap((part) => part.split(/\s*(?:&|\+|\/|\band\b|\bor\b)\s*/i)).map((part) => part.replace(HOW_MANY, ""))) : `no ${outs.join(" or ")}`;
+  return polite.length > 0 ? leftOut(polite.join(", "), outs.flatMap((part) => part.split(/\s*(?:&|\+|\/|\band\b|\bor\b)\s*/i)).map((part) => part.replace(HOW_MANY, ""))) : undefined;
 }
 
 /** Water we don't carry, by the kind of water it is. */
@@ -2145,7 +2154,7 @@ function unpackedToo(typed: string, f: Found): Found {
 }
 /** Says the day and the place they gave, wherever delivery is asked about. */
 function delivered(typed: string, f: Found): Found {
-  if (!f.delivery && !(f.say === WHERE_TO || (f.kind === "place" && !f.say && /\bdeliver\w*\b/i.test(typed)))) return f;
+  if (!f.delivery && !(f.say === WHERE_TO || ((f.kind === "place" || (f.kind === "none" && f.gone.length + f.missing.length === 0 && Boolean(typed.match(A_DAY)))) && !f.say && !f.held && !firstOf(f) && /\bdeliver\w*\b/i.test(typed)))) return f;
   Object.assign(f, { delivery: true, say: deliveryLine(typed) });
   return f;
 }

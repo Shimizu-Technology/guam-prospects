@@ -4,7 +4,7 @@ import { PRODUCTS, searchProducts, sheetFor, UNSORTED } from "./load.mjs";
 const THINGS = {
   Coke: /^coke-(?!zero)/, "Diet Coke": /^diet-coke/, "Coke Zero": /^coke-zero/, "Cherry Coke": /^cherry-coke/, Sprite: /^sprite-(?!zero)/, "Sprite Zero": /^sprite-zero/, Fanta: /^fanta/, "Fanta Orange": /^fanta-orange/, "Fanta Grape": /^fanta-grape/, "Mello Yello": /^mello/, "Barq's": /^barqs/, "root beer": /^barqs/, "ginger ale": /^seagrams/, Fresca: /^fresca/,
   Powerade: /^powerade/, Bodyarmor: /^bodyarmor/, Vitaminwater: /^vitaminwater/, "Core Power": /^core-power/, Dasani: /^dasani/, Smartwater: /^smartwater/, "Topo Chico": /^topo/, Quench: /^quench/, "Quench 6L": /^quench-6l/, "Gold Peak": /^gold-peak/, "Fuze Tea": /^fuze/, "Minute Maid": /^(?:mm|minute-maid)/, "orange juice": /^minute-maid-oj/, "Paradise Sun": /^paradise/, CO2: /^co2/,
-  "whole milk": /^milk-whole/, "1% milk": /^milk-lowfat/, "ice cream": /^indulgence/, "vanilla ice cream": /^indulgence-vanilla/, "rocky road": /^indulgence-rocky/, milkshakes: /^freal/, "Snickers shake": /^freal-snickers/, "Super Coffee": /^super/, "Blend iced coffee": /^blend/, "mocha iced coffee": /mocha/, "Crystal Creamery": /^crystal/,
+  "whole milk": /^milk-whole/, "1% milk": /^milk-lowfat/, "ice cream": /^indulgence/, "vanilla ice cream": /^indulgence-vanilla/, "rocky road": /^indulgence-rocky/, milkshakes: /^freal-(?!strawberry|mango|acai)/, "Snickers shake": /^freal-snickers/, "Super Coffee": /^super/, "Blend iced coffee": /^blend/, "mocha iced coffee": /mocha/, "Crystal Creamery": /^crystal/,
 };
 const names = Object.keys(THINGS);
 const rows = (name) => PRODUCTS.filter((p) => THINGS[name].test(p.id));

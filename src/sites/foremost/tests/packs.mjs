@@ -3,8 +3,10 @@ import { firstOf, PRODUCTS, searchProducts } from "./load.mjs";
 const DRINKS = ["Coke", "Diet Coke", "Coke Zero", "Cherry Coke", "Caffeine Free Diet Coke", "Sprite", "Sprite Zero", "Fanta", "Fanta Orange", "Fanta Strawberry", "Fanta Grape", "Mello Yello", "Barq's", "root beer", "Fresca", "ginger ale", "Powerade", "Powerade Fruit Punch", "Bodyarmor", "Vitaminwater", "Dasani", "Smartwater", "Topo Chico", "Quench", "water", "Gold Peak", "Fuze Tea", "Minute Maid", "orange juice", "lemonade", "Core Power", "Super Coffee", "Blend iced coffee", "soda", "milk", "whole milk", "1% milk"];
 const PACKS = {
   cans: (p) => /\bcans?\b/i.test(p.pack), bottles: (p) => /\bbottles?\b/i.test(p.pack) || p.id === "super-protein", fountain: (p) => p.group === "fountain", "bag in box": (p) => /bag-in-box/i.test(p.pack),
-  "2 liter": () => false, gallon: (p) => /\bgal(?:lons?)?\b/i.test(`${p.name} ${p.pack}`), quart: (p) => /\bquart\b/i.test(p.name),
+  "2 liter": () => false, gallon: (p) => /\bgal(?:lons?)?\b/i.test(`${p.name} ${p.pack}`), // A gallon pack is four quart cartons, so a no to quarts is a no to it, unless they ask for the gallon.
+  quart: (p) => /\bquart\b/i.test(p.name),
 };
+const quarts = (p) => /\bquart\b/i.test(`${p.name} ${p.pack}`);
 const has = (rows, no) => rows.filter((p) => no(p));
 const rowsOf = (f) => [...f.items, ...f.close, ...(f.held?.items ?? []), ...(f.held?.close ?? [])];
 /** `turn` of `turns` splits the list, so a few can run side by side. */
@@ -22,8 +24,9 @@ export function packTest(turn = 0, turns = 1) {
         const rows = rowsOf(f);
         const right = all.filter((p) => inA(p) && !inB(p));
         const only = search.includes("not in");
+        const out = only && b === "quart" ? quarts : inB;
         count += 1;
-        const why = has(rows, inB).length > 0 ? `shows ${has(rows, inB)[0].id}` : !only && right.some((p) => !rows.includes(p)) ? `lost ${right.find((p) => !rows.includes(p)).id}` : !only && right.length > 0 && !inA(firstOf(f)) ? `starts with ${firstOf(f).id}` : only && all.some((p) => !inB(p) && !rows.includes(p)) ? `lost ${all.find((p) => !inB(p) && !rows.includes(p)).id}` : "";
+        const why = has(rows, out).length > 0 ? `shows ${has(rows, out)[0].id}` : !only && right.some((p) => !rows.includes(p)) ? `lost ${right.find((p) => !rows.includes(p)).id}` : !only && right.length > 0 && !inA(firstOf(f)) ? `starts with ${firstOf(f).id}` : only && all.some((p) => !out(p) && !rows.includes(p)) ? `lost ${all.find((p) => !out(p) && !rows.includes(p)).id}` : "";
         if (!why) continue;
         wrong += 1;
         console.log(`✗ ${search}: ${why}`);
