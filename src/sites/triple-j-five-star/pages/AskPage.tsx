@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router";
 import { Frame, type StillName } from "../Art";
-import { askAbout, askSearch, Drafts, itemLine, pageNow, putBack, SIZES, suits, unwanted, type Ask, type Draft } from "../ask";
+import { askAbout, askSearch, carry, Drafts, itemLine, pageNow, putBack, SIZES, suits, unwanted, type Ask, type Draft } from "../ask";
 import { Preview, QuestionForm, type Landing } from "../AskSales";
 import { BASE, cutById, HEAD_OFFICE, type Cut } from "../data";
 import { loadSearch, readKept, ready } from "../search";
@@ -65,7 +65,15 @@ export function AskPage() {
     last = { search: askSearch(onCuts).text, page: pageNow(), draft };
   }, [draft, onCuts]);
   // Opened again with a search in the box, the page may be here before the search is. It never changes what they've picked or written.
-  useEffect(() => readKept(() => setDraft((d) => (d.about === null && !d.island && d.text === d.start ? { ...d, island: askSearch(onCuts).island ?? null } : d))), [onCuts]);
+  const [, here] = useState(ready() !== null);
+  useEffect(
+    () =>
+      readKept(() => {
+        here(true);
+        setDraft((d) => (d.about === null && !d.island && d.text === d.start ? { ...d, island: askSearch(onCuts).island ?? null } : d));
+      }),
+    [onCuts],
+  );
   const change = (next: Draft) => {
     // Read before they pick a cut, so we know whether what they wrote is about that cut.
     if (next.about === null && next.text.trim()) loadSearch().catch(() => {});
@@ -78,6 +86,12 @@ export function AskPage() {
   /** Each cut has a question of its own. One written before any cut was picked goes with the first one they pick, unless it names something else. */
   function pick(cut: Cut, ask: Ask) {
     if (draft.about === ask.about) return (draft.off || unwanted(draft)) && change(draft.off ? putBack(draft) : { ...draft, keep: true });
+    // A wrong tap put right: their words follow to the new cut, unless that one has a question of its own.
+    const carried = others.some((d) => d.about === ask.about) ? null : carry(draft, cut, SIZES);
+    if (carried) {
+      drafts.drop(draft);
+      return change(carried);
+    }
     const apart = theirs && draft.about === null && !suits(draft.text, cut);
     if (apart) drafts.save(draft);
     if (draft.about !== null || !theirs || apart) return setDraft(others.find((d) => d.about === ask.about) ?? drafts.open(ask));
@@ -93,6 +107,9 @@ export function AskPage() {
   });
   const sheet = useRef<HTMLDivElement>(null);
   const said = ready()?.read(draft.text);
+  // What the search they came with turned down isn't offered again. The one they've picked stays, and nothing moves while they type.
+  const told = ready()?.read(askSearch(onCuts).text);
+  const offered = QUICK.filter(({ cut, ask }) => draft.about === ask.about || (!told?.out.has(cut.id) && !told?.doubt.has(cut.id)));
   /** With no cut picked, a picture of one they haven't ruled out. None when we couldn't read what they wrote. */
   const asking = unwanted(draft);
   const picked = (asking ? undefined : QUICK.find((q) => q.ask.about === draft.about)?.cut) ?? (said === null ? [] : ["tomahawk", "tenderloin", "strip", "brisket"]).map(cutById).find((cut) => !said?.out.has(cut.id) && !said?.doubt.has(cut.id) && (!asking || suits(draft.text, cut)));
@@ -112,23 +129,27 @@ export function AskPage() {
           <h1>Ask sales</h1>
           <p className="fs-lead">Ask about price, pack size and availability on Guam or Saipan.</p>
           <div className="fs-quick">
-            <p id="quick">Pick a cut</p>
-            <ul aria-labelledby="quick">
-              {QUICK.map(({ cut, ask }) => (
-                <li key={cut.id}>
-                  <button
-                    type="button"
-                    aria-pressed={draft.about === ask.about && !draft.off}
-                    onClick={() => {
-                      leavePreview();
-                      pick(cut, ask);
-                    }}
-                  >
-                    {cut.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {offered.length > 0 && (
+              <>
+                <p id="quick">Pick a cut</p>
+                <ul aria-labelledby="quick">
+                  {offered.map(({ cut, ask }) => (
+                    <li key={cut.id}>
+                      <button
+                        type="button"
+                        aria-pressed={draft.about === ask.about && !draft.off}
+                        onClick={() => {
+                          leavePreview();
+                          pick(cut, ask);
+                        }}
+                      >
+                        {cut.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
             <Link className="fs-link" to={`${BASE}/cuts`}>
               All cuts & brands
             </Link>

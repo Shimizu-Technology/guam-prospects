@@ -85,7 +85,7 @@ export const KINDS: { brands: string[]; heads: string; with: Set<string> }[] = (
     [["tyson"], "chicken|manok|mannok|mannuk|poultry|chicken wing|wing|chicken nugget|nugget|chicken thigh|chicken breast|drumstick|chicken tender|chicken strip|chicken patty|popcorn chicken|chicken leg|chicken leg quarter|leg quarter|chicken quarter|quarter leg|chicken tenderloin|whole chicken|fried chicken", "breast thigh leg quarter tender tenderloin strip patty popcorn breaded skinless fried buffalo crispy spicy fillet filet party part piece battered hot honey bbq ground wing nugget chicken drumstick stick flat drumette halve breasts"],
     [["simplot"], "potato|fry|french fry|hash brown|tater tot|tot|potato wedge|wedge|steak fry|sweet potato fry|curly fry|waffle fry", "steakhouse steak cut crosscut battered frozen oven home style homestyle thick thin sweet wedge waffle curly crinkle shoestring seasoned skin on mashed diced baked straight coated russet french hash brown patty tot tater"],
     [["pauls", "california-sunshine"], "milk|gatas|dairy|whole milk|fresh milk|uht milk|long life milk", "whole skim low fat lowfat nonfat non reduced uht long life full cream 2 1 percent chocolate strawberry white shelf stable"],
-    [["dreyers"], "ice cream|sherbet|frozen dessert|cookies and cream|cookies n cream|cookies and creme|mint and chip|strawberries and cream|peaches and cream|berries and cream|rum and raisin|chocolate and peanut butter|peanut butter and chocolate", "vanilla bean chocolate strawberry cooky cookie and cream mint chip coffee mango rocky road butter pecan dough neapolitan french scoop flavor tub slow churned double fudge caramel cherry pistachio"],
+    [["dreyers"], "ice cream|drumstick ice cream|ice cream drumstick|drumstick ice cream cone|drumstick cone|sherbet|frozen dessert|cookies and cream|cookies n cream|cookies and creme|mint and chip|strawberries and cream|peaches and cream|berries and cream|rum and raisin|chocolate and peanut butter|peanut butter and chocolate", "vanilla bean chocolate strawberry cooky cookie and cream mint chip coffee mango rocky road butter pecan dough neapolitan french scoop flavor tub slow churned double fudge caramel cherry pistachio"],
     [["kraft"], "cheese|mayo|mayonnaise|mac and cheese|mac n cheese|mac cheese|macaroni and cheese|salad dressing|ranch dressing|cheese single|cheese slice|american cheese|cream cheese|parmesan|mozzarella|cheddar|cheddar cheese|mozzarella cheese", "american cup cheddar slice shredded grated cream parmesan mozzarella swiss block yellow white salad ranch italian caesar thousand island real light dressing single macaroni mac jack monterey pepper sharp mild"],
     [["hormel"], "spam|bacon|ham|pepperoni|black label", "slice sliced strip bit crumble spiral lite light classic turkey deli honey glazed low sodium thick cut black label applewood canadian pork cooked precooked hickory"],
     [["hormel", "pampangas"], "pork|baboy|babui", "meat product"],
@@ -228,13 +228,13 @@ put(
 put("to grill|for the grill|on the grill|for grilling|to bbq|to barbecue|to smoke|for smoking", { is: "plain" });
 /* Local dishes made with beef, or named with it. */
 put(
-  "beef kelaguen|kelaguen beef|kelaguen katne|katne kelaguen|kelaguen guaka|tinaktak katne|beef tinaktak|estufao katne|beef estufao|kadon katne|katne kadon|kadun katne|" +
+  "beef kelaguen|kelaguen beef|kelaguen katne|katne kelaguen|kelaguen guaka|tinaktak katne|beef tinaktak|estufao katne|beef estufao|kadon katne|katne kadon|kadun katne|kadu katne|katne kadu|beef kadu|" +
     "bulalo|beef bulalo|nilagang baka|beef nilaga|beef caldereta|calderetang baka|kalderetang baka|beef kaldereta|kaldereta baka|kare kareng baka|beef kare kare|bistek|bistek tagalog|beef bistek|tapa|beef tapa|tapang baka|tapsilog|beef mechado|mechadong baka|beef adobo|adobong baka|beef sinigang|sinigang na baka|beef pares|pares",
   { is: "use", beef: true },
 );
 /* Dishes, sides and sauces that aren't beef, or often aren't. */
 put(
-  "red rice|finadene|finadenne|chalakiles|lumpia|pancit|sisig|quesadilla|curry|soup|salad|sub|wrap|casserole|teriyaki|katsu|plate lunch|bento|kelaguen|tinaktak|estufao|estufado|kadon|kadun|kadon pika|kadun pika|nilaga|nilagang|caldereta|kaldereta|kare kare|mechado|adobo|sinigang|" +
+  "red rice|finadene|finadenne|chalakiles|lumpia|pancit|sisig|quesadilla|curry|soup|salad|sub|wrap|casserole|teriyaki|katsu|plate lunch|bento|kelaguen|tinaktak|estufao|estufado|kadon|kadun|kadu|kadu pika|kadon pika|kadun pika|nilaga|nilagang|caldereta|kaldereta|kare kare|mechado|adobo|sinigang|" +
     "titiyas|empanada|apigigi|bonelos aga|eskabeche|gollai appan lemai|kelaguen uhang|kelaguen binadu|coconut candy|latiya|potu",
   { is: "use" },
 );

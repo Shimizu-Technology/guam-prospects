@@ -207,12 +207,40 @@ function returned({ cut, ...draft }: Draft): Draft {
 }
 /** They picked tenderloin, then wrote "make that 2 cs brisket only". We ask before the message says anything about tenderloin. */
 const CHANGED = /\b(?:only|just|instead|rather|(?:make|change|switch|swap) (?:it|that|this|to))\b/i;
-export function unwanted({ about, off, keep, start, text }: Draft): boolean {
+export function unwanted(draft: Draft): boolean {
+  const { about, off, keep, start, text } = draft;
   if (!about || off || keep || text === start) return false;
   const item = ITEMS.find((i) => i.name === about);
   const said = item && ready()?.read(text);
   if (!item || !said) return false;
-  return said.out.has(item.id) || said.doubt.has(item.id) || (CHANGED.test(text) && !suits(text, item));
+  if (said.out.has(item.id) || said.doubt.has(item.id) || (CHANGED.test(text) && !suits(text, item))) return true;
+  // "We changed our minds, can I get short ribs?" drops the brisket without a no. Only their own words can say that.
+  return ready()?.replaces(theirs(draft), item.id, start, draft.ours !== undefined) === true;
+}
+/** What they typed, without our question. */
+const theirs = ({ text, ours }: Draft) => (ours ? `${text.slice(0, ours.at)} ${text.slice(ours.at + ours.said.length)}`.trim() : text);
+/**
+ * They picked another cut, and what they wrote goes with it: "5 cs for Saturday" is still what they need. Our question changes to the new cut
+ * where it stands. Null when they've written nothing, or when it names some other item, so that question stays with the one it's about.
+ */
+export function carry(draft: Draft, item: Item, suggest: string): Draft | null {
+  const from = draft.off ? returned(draft) : draft;
+  const own = theirs(from);
+  if (draft.about === null || !own || own === draft.start.trim() || !suits(own, item)) return null;
+  const said = standard(item);
+  const { ours, text } = from;
+  return {
+    ...from,
+    about: item.name,
+    near: undefined,
+    off: undefined,
+    keep: undefined,
+    cut: undefined,
+    start: said,
+    text: ours ? text.slice(0, ours.at) + said + text.slice(ours.at + ours.said.length) : text,
+    ours: ours && { at: ours.at, said },
+    suggest: ours ? undefined : suggest,
+  };
 }
 /** The item's own line in the message. */
 export const itemLine = (draft: Draft) => (draft.about && !draft.off && !unwanted(draft) ? itemOf(draft) : null);

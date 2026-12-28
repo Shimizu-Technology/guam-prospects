@@ -8,6 +8,7 @@ interface Search {
   read: (text: string) => ReturnType<Find["read"]> | null;
   suits: (...about: Parameters<Find["suits"]>) => boolean | null;
   turns: (...about: Parameters<Find["turns"]>) => boolean | null;
+  replaces: (...about: Parameters<Find["replaces"]>) => boolean | null;
 }
 const tried =
   <A extends unknown[], R>(run: (...given: A) => R) =>
@@ -27,7 +28,7 @@ export function loadSearch(): Promise<Search> {
   // Safari never asks again for a script that failed once, so it isn't asked for while there's no signal.
   if (!search && !navigator.onLine) return Promise.reject(new Error("offline"));
   coming ??= import("./find").then(
-    (found) => (search = { find: tried(found.find), read: tried(found.read), suits: tried(found.suits), turns: tried(found.turns) }),
+    (found) => (search = { find: tried(found.find), read: tried(found.read), suits: tried(found.suits), turns: tried(found.turns), replaces: tried(found.replaces) }),
     (error: unknown) => {
       // The next search tries again.
       coming = null;

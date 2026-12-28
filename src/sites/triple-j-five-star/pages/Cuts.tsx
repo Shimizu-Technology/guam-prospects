@@ -143,10 +143,10 @@ const ASK = "Ask sales";
 /** What the search found, never how many they asked for. */
 const count = (n: number) => `${n} ${n === 1 ? "match" : "matches"}`;
 const called = (items: Item[]) => and.format(items.map((i) => (i.kind === "brand" ? i.short : i.said)));
-function heading({ named, closest, whole, unsure, why, helps, browse, trim, allCab, noBeef, missing, lost, inIt, asWritten, clash, without, order }: Found) {
+function heading({ named, closest, whole, unsure, why, helps, browse, trim, allCab, noBeef, missing, lost, inIt, asWritten, clash, without, noDish, order }: Found) {
   if (browse) return browse;
   if (noBeef) return "Leaving out beef, these are our other brands.";
-  if (named.length + closest.length === 0) return clash ? SAME[clash] : allCab ? `Every cut listed here is ${CAB}.` : asWritten ? AS_WRITTEN : unsure && why === "diet" ? (inIt ? INSIDE : UNSURE) : helps ? HELPS : why === "no" ? WHICH : without.length > 0 ? `We’ve left out ${without.length > 3 ? "those" : called(without)}. Tell sales what you need.` : lost ? NO_MATCH : missing ? "We haven’t listed that here." : ANSWERS;
+  if (named.length + closest.length === 0) return clash ? SAME[clash] : allCab ? `Every cut listed here is ${CAB}.` : asWritten ? AS_WRITTEN : unsure && why === "diet" ? (inIt ? INSIDE : UNSURE) : helps ? HELPS : why === "no" ? WHICH : without.length + noDish.length > 0 ? `We’ve left out ${without.length + noDish.length > 3 ? "those" : and.format([...without.map((i) => (i.kind === "brand" ? i.short : i.said)), ...noDish])}. Tell sales what you need.` : lost ? NO_MATCH : missing ? "We haven’t listed that here." : ANSWERS;
   const shown = named.length > 0 ? named : closest;
   if (trim && shown.length <= 3) return `We found ${called(shown)}.`;
   if (named.length === 0) return CLOSE;
@@ -206,8 +206,11 @@ function Answer({ found, anyway, onAnyway }: { found: Found; anyway: boolean; on
   const cuts = [...named, ...closest].filter((i) => i.kind === "cut");
   const turned = cuts.flatMap((c) => c.dishes).filter((d) => typed.undish.has(d.name)).map((d) => d.name);
   const bare = found.bare || (turned.length > 1 && turned.length === cuts.flatMap((c) => c.dishes).length);
-  const gone = [...left.map((i) => (i.kind === "brand" ? i.short : i.name)), ...(bare ? ["cooked dishes and their photos"] : turned), ...(found.gone ? [found.gone] : [])];
+  const gone = [...left.map((i) => (i.kind === "brand" ? i.short : i.name)), ...(bare ? ["cooked dishes and their photos"] : typed.turned.length > 0 && turned.length > 1 ? [`${and.format(typed.turned)} recipes`] : turned), ...(found.gone ? [found.gone] : [])];
   const some = named.length + closest.length > 0;
+  /** "Strip loin without the kalbi": one cut, and all they turned down is the dish. */
+  const [only, second] = [...named, ...closest];
+  const showing = only?.kind === "cut" && !second && !bare && turned.length > 0 && typed.turned.length > 0 && left.length === 0 && !found.gone ? `Showing ${only.said} without the ${and.format(typed.turned)} recipe${typed.turned.length > 1 ? "s" : ""}.` : null;
   const near = (item: Item) => !named.includes(item);
   if (found.asksFirst && !anyway)
     return (
@@ -275,7 +278,7 @@ function Answer({ found, anyway, onAnyway }: { found: Found; anyway: boolean; on
           </p>
         ))}
         {named.length === 0 && !browse && <p className="fs-diet">{AS_TYPED}</p>}
-        {gone.length > 0 && <p className="fs-diet">Left out, as you asked: {gone.join(", ")}</p>}
+        {gone.length > 0 && <p className="fs-diet">{showing ?? `Left out, as you asked: ${gone.join(", ")}`}</p>}
         {also.length > 0 && <p className="fs-diet">Also in your question: {also.join(", ")}</p>}
         {order ? null : asides.length > 0 ? (
           <button type="button" className="fs-btn" onClick={() => ask(askFor(typed))}>

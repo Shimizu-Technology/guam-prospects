@@ -213,7 +213,7 @@ for (const item of ["brisket", "ribeye", "tenderloin", "Tyson", "Kraft", "fries"
       continue;
     }
     // "Anything but X" and "everything besides X" ask for all the rest.
-    if (/^(?:any|every)thing (?:but|besides|except)\b/.test(line)) {
+    if (/^(?:need )?(?:any|every)thing (?:on the list )?(?:but|besides|except|other than|bar)\b/.test(line)) {
       if (a.rows.some((row) => a.out.includes(row.id))) fail("not plain", a.query, "what they ruled out left out", shows(a));
       continue;
     }

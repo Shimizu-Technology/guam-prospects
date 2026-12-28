@@ -13,6 +13,7 @@ export const shows = (a) =>
     a.part && `can't tell ${a.part}`,
     a.gone && `left ${a.gone}`,
     a.without?.length > 0 && `left out ${a.without.map((item) => item.id).join(" ")}`,
+    a.noDish?.length > 0 && `left out the dish ${a.noDish.join(", ")}`,
     a.trim && "trim",
     a.bare && "raw only",
     a.typed.undish.size > 0 && `without ${[...a.typed.undish].join(", ")}`,
