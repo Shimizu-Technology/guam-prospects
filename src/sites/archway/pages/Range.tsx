@@ -74,9 +74,9 @@ const LOADING: Found = { items: [], related: [], leads: [], understood: true, he
 const FAILED: Found = { items: [], related: [], leads: [], understood: false, heading: "The search didn’t load. Ask us." };
 /** One wording the search can't get through never takes the page with it. What they typed is still in the box, and still goes to us. */
 const BROKE: Found = { items: [], related: [], leads: [], understood: false, heading: "The search stopped on that one. Ask us." };
-function answerTo(search: { find: (q: string) => Found }, q: string): Found {
+function answerTo(search: { find: (q: string, typing: boolean) => Found }, q: string, typing: boolean): Found {
   try {
-    return search.find(q);
+    return search.find(q, typing);
   } catch {
     return BROKE;
   }
@@ -256,7 +256,7 @@ export function RangePage() {
     };
   }, [search, q]);
   const typing = rested !== q && search !== null && q !== "";
-  const read = useMemo(() => (q === "" ? EVERYTHING : search ? answerTo(search, q) : failed ? FAILED : LOADING), [search, failed, q]);
+  const read = useMemo(() => (q === "" ? EVERYTHING : search ? answerTo(search, q, typing) : failed ? FAILED : LOADING), [search, failed, q, typing]);
   const answer = useMemo(() => (typing && search ? meanwhile(search, q, read) : read), [typing, search, q, read]);
   // A sentence that may mean anything shows only the parts that read plainly on their own: at once when they named an item, and otherwise when they ask. A new search closes it again.
   const [opened, setOpened] = useState<string>();

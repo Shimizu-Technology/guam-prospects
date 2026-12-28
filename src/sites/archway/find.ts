@@ -2091,12 +2091,12 @@ function robusta(text: string, typed: string): Found | undefined {
 }
 
 /** What the page shows for a search. Nothing gets past the last check, however the rest of this read them. */
-export function find(asked: string): Found {
+export function find(asked: string, typing = false): Found {
   const { text, read } = spelled(asked, (word) => EVERYDAY.has(word));
   const words = saidPlainly(text);
   const typed = asked.trim();
   const best = bestSellers(words);
-  const found = best ? sellers(best, typed) : listed(words, typed);
+  const found = best ? sellers(best, typed) : listed(words, typed, typing);
   if (read.length > 0) {
     const say = (one: Found): Found => (one.items.length + one.related.length > 0 ? { ...one, respelled: [...read, ...(one.respelled ?? [])] } : one);
     return { ...say(found), shown: found.shown && say(found.shown) };
@@ -2104,9 +2104,9 @@ export function find(asked: string): Found {
   return found;
 }
 /** The search, and then the last check on what it found. */
-function listed(words: string, typed: string): Found {
+function listed(words: string, typed: string, typing = false): Found {
   const said = sought(words, typed);
-  const found = said.checked ? said : lastCheck(words, said);
+  const found = said.checked ? said : lastCheck(words, said, typing);
   if (found.unsure) {
     const heard = read(visible(words)).all;
     return found.shown && found.shown.items.some((p) => isNamedIn(p, heard)) ? { ...found, clear: true } : found;
@@ -2124,6 +2124,11 @@ function sellers({ rest, asks }: { rest: string; asks: boolean }, typed: string)
   return { items: [], related: [], leads: [], understood: false, heading: NO_SELLERS, whole: true };
 }
 export { refuses };
+/** True when what they wrote turns down the thing they tapped: an item, a maker, a brand or something we print. */
+export function turnsDown(text: string, name: string, p?: Product): boolean {
+  const words = saidPlainly(spelled(text, (word) => EVERYDAY.has(word)).text);
+  return p ? refuses(words, p) : notThese(words, [name]).length > 0;
+}
 /** `typed` is what the message will say. It's the whole search, even when this is one part of it. */
 function sought(asked: string, typed = asked.trim()): Found {
   // "Thanks, please remove…" is worded the same without the thanks.
@@ -3136,5 +3141,5 @@ export function soFar(typed: string): Product[] {
   if (/(?:^|[^\p{L}])(?:no|not|non|without|w\/o|except|but(?=\s)|minus|skip|hold|never|free of|instead|(?:do|does|did|is|are|was|wo|ca|should)n['’]?t|cannot|allerg\p{L}*|only|just)(?!\p{L})/iu.test(typed) || saysNo(typed.replace(/\S+$/, ""))) return [];
   const words = fold(typed).split(" ").filter(Boolean);
   if (words.length === 0) return [];
-  return WORDS_OF.filter(([, own]) => words.every((word, i) => own.some((w) => (i === words.length - 1 ? w.startsWith(word) : w === word || single(w) === single(word))))).map(([p]) => p).filter((p) => !refuses(typed, p));
+  return WORDS_OF.filter(([, own]) => words.every((word, i) => own.some((w) => (i === words.length - 1 ? w.startsWith(word) : w === word || single(w) === single(word))))).map(([p]) => p).filter((p) => !refuses(typed, p, true));
 }

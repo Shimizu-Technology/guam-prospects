@@ -20,6 +20,8 @@ export interface Ask {
   fields?: Field[];
   /** What to write, said beside the box and never in it. */
   hint?: string;
+  /** The item it's about. */
+  item?: Product;
   /** The same message with another need, or none. The sheet lets them change it. */
   need?: Need;
   withNeed?: (need?: Need) => Ask;
@@ -58,6 +60,7 @@ const warned = ({ warns: { lists, facility, askMilk } }: Product): Ask["about"] 
 /** `closest` when it isn't quite what they typed, so the row and their words don't contradict each other. */
 export const askProduct = (p: Product, typed = "", closest = false): Ask => ({
   title: `Ask about ${p.name}`,
+  item: p,
   about: [[closest ? "Closest item listed" : "Item", p.name], ["Brand", p.brand], ["Kind", layerById[p.layer].name], ...(p.pack ? [["Size", p.pack] as [string, string]] : []), ...warned(p)],
   ...opening(typed, p.pack ? "What’s the price, and do you have it now?" : "What sizes does this come in, how many to a case, and what’s the price?"),
 });

@@ -57,7 +57,7 @@ export const saidPlainly = (text: string) =>
     // "Strawberry snow cone syrup" is syrup for shave ice.
     .replace(new RegExp(`\\b${SHAVED}\\s+((?:\\p{L}+ )?(?:syrups?|flavou?rs?))\\b`, "giu"), (_, what: string) => `${what.replace(/flavou?rs?/i, "syrup")} for shave ice`)
     // "Pls remove the taro and put honeydew".
-    .replace(new RegExp(`^((?:${HOW})*)${OFF} (?:the |my |our |all )*([^,;.!?\\n]{3,40}?)[,;.]? (?:(?:and|then|&|n) )*(?:${HOW})*${PUT} (?:the |some |us |me |in |on )*(?=\\p{L}|\\d)`, "iu"), "no $2; ")
+    .replace(new RegExp(`^((?:${HOW})*)(?!drop off\\b)${OFF} (?:the |my |our |all )*((?:(?! (?:from|off) )[^,;.!?\\n]){3,40}?)[,;.]? (?:(?:and|then|&|n) )*(?:${HOW})*${PUT} (?:the |some |us |me |in |on )*(?=\\p{L}|\\d)`, "iu"), "no $2; ")
     // "No longer need the taro just the java chip".
     .replace(/^((?:(?:we|i) )?(?:no longer|do ?n['’]?t|do not) (?:need|want)) (?:the |any |more )*([^,;.!?\n]{3,40}?),? (?:any ?more,? )?(?:but )?(?:just|only) (?:(?:need|want|send|the) )*(?=\p{L}|\d)/iu, "no $2; ")
     // "I said no coconut! Just vanilla syrup".

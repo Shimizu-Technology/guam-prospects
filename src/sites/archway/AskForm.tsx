@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { messageFor, NEEDS, QUESTION, type Ask, type Need } from "./ask";
 import { BUSINESS } from "./data";
+import { loadSearch, searching } from "./search";
 
 /** Who's asking, kept for the visit so they type it once. Never stored. */
 let sender: { business: string; reply: string } | undefined;
@@ -28,6 +29,8 @@ function follow(before: string, after: string, start: number, length: number): n
   while (tail < before.length && tail < after.length && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail += 1;
   return before.length - tail <= start ? start + after.length - before.length : -1;
 }
+/** A phone number or an email. */
+const REPLY = /@|(?:\d\D*){7}/;
 /** What they tapped to get here, as the first row. */
 const PICKED = new Set(["Item", "Closest item listed", "Brand", "Maker", "Printing"]);
 /** Rows they chose or typed themselves. Taking the item off leaves these. */
@@ -76,7 +79,7 @@ export function AskForm({ ask: first, onClose }: { ask: Ask; onClose: () => void
   const needs: Record<string, string> = {
     ...Object.fromEntries(fields.filter(({ label, required }) => required && !draft.values[label]?.trim()).map(({ label }) => [label, `Tell us the ${label.toLowerCase()}.`])),
     ...(draft.question.trim() ? {} : { question: "Write your question." }),
-    ...(reply.trim() ? {} : { reply: "Add a phone number or an email, so we can answer." }),
+    ...(REPLY.test(reply) ? {} : { reply: "Add a phone number or an email, so we can answer." }),
   };
   /** The message beside a box that's still empty after they asked for the preview. */
   const blank = (name: string) =>
@@ -90,6 +93,20 @@ export function AskForm({ ask: first, onClose }: { ask: Ask; onClose: () => void
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const previewed = useRef(false);
+  /** Asking "Still asking about ...?", and the words it was settled for. Changing them can raise it again. */
+  const [still, setStill] = useState(false);
+  const settled = useRef<string | null>(null);
+  const stillAsking = useRef<HTMLParagraphElement>(null);
+
+  // It reads their words the way the search does, so that's here before they've written any.
+  useEffect(() => {
+    if (!searching()) void loadSearch().catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    if (!still) return;
+    stillAsking.current?.focus({ preventScroll: true });
+    stillAsking.current?.parentElement?.scrollIntoView({ block: "nearest" });
+  }, [still]);
 
   useEffect(() => {
     if (!preview) {
@@ -112,6 +129,7 @@ export function AskForm({ ask: first, onClose }: { ask: Ask; onClose: () => void
       spot.set(key, at >= 0 ? at : only);
     }
     setDraft(next);
+    setStill(false);
     if (next.question === question && !Object.values(next.values).some(Boolean)) drafts.delete(key);
     else drafts.set(key, next);
   }
@@ -189,6 +207,17 @@ export function AskForm({ ask: first, onClose }: { ask: Ask; onClose: () => void
     }
     sender = { business, reply };
     setAsked(false);
+    // Untouched, it's our own question, or the search that listed this item.
+    const text = draft.question;
+    const own = ours && start() >= 0 ? text.slice(0, start()) + text.slice(start() + ours.length) : text;
+    if (picked && !off && text !== question && text !== settled.current && searching()?.turnsDown(own, picked, ask.item)) setStill(true);
+    else setPreview(true);
+  }
+
+  function settle(keep: boolean) {
+    if (keep) settled.current = draft.question;
+    else takeOff(true);
+    setStill(false);
     setPreview(true);
   }
 
@@ -330,7 +359,22 @@ export function AskForm({ ask: first, onClose }: { ask: Ask; onClose: () => void
             </label>
           </div>
           <p className="tbs-needed">{listNeeds(fields.filter(({ required }) => required).map(({ label }) => `the ${label.toLowerCase()}`))}</p>
-          <div className="kit-actions">
+          {still && picked && (
+            <div role="group" aria-labelledby="tbs-still">
+              <p id="tbs-still" ref={stillAsking} tabIndex={-1} style={{ outline: "none" }}>
+                Still asking about {picked}?
+              </p>
+              <div className="kit-actions">
+                <button type="button" className="kit-button" data-quiet="" onClick={() => settle(true)}>
+                  Keep it
+                </button>
+                <button type="button" className="kit-button" data-quiet="" onClick={() => settle(false)}>
+                  Remove it
+                </button>
+              </div>
+            </div>
+          )}
+          <div className="kit-actions" style={still ? { display: "none" } : undefined}>
             <button ref={button} type="submit" className="kit-button">
               Preview message
             </button>

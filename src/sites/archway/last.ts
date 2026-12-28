@@ -32,10 +32,13 @@ const PACKS = new Map(PRODUCTS.map((p) => [p.id, packsOf(p)]));
 /** What sets a coffee or a tea's name apart: "earl grey", "kona fancy". */
 const CALLED = new Map(PRODUCTS.map((p) => [p.id, [...refusals(p.name).wanted].filter((w) => !/^(?:organic|tea|bag|coffee|iced|ice)$/.test(w))]));
 
-/** True when they said no to everything this item is sold as. */
-export function refuses(text: string, p: Product): boolean {
-  const { refused, wanted } = refusals(text);
-  if (refused.length === 0) return false;
+/** One search is checked against many rows. */
+let asked: { text: string; wanted: Set<string> } | undefined;
+
+/** True when they said no to everything this item is sold as. While they're `typing`, a no at the end may be the start of another word. */
+export function refuses(text: string, p: Product, typing = false): boolean {
+  if (asked?.text !== text) asked = { text, wanted: refusals(text).wanted };
+  const { wanted } = asked;
   // "No coffee, just kona fancy": they know it's a coffee, and asked for it by name.
   const byName = (p.layer === "coffee" || p.layer === "tea") && CALLED.get(p.id)!.every((w) => wanted.has(w));
   // A sauce is on the syrup shelf, and isn't a syrup.
@@ -43,13 +46,13 @@ export function refuses(text: string, p: Product): boolean {
   // "Never frozen" and "no beans" aren't about a brand called Frozen Bean.
   const brand = p.brand === "Frozen Bean" && !/frozen[\s-]*bean/i.test(text) ? "" : byName ? p.brand.replace(/ Tea$/, "") : p.brand;
   const group = p.group === p.brand ? "" : p.group;
-  return PACKS.get(p.id)!.every((pack) => ruledOut(text, [p.name, brand, group, kind, pack, p.warns.lists, CAFFEINE[p.id]].filter(Boolean).join(", ")));
+  return PACKS.get(p.id)!.every((pack) => ruledOut(text, [p.name, brand, group, kind, pack, p.warns.lists, CAFFEINE[p.id]].filter(Boolean).join(", "), typing));
 }
 
 /** Whatever the search made of it, nothing that prints what they said no to goes on the page. `text` is all they typed. */
-export function lastCheck(text: string, found: Found): Found {
-  const shown = found.shown && lastCheck(text, found.shown);
-  const stays = (p: Product) => !refuses(text, p);
+export function lastCheck(text: string, found: Found, typing = false): Found {
+  const shown = found.shown && lastCheck(text, found.shown, typing);
+  const stays = (p: Product) => !refuses(text, p, typing);
   const items = found.items.filter(stays);
   const related = found.related.filter(stays);
   const kept: Found = {
@@ -60,7 +63,7 @@ export function lastCheck(text: string, found: Found): Found {
     top: found.top && stays(found.top) ? found.top : undefined,
     unsized: found.unsized?.filter(stays),
     described: found.described?.filter(([p]) => stays(p)),
-    partners: found.partners?.filter((name) => !ruledOut(text, name)),
+    partners: found.partners?.filter((name) => !ruledOut(text, name, typing)),
   };
   const before = found.items.length + found.related.length;
   if (items.length + related.length === before) return kept;
