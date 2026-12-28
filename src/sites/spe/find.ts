@@ -1667,7 +1667,10 @@ export function search(query: string, wanted?: boolean): Result {
   const before = answerGiven;
   answerGiven = wanted ?? before;
   try {
-    return cleaned(typed, stillAsked(typed, lastCheck(typed, plainNo(typed, lastCheck(typed, wholeMessage(typed))))));
+    prepare();
+    const said = plainly(typed);
+    const read = cleaned(said, stillAsked(said, lastCheck(said, plainNo(said, lastCheck(said, wholeMessage(said))))));
+    return said === typed ? read : inTheirWords(typed, read);
   } catch (error) {
     // Whatever goes wrong in here, the page stays up with their words in the box, and they can send them.
     if ((globalThis as { CHECK_PART?: string }).CHECK_PART !== undefined) throw error;
@@ -1675,6 +1678,47 @@ export function search(query: string, wanted?: boolean): Result {
   } finally {
     answerGiven = before;
   }
+}
+const NO_LABEL = "(?:今回)?(?:(?:い|要)ら(?:ない|ん)|必要(?:の|が|で|では)?ない|不必要|不要|除外)";
+const YES_LABEL = "(?:必要|要る|いる|欲しい|ほしい|注文|発注|希望)";
+const LABEL = new RegExp(`(?:(?<=^|[、。,.\\s])|(?=[【\\[]))[【\\[]?(?:(${NO_LABEL})|${YES_LABEL})(?:な|の|する|したい)?(?:もの|物|品目?|商品|食材)?[】\\]]?\\s*(?:[:：]|(?<=[】\\]]))\\s*`, "g");
+/** うどん、いらないもの：そば、豆腐. A label speaks for everything after it, up to the next label or the end of the line. */
+function labels(typed: string): string {
+  if (![...typed.matchAll(LABEL)].some(([, no]) => no)) return typed;
+  const [nos, rest]: [string[], string[]] = [[], []];
+  for (const line of typed.split(/\n+|。/)) {
+    const found = [...line.matchAll(LABEL)];
+    rest.push(line.slice(0, found[0]?.index));
+    for (const [i, label] of found.entries()) {
+      const said = line.slice(label.index + label[0].length, found[i + 1]?.index).replace(/(?:です|でお願いします)?[\s、,]*$/, "");
+      if (!label[1]) rest.push(said);
+      // 今回: a line of the order, and not what is in one. Beside gyoza or anything else that is mixed, it may be, so that stays with a person.
+      else nos.push(...said.split(/[、,，・/／]/.test(said) ? /[、,，・/／]+/ : /\s+/).filter((one) => one.trim()).map((one) => `${one.trim()}は${MIXED.test(typed) ? "" : "今回"}不要`));
+    }
+  }
+  // The nos first: in "A、Bは不要" the no may cover both.
+  return [...nos, ...rest].map((part) => part.replace(/^[\s、,]+|[\s、,]+$/g, "")).filter(Boolean).join("、");
+}
+const STYLE = "薄口|うすくち|淡口|濃口|こいくち|赤|白|合わせ";
+/** The same order, without words our reading trips on. The page and the message keep theirs. */
+function plainly(typed: string): string {
+  if (!isJapanese(typed)) return typed.replace(/^\s*(?:(?:we|i)(?:['’]?(?:re|m)| are| am)?\s+)?(?:(?:all|still|already)\s+)*(?:full|stocked(?: up)?)\s+on\s+([a-z][a-z ]*?)\s*[,;.]\s*(?=(?:(?:we|i|just|only)\s+)*(?:need|want|send|get)\b)/i, (whole, one: string) => (goodsIn(one).length ? `no ${one}, ` : whole));
+  const said = labels(typed)
+    // ただし is "but", and there is no だし in it.
+    .replace(/(^|[、。,.\s]*)(?:ただし|但し)(?![いくさ書])[、,\s]*/g, (_, lead: string, at: number) => (at || lead ? "、" : ""))
+    .replace(/(^|[、。,.\s])(?:なお)[、,\s]*(?=[^\s、。])/g, "$1")
+    .replace(/(?:在庫切れ|品切れ|売り?切れ|欠品)(?:中)?(?:になった|になっている|の)(?!ため|ようで|とき|時|で)(?=[^\s、。])/g, "")
+    // How it is cut and kept says more about the fish, and is no item: 80g 冷凍 50切れ.
+    .replace(/([\d０-９]+)\s*切れ(?![たてずそか\u3400-\u9fff])/g, "$1枚")
+    .replace(/(?<=\S)[\s、,]+冷蔵(?=\s*(?:$|[\s、,\d０-９]))/g, "")
+    .replace(new RegExp(`(${STYLE})(では?なく|じゃなく)(て)?[、\\s]*(?=(?:${STYLE})(醤油|しょうゆ|味噌|みそ))`, "g"), "$1$4$2$3");
+  return goodsIn(said).length ? said : typed;
+}
+function inTheirWords(typed: string, read: Result): Result {
+  const own = (rows: Found[]) => rows.map((one) => ({ ...one, subject: { ...one.subject, text: typed } as Subject }));
+  // 薄口 stands for 薄口醤油 in 薄口ではなく濃口醤油.
+  const off = read.off?.map((name) => (typed.includes(name) ? name : name.match(new RegExp(`^(?:${STYLE})`))?.[0] ?? name));
+  return { ...read, found: own(read.found), held: read.held && own(read.held), other: { ...read.other, text: typed } as Subject, ...(off ? { off } : {}) };
 }
 /** The last of all: nothing the page says was left off is in a card's name, its description or its picture, under any of its names. */
 function cleaned(typed: string, read: Result): Result {
