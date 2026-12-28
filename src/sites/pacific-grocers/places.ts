@@ -21,6 +21,25 @@ export function placeIn(typed: string): "guam" | "saipan" | undefined {
   const guam = ON_GUAM.test(rest);
   return rest !== text ? (guam ? undefined : "saipan") : guam ? "guam" : undefined;
 }
+const NAMED: [island: string, by: RegExp][] = [
+  ["Guam", ON_GUAM],
+  ["Saipan", new RegExp(ON_SAIPAN.source)],
+  ["Chuuk", /\bchuuk\b/],
+  ["Kosrae", /\bkosrae\b/],
+  ["Pohnpei", /\bpohnpei\b/],
+];
+const PLACE = NAMED.map(([, by]) => by.source).join("|");
+/** Where it starts: "from Guam", "Guam to Saipan", "the Guam office", "we're on Guam". */
+const ORIGIN = new RegExp(`\\b(?:from|out of|leaving)\\s+(?:(?:your|the|our|my)\\s+)?(?:${PLACE})(?:\\s+(?:office|warehouse|store|branch))?|(?:${PLACE})(?=\\s+(?:over\\s+)?to\\s+(?:the\\s+)?(?:${PLACE}))|\\b(?:your|the)\\s+(?:${PLACE})\\s+(?:office|warehouse|branch)|\\b(?:we|i)\\s?(?:re|are|m|am)\\s+(?:(?:based|located)\\s+)?(?:in|on|at)\\s+(?:${PLACE})`, "g");
+const islandsIn = (text: string) => NAMED.filter(([island, by]) => by.test(island === "Guam" ? text.replace(ON_SAIPAN, " ") : text)).map(([island]) => island);
+/** Which islands it's going to, and which it's coming from. With only one place in it, that's the one they're asking about. */
+export function routeOf(typed: string): { to: string[]; from: string[] } {
+  const text = fold(typed);
+  const rest = text.replace(ORIGIN, " ");
+  const to = islandsIn(rest);
+  const all = islandsIn(text);
+  return to.length > 0 ? { to, from: all.filter((island) => !to.includes(island)) } : { to: all, from: [] };
+}
 const TURNED = "(?:no|not|dont|doesnt|didnt|cant|cannot|wont|never|nor|neither|without|except|instead of|rather than|other than|anywhere but|skip|avoid|isnt|arent|shouldnt|stop)";
 /**
  * The office to have ready. With a "no" in the same breath as a place ("do not send this to Saipan", "Guam, not Saipan")
@@ -34,5 +53,9 @@ export function officeFor(typed: string): "guam" | "saipan" | undefined {
   };
   // "Saipan? No."
   const answered = clauses.some((clause, i) => placeIn(clause) !== undefined && /^\s*(?:no|nope|never|not)\b(?:\s+(?:thanks|please|this time|today|there))?\s*$/.test(clauses[i + 1] ?? ""));
-  return answered || clauses.some(turned) ? undefined : placeIn(typed);
+  if (answered || clauses.some(turned)) return undefined;
+  const { to } = routeOf(typed);
+  return to.length === 1 && to[0] === "Saipan" ? "saipan" : to.length === 1 && to[0] === "Guam" ? "guam" : placeIn(typed);
 }
+/** Saipan's number goes beside Guam's when they ask about both. */
+export const callsSaipan = (typed: string): boolean => officeFor(typed) === "saipan" || (routeOf(typed).to.includes("Saipan") && !new RegExp(`\\b${TURNED}\\b`).test(typed.toLowerCase().replace(/['’‘`]/g, "")));

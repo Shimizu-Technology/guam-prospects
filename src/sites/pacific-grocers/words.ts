@@ -1,6 +1,7 @@
 import { fold } from "../../kit/search.ts";
+import { formatList } from "./data.ts";
 import { rightNow } from "./hours.ts";
-import { ELSEWHERE, EXPORTS, isPlace, list, placeIn } from "./places.ts";
+import { ELSEWHERE, EXPORTS, isPlace, list, placeIn, routeOf } from "./places.ts";
 
 /** The words a request is made of, sorted by what each one does. Anything on none of these lists is kept, never guessed at. */
 
@@ -138,7 +139,7 @@ const SHIPPING = "Ask about shipping";
 function somewhereElse(words: readonly string[], typed: string, understood: (word: string) => boolean): Said | null {
   const place = words.filter((word) => !understood(word));
   if (place.length === 0 || place.length > 3 || !new RegExp(`\\b(?:to|in|into|reach)(?: the)? ${place.join(" ")}\\b`).test(fold(typed))) return null;
-  return { lead: "We’d need to check that one.", more: "The exports we publish are to Saipan, Chuuk, Kosrae, and Pohnpei.", ask: SHIPPING };
+  return { lead: "Ask us about that one.", more: "The exports we publish are to Saipan, Chuuk, Kosrae, and Pohnpei.", ask: SHIPPING };
 }
 
 const exporting = ({ has, typed, office }: Asked): Said => {
@@ -252,6 +253,8 @@ export function publishedFor(words: readonly string[], typed: string, known: (wo
     const office = placeIn(typed);
     return { lead: "Order by phone, or through your sales rep.", more: office === "guam" ? "Guam (671) 649-6978." : office === "saipan" ? "Saipan (670) 288-1231." : "Guam (671) 649-6978. Saipan (670) 288-1231." };
   }
+  const going = shippedTo(words, typed, known);
+  if (going !== undefined) return going;
   const has = (...some: string[]) => some.some((word) => words.includes(word));
   let asked = TOPICS.filter((topic) => words.some((word) => topic.is.has(word)));
   // "Do you stock our shelves"
@@ -289,5 +292,23 @@ export function publishedFor(words: readonly string[], typed: string, known: (wo
   const [lead, ...rest] = asked.sort((a, b) => first(a) - first(b)).map((topic) => topic.say(about)).filter((said) => said.lead);
   if (!lead) return null;
   return { ask: asked.length === 1 ? lead.ask : undefined, asks: rest.length === 0 ? lead.asks : undefined, lead: lead.lead, more: [lead.more, ...rest.flatMap((said) => [said.lead, said.more])].map((said) => said.trim()).filter(Boolean).join(" ").replace(/Ask us[^.]*\.\s*(?=.*Ask us)/g, "") };
+}
+/** What else can stand in a question about getting goods to an island. */
+const CARRIED = list(`${AROUND} send sends sending sent fly flies flying bring brings bringing mail mailing haul move moving transport stuff goods product products item items food supply supplies cargo air sea ocean boat plane barge container containers freight cost costs fee fees charge charges price prices order orders office offices warehouse store stores restaurant hotel business we based located but both only then over there between also local emergency need get gets getting other island islands off my way of free have has are can could go goes shipment shipments service services minimum either`);
+/**
+ * "Do you deliver from Guam to Saipan?" is about Saipan, wherever it starts. With Guam and another island in it, each gets
+ * its own sentence, and nothing says the trip between them is free. Undefined is a question for the topics above.
+ */
+function shippedTo(words: readonly string[], typed: string, known: (word: string) => boolean): Said | null | undefined {
+  const { to, from } = routeOf(typed);
+  const exports = to.filter((place) => place !== "Guam");
+  const going = /\b(?:deliver\w*|ship\w*|send\w*|sent|fly|flies|flying|bring\w*|export\w*|freight|cargo|mail|haul|transport)\b/i.test(typed);
+  if (to.length === 0 || (!going && !/\bto\b/i.test(typed) && to.length < 2 && from.length === 0)) return undefined;
+  const topic = (word: string) => TOPICS.some(({ name, is, may }) => (name === "deliver" || name === "export") && (is.has(word) || may.has(word)));
+  if (!words.every((word) => CARRIED.has(word) || topic(word) || isPlace(word) || FILLER.has(word) || TIME.has(word) || /^\d/.test(word) || known(word))) return undefined;
+  // From Saipan to Guam: nothing we publish.
+  if (exports.length === 0) return from.some((place) => place !== "Guam") ? null : undefined;
+  if (to.includes("Guam")) return { lead: "Local delivery is free anywhere on Guam.", more: `We export to ${formatList(exports)} by air cargo and by sea, so ask us for freight terms.`, ask: exports.length === to.length ? SHIPPING : undefined };
+  return { lead: ISLANDS, more: `By air cargo and by sea. ${exports.join() === "Saipan" ? "Ask our Saipan office about delivery there." : "Ask us for freight terms."}`, ask: SHIPPING };
 }
 export const TOPIC_WORDS = TOPICS.flatMap((topic) => [...topic.is]);

@@ -5,8 +5,9 @@ import { Answered, kept, WritingLine } from "./Tag";
 import { useHeard, useSettled } from "./useSettled";
 import { askAsWritten, askFor, askForAnother, makeBrandAsk, type AskDraft } from "./ask";
 import { type Answer } from "./answer";
-import { AS_TYPED, BRAND_GROUPS, SHOW_GUESS, type PublishedItem } from "./data";
+import { AS_TYPED, BRAND_GROUPS, CONTACT, SHOW_GUESS, telHref, type PublishedItem } from "./data";
 import { useWarehouseStatus } from "./hours";
+import { callsSaipan, routeOf } from "./places";
 import { loadReading, UNREAD, useReading } from "./reading";
 import { highOf, rowHeight, SOLO } from "./sizes";
 
@@ -60,7 +61,23 @@ function Facing({ item, withBrand, named, faced, onAsk }: { item: PublishedItem;
 }
 
 /** One yellow strip across the shelf, its button beside its words. It ends every shelf, or leads it when the line says more than an item. */
-function Strip({ lead, words, ask, onClick }: { lead?: string; words: string; ask: string; onClick: () => void }) {
+/** The office on the island they named, and both when they named both. */
+function Calls({ typed }: { typed: string }) {
+  if (!callsSaipan(typed)) return null;
+  return (
+    <>
+      <a className="pg-quiet" href={telHref(CONTACT.saipanPhone)}>
+        Call Saipan {CONTACT.saipanPhone}
+      </a>
+      {routeOf(typed).to.includes("Guam") && (
+        <a className="pg-quiet" href={telHref(CONTACT.primaryPhone)}>
+          Call Guam {CONTACT.primaryPhone}
+        </a>
+      )}
+    </>
+  );
+}
+function Strip({ lead, words, ask, onClick, calls = "" }: { lead?: string; words: string; ask: string; onClick: () => void; calls?: string }) {
   return (
     <div className="pg-strip">
       <p>
@@ -69,6 +86,11 @@ function Strip({ lead, words, ask, onClick }: { lead?: string; words: string; as
       <button type="button" className="pg-btn" onClick={onClick}>
         {ask}
       </button>
+      {callsSaipan(calls) && (
+        <div className="pg-strip-calls">
+          <Calls typed={calls} />
+        </div>
+      )}
     </div>
   );
 }
@@ -256,6 +278,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 <button type="button" className="pg-btn" onClick={() => send(askFor(query))}>
                   {askLabel(answer, wanted)}
                 </button>
+                <Calls typed={wanted} />
                 {elsewhere ? (
                   <button type="button" className="pg-quiet" onClick={showMatches}>
                     {`See ${listed.length}${from} match${listed.length === 1 ? "" : "es"}`}
@@ -282,6 +305,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                     lead={published?.lead ?? (partly ? (said.before ? sentence(said) : said.lead) : (size?.ours ?? (leftOut || AS_TYPED)))}
                     words={partly ? (said.before ? "" : said.more) : [published?.more, published || size ? told : told.slice(leftOut.length).trim(), size?.theirs, but && `We’ve featured ${results.length === 1 ? "it" : "them"} ${but}.`, !published && !size && leftOut && AS_TYPED].filter(Boolean).join(" ")}
                     ask={askLabel(answer, wanted)}
+                    calls={wanted}
                     onClick={() => send(askFor(query))}
                   />
                 )}

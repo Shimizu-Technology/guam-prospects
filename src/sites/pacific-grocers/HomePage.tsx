@@ -8,7 +8,7 @@ import { Answered, WritingLine } from "./Tag";
 import { askFor, askForAnother, type AskDraft } from "./ask";
 import { BRANCHES, BRAND_GROUPS, CONTACT, EXPORT_ISLANDS, formatList, SHOW_GUESS, telHref, type PublishedItem } from "./data";
 import { useWarehouseStatus } from "./hours";
-import { officeFor } from "./places";
+import { callsSaipan } from "./places";
 import { loadReading, reading, UNREAD, useReading } from "./reading";
 import { STACKED } from "./sizes";
 import { useHeard, useSettled } from "./useSettled";
@@ -89,7 +89,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const words = wordsFor(answer);
   const said = heading === FEATURED ? { ...words, before: "", lead: words.lead.replace(/^all/, "All"), more: words.more.replace(/^\. /, "") } : words;
   const picking = state === "many" && answer.kind === "many" && answer.asks === 1;
-  const saipan = officeFor(wanted) === "saipan";
+  const saipan = callsSaipan(wanted);
   const list = `${BASE}/lines?q=${encodeURIComponent(wanted)}`;
 
   // With a phone's keyboard up there is little room: keep the answer under the line in sight.

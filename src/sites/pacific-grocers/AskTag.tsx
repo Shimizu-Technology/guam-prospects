@@ -81,7 +81,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
     if (words === keptAt) return false;
     if (words === (opened.question ?? "")) return refuses(words, opened.item);
     const since = keptAt !== null && words.startsWith(keptAt) ? words.slice(keptAt.length) : words;
-    return movedOn(since, opened.item);
+    return movedOn(since, opened.item, opened.question);
   }
   const settledWords = useSettled(theirs, 500);
   // It shows once they pause. Pressing Preview sooner asks at once.
