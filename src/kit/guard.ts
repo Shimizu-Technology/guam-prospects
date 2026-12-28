@@ -79,6 +79,8 @@ const clean = (text: string) =>
       .replace(/\b(x{1,3}|extra)[ -]?(large|small)\b/g, "$1$2")
       .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
       .replace(/(^|[\s(,;:])[-\u2212\u2013](?=[a-z]{3})/g, "$1no ")
+      // "Chips x doritos". "2 x taro", "2 cases x taro" and "x4" are amounts.
+      .replace(/(?<=[a-z]{3}\)? ?[,(]?)(?<!\b\d[\d.]{0,6} ?[a-z]{1,8} ?) ?\bx (?=[a-z]{4})(?!(?:large|small|case|pack|each)[a-z]*\b)/g, " no ")
       .replace(/(?<=[a-z])[-/&+](?=[a-z])/g, " ")
       .replace(/[\u2010-\u2015\u2212]/g, " - ")
       .replace(/(?<=\d),(?=\d{3}\b)/g, "")
@@ -113,6 +115,11 @@ const unsaid = (text: string) => {
     // "No longer need the taro", "don't want taro anymore"
     .replace(/\bno longer (?=(?:need|want|use|take|like)\b)/g, "dont ")
     .replace(/\b((?:dont|do not) (?:want|need|use|like)\b[^,;.!?()]*?) any ?more\b/g, "$1")
+    // "2 cs taro scratch that 2 cs matcha" takes back what came before. "Taro scratch that matcha" can be read both ways, so it's a no to both.
+    .replace(/(?<![^,;.!?()])([^,;.!?()]{3,200}?)[ ,;.]+(?:actually |no |wait |oops |sorry ){0,2}(?:scratch|cancel|forget|skip|drop|strike|nix|never ?mind) (?:that|it|this)\b(?! (?:off|at|if|by|in|for|on|to|with|when|unless|like|before|after|over)\b)( last one| one)?(?=( *(?:\d|[,;.!?()]|$|(?:i |we |just |make |give |need|send|get|want|lets |instead)))?)/g, (all, about: string, _, clear: string | undefined) => {
+      const what = about.replace(/^\s*(?:(?:hi|hello|hey|ok|please|can|could|i|we|you|u|id|like|to|need|want|send|get|give|me|us|order) )+/, "");
+      return /[a-z]{3}/.test(what) && !/\b(?:no|not|dont|never)\b/.test(what) ? `${no(what)}${clear === undefined ? all.slice(about.length) : " ; "}` : all;
+    })
     // "Forget the taro", "never mind the taro", "changed my mind about the taro", "rather have matcha than taro"
     .replace(/(?<!\b(?:dont|cant|cannot|never|not|wont|didnt|i|we|you|u|to|ill) )(?:forget(?: about)?|never ?mind(?: about)?|nvm|scrap|lose) (?!(?:it|this|that|them|those|i|we|you|u|to|my|what|its|im|if|about)\b)(?=[a-z\d])/g, "no ")
     .replace(/\bchanged? (?:my|our) minds? (?:about|on) (?!(?:it|this|that)\b)/g, "no ")
