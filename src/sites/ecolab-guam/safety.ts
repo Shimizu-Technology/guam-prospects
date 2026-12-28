@@ -228,8 +228,17 @@ const IN_SHORT = any(
 /** Bought, sent or billed by mistake is about an order. What they did with it, or who it touched, isn't. */
 const WRONG_ORDER = /\b(?:re ?)?(?:ordered|ordering|bought|purchased|sent|shipped|delivered|received|billed|charged|invoiced|quoted|picked up|got the wrong|added (?:[\w;]+ ){1,5}to (?:my|our|the) (?:order|cart|list))\b/;
 const HANDLED = /\b(?:mix\w*|combin\w*|blend\w*|pour\w*|used|using|put|dump\w*|spray\w*|splash\w*|spill\w*|spilt|touch\w*|together|drank|drink\w*|drunk|ate|eat\w*|swallow\w*|tast\w*|serv\w*|smell\w*|fumes?|gas|cough\w*|dizzy|vomit\w*|threw up|burn\w*|sting\w*|rash\w*|itch\w*|hurt\w*|sick|help)\b/;
+/** "Got degreaser by mistake, need to return it": it's going back. */
+const GOING_BACK = /\b(?:return(?:ing)?|exchang(?:e|ing)|refund\w*|credit|(?:send|sending|take|taking|sent) (?:[\w;]+ ){0,3}back)\b/;
+/** "Got it in the quat", "into the bleach tank" is where it went, not an order. */
+const WENT_IN = /\b(?:in|into|onto|inside|on|over) (?!(?:(?:the|our|my|this|that|your|last|an?) )*(?:\w+ )?(?:orders?|cart|list|invoice|bill|delivery|shipment|truck|account|box|case|stock|error|time|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d+)\b)/;
+const orderMistake = (text: string) => {
+  // "Hand soap" is something to buy, not a hand.
+  const said = text.replace(/\bhand (?=(?:soaps?|saniti[sz]ers?|wash|gel|towels?|care|dish\w*)\b)/g, " ");
+  return BY_MISTAKE.test(text) && (WRONG_ORDER.test(said) || GOING_BACK.test(said)) && !HANDLED.test(said) && !WENT_IN.test(said) && !rx(String.raw`\b(?:${SKIN}|${EYES}|mouth|throat|nose|lungs?|stomach|tongue)\b`).test(said);
+};
 const onOrder = (text: string) =>
-  WRONG_ORDER.test(text) && !HANDLED.test(text) && !rx(String.raw`\b(?:${SKIN}|${EYES}|mouth|throat|nose|lungs?|stomach|tongue)\b`).test(text) ? text.replace(/\b(?:accident\w*|by accident|on accident|by mistake|mistakenly|mistake|oops)\b/g, " ") : text;
+  orderMistake(text) ? text.replace(/\b(?:accident\w*|by accident|on accident|by mistake|mistakenly|mistake|oops)\b/g, " ") : text;
 /** "Sick of the old soap" is tired of it. A child, a pet, or nothing being asked for could still be somebody ill. */
 const fedUp = (text: string) => (rx(String.raw`\b${SMALL}\b`).test(text) || !SHOPPING.test(text) ? text : text.replace(/\b(?:(?:got|get|getting|is|are|am|im|were|was) )?(?:so |really |just )?sick (?:and tired )?of\b/g, " "));
 
@@ -253,6 +262,12 @@ const ABOUT_SOMEBODY = any(String.raw`\b(?:im(?! (?:trying|on a|opening|calling|
 /** "Everything we got last time", "same as last month". */
 const AGAIN = /\b(?:everything|all|same|whatever|what) (?:\w+ ){0,5}(?:last|usual|before|previous)\b/;
 const telling = (text: string, left: string) => !BUYING.test(text) && !AGAIN.test(text) && (HIT.test(left) || (TOLD.test(left) && !PLUMBED.test(text)) || ABOUT_SOMEBODY.test(left));
+
+/** Ill, and from the cleaning or the smell of it: "throwing up after cleaning the kitchen", "headache from the smell". */
+const ILL = /\b(?:vomit(?:ed|ing|s)?|throw(?:ing|s)? up|threw up|puk(?:e|ed|es|ing)|barf(?:ed|ing)|nause\w+|queasy|woozy|sick|headaches?|migraine|light ?headed|dizzy|faint(?:ed|ing)?)\b/;
+const TEARY = rx(String.raw`\b(?:watery|teary|puffy|red) ${EYES}\b|\b${EYES} (?:\w+ ){0,3}(?:water(?:ing|y)|tear(?:ing|y)|red)\b`);
+const FROM_CLEANING = /\b(?:after|since|while|from|during|when) (?:(?!need|want|order)\w+ ){0,3}?(?:clean(?:ed|ing)|mopp(?:ed|ing)|scrubb(?:ed|ing)|sanitiz(?:ed|ing)|disinfect(?:ed|ing)|sprayed|spraying|degreas(?:ed|ing)|bleach(?:ed|ing))\b|\b(?:from|because of|with|by|after) (?:the |that |this |all )*(?:\w+ )?(?:smells?|fumes?|odou?rs?|vapou?rs?|mist)\b/;
+const illFromCleaning = (text: string): Route[] => (!FROM_CLEANING.test(text) ? [] : [...(TEARY.test(text) ? (["eyes"] as const) : []), ...(ILL.test(text) ? (["breathed"] as const) : [])]);
 
 /** How it reached them, from everything said. */
 function hurt(text: string, left: string, kinds: Set<Kind>): Route[] | undefined {
@@ -403,7 +418,7 @@ const HAPPENING = /\b(?:i|ive|we|me|us|was|were|got|went|gave|took|\w{3,}ed|afte
 export const couldBeAnything = (query: string) => {
   // "Burned-on carbon on the flat top" is kitchen soil, whatever finds it.
   const text = withoutStain(reading(inEnglish(query))).replace(/\bburn(?:ed|t) on\b(?! (?:my|his|her|their|our|me|him|us|them)\b)/g, "");
-  return text.split(" ").length > 3 && HAPPENING.test(text) && !BUYING.test(text);
+  return text.split(" ").length > 3 && HAPPENING.test(text) && !BUYING.test(text) && !orderMistake(text);
 };
 
 /** "Sanitizer, the bleach smell is too strong" is why they want another one. Only when nothing says they're breathing it now. */
@@ -430,6 +445,7 @@ function read(query: string): Answer {
     const all = chemicals(reading(inEnglish(query)));
     return { danger: { need: "hurt", routes: [...new Set<Route>(["swallowed", ...(hurt(all.left, all.left, all.kinds) ?? [])])] } };
   }
+  const wrongOrder = orderMistake(reading(inEnglish(query)));
   const text = fedUp(onOrder(FINE.reduce((t, [fine, to]) => t.replace(fine, to), withoutStain(reading(inEnglish(query)))))).replace(/\s+/g, " ").trim();
   const { kinds, two, left } = chemicals(besidesTheSmell(query, text));
   const plural = /\b(?:cleaners|chemicals|sanitizers|products|soaps|detergents|them|stuff|bottles|jugs)\b/.test(plain(query));
@@ -451,9 +467,10 @@ function read(query: string): Answer {
   const slipped = BY_MISTAKE.test(left) && (two || rx(String.raw`\b${TOGETHER_WORDS}\b`).test(left.replace(NOT_MIXED, " ")));
   const gas: Route[] = already || poured || put || slipped ? ["breathed"] : [];
 
-  const routes = hurt(text, left, kinds);
-  if (gas.length > 0 ? two || slipped || WHO.test(left) : routes && plainly(left)) return { danger: { need: "hurt", routes: [...new Set([...(routes ?? []), ...gas])] } };
-  const maybe = /^; on hand$/.test(left) || !!routes || gas.length > 0 || sounds(packing(text, kinds)) || telling(text, left) || (kinds.size > 0 && !SHOPPING.test(text) && !COUNTED.test(text) && rx(SMALL_ONE).test(left));
+  const ill = illFromCleaning(text);
+  const routes = hurt(text, left, kinds) ?? (ill.length > 0 ? ill : undefined);
+  if (gas.length > 0 ? two || slipped || WHO.test(left) : routes && (plainly(left) || (ill.length > 0 && !NOT_YET.test(left) && !SHOPPING.test(left.replace(/\b(?:have|get|got)\b/g, " "))))) return { danger: { need: "hurt", routes: [...new Set([...(routes ?? []), ...gas])] } };
+  const maybe = /^; on hand$/.test(left) || !!routes || gas.length > 0 || sounds(packing(text, kinds)) || (!wrongOrder && telling(text, left)) || (kinds.size > 0 && !SHOPPING.test(text) && !COUNTED.test(text) && rx(SMALL_ONE).test(left));
 
   // "The last case leaked in the box, can you send another."
   const again = /\b(?:another|replacements?|replaced?|refund|credit|new one|exchange)\b/.test(left) && !/\b(?:floor|ground|everywhere|all over|help|how|clean\w*|what|now|under|puddle|carpet|truck|car)\b/.test(left);

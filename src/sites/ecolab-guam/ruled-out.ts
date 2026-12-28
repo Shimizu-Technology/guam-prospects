@@ -282,9 +282,30 @@ const WHY_NO = /\b(?:why|how come)(?:['’]s| is| are)?(?: there(?:['’]?s| is|
 const NONE_IN_TAGALOG = new RegExp(String.raw`\b(?:na )?(?:wala|walang|wlang|wla|hindi|hnd[ie]|di) (?:ng |ang |na |yung )?(?=(?:the )?${BRANDS}\b)`, "gi");
 const WANTED = String.raw`\s*[,.;!\n]*\s*(?:(?:but|and|so|we|i|they|should have been|actually|really|please|pls) )*(?:wanted|want|need(?:ed)?|meant(?: to (?:get|order|buy))?|supposed to (?:be|get)|looking for|send)(?: us| me| you to send)? (?=\S)`;
 const WRONG_ONE = new RegExp(String.raw`\b(?:(?:we|i|you|they|u|someone|the (?:cook|chef|manager)) )?(?:accidentally |mistakenly )?(?:ordered|bought|got|sent(?: us| me)?|received|delivered|were sent)(?: us| me)? ([^,.;!?\n]{3,40}?) (?:by mistake|by accident|accidentally|on accident)${WANTED}|\b(?:(?:we|i|you|they|u) )?(?:accidentally|mistakenly) (?:ordered|bought|got|sent(?: us| me)?|received|delivered) ([^,.;!?\n]{3,40}?)${WANTED}`, "gi");
+const WRONG_ITEM = new RegExp(String.raw`\b(?:(?:we|i|you|they|u) )?(?:ordered|bought|got|sent(?: us| me)?|received|delivered) ([^,.;!?\n]{3,40}?) (?:by mistake|by accident|accidentally|on accident)${WANTED}([^,.;!?\n]{3,40}?)(?=\s*(?:$|[,.;!?\n]))`, "gi");
 const FED_UP = /^\W*(?:(?:the|our|my) )?(?:(?:staff|crew|team|cooks?|servers?|guys|everyone|everybody|we|i|im|i'm|we're)(?: all)? )?(?:(?:is|are|got|getting|am) )?(?:so |really |just )?(?:sick|tired) (?:and tired )?of (?:(?:the|our|this|that|using) )*(?:old|current|same) ([^,.;!?\n]{3,40}?)\s*[,.;!\n]+\s*(?=(?:(?:so|and|we|i) )*(?:need|want|looking for|send|do you|can)\b)/i;
 /** One of ours by its own name, not "the old soap". */
 const namesOne = (said: string) => new RegExp(String.raw`\b(?:${IN_FULL}|${GOES_BY})`, "i").test(corrected(said)) && !ON_MANY.test(same(corrected(said)));
+/** An item here by any word for it, and nothing else said about it. */
+const rowsFor = (said: string) => {
+  const key = same(corrected(said.replace(/^\s*(?:(?:the|a|an|some|any|my|our|your|that|those|this|these) )*/i, "").trim()));
+  return ON_MANY.test(key) ? undefined : RULES.get(key);
+};
+/** Two items with no row in common, so a no to one says nothing about the other. */
+const apart = (one: string, other: string) => {
+  const [a, b] = [rowsFor(one), rowsFor(other)];
+  return !!a?.size && !!b?.size && ![...a].some((id) => b.has(id));
+};
+const TO_THE_END = String.raw`([^,.;!?\n]{3,40}?)(?=\s*(?:$|[,.;!?\n]))`;
+/** "Last guy sent degreaser, we need hand soap not that". */
+const NOT_WHAT_CAME = new RegExp(String.raw`\b(?:the )?(?:last|other|old|new) (?:guy|vendor|supplier|company|distributor|driver) (?:sent|brought|gave)(?: us| me)? ([^,.;!?\n]{3,40}?)\s*[,.;]\s*(?:(?:but|and|so|we|i) )*(?:need|want|wanted) ([^,.;!?\n]{3,40}?),? not (?:that|those|it)(?=\s*(?:$|[,.;!?\n]))`, "gi");
+/** "Degreaser no, hand soap": the no is about what's before it. */
+const NO_AFTER = new RegExp(String.raw`(^|[,.;\n]\s*)([^,.;!?\n]{3,40}?) no\s*[,;]\s*${TO_THE_END}`, "gi");
+/** "Don't cancel the hand soap": they still want it. */
+const STILL_ON = new RegExp(String.raw`\b(?:don['’]?t|do not|never) (?:cancel|remove|skip) ${TO_THE_END}`, "gi");
+const NONE_OF_THAT = new RegExp(String.raw`\bnone of (?:that|those|the|this|these|your) ${TO_THE_END}`, "gi");
+/** "No fewer than six per pack": how many come in one, which is theirs to ask about. */
+const NO_FEWER = /\b(?:no|not) (?:fewer|less) than (?=(?:\d+|[a-z]+) (?:per|to a|in a) (?:pack|case|box)\b)/gi;
 /** For matching only: "witout" and "-bleach" say no, and "6117-781" is one code. A list with a dash on each line says no to nothing. */
 export function tidy(query: string): string {
   query = plainly(query)
@@ -297,6 +318,13 @@ export function tidy(query: string): string {
     .replace(NONE_IN_TAGALOG, "no ")
     // "We ordered Ultra San by mistake, wanted Oasis 146."
     .replace(WRONG_ONE, (all, before: string | undefined, after: string | undefined) => (namesOne(before ?? after!) ? `no ${before ?? after}, need ` : all))
+    // "We ordered degreaser by mistake, wanted hand soap."
+    .replace(WRONG_ITEM, (all, came: string, wish: string) => (apart(came, wish) ? `no ${came}, need ${wish}` : all))
+    .replace(NOT_WHAT_CAME, (all, came: string, wish: string) => (apart(came, wish) ? `no ${came}, need ${wish}` : all))
+    .replace(NO_AFTER, (all, start: string, out: string, wish: string) => (apart(out, wish) ? `${start}no ${out}, need ${wish}` : all))
+    .replace(STILL_ON, (all, item: string) => (rowsFor(item)?.size ? `need ${item}` : all))
+    .replace(NONE_OF_THAT, (all, item: string) => (rowsFor(item)?.size ? `no ${item}` : all))
+    .replace(NO_FEWER, "")
     // One name, however it's joined.
     .replace(/\bsinks?\s*(?:&|\+|\/|\band\b|\bn\b)\s*surfaces?\b/gi, "sink and surface");
   query = traded(query)
@@ -968,6 +996,8 @@ function read(query: string, no: boolean): RuledOut {
       }
     }
     if (cut === 0) continue;
+    // "No glass cleaner" isn't a wish for a cleaner.
+    if (!least) cut += /^ ?cleaners?\b/i.exec(after.slice(cut))?.[0].length ?? 0;
     // "Skip the wet ones."
     cut += ONES.exec(after.slice(cut))?.[0].length ?? 0;
     // "No bleach or quat", "without bleach and ammonia": the next one is out too.
@@ -991,7 +1021,7 @@ function read(query: string, no: boolean): RuledOut {
       const said = words.slice(0, n).join(" ");
       takeOut(same(corrected(said)));
       if (NOT_SAID.has(same(corrected(said)))) unread = true;
-      left = left.slice(more[0].length + said.length);
+      left = left.slice(more[0].length + said.length).replace(/^ ?cleaners?\b/i, "");
     }
     // "Bleach or quat but no quat": the "but" was only for the no.
     const kept = rest.slice(0, m.index).replace(/\s*,?\s*\bbut(?: (?:please|pls|just|also|maybe))*\s*$/i, "");

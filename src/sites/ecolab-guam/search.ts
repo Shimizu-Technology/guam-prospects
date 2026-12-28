@@ -39,9 +39,37 @@ function printed(p: Product) {
   if (p.id === "pest-elimination") return p.name;
   return `${p.name}. ${inside.reduce((t, name) => t.replaceAll(name, " "), (p.what ?? "").replace(WARNS, " "))}`;
 }
+/**
+ * What each row is and what it's for, in a buyer's words, since not every row prints them: Orange Force is the
+ * degreaser and never says so. Looked at one by one, so a no only counts when one of these has all of it.
+ */
+const KINDS: Record<string, string[]> = {
+  "ultra-san": ["chlorine sanitizer", "bleach", "dish machine sanitizer"],
+  smartpower: ["dish machine detergent", "rinse aid"],
+  "solid-power-xl": ["dish machine detergent"],
+  "solid-brilliance": ["rinse aid"],
+  dishmachines: ["dishwasher", "dish machine"],
+  "oasis-146": ["quaternary sanitizer", "surface sanitizer", "sink sanitizer"],
+  "sink-surface": ["surface cleaner", "counter cleaner", "sink cleaner"],
+  "hand-dishwashing": ["dish soap", "dish detergent"],
+  "orange-force": ["degreaser", "grease cleaner", "all purpose cleaner"],
+  stainless: ["stainless cleaner", "stainless polish", "metal polish"],
+  "dry-wipe": ["dry wipes"],
+  "blue-towel": ["blue towels", "wet wipes", "cleaning cloths", "rags"],
+  "floor-care": ["floor cleaner", "mops"],
+  restrooms: ["restroom cleaner", "bathroom cleaner", "toilet cleaner"],
+  "bar-glass": ["bar glass cleaner", "glass soap"],
+  "bar-mat": ["bar mats"],
+  filtration: ["water filter"],
+  aquanomic: ["laundry detergent", "laundry soap"],
+  biocare: ["laundry detergent", "laundry soap"],
+  stainblaster: ["laundry stain remover"],
+  "hand-care": ["hand soap"],
+  "pest-elimination": ["pest control"],
+};
 /** The row without anything on it that they said no to, or nothing when that's the row itself. */
 function allowed(p: Product, typed: string, typing = false): Product | null {
-  if (refusedBy(typed, printed(p), typing)) return null;
+  if (refusedBy(typed, printed(p), typing) || KINDS[p.id]?.some((kind) => refusedBy(typed, kind, typing))) return null;
   const names = p.names?.filter((name) => !refusedBy(typed, name, typing));
   const models = p.models?.filter((name) => !refusedBy(typed, name, typing));
   // "1 × 2.5 gal" is one pail, not the 1 gal.
