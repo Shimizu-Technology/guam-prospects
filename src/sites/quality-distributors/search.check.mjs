@@ -540,6 +540,7 @@ no red meat, beef or pork | nothing | We’ve left out red meat, beef and pork. 
 no breaded seafood | nothing | We’ve left out breaded seafood. Ask us what else is in.
 potatoes yes / french fries no / okra yes | Potatoes, Okra | We’ve left out french fries. Potatoes and okra come closest.
 w/o eight-cut chicken: sweet and sour sauce 2, beef patties 2 | Sweet and sour sauce, Beef patties | We left out eight-cut chicken by name. Ask us what’s in the rest.
+minus eight-cut chicken: 2 cs sweet and sour sauce, 2 cs beef patties | Sweet and sour sauce, Beef patties | We left out eight-cut chicken by name. Ask us what’s in the rest.
 rice no / eggs yes | Eggs, Liquid eggs | We’ve left out rice. Eggs and liquid eggs come closest.
 no beef, just steak | Beef ribeye, Striploin steaks, T-bone steaks, Swiss steak | 4 items
 no beef, just ground beef | Ground beef | 1 item

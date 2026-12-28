@@ -614,7 +614,7 @@ export function rulesOut(food: Food, text: string): boolean {
   if (food.hold === "paper") return false;
   const kind = food.group && !food.group.includes(" ") ? food.group : "";
   // "Rice=no", and "w/o chicken: rice 2", where the rice is wanted.
-  const typed = runningOut(text).replace(/=(?=yes|no\b)/gi, " ").replace(/^(\s*(?:w\/o|without|no) )([^:;,.\n]+):/i, (all, no: string, food: string) => (isOne(food) ? `${no}${food};` : all));
+  const typed = runningOut(text).replace(/=(?=yes|no\b)/gi, " ").replace(/^(\s*(?:w\/o|without|with no|no|not|minus|except(?: for)?|excluding|exclude|skip|hold|omit|leave out|cancel|drop)(?: the)? )([^:;,.\n]+):/i, (all, no: string, food: string) => (isOne(food) ? `${no}${food};` : all));
   return [food.name, kind, ...(food.aka ?? "").split(", ").filter((name) => !name.includes(" "))].some((name) => name !== "" && ruledOut(typed, name)) && !(reading(text).spared ?? []).includes(food);
 }
 /** Whatever was read above, nothing they said no to goes on the page. With nothing left, their words are there to ask with. */
