@@ -333,7 +333,12 @@ export const KEPT = [
   ["do you have beef shank for bulalo", /Beef Shank/],
   // A bag of mixed vegetables doesn't say what's in it
   ["mixed vegetables, no peas", "unsure"], ["mixed vegetables, no okra", "unsure"], ["mixed vegetables, no cucumbers", "unsure"], ["italian blend, no peas", "unsure"], ["frozen vegetables, no peas", /Broccoli/, { never: /Peas|Mixed|Blend/ }],
-  ["2 cs eggs, 2 cs mixed vegetables, no okra", /./, { never: /Mixed|Okra/, also: /mixed vegetables/ }], ["2 cs corn, no okra", /Corn/, { never: /Okra/ }], ["2 cs ketchup, hold the penuts", "unsure"], ["cookies, hold the penuts", "unsure"], ["greens, no core", /./], ["no more brisket on the order, send 2 cases", "unsure", { never: /Brisket/ }], ["3 cs eggs, no garlic on this order thanks", "unsure", { first: /Eggs/, never: /Garlic/ }]
+  ["2 cs eggs, 2 cs mixed vegetables, no okra", /./, { never: /Mixed|Okra/, also: /mixed vegetables/ }], ["2 cs corn, no okra", /Corn/, { never: /Okra/ }], ["2 cs ketchup, hold the penuts", "unsure"], ["cookies, hold the penuts", "unsure"], ["greens, no core", /./], ["no more brisket on the order, send 2 cases", "unsure", { never: /Brisket/ }], ["3 cs eggs, no garlic on this order thanks", "unsure", { first: /Eggs/, never: /Garlic/ }],
+  // This time's order, both of two things, and an ounce that lost its o
+  ["last time eggs, this time also romaine", "doubt"], ["last time 2 cs eggs, this time no eggs", "unsure", { never: /Eggs/ }], ["last week no eggs, this week eggs", /Eggs/], ["you forgot the eggs last time, romaine this time", "doubt"],
+  ["besides eggs, we also need 2 cs romaine and 1 cs garlic", undefined, { lines: ["eggs", "2 cs romaine", "1 cs garlic"], without: [] }], ["besides ribeye, what steaks do you have", /Striploin/, { never: /Ribeye/ }], ["besides romaine what lettuce do you have?", /Lettuce/, { never: /Romaine/ }], ["besides eggs what do you have", null],
+  ["5 cs prime 20z", size(/PRIME/)], ["hot sauce 3.4z", /3.4 oz/], ["lucerne strawberry ice cream", close(/Lucerne .*Ice Cream/), { never: /Baskin/ }], ["prime ribeye", confirm(/Ribeye/)], ["skittles and lime", undefined, { lines: ["skittles", "lime"] }],
+  ["ribeye if not frozen", /Chilled/, { never: /Frozen/ }], ["shrimp if not cooked", /Shrimp/, { never: /Cooked/ }], ["Skittles peach, 1 cs romaine", undefined, { lines: ["Skittles peach", "1 cs romaine"] }]
 ];
 
 /** [typed, item picked (or null for the general Ask), rows after Item and Pack, the question offered, or in the box when nothing is typed]. */

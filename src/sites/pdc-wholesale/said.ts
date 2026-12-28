@@ -167,3 +167,21 @@ export function yesAndNo(text: string): { wanted: string; names: string[]; sure:
   }
   return wanted.length > 0 && names.length > 0 ? { wanted: wanted.join(", "), names, sure: true } : undefined;
 }
+
+const TIMES = "(?:time|week|month|order|delivery|year)";
+/** "Last time 2 cs eggs, this time 3 cs romaine" and "eggs last time, romaine this time": only this time's. With "same", "also" or a no in it, it isn't that plain. */
+export function thisTime(text: string): [from: number, to: number][] {
+  if (/\b(?:same|again|repeat|usual|also|too|plus|more|less|double|twice|half|forgot|missing|short|owe|like last|as last|since last|than last)\b/i.test(text)) return [];
+  const first = new RegExp(`^\\W*(?:(?:hi|hello|hey|so|but|and|we|i)[\\s,!.]+)*last ${TIMES}\\b(?!['\u2019]?s\\b)[^;\\n]*?[\\s,.;]+(?:(?:and|but|so|for)\\s+)*this ${TIMES}\\b[\\s,:]*(?:(?:it['\u2019]?s|its|is|just|only|we|i|want|need|take|send|get|order|do|please|pls)\\s+)*(?=[a-z\\d])`, "i").exec(text);
+  if (first) return [[0, first[0].length]];
+  const after = new RegExp(`^[^;\\n]*?[a-z] last ${TIMES}[\\s,.;]+(?:(?:and|but|so)\\s+)*(?=[a-z\\d])`, "i").exec(text);
+  const now = after && new RegExp(`(?<=[a-z\\d])[\\s,]+this ${TIMES}(?=[\\s,.!]*(?:$|(?:please|pls|thanks?|tnx|thank you)\\b))`, "i").exec(text);
+  return after && now && now.index > after[0].length ? [[0, after[0].length], [now.index, now.index + now[0].length]] : [];
+}
+/** "Besides eggs we also need romaine", "besides ribeye we need brisket too": both. Asking what else there is isn't that. */
+export const BESIDES = /^(\W*(?:(?:hi|hello|hey|so|and|please|pls|good (?:morning|afternoon|evening|day))[\s,!.]+)*)(?:besides|aside from|other than) (?:the |our |my )?([a-z\d][^.;?!\n]*?),? (?:(?:we|i)(?:['\u2019]?d| would| will)?|please|pls|can (?:you|we|i))(?: (?:also|still|really|like))*(?: (?:to )?(?:need|want|get|send|add|have|take|order|like))+(?: also)?(?: some| the)? (?=[a-z\d])/i;
+/** "Besides ribeye, what steaks do you have" */
+export const WHAT_ELSE = /^(\W*(?:(?:hi|hello|hey|so|and|good (?:morning|afternoon|evening|day))[\s,!.]+)*)(?:besides|aside from|other than) (?:the |our |my )?([a-z\d][^,.;?!\n]*?),? (?=(?:what|which|any|do you|got)\b)([^.;!\n]+?)[\s?.!]*$/i;
+export const ADDS = /\b(?:also|too|as well)\b/i;
+/** "Nobody buys tripe, send oxtail" */
+export const NOBODY = /\b(?:(?:the|our|my) )?(?:nobody|no one|noone|no customers?|customers? (?:never|don['\u2019]?t|do not|dont|won['\u2019]?t))(?: (?:here|ever|really|even))* (?:buys?|wants?|likes?|eats?|orders?|takes?)(?: (?:the|our|any))? (?=[a-z][^,.;\n]*[,.;\n]+\s*(?:(?:so|just|please|pls|instead) )*(?:send|need|want|get|give|we|i|\d))/gi;

@@ -1114,6 +1114,17 @@
     min-width: 0;
     scroll-margin-top: calc(140px - var(--slim) + var(--unhdr));
     outline: none;
+    position: relative;
+  }
+  /* The words changed and the list hasn't caught up. If that takes longer than a blink, the old rows go and the office is there to ask. */
+  .results[data-behind] > :not(.behind) {
+    visibility: hidden;
+    transition: visibility 0s 120ms;
+  }
+  .behind {
+    position: absolute;
+    inset: 0 0 auto;
+    animation: pdc-behind 1ms 120ms both;
   }
   /* Clear of the search box, which stays at the top */
   .results :is(a, button) {
@@ -2527,6 +2538,14 @@
     .cut-kinds button {
       transition: none;
     }
+  }
+}
+@keyframes pdc-behind {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
   }
 }
 @keyframes pdc-door {

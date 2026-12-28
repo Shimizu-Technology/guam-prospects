@@ -211,8 +211,14 @@ export function ItemsPage() {
     address(text);
     openAsk(next);
   }
-  // Every way in starts from what's in the box now, even if the list is a word behind.
-  const pick = (item: Item) => ask(askItem(item, text, finding?.isClosest(findItems(items, text), item)));
+  // Every way in starts from what's in the box now, even if the list is a word behind. A row the new words
+  // don't list, tapped before the list caught up, is a general question: never one about what they just ruled out.
+  const pick = (item: Item) => {
+    const now = findItems(items, text);
+    const lists = (one: Found): boolean => [one, ...(one.lines ?? [])].some(({ list, near }) => list.includes(item) || near.some((group) => group.list.includes(item)));
+    if (!lists(now) && !(now.doubt && opened.includes(`matched:${text.trim()}`) && lists(now.doubt))) return source();
+    ask(askItem(item, text, finding?.isClosest(now, item)));
+  };
   const source = () => {
     const { unsure, request, doubt, browse, only } = findItems(items, text);
     ask(finding?.askBrand(text) ?? askSource(text, only ? "brand" : unsure ? "diet" : request.topic || doubt || browse ? "office" : "item"));
@@ -236,6 +242,8 @@ export function ItemsPage() {
   const read = useMemo(() => findItems(items, asking), [items, asking]);
   /** "What do you sell" is no search: it's the whole list by shelf, with the office above it. */
   const browsing = Boolean(read.browse);
+  /** The words have changed, and the list under them hasn't yet. */
+  const behind = Boolean(items) && asking !== text.trim();
   const query = browsing ? "" : asking;
   const brand = items ? finding?.namedBrand(query) : undefined;
   const showing = opened.includes(`matched:${query}`);
@@ -471,7 +479,30 @@ export function ItemsPage() {
             </div>
           ))}
         </nav>
-        <div ref={results} id="pdc-results" className="results" tabIndex={-1} role="group" aria-label="Results">
+        <div
+          ref={results}
+          id="pdc-results"
+          className="results"
+          tabIndex={-1}
+          role="group"
+          aria-label="Results"
+          data-behind={behind || undefined}
+          onClickCapture={(e) => {
+            // These links have the last words in them.
+            if (!behind || !(e.target as Element).closest(".cut-links a")) return;
+            e.preventDefault();
+            e.stopPropagation();
+            source();
+          }}
+        >
+          {behind && text.trim() && (
+            <p className="source behind">
+              Your question goes as you typed it.{" "}
+              <button type="button" className="text-link" data-solo="" onClick={source}>
+                Ask the office
+              </button>
+            </p>
+          )}
           {query && !none && several && (
             <p className="whole-order">
               <button type="button" className="btn" data-dark="" onClick={source}>

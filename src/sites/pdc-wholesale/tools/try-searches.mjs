@@ -459,6 +459,22 @@ else {
     for (const one of say) each((a, b) => { const typed = one(a, b); report(judge(typed, [b], [a]), typed); });
     for (const one of [(a, b, c) => `${a}: yes ${b}: no ${c}: yes`, (a, b, c) => `${b} no ${a} yes ${c} yes`]) each((a, b, c) => { const typed = one(a, b, c); report(judge(typed, [a, c], [b]), typed); });
   });
+  count("Last time, besides, and the next sentence", () => {
+    // Only the second. What they had last time isn't what they want now.
+    const second = [(a, b) => `last time ${a}, this time ${b}`, (a, b) => `last week 2 cs ${a}, this week 3 cs ${b}`, (a, b) => `${a} last time, ${b} this time`, (a, b) => `do not include ${a} with my ${b}`, (a, b) => `the customers dont like ${a}, send ${b}`, (a, b) => `nobody buys ${a}, send ${b}`, (a, b) => `2 cs ${b}. no ${a}`, (a, b) => `I need ${b}. Please leave out ${a}`, (a, b) => `${b}. skip the ${a}`];
+    // What's in ketchup, or in a candy bar, is a question for the office
+    const made = (thing) => ({ ask: alone.get(thing).some((item) => !/^(?:fruit|vegetables|air-flown|bananas|beef|pork|poultry|seafood|philippine|rice)$/.test(item.category)) });
+    for (const one of second) each((a, b) => { const typed = one(a, b); report(judge(typed, [b], [a], made(b)), typed); });
+    for (const one of [(a, b, c) => `no ${a} or ${b} just ${c}`, (a, b, c) => `I need ${c}. Please leave out ${a} and ${b}`]) each((a, b, c) => { const typed = one(a, b, c); report(judge(typed, [c], [a, b], made(c)), typed); });
+    // Both, and it never says one was left out
+    const both = [(a, b) => `besides ${a} we also need ${b}`, (a, b) => `besides ${a} we need ${b} too`, (a, b) => `${a} if you have it, if not ${b}`, (a, b) => `${b} if no ${a}`];
+    for (const one of both) each((a, b) => { const typed = one(a, b); report([...judge(typed, [a, b], []), (findItems(items, typed).without ?? []).length > 0 && "says it left something out"].filter(Boolean), typed); });
+    // A brand with a flavor it doesn't come in is still that brand
+    for (const [brand, flavors] of [["Skittles", ["mango", "peach", "banana"]], ["Topps", ["strawberry", "lime"]], ["Extra", ["banana", "coconut"]], ["OKF", ["cherry", "aloe"]], ["Nerds", ["lime", "peach"]], ["Franz", ["raspberry", "garlic"]], ["Lucerne", ["strawberry", "mint"]]]) for (const flavor of flavors) for (const typed of [`${brand} ${flavor}`, `2 cs ${brand} ${flavor}`, `${brand} ${flavor}, 1 cs romaine`]) {
+      const shown = onScreen(findItems(items, typed)).filter(({ name }) => !/Romaine/.test(name));
+      report([(shown.length === 0 || shown.some((item) => item.brand !== brand)) && `shows ${shown.filter((item) => item.brand !== brand).slice(0, 2).map(label).join(", ") || "nothing"}`].filter(Boolean), typed);
+    }
+  });
   // Said once, in front of the list or after it, and it's about every line
   count("Only one kind, on every line", () => {
     const prints = {
