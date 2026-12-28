@@ -175,4 +175,7 @@ bacon and tomato paste, no subs = bacon-pre-cooked | tomato paste
 // Headings that say no: what's named as not found.
 // Swaps all ways round, and two names for one food: what's named as not found.
 // A no that belongs to the food it follows: what's named as not found.
-
+// A no in any shape, with the kit's last check: what's named as not found.
+chicken thighs and drumsticks, I can do without the thighs = chicken-wings-frozen chicken-patties | drumsticks
+ground beef 10 lb and patties, scratch the patties = beef-stew-meat-2-inch-cubes beef-top-round | ground beef
+wings yes breasts no legs yes = chicken-wings-frozen | legs
