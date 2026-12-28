@@ -33,7 +33,7 @@ const WHEN = "(?:this time(?: around)?|this (?:week|month|order|round)|today|ton
 const LINK = "(?:(?:so|and|also|then|but|ok|okay|yes|yeah|well|oh|please|pls|plz|actually|instead|sorry|maybe)\\s+)*";
 const ASK =
   "(?:(?:(?:can|could|may|would) (?:you|u|we|i|ya)(?: guys)?(?: please| pls)? (?:get|have|send|order|do|bring|add|drop off|make it)(?: (?:me|us|over))?|(?:(?:we|i)(?:['’]?(?:d|ll|re|m))?\\s+)?(?:(?:would|will|do|really|still|are|am|just|only)\\s+)*(?:need|needs|want|wants|like|take|get|getting|order|ordering|have|looking for|go with|going with|stick with|keep|keeping|do)(?: to (?:order|get|have|buy))?|(?:just|only)(?: (?:need|want|send|get|the))?|send(?: (?:me|us|over))?|give (?:me|us)|gimme|bring(?: us| me)?|add|make (?:it|that)|it(?:['’]?s| is)|double|triple)\\s+)";
-const END = `(?:\\s+(?:please|pls|plz|thanks?|thank you|thx|tnx|ty|only|instead|again|asap|too|as well|also|as usual|right|${WHEN}|(?:for|by|on|before) (?:the |our |my )?(?:next )?(?!week\\b|month\\b|later\\b)[a-z0-9'’]+(?: (?!no\\b|not\\b)[a-z0-9]+){0,3}))*`;
+const END = `(?:\\s+(?:yes|please|pls|plz|thanks?|thank you|thx|tnx|ty|only|instead|again|asap|too|as well|also|as usual|right|${WHEN}|(?:for|by|on|before) (?:the |our |my )?(?:next )?(?!week\\b|month\\b|later\\b)[a-z0-9'’]+(?: (?!no\\b|not\\b)[a-z0-9]+){0,3}))*`;
 const NO =
   "(?:(?:definitely|absolutely|really|just|def)\\s+)*(?:no need for|no need|no thanks (?:on|to)|no|not(?: any)?|skip|hold off on|hold|cancel|drop|leave (?:out|off)|minus|forget(?: about)?|nix|scratch|ditch|scrap|remove|without|never ?mind|nvm|pass on|instead of|rather than|in place of|in lieu of|(?:(?:we|i)\\s+)?(?:do not|don['’]?t|did not|didn['’]?t|won['’]?t|will not) (?:need|want|send|include|add|bring|order|get)(?: (?:us|me))?(?: any)?|(?:(?:we|i)(?:['’]?(?:re|m))?\\s+)?(?:are\\s+|am\\s+)?(?:good|set|fine|ok|okay|all set) (?:on|for|with)|(?:we|i)(?:['’]?ve)? (?:still )?(?:have|got|have got) (?:enough|plenty of|lots of|too much|too many))\\s+";
 const WAIT = "(?:(?:can wait|will wait|(?:for |until |till )?(?:next (?:week|month|time|order|year|round)|another (?:time|day|week)|some other time|later(?: on)?)|not (?:now|today|yet|this (?:time|week|order|round)))(?: please| pls| thanks?)?)";
@@ -51,7 +51,7 @@ const EN = {
   over: pick(`${LINK}${ASK}?(?<want>${LIST})${END}\\s+(?:instead of|rather than|in place of|in lieu of|not)\\s+(?<no>${LIST})${END}`),
   /** Only for two things on one card. "Noodles except shrimp" may be about what is in them. */
   but: pick(`${LINK}${ASK}?(?:(?:all|any|every)(?: of)?\\s+)?(?<want>${LIST})\\s+(?:except(?: for)?|besides|other than|excluding|aside from|apart from|but(?: not)?)\\s+(?<no>${LIST})(?:\\s+(?:one|ones|kind))?${END}`),
-  no: pick(`${LINK}(?:${WHEN}\\s+)?${NO}(?<no>${LIST})(?:\\s+(?:needed|necessary|on (?:it|this|there|this order)))?${END}`, `${LINK}(?:take|leave)\\s+(?<no>${LIST})\\s+(?:off|out)(?: (?:of )?(?:the|this|my|our) (?:order|list))?${END}`, `${LINK}take (?:off|out)\\s+(?<no>${LIST})${END}`, `${LINK}(?<no>${LIST})\\s+(?:(?:is|are|r)\\s+)?(?:not (?:needed|necessary|required|wanted)|no thanks|no thank you|no need|cancel(?:led|ed)?)${END}`),
+  no: pick(`${LINK}(?:${WHEN}\\s+)?${NO}(?<no>${LIST})(?:\\s+(?:needed|necessary|on (?:it|this|there|this order)))?${END}`, `${LINK}(?:take|leave)\\s+(?<no>${LIST})\\s+(?:off|out)(?: (?:of )?(?:the|this|my|our) (?:order|list))?${END}`, `${LINK}take (?:off|out)\\s+(?<no>${LIST})${END}`, `${LINK}(?<no>${LIST})\\s+(?:(?:is|are|r)\\s+)?(?:not (?:needed|necessary|required|wanted)|no thanks|no thank you|no need|cancel(?:led|ed)?)${END}`, `${LINK}(?<no>${ITEM})\\s+(?:no|nope)${END}`),
   later: pick(`${LINK}(?:we|i) (?:do not|don['’]?t|won['’]?t|will not) need\\s+(?:any\\s+)?(?<later>${LIST})\\s+(?:until|till?|before)(?: [a-z0-9]+){1,3}`, `${LINK}${ASK}?(?<later>${LIST})\\s+${WAIT}`, `${LINK}(?:next (?:week|month|time|order))\\s+${ASK}?(?<later>${LIST})${END}`),
   past: pick(`${LINK}${BEFORE}\\s+(?:(?:we|i|you|it)\\s+)?(?:${HAD}\\s+)?(?<past>${LIST})`, `${LINK}(?:we|i|you)(?: guys)?\\s+${HAD}\\s+(?<past>${LIST})\\s+${BEFORE}`),
   want: pick(`${LINK}(?<when>${WHEN}\\s+)?(?<ask>${ASK})?(?<want>${LIST})(?<end>${END})`),
@@ -148,7 +148,7 @@ export function readClauses(text: string, japanese: boolean, refuses: (clause: s
     const no = find(shapes.no)?.no;
     if (no) {
       // 鮭、大根、米は不要です: all three could be meant.
-      if (japanese ? bare > 1 : bare > 0 && !(shapes.no[0]!.test(clause) || /^\W*(?:\w+ )?(?:take|leave)\b/i.test(clause))) return null;
+      if (japanese ? bare > 1 : bare > 0 && !(shapes.no[0]!.test(clause) || /^\W*(?:\w+ )?(?:take|leave)\b|\b(?:no|nope)\b(?!\s+(?:thanks?|need)\b)/i.test(clause))) return null;
       either ||= japanese && !over && bare === 1;
       said.push({ say: "no", text: no, line: TIME.test(clause) });
       [open, bare] = [!over && !japanese, 0];

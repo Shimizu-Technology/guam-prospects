@@ -1769,7 +1769,7 @@ function settled(typed: string): string {
   text = text.replace(/^\s*(?:p\.?\s?o\.?|purchase order|order|invoice)\s*#?\s*\d{3,}[\s:,]+(?=\S)/i, "");
   text = text
     .replace(/(?:\b(?:qty|qnty|quantity)\b|数量)\s*[.:：=]?\s*(?=\d)/gi, (said) => (isJapanese(said) ? "×" : "x"))
-    .replace(/(?<=\d)\s*[（(](?:特?大|中|小)[)）]/g, "")
+    .replace(/(?<=\d)\s*[（(](?:特?大|中|小)[)）]/g, "").replace(/[（(](?:ペットボトル|PET|ボトル|缶|瓶|チューブ)[)）]/gi, "")
     .replace(/\byou guys\b/gi, "you").replace(/\bsend over\b/gi, "send").replace(/\ba couple(?: of)?(?= (?:cases?|cs|box(?:es)?|bags?|packs?)\b)/gi, "2").replace(/\b(tomorrow|this|today) (?:morning|afternoon|evening)\b/gi, "$1")
     // "Rice x3 trays x2", "candy 2 trays 1": trays are ours too, and not how the rice is packed.
     .replace(/(\bx\s?\d+)\s+(?=(?:trays?|containers?|bowls?)\s+x\s?\d)/gi, "$1, ").replace(/(?<=[a-z]\s+)(\d+)\s+(?=(?:trays?|containers?|bowls?)\s+\d+\s*(?:$|[a-z]))/gi, "$1, ");
@@ -1958,7 +1958,7 @@ function wholeMessage(typed: string): Result {
   const { text: about, asked } = withoutQuestions(typed);
   const written = settled(about);
   const theirs = whose(written);
-  const quick = plainOrder(wantsMore(theirs.replace(HELLO, "").replace(HEADED, "") || theirs));
+  const quick = plainOrder(aboutThem(wantsMore(theirs.replace(HELLO, "").replace(HEADED, "") || theirs), false));
   if (quick) {
     const whole = (rows: Found[]) => rows.map((one) => ({ ...one, subject: { ...one.subject, text: typed } as Subject }));
     return ownAnswers(unpacked(typed, { ...quick, found: whole(quick.found), other: { ...quick.other, text: typed } as Subject, rest: quick.rest || asked || undefined }));
@@ -1983,7 +1983,7 @@ const ORDER_NUMBER = /^(?:p\.?\s?o\.?|purchase order|order|invoice|inv\.?|ref\.?
 /** Hotels here by the names people use, and words that make a name a place that orders. */
 const HOTELS = /\b(?:hyatt|hilton|outrigger|dusit|westin|nikko|tsubaki|rihga|sheraton|leopalace|leo palace|crowne plaza|holiday (?:inn|resort)|onward|bayview|lotte hotel|marriott|pacific islands club)\b/i;
 const VENUES = /\b(?:hotels?|resort|inn|restaurant|grill|caf[eé]|bar|kitchen|diner|bistro|bakery|deli|izakaya|eatery|tavern|pub|lounge|house|shoten|shokudo|mart|market|store|shop|catering|trading|sushi|bbq|steakhouse|canteen|cafeteria|church|school)\b/i;
-const PLACE_JA = /^(?:ホテル|居酒屋|レストラン|食堂|割烹|鮨|寿司店|料亭|民宿|旅館|株式会社|有限会社)\S+|(?:ホテル|リゾート|レストラン|食堂|カフェ|商店|酒場|料理店|旅館|民宿|寿司店|鮨|[^\s米うどんそば魚八百酒]{2,}(?:屋|亭|庵))$|^(?:ザ・?)?(?:ハイアット|ヒルトン|アウトリガー|デュシット|ウェスティン|ウエスティン|ニッコー|ホテル日航|日航|ツバキ ?タワー|リーガ|シェラトン|レオパレス|クラウンプラザ|ロッテホテル|オンワード|マリオット)/;
+const PLACE_JA = /^(?:ホテル|居酒屋|レストラン|食堂|割烹|鮨|寿司店|料亭|民宿|旅館|株式会社|有限会社)\S+|\S(?:ホテル|リゾート|レストラン|食堂|カフェ|商店|酒場|料理店|旅館|民宿|寿司店|鮨|[^\s米うどんそば魚八百酒]{2,}(?:屋|亭|庵))$|^(?:ザ・?)?(?:ハイアット|ヒルトン|アウトリガー|デュシット|ウェスティン|ウエスティン|ニッコー|ホテル日航|日航|ツバキ ?タワー|リーガ|シェラトン|レオパレス|クラウンプラザ|ロッテホテル|オンワード|マリオット)/;
 /** "Hyatt Regency Guam, 10 cases of udon", 居酒屋たぬき、うどん2ケース: who is ordering, up to the first amount. */
 function venue(typed: string): string {
   const [head = "", name = ""] =
