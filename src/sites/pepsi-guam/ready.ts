@@ -264,6 +264,12 @@ function plainly(text: string, words: Words): string {
     .replace(/ *[,;.]? *(?:(?:and|but|please|pls) )?(?:(?:don['’]?t|do not) be late|never (?:been )?(?:frozen|warm|hot|flat|stale|old|expired|melted|late))(?= *(?:$|[,;.!?\n]| (?:please|pls|thanks)\b))/gi, "")
     .replace(/\bsum (?=([^,;.!?\n]+))/gi, (whole, b: string) => (words.names(b) ? "some " : whole))
     .replace(/ (?:4|for) da (?=weekend|week|party|fiesta|store|kids)/gi, " for the ")
+    // "Pepsi no cans and Dr Pepper no bottles": each "no" is about its own drink.
+    .replace(/^([^,;.!?\n]{2,40}?),? (?:no|without) (cans|bottles|syrups?|bibs?|bag in box|(?:12|20) ?oz|diet)(?: ?, ?(?:and )?| (?:and|&) )([^,;.!?\n]{2,40}?),? (?:no|without) (cans|bottles|syrups?|bibs?|bag in box|(?:12|20) ?oz|diet)(?=[.! ]*(?:$|(?:please|pls|thanks)\b))/i, (whole, x: string, less: string, y: string, off: string) => {
+      const drink = (one: string) => one.replace(/^(?:(?:need|want|send|get|we|i|please) )*(?:\d+ ?(?:cs|cases?|boxe?s?|bibs?)? ?(?:of )?(?=[a-z]))?/i, "");
+      const from = (one: string, what: string) => (/^diet$/i.test(what) ? `no diet ${drink(one)}` : `no ${drink(one)} ${what}`);
+      return [x, y].every((one) => words.names(one) && one.search(A_NO) < 0 && !/\b(?:cans?|bottles?|syrups?|bibs?|oz|gal\w*)\b/i.test(one) && !new RegExp(`${AND}`, "i").test(one)) ? `${x} and ${y}, ${from(x, less)}, ${from(y, off)}` : whole;
+    })
     // "Pepsi, Dew and Gatorade all non diet": the "no" is for every one of them.
     .replace(/^([\s\S]+?),? (?:all|both|each|everything)(?: of (?:them|it))? non[ -]?(diet|zero|sugar[ -]free)(?=[.! ]*(?:$|(?:please|pls|thanks)\b))/i, (whole, list: string, less: string) => (words.names(list) && list.search(A_NO) < 0 ? `${list}, no ${less}` : whole))
     .replace(/(^|[,;.!\n(-] *)(?:please |pls )?exclud(?:e|es|ing) (?:the |any )?/gi, "$1no ")

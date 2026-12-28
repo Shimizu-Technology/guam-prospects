@@ -2044,6 +2044,10 @@ button.pg-tank::after {
 .pg-search {
   position: relative;
 }
+.pg-found :is(a, button, [tabindex]),
+.pg-filterbar button {
+  scroll-margin-top: var(--pg-stuck, 124px);
+}
 /* On a phone the box alone stays at the top, and the filters scroll away with the page */
 @media (max-width: 899px) {
   .pg-finder,

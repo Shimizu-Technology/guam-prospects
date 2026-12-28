@@ -1,0 +1,101 @@
+/*
+ * What to show while they are still typing. "Mount" is on its way to Mountain Dew and "mug ro" to Mug Root Beer, so the
+ * beginning of a name counts as the name, and nothing says we couldn't find it until they stop. The search in lookup.ts
+ * still has the last word, and a "no" is always its own to read.
+ */
+import { dietRequest } from "../../kit/diet";
+import { requestFor, inTheirWords } from "./ask";
+import { PRODUCTS, type Product } from "./data";
+import { lookUp, type Found } from "./lookup";
+import { WORDS } from "./names";
+
+export { lookUp };
+
+/** Any word that may turn a drink down or change an order. Then only the search itself says what to show. */
+const TURNS = /\b(?:no|non|not|none|nothing|never|nope|without|w\/o|except\w*|but|minus|skip|hold|omit|avoid|exclud\w*|cancel\w*|remove|drop|stop|scratch|leave|dont|don['’]t|doesnt|doesn['’]t|cant|can['’]t|wont|won['’]t|just|only|strictly|instead|swap|sub|substitute|switch|replace|change|actually|banned|allerg\w*|out|86)\b/i;
+
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f'’.]/g, "")
+    .replace(/\n/g, " , ")
+    .replace(/[,;+]/g, " , ")
+    .replace(/[-/]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+/** Everything a drink goes by: the name on its row, its other names, and the sorts of drink it is. */
+const CALLED: { words: string[]; item: Product }[] = PRODUCTS.flatMap((item) => {
+  const { names = "", kinds = "" } = WORDS[item.id] ?? {};
+  return [...new Set([item.name, ...names.split(","), ...kinds.split(",")].map((name) => plain(name).join(" ")).filter((name) => name && name !== "pepsico"))].map((name) => ({ words: name.split(" "), item }));
+});
+/** Said another way than any row has it, so the search itself says which rows they are. */
+const ALSO = ["seven up", "mtn dew", "a and w root beer", "bag in box", "bottled water", "soft drinks", "sodas", "fountain syrup", "syrup boxes", "cans", "bottles", "12 oz cans", "20 oz bottles", "iced tea", "co2 tank", "carbon dioxide"].map((name) => ({ words: name.split(" "), name }));
+
+/** Where in a name these words are, with the last one maybe only begun. */
+const begins = (words: string[], name: string[], at: number) => words.every((w, i) => (i < words.length - 1 ? name[at + i] === w : name[at + i]?.startsWith(w)));
+
+/** What only an old order names, and one flavor of the Gatorade that shares a row, come up when nothing else does. */
+const aside = (item: Product) => item.last !== undefined || (item.searchOnly === true && item.id.startsWith("gatorade-"));
+function startOf(words: string[], anywhere = words.join(" ").length > 2): Product[] {
+  if (words.length === 0) return [];
+  const first = CALLED.filter(({ words: name }) => begins(words, name, 0)).map(({ item }) => item);
+  const also = ALSO.filter(({ words: name }) => begins(words, name, 0)).flatMap(({ name }) => lookUp(name).hits.map((h) => h.item));
+  const inside = anywhere || first.length + also.length === 0 ? CALLED.filter(({ words: name }) => name.some((_, at) => at > 0 && begins(words, name, at))).map(({ item }) => item) : [];
+  const all = [...new Set([...first, ...also, ...inside])];
+  const listed = all.filter((item) => !aside(item));
+  return listed.length > 0 ? listed : all;
+}
+
+const read = (f: Found) => f.hits.length > 0 && !f.unsure && !f.doubt && !f.question;
+/** Another drink starts after one of these. */
+const NEXT = /^(?:,|&|and|plus|with|also|of|some|x|cs|cases?|box(?:es)?|bibs?|packs?|\d+)$/;
+
+function soFar(text: string): Product[] {
+  const words = plain(text);
+  for (let at = 0; at < words.length; at += 1) {
+    const head = words.slice(0, at);
+    if (at > 0 && at < words.length - 4) continue;
+    const before = head.length > 0 ? lookUp(head.join(" ").replace(/ ,/g, ",").replace(/(?:[ ,&]|\band\b|\bplus\b)+$/, "")) : undefined;
+    // "I need pep", "2 cs mug, mount".
+    if (before?.searched && !(NEXT.test(head.at(-1)!) && (read(before) || head.every((w) => NEXT.test(w))))) continue;
+    const rows = startOf(words.slice(at));
+    if (rows.length === 0) continue;
+    // "Mountain Dew c" may be Code Red, or cans of what they've said.
+    const shorter = at === 0 && words.length > 1 && rows.every(aside) ? lookUp(words.slice(0, -1).join(" ")) : before;
+    return [...new Set([...(shorter && read(shorter) ? shorter.hits.map((h) => h.item) : []), ...rows])];
+  }
+  // "Pepsi bo": the word they're on doesn't say anything yet, so what came before it stays.
+  for (const less of [1, 2]) {
+    const before = words.length > less ? lookUp(words.slice(0, -less).join(" ").replace(/ ,/g, ",")) : undefined;
+    if (before?.searched && read(before)) return before.hits.map((h) => h.item);
+  }
+  return [];
+}
+
+/** The answer to show before they've stopped, or undefined when there is nothing to say yet. */
+export function whileTyping(text: string, found: Found): Found | undefined {
+  if (!found.searched) return found;
+  // "C" may be the start of "call us" and of a good deal else.
+  const card = found.card !== undefined && /[a-z\d]{3}\W*$/i.test(text);
+  // What we couldn't find, or have only near it, can wait until they're done.
+  const calm: Found = { ...found, lost: [], unseen: undefined, differs: undefined, near: undefined };
+  if (TURNS.test(text) || dietRequest(text)) return card ? found : read(found) ? calm : undefined;
+  const words = plain(text);
+  const joined = (items: Product[]): Found => {
+    const shown = new Set(calm.hits.map((h) => h.item));
+    const more = items.filter((item) => !shown.has(item));
+    return { ...calm, hits: [...calm.hits, ...more.map((item) => ({ item, ask: requestFor(item, text) }))], beside: calm.beside.filter((h) => !more.includes(h.item)) };
+  };
+  if (read(found) && found.lost.length === 0) {
+    // A whole name needs only the rows whose own name goes on from it: "Mountain Dew" and Baja Blast.
+    const whole = CALLED.some(({ words: name }) => name.join(" ") === words.join(" "));
+    const longer = PRODUCTS.filter((item) => !aside(item) && begins(words, plain(item.name), 0));
+    return joined(whole ? [...longer, ...ALSO.filter(({ words: name }) => begins(words, name, 0)).flatMap(({ name }) => lookUp(name).hits.map((h) => h.item))] : startOf(words));
+  }
+  const rows = soFar(text);
+  if (rows.length > 0) return { searched: true, exact: false, hits: rows.map((item) => ({ item, ask: requestFor(item, text) })), beside: [], several: false, unsure: false, lost: [], ask: inTheirWords(text, "Do you have this now, and what would it cost us?") };
+  return card ? found : read(found) ? calm : undefined;
+}

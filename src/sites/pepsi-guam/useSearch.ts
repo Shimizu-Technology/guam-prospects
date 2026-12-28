@@ -6,12 +6,15 @@ import type { Found } from "./lookup";
  * whatever is typed before the search arrives stays there, and is looked up when it does.
  */
 type LookUp = (text: string, as?: string) => Found;
+type WhileTyping = (text: string, found: Found) => Found | undefined;
 let ready: LookUp | undefined;
+let begun: WhileTyping | undefined;
 let coming: Promise<void> | undefined;
 const load = () =>
-  (coming ??= import("./lookup").then(
+  (coming ??= import("./typing").then(
     (m) => {
       ready = m.lookUp;
+      begun = m.whileTyping;
     },
     (error: unknown) => {
       coming = undefined;
@@ -20,7 +23,7 @@ const load = () =>
   ));
 
 /** The search, once it's here. `failed` when it couldn't be fetched; the next letter typed tries again. */
-export function useSearch(query: string): { lookUp?: LookUp; failed: boolean } {
+export function useSearch(query: string): { lookUp?: LookUp; whileTyping?: WhileTyping; failed: boolean } {
   const [state, setState] = useState({ here: ready !== undefined, failed: false });
   useEffect(() => {
     if (state.here) return;
@@ -38,5 +41,5 @@ export function useSearch(query: string): { lookUp?: LookUp; failed: boolean } {
       window.clearTimeout(wait);
     };
   }, [query, state.here]);
-  return { lookUp: ready, failed: state.failed };
+  return { lookUp: ready, whileTyping: begun, failed: state.failed };
 }

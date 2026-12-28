@@ -4608,3 +4608,16 @@ no chicken | nothing ?
 pepsi, no chicken, halal | nothing ?
 no root beer, just a&w | ~ aw-root-beer-20oz aw-root-beer-cans
 no lipton, just brisk | nothing ? no
+mug but please do not include pepsi | ~ mug-bib
+mug, please don't include pepsi | ~ mug-bib
+mug please exclude pepsi | ~ mug-bib
+mug but hold the pepsi | ~ mug-bib
+we don't have any more pepsi can we get 3 cases | = pepsi-20oz pepsi-cans
+we don't have any more mug can we get 3 cases | ~ mug-bib
+pepsi no cans and dr pepper no bottles | = pepsi-20oz pepsi-bib dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+dr pepper no diet and pepsi no syrup | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib pepsi-20oz pepsi-cans
+gatorade no orange and crush no strawberry | asks: Did you want Crush no strawberry? Yes, Crush no strawberry / No Crush no strawberry
+we have no more pepsi, can we get 3 cases | = pepsi-20oz pepsi-cans
+2 cs pepsi no cans and 1 cs dr pepper no diet | = pepsi-20oz dr-pepper-20oz dr-pepper-cans
+pepsi no cans and mug | ~ pepsi-20oz pepsi-bib mug-bib
+Pepsi cans, no bottles, Dr Pepper bottles, no cans | = pepsi-cans dr-pepper-20oz

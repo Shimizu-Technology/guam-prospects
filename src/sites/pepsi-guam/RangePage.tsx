@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { BoxLine, Tank } from "./art/BackRoom";
@@ -265,6 +265,8 @@ const BROWSE = "Here’s our list. Ask us about any of it.";
 const START = "Tell us what you need.";
 const noMatch = (found: Found) =>
   found.strict && !found.unsure && !found.question && !found.card && !found.unseen && !found.elsewhere ? (found.differs ?? NOT_EXACT) : found.question ? found.question : found.start ? START : found.browse ? BROWSE : found.why === "change" ? CHANGE : found.why === "no" ? DOUBT : found.why === "color" ? COLORS : found.unsure ? UNSURE : found.noPack ? "No record of ours says how it’s packed. Ask us." : found.elsewhere ? "That isn’t on this list. Ask us." : "We couldn’t match that wording. Ask us.";
+/** Said while they are still typing, before we know what it is. */
+const KEEP_ON = "Keep typing, or ask us.";
 const NO_SEARCH = "The search didn’t load. Ask us.";
 /** An empty box, or a search that isn't here yet. */
 const NOTHING: Found = { searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [] };
@@ -278,6 +280,42 @@ const covers = (form: HTMLElement | null) => {
 /** Slides a row of buttons until this one is in the middle, so it's never under the cut-off at either end. */
 const toMiddle = (row: HTMLElement, on: HTMLElement) => row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: "instant" });
 
+/** What stays at the top once the page has moved: the box alone on a phone, and the filters with it on anything wider. */
+const stuck = (form: HTMLElement | null) => form?.closest<HTMLElement>(".pg-finder")?.offsetHeight || (form?.offsetHeight ?? 0);
+
+/** True from a letter typed until they have stopped for a moment, or pressed Enter. */
+const STOPPED = 800;
+function useTyping() {
+  const [typing, setTyping] = useState(false);
+  const timer = useRef(0);
+  const pressed = useRef(false);
+  useEffect(() => {
+    const down = () => void (pressed.current = true);
+    const up = () => void (pressed.current = false);
+    window.addEventListener("pointerdown", down, true);
+    for (const end of ["pointerup", "pointercancel"]) window.addEventListener(end, up, true);
+    return () => {
+      window.clearTimeout(timer.current);
+      window.removeEventListener("pointerdown", down, true);
+      for (const end of ["pointerup", "pointercancel"]) window.removeEventListener(end, up, true);
+    };
+  }, []);
+  const stop = () => {
+    window.clearTimeout(timer.current);
+    setTyping(false);
+  };
+  // Nothing moves under a finger that is already down on a button.
+  const wait = (ms: number) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => (pressed.current ? wait(150) : stop()), ms);
+  };
+  const start = () => {
+    setTyping(true);
+    wait(STOPPED);
+  };
+  return { typing, start, stop };
+}
+
 export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void }) {
   const { text, show, type, settle, choose } = useLookup();
   const list = useRef<HTMLDivElement>(null);
@@ -287,19 +325,31 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   useStripEdges(strip);
   const { long, open, setOpen } = useTallBox(box, text);
   const query = text.trim();
-  const { lookUp, failed } = useSearch(query);
+  const { lookUp, whileTyping, failed } = useSearch(query);
+  const { typing, start, stop } = useTyping();
   // Which of two readings they picked, for those words only.
   const [picked, setPicked] = useState<{ query: string; reading: string }>();
   // If a search ever breaks on their words, the page stays up and the words can still go to us.
-  const read = (): Found => {
+  const reading = picked?.query === query ? picked.reading : undefined;
+  const settled = useMemo((): Found => {
     if (!query || !lookUp) return NOTHING;
     try {
-      return lookUp(query, picked?.query === query ? picked.reading : undefined);
+      return lookUp(query, reading);
     } catch {
       return { ...NOTHING, searched: true, ask: inTheirWords(query, "Do you have this now, and what would it cost us?") };
     }
-  };
-  const found = read();
+  }, [query, lookUp, reading]);
+  // Halfway through a name, the beginning of it counts, and "we couldn't find that" waits until they've stopped.
+  const soFar = useMemo((): Found | undefined => {
+    if (!typing || !whileTyping) return settled;
+    try {
+      return whileTyping(query, settled);
+    } catch {
+      return undefined;
+    }
+  }, [typing, whileTyping, query, settled]);
+  const holding = query !== "" && soFar === undefined;
+  const found: Found = soFar ?? { ...NOTHING, searched: true, ask: inTheirWords(query, "Do you have this now, and what would it cost us?") };
   const waiting = query !== "" && !lookUp;
   // Asking to see the matches holds for those words only. Another search closes them again.
   const [shownFor, setShownFor] = useState<string>();
@@ -343,6 +393,8 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   };
   const look = (value: string) => {
     type(value);
+    if (value.trim()) start();
+    else stop();
     setShownFor(undefined);
     setWholeFor(undefined);
     setPicked(undefined);
@@ -366,7 +418,11 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
     const el = form.current;
     if (!el) return;
     let height = covers(form.current);
+    // Whatever the Tab key lands on stops below the bar, never behind it.
+    const clear = () => list.current?.closest<HTMLElement>(".pg-drinks")?.style.setProperty("--pg-stuck", `${stuck(form.current) + 10}px`);
+    clear();
     const watch = new ResizeObserver(() => {
+      clear();
       const grew = covers(form.current) - height;
       height = covers(form.current);
       if (!grew || !list.current) return;
@@ -401,7 +457,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const asTyped = found.rest ? `${count}. Your question goes as you typed it.` : [found.change ? CHANGE : near && "Your question goes as you typed it.", found.unseen && `We don’t see ${found.unseen} here.`, without].filter(Boolean).join(" ");
   // Under a filter with nothing in it, the question still has somewhere to go.
   const asking = found.ask ?? (hits.length === 0 ? inTheirWords(query, "Do you have this now, and what would it cost us?") : undefined);
-  const status = !query || waiting ? (failed && query ? NO_SEARCH : "") : doubt && theOne(found) ? `${weFound(theOne(found)!)} ${THE_REST}` : doubt || (found.why === "no" && found.hits.length === 0) ? `${DOUBT} ${found.single ? AS_WRITTEN : SIMPLER}` : found.hits.length > 0 ? `${heading} ${asTyped}`.trim() : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : noMatch(found);
+  const status = holding ? "" : !query || waiting ? (failed && query ? NO_SEARCH : "") : doubt && theOne(found) ? `${weFound(theOne(found)!)} ${THE_REST}` : doubt || (found.why === "no" && found.hits.length === 0) ? `${DOUBT} ${found.single ? AS_WRITTEN : SIMPLER}` : found.hits.length > 0 ? `${heading} ${asTyped}`.trim() : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : noMatch(found);
 
   return (
     <div className="pg-drinks">
@@ -430,6 +486,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
+              stop();
               box.current?.blur();
             }}
           >
@@ -450,6 +507,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               onKeyDown={(e) => {
                 if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
                 e.preventDefault();
+                stop();
                 box.current?.blur();
               }}
               onFocus={() => {
@@ -542,7 +600,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                   )}
                 </div>
               ) : (
-                <NoRows found={found} onAskAbout={askAbout} onWhole={found.why && !whole ? showWhole : undefined} onReading={showReading} />
+                <NoRows title={holding ? KEEP_ON : undefined} found={found} onAskAbout={askAbout} onWhole={found.why && !whole ? showWhole : undefined} onReading={showReading} />
               )}
               {!doubt && beside.length > 0 && (
                 <div className="pg-instead">

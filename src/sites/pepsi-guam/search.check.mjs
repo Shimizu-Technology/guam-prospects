@@ -18,7 +18,7 @@ const load = async (contents) => {
   const { outputFiles } = await build({ stdin: { contents, resolveDir: here, loader: "ts" }, bundle: true, write: false, format: "esm", logLevel: "error" });
   return import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 };
-const { lookUp, PRODUCTS } = await load('export { lookUp } from "./lookup"; export { PRODUCTS } from "./data";');
+const { lookUp, whileTyping, PRODUCTS } = await load('export { lookUp, whileTyping } from "./typing"; export { PRODUCTS } from "./data";');
 
 
 const rows = (f) => {
@@ -1180,6 +1180,14 @@ for (const a of PLAIN) {
   }
   for (const typed of [`86 list: coke, ${a}`, `86 list: napkins, ${a}`, `don't swap in mug for ${a}`]) if (rowsOf(check(typed)).length > 0) fail(typed, `shows drinks: ${rows(check(typed))}`);
 }
+/** Each "no" is about its own drink. */
+for (const [typed, ids] of [
+  ["pepsi no cans and dr pepper no bottles", "pepsi-20oz pepsi-bib dr-pepper-cans dr-pepper-bib"], ["pepsi no cans, dr pepper no bottles", "pepsi-20oz pepsi-bib dr-pepper-cans dr-pepper-bib"], ["dr pepper no diet and pepsi no syrup", "dr-pepper-20oz dr-pepper-cans dr-pepper-bib pepsi-20oz pepsi-cans"], ["pepsi without syrup and dr pepper without cans please", "pepsi-20oz pepsi-cans dr-pepper-20oz dr-pepper-bib"],
+  ["mug but please do not include pepsi", "mug-bib"], ["mug, please don't include pepsi", "mug-bib"], ["mug please exclude pepsi", "mug-bib"], ["mug but hold the pepsi", "mug-bib"], ["we don't have any more mug can we get 3 cases", "mug-bib"],
+]) {
+  const got = check(typed).hits.map((h) => h.item.id).sort().join(" ");
+  if (got !== ids.split(" ").sort().join(" ")) fail(typed, `isn't ${ids}: ${got}`);
+}
 /** Two names for one drink: nothing is shown, and nothing is said to be left out. */
 for (const [a, b] of [["dew", "mountain dew"], ["mountain dew", "mtn dew"], ["7up", "seven up"], ["dr pepper", "doctor pepper"], ["pepsi", "pepsi cola"], ["co2", "carbon dioxide"], ["syrup", "bag in box"], ["bib", "syrup"], ["cans", "12 oz"]]) {
   for (const typed of [`no ${a}, just ${b}`, `no ${b}, just ${a}`, `no ${a} just ${b}`, `no ${a}, only ${b} please`]) {
@@ -1197,6 +1205,30 @@ for (const [a, b, ids] of [["tea", "brisk", "brisk-lemon-cans brisk-raspberry"],
 }
 for (const typed of ["no milk", "pepsi, no milk", "pepsi, no nuts", "pepsi, no chicken, halal", "pepsi, dairy free this week", "no chicken"]) if (rowsOf(check(typed)).length > 0) fail(typed, `offers a drink for an allergy or a diet: ${rows(check(typed))}`);
 for (const typed of ["2 cs pepsi, no chicken or fries", "2 cs pepsi, no fries"]) if (!/fries/.test(check(typed).lost.join())) fail(typed, "drops the fries");
+/** Letter by letter, a name never says it wasn't found, and the drink stays once it's up. */
+const started = ["mountain dew", "mtn dew", "mug root beer", "a&w root beer", "7up", "seven up", "dr pepper", "diet pepsi", "diet dr pepper", "baja blast", "cool blue", "gatorade zero", "root beer", "iced tea", "lemonade", "bag in box", "fountain syrup", "cans", "bottles", "pepsi cans", "pepsi 20 oz bottles", "co2 tank", "drinking water", "sports drink", "chamorro cha", "code red"];
+for (const name of [...PRODUCTS.filter((item) => !item.last).map((item) => item.name), ...started]) {
+  const row = PRODUCTS.find((item) => item.name === name);
+  let up = false;
+  for (let end = 1; end <= name.length; end += 1) {
+    const typed = name.slice(0, end).trim();
+    const f = whileTyping(typed, lookUp(typed));
+    if (!f || (f.searched && f.hits.length === 0) || f.unsure || f.doubt || f.question || f.lost.length > 0) {
+      fail(typed, `isn't yet ${name}, and is turned away`);
+      continue;
+    }
+    if (!row || !f.searched) continue;
+    const here = rowsOf(f).includes(row);
+    if (up && !here) fail(typed, `drops ${name} again`);
+    up ||= here;
+  }
+  if (row && !up) fail(name, "never comes up while it's typed");
+}
+/** What they turned down goes at once. Only the words about it wait. */
+for (const [typed, gone] of [["no mug", /Mug/], ["pepsi, no mug", /Mug/], ["pepsi, no mug ro", /Mug/], ["dew cans no dew", /Dew/], ["pepsi, not pep", /Pepsi/], ["everything but gator", /Gatorade/], ["halal pepsi", /./], ["pepsi, dairy free", /./]]) {
+  const f = whileTyping(typed, lookUp(typed));
+  if (f && rowsOf(f).some((item) => gone.test(item.name))) fail(typed, `offers what they ruled out while they type: ${rows(f)}`);
+}
 /** Each flavor is taken off by itself, however the list is joined. */
 const GATORADES = { orange: /Orange/, cherry: /Cherry/, "lemon lime": /Lemon-Lime/, "fruit punch": /Fruit Punch/, "cool blue": /Cool Blue/, "strawberry watermelon": /Strawberry/, zero: /Zero/ };
 const sameRows = (f) => f.hits.map((h) => h.item.id).sort().join(" ");
