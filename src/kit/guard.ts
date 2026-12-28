@@ -19,7 +19,7 @@ const NO = new RegExp(
 
 /** Where a no stops: a new wish, an amount, or the end of the sentence. */
 const STOP =
-  /[;!?|\n)]|\.(?!\d)|(?<!\d(?:pack|piece|oz)),\s*\d+(?:pack|piece) (?!(?:or|and|nor)\b)[a-z]| - (?=\S)|(?:,| and| plus| but)?\s*\b(?:til|till|until|what|which|just|only|need|needs|want|wants|wanted|give|gimme|get|send|also|plus|but|instead|looking|look|ill|take|please|pls|plz|thanks|thank|for|is|are|ok|okay|fine|will|works?|then|so|because|cuz|coz|bc|b c|since|we|i|can|could|do|does|add|bring|order|quote|make|with|prefer|preferably|rather|ideally|lets|switch|go)\b|(?:,| and| or)\s*(?:\d+|an?|one|two|three|four|five|six|ten|dozen|some|more) (?:x |cs\b|cases?\b|cartons?\b|boxe?s?\b(?! )|pallets?\b|dozen\b|dz\b|bags? of\b|packs? of\b|(?!(?:oz|ounces?|fl|g|gram|kg|lbs?|pounds?|ml|l|liters?|litres?|gal|gallons?|in|inch|inches|ct|count|pc|pcs|pk|pack|qt|quart|mm|cm|percent|x)\b)[a-z])/;
+  /[;!?|\n)]|\.(?!\d)|(?<!\d(?:pack|piece|oz)),\s*\d+(?:pack|piece) (?!(?:or|and|nor)\b)[a-z]| - (?=\S)| \+ (?=\d)|(?:,| and| plus| but)?\s*\b(?:til|till|until|what|which|just|only|need|needs|want|wants|wanted|give|gimme|get|send|also|plus|but|instead|looking|look|ill|take|please|pls|plz|thanks|thank|for|is|are|ok|okay|fine|will|works?|then|so|because|cuz|coz|bc|b c|since|we|i|can|could|do|does|add|bring|order|quote|make|with|prefer|preferably|rather|ideally|lets|switch|go)\b|(?:,| and| or)\s*(?:\d+|an?|one|two|three|four|five|six|ten|dozen|some|more) (?:x |cs\b|cases?\b|cartons?\b|boxe?s?\b(?! )|pallets?\b|dozen\b|dz\b|bags? of\b|packs? of\b|(?!(?:oz|ounces?|fl|g|gram|kg|lbs?|pounds?|ml|l|liters?|litres?|gal|gallons?|in|inch|inches|ct|count|pc|pcs|pk|pack|qt|quart|mm|cm|percent|x)\b)[a-z])/;
 
 /** Too common to set a row apart. */
 const PLAIN = new Set(
@@ -72,6 +72,8 @@ const plainly = (text: string) =>
     .replace(/(?<=^|[\s,(])!(?=[a-z]{3})/gi, " no ")
     // "Bacon \u2260 hormel"
     .replace(/\s*(?:\u2260|!=|<>)\s*/g, " no ")
+    // "Taro > matcha": they'd rather have the first. "Swap taro > matcha" is an arrow, and "menu > cups" is a path.
+    .replace(/(?<=[a-z]{3})\s+>\s+(?=[a-z]{3})/gi, (sign) => (text.split(">").length > 2 || /\b(?:swap|switch|change|replace|sub(?:stitute)?|menu|home|category)\b/i.test(text) ? sign : " no "))
     .normalize("NFKD")
     .toLowerCase()
     .replace(/(?<=[a-z])[\u0300-\u036f]+/g, "")
@@ -134,8 +136,8 @@ const unsaid = (text: string) => {
     // "Not looking for cans or bottles", "my customers hate taro but love matcha"
     .replace(/\bnot (?:looking for|interested in|after|a fan of|big on) (?=[a-z\d])/g, "no ")
     .replace(/\b(?:(?:i|we|they|my|our|the|most|customers?|people|guests?|kids?|boss|chef|wife|husband) ){0,3}(?:hates?|(?:cant|cannot) stand) (?!(?:it|to|when|that|how|if|this|having|being|running|waiting|asking|calling)\b)(?=[a-z\d])/g, "no ")
-    // "Cut the taro, 3 matcha", but not "cut the brisket in half". "Take off taro", "take the taro off", "delete taro", "pause taro".
-    .replace(/(?<!\b(?:you|u|they|who|to|i|we|not) )\bcut (?:out )?(?:the|all|all the|my|our) (?=[a-z\d])(?!(?:fat|bone|bones|skin|price|prices|cost|line|crap|crust|ends?|check)\b)(?![^,;.!?()]*\b(?:to|into|in|down|off|from|for|thin|thinner|thick|small|smaller|up|open|half|like|as|with|by)\b)/g, "no ")
+    // "Cut the taro, 3 matcha", but not "cut the brisket in half" or "cut the romaine": some of them cut to order. "Take off taro", "take the taro off", "delete taro", "pause taro".
+    .replace(/(?<!\b(?:you|u|they|who|to|i|we|not) )\bcut (?:out )?(?:the|all|all the|my|our) (?=[a-z\d])(?!(?:fat|bone|bones|skin|price|prices|cost|line|crap|crust|ends?|check)\b)(?![^,;.!?()]*\b(?:to|into|in|down|off|from|for|thin|thinner|thick|small|smaller|up|open|half|like|as|with|by)\b)(?=[^,;.!?()]*(?:[,;.] *(?:(?:and|just|only|add|send|need|keep|want|give|me|us|i|we|get) )*(?:\d+ (?:(?:cs|cases?|boxe?s?|bags?|lbs?|dz|dozen) )?(?:of )?)?(?!(?:please|pls|asap|thanks|thank|today|tomorrow|friday|monday|for|to|in|into|and|then|need|cs|cases?|lbs?)\b)[a-z]{3}| and (?:add|send|keep|give)\b| (?:out|from) (?:of )?(?:my|the|this|our) order))/g, "no ")
     .replace(/(?<!\b(?:i|we|they|you|u|to) )\btake off (?:the |all )?(?=[a-z])(?!(?:at|on|work|for|from|in|early|today|tomorrow|this|that|it)\b)/g, "no ")
     .replace(/(?<!\b(?:i|we|they|you|u|to|can|could) )\btake (?:the |all the |all )?([a-z][^,;.!?()%]{2,40}?) off(?= *(?:[,;.!?()]|$)| (?:and|of|from)\b| (?:my|the|this|our) (?:order|list)\b)(?: (?:(?:of|from) )?(?:my|the|this|our) (?:order|list))?/g, (_, about: string) => no(about))
     .replace(/(?<!\b(?:to|i|we|you|u) )\b(?:delete|pause) (?:the )?(?=[a-z])(?!(?:it|that|this|my|our|everything|all|order|delivery|deliveries)\b)/g, "no ")
