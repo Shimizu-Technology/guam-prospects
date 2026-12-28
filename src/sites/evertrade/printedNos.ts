@@ -79,6 +79,8 @@ const TAIL = /^(?: (?:ones?|rolls?|size[ds]?|long|lengths?|boxes|packs?|please|p
 /** "No 12 oz or 16 oz", "not 216, 221 or 244". */
 const MORE = /^(?:,? (?:or|nor|and|&) | ?\/ ?|, )(?:no |not |the )*/i;
 /** "Item no 5112", "PO no 88002": a number of that name. */
+/** "Disher no 6" is its number. "Disher no 4.67 oz" is a size. */
+const SIZED = /^\s*[\d.,/½¼¾⅓⅔⅜⅞]+[\s-]*(?:oz|ounces?|in|inch|inches|″|"|mm|gal|gallons?|ft|feet|ply|mic|mil|lbs?|pounds?|qt|quarts?)(?![a-z])/i;
 const NUMBERED = /\b(?:item|code|part|model|stock|cat(?:alog)?|sku|ref|style|product|scoop|disher|po|p\.?o\.?|order|invoice|account|acct|phone|tel|room|unit|store|table)s?\.?$/i;
 
 /** Every code as the list prints it. */
@@ -199,7 +201,7 @@ export function printedNos(typed: string, thing: (word: string) => boolean): { r
       if (!no) break;
       const at = no.index + no[0].length;
       const line = [...rest.slice(0, no.index).split(/[;\n]|,(?!\d{3})/)].at(-1)!;
-      const hit = NUMBERED.test(rest.slice(0, no.index)) && !/,/.test(no[0]) ? undefined : allAt(rest.slice(at), line, thing);
+      const hit = NUMBERED.test(rest.slice(0, no.index)) && !/,/.test(no[0]) && !SIZED.test(rest.slice(at)) ? undefined : allAt(rest.slice(at), line, thing);
       const tail = hit && TAIL.exec(rest.slice(at + hit.length));
       if (!hit || !tail) {
         from = at;
