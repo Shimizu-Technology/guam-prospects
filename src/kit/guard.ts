@@ -94,9 +94,14 @@ const formMarks = (text: string) =>
     // "Taro x, mango 2 cs"
     .replace(/(?<=(?:^|[,;/])\s*[a-z][a-z ]{2,40}) x(?=\s*[,;/])/g, " no ");
 
+/** "Coke / no sprite / fanta" is a list: the no is about the sprite. In "no vanilla / chocolate" it's about both. */
+const slashList = (text: string) => (/^\s*no\b/.test(text) || !/[a-z]{3}[^/]*(?:\/ ?no [a-z]| no ?\/ |\/ [^/]*[a-z] no\s*$)/.test(text) ? text : text.replace(/(?<!\bw) ?\/ (?!o\b)|\/(?=no )/g, " ; "));
+
 const clean = (text: string) =>
   sizes(
-    spellNo(formMarks(text))
+    spellNo(slashList(formMarks(text)))
+      // "Syrups sans vanilla"
+      .replace(/\bsans (?=[a-z\d])(?!serif\b)/g, "without ")
       .replace(/['\u2019\u2018`\u00b4]/g, "")
       .replace(/\bnon[ -]fat\b/g, "nonfat")
       .replace(/\b(x{1,3}|extra)[ -]?(large|small)\b/g, "$1$2")
@@ -182,6 +187,11 @@ const unsaid = (text: string) => {
     .replace(new RegExp(`\\b${SELF} (?:(?:still|already) (?:have|has|got)(?: ${PLENTY})?|(?:have|got)(?: got)?(?: still)? ${PLENTY}) (?!(?:no|to|not|a|an|been|had|for|tons|plenty|lots|loads|enough)\\b)([^,;.!?()]+?)(?= (?:and|but|so) ${SELF}?\\b ?(?:need|want|just|only|send)|[,;.!?()]|$)`, "g"), (all, about: string) => (/[a-z]{3}/.test(about) ? no(about) : all))
     // "Dove, we have bars, need other options", "we have jars, what else is there"
     .replace(new RegExp(`\\b${SELF} (?:already |still )?(?:have|got|stock|carry|use) (?!(?:no|to|not|been|had|a|an)\\b)([^,;.!?()]+?)(?=,? (?:(?:and|but|so) )?(?:(?:i |we )?(?:need|want|looking for|show us|show me|any|got any) (?:some )?(?:other|another|different|alternatives?|something (?:else|other|different))\\b|what else\\b|anything else\\b))`, "g"), (all, about: string) => (/[a-z]{3}/.test(about) ? no(about) : all))
+    // "Out of rye so send wheat". "Out of rye so send more" and "out of rye so send 3 cases" want the rye.
+    .replace(/\bout of (?!(?:stock|town|space|room|order|season)\b)([^,;.!?()]{2,40}?),? so,? (?:(?:i|we|just|please|pls|ill|well) )*(?:send|get|give|bring|take)(?: me| us)? (?=([^;.!?()]+))/g, (all, about: string, next: string) => {
+      const item = next.replace(/^(?:\d+(?:\.\d+)? ?)?(?:(?:cs|cases?|boxe?s?|bags?|cartons?|dozen|dz|lbs?|of) ?\b)*/, "");
+      return !/^[a-z]{3}/.test(item) || /^(?:more|some|any|another|someone|somebody|them|the (?:usual|same|driver|truck)|asap|please|pls|today|tomorrow|now|by|help|deliver(?:y|ies)?)\b/.test(item) || about.split(" ").some((w) => w.length > 2 && w !== "the" && item.includes(w)) ? all : `${no(about)}send `;
+    })
     .replace(/\b(?:returning|sending back) ([^,;.!?()]+?)(?= (?:and|but|so) (?:i |we )?(?:need|want|just|only|send)|[,;.!?()]|$)/g, (_, about: string) => no(about))
     .replace(/\b(?:my |our |the )?(?:other|last|old|regular|usual) (?:guy|vendor|supplier|company|distributor|place)s? (?:already |still |always )?(?:sent|sends?|brings?|brought|gave|gives|covers)(?: us| me)? ([^,;.!?()]+?)(?= (?:and|but|so) (?:i |we )?(?:need|want|just|only|send)|[,;.!?()]|$)/g, (_, about: string) => no(about));
 };
