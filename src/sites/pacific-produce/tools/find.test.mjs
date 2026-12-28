@@ -117,6 +117,12 @@ for (const word of WORDS) {
     const text = say(word);
     if (/^non sticks?$/.test(text)) continue;
     const got = hear(text);
+    // The rest of the list, by group. None of it may be what they left out.
+    if (text.startsWith("anything but ") && got.byGroup) {
+      const theirs = hear(word).matches;
+      check(got.leftOut?.length > 0 && !got.matches.some((it) => theirs.includes(it) || it.state === word || ` ${it.name.toLowerCase().replace(/[^a-z]+/g, " ")} `.includes(` ${word} `)), `"${text}" still shows ${ids(got.matches.filter((it) => theirs.includes(it)))}`);
+      continue;
+    }
     if (/^non (?:canned|frozen|fresh)$/.test(text)) {
       check(rows(got).every((it) => it.state !== word), `"${text}" offers ${word} food`);
       continue;
@@ -1074,6 +1080,35 @@ for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "p
     const got = hear(text);
     check(got.near.length === 0 && got.unlisted?.includes(name), `${text} still suggests ${ids(got.near)}`);
   }
+}
+
+/* 51. This time and last time, "besides", "if not", and what nobody buys. */
+{
+  const NAMES = "bacon,romaine,celery,bananas,macaroni,popcorn,broccoli,carrots,potatoes,kiwi,watermelon,oranges,pears,cauliflower,corn on the cob,chicken thighs,chicken wings,pullman ham,cornstarch,grapes,rigatoni,orange juice,tomato sauce,peanut butter,raisins".split(",");
+  const own = new Map(NAMES.map((name) => [name, ids(rows(hear(name)))]));
+  const apart = (a, b) => !own.get(a).some((id) => own.get(b).includes(id)) && !a.split(" ").some((w) => b.split(" ").includes(w));
+  const FORMS = [
+    ...["last time A, this time B", "last week 2 cs A, this week 3 cs B", "A last time, B this time", "the customers dont like A, send B", "nobody buys A, send B", "got A, wanted B", "do not include A with my B", "2 cs B. no A", "B. skip the A", "2 cs B, A later", "cancel A. keep B"].map((form) => [form, "B", "A"]),
+    ...["besides A we also need B", "besides A we need B too", "A if you have it, if not B", "B if no A"].map((form) => [form, "AB", ""]),
+    ["besides A what do you have", "", "A"],
+    ["not a huge order, 2 cs A", "A", ""],
+    ["dont want to run out of A", "A", ""],
+  ];
+  for (const [form, wanted, refused] of FORMS)
+    for (const [i, A] of NAMES.entries())
+      for (const step of [2, 9, 14]) {
+        const B = NAMES[(i + step) % NAMES.length];
+        if (!apart(A, B)) continue;
+        const food = { A, B };
+        const text = form.replace(/\b[AB]\b/g, (letter) => food[letter]);
+        const got = hear(text);
+        const seen = ids(rows(got));
+        for (const letter of wanted) check(got.kind === "foods" && !got.unsure && own.get(food[letter]).some((id) => seen.includes(id)), `${JSON.stringify(text)} loses ${food[letter]}: ${got.kind}`);
+        for (const letter of refused) check(!own.get(food[letter]).some((id) => seen.includes(id)), `${JSON.stringify(text)} shows ${food[letter]}`);
+        if (!refused) check(!got.leftOut?.length, `${JSON.stringify(text)} says it left out ${got.leftOut}`);
+      }
+  for (const text of ["crackers if no nuts", "popcorn if no peanuts", "canned fruit, no cherries"]) check(hear(text).kind === "need", `${text} is answered with rows`);
+  check(ids(hear("fruit exclude bananas").matches).join() === ids(hear("fruit except bananas").matches).join() && hear("everything exclude onions").byGroup, "exclude isn't except");
 }
 
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);

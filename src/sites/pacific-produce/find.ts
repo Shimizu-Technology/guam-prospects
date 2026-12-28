@@ -1095,22 +1095,26 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       const alone = readTwice(but ? typed.trim() : noun);
       return alone.kind === "none" && alone.unlisted?.length ? alone : null;
     }
-    const is = (it: T) => ways.every((w) => (isHow(w) ? comes(lines.find((l) => l.item === it)!, w) : saidOf(it).has(single(w)) || saidOf(it).has(w)));
+    // "No green or red" is no to either of them.
+    const each = but ? but[2]!.split(/\s*(?:[&/]|\b(?:and|or|nor)\b)\s*/i).map((bit) => split(bit).filter((w) => !FILLER.has(w))).filter((bit) => bit.length > 0) : [ways];
+    const is = (it: T) => each.some((bit) => bit.every((w) => (isHow(w) ? comes(lines.find((l) => l.item === it)!, w) : saidOf(it).has(single(w)) || saidOf(it).has(w))));
     const left = rows.filter((it) => (but ? !is(it) : is(it)));
     if (left.length > 0) {
+      // "Canned fruit, no cherries" may be about what's in it.
+      if (ways.some((w) => !isHow(w) && (FOODS.has(single(w)) || ABSENT_FOODS.has(single(w))) && !rows.some((it) => split(it.name).includes(single(w))))) return null;
       if (!but || !ways.every((w) => describes(single(w)) || isHow(w) || /^(?:bone|kernel|cob|seed|skin|peel)s?$/.test(w))) return null;
       // "Corn cob, not kernels": the kernels are a row of their own, so the "no" is done with.
       const another = lines.some((l) => !rows.includes(l.item) && ways.every((w) => saidOf(l.item).has(single(w))) && wordsOf(noun).some((w) => foods.has(w) && !describes(w) && l.said.has(w)));
       if (left.length < rows.length || another) return { kind: "foods", matches: left, near: [], exact: left, refused: true };
       // No record says it either way. A size might be the printed one, so that stays a question.
-      return left.some((it) => it.pack) && /\b(?:big|bigger|large|jumbo|small|smaller|little|mini)\b/i.test(own) ? null : { kind: "foods", matches: [], near: left, leftover: true, refused: true, unsaid: [ways.join(" ")] };
+      return (left.some((it) => it.pack) || /\bone\b/i.test(own)) && /\b(?:big|bigger|large|jumbo|small|smaller|little|mini)\b/i.test(own) ? null : { kind: "foods", matches: [], near: left, leftover: true, refused: true, unsaid: [ways.join(" ")] };
     }
     // "10 lb. can or log" is listed both ways.
     if (rows.some((it) => /\bcan or\b/.test(it.pack ?? "")) && ways.some(isHow)) return null;
     const [how] = ways;
     const state = ways.length === 1 && isHow(how!);
     const now = lines.find((l) => l.item === rows[0])!.state;
-    const said = ways.join(" ");
+    const said = each.map((bit) => bit.join(" ")).join(" and ");
     const listing = !but ? (state ? `${now} ${called}` : [...new Set(rows.map(asSaid))].join(", ").replace(/, (?=[^,]*$)/, " and ")) : called.split(" ").some((w) => ways.includes(w)) ? called : said.endsWith("syrup") && rows.every((it) => it.says === "Light syrup") ? `${called} in light syrup` : /\bin (?:the )?\S+(?: \S+)?$/i.test(own) ? `${called} in ${said}` : `${said} ${called}`;
     if (!but && (rows.length > 5 || (state && !rows.every((it) => lines.find((l) => l.item === it)!.state === now)) || (state && !now))) return null;
     return { kind: "need", matches: [], near: [], only: { listed: listing, ask: but ? all.find((w) => isHow(w) && w !== how) || (state && OTHERWISE[how!]) || `other ${called.split(" ").some((w) => ways.includes(w)) ? noun : called}` : state ? said : `${said} ${called}` } };
