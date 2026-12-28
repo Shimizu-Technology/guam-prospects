@@ -974,25 +974,20 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     }),
   );
   const joined = items.flatMap((it) => [it.name, ...it.names]).filter((name) => /^[a-z ]+ and [a-z ]+$/i.test(name));
-  /** The check knows words, not sentences. So "peas no, corn yes" is passed as "no peas, corn yes", and "no. 10 cans" as the size it is. */
+  /** The check knows words, not sentences. So a few shapes are put plainly before it reads them. */
   const forTheCheck = (words: string) =>
     joined
       .reduce((text, name) => text.replace(new RegExp(`\\b${name}\\b`, "gi"), name.replace(/ and /i, " ")), words)
-      .replace(/\bno\. ?(?=\d)/gi, "#")
-      .replace(/\bif (?:there(?:'s| is| are) |you(?:'ve| have)?(?: got)? )?no\b/gi, "if")
-      .replace(/\bif not\b/gi, "or")
-      .replace(/(^|[,;.\n]\s*)([a-z][a-z ]*?)(?: is| are) (?:the )?(?:ones?|what|something|a thing) (?:that )?(?:i|we) (?:don['\u2019]?t|do not) (?:want|need)\b/gi, "$1no $2")
-      .replace(/(^|[,;.\n]\s*)([a-z][a-z ]*?)(?: ?[-:\u2013\u2014]| is an?| are an?)? no(?=\s*(?:[,;.\n]|$))/gi, "$1no $2")
       // "Romaine had bad news so none": what they're turning down is the food in it.
       .replace(/([^,;\n]+?),? so (?:none|not (?:that|those|them))\b/gi, (_, about: string) => `no ${wordsOf(about).filter((w) => foods.has(single(w))).join(" ")}`)
       // "Stew: beef, potatoes. Not canned stew": the first word is the dish, and it isn't on the order.
       .replace(/^\s*(?:for )?([a-z]+)\s*:(?=[^]*\b(?:no|not|without)\b[^,.;\n]*\b\1\b)/i, "");
   const isAFood = (word: string) => foods.has(single(word)) && !describes(single(word));
   /** True when the row prints what these words say no to. "No vegetables" isn't about the oil. */
-  const saidNoTo = (words: string, it: T) => {
+  const saidNoTo = (words: string, it: T, typing = false) => {
     const text = forTheCheck(words);
     const about = /\boil\b/i.test(it.name) ? text.replace(/\bvegetables\b/gi, " ") : text;
-    return printedOn.get(it)!.some((printed) => ruledOut(about, printed));
+    return printedOn.get(it)!.some((printed) => ruledOut(about, printed, typing));
   };
   /** "Cabbage, no red. Peppers, no green": each no describes the food in its own sentence, so green cabbage stays. A no that names a food counts for all of them. */
   function eachSentence(words: string): ((it: T) => boolean) | null {
@@ -1003,11 +998,11 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     return (it) => parts.some(({ one, rows }) => [...rows.matches, ...rows.near].includes(it) && !saidNoTo(one, it)) && !parts.some(({ one, refused }) => refused.flat().some(isAFood) && saidNoTo(one, it));
   }
   /** The kit's own check, after everything above: a row that prints what they said no to is never shown, however it got here. */
-  function lastCheck(words: string, read: Heard<T>): Heard<T> {
+  function lastCheck(words: string, read: Heard<T>, typing = false): Heard<T> {
     if (read.kind !== "foods") return read;
     const shown = [...read.matches, ...read.near];
-    if (!shown.some((it) => saidNoTo(words, it))) return read;
-    const stays = eachSentence(words) ?? ((it: T) => !saidNoTo(words, it));
+    if (!shown.some((it) => saidNoTo(words, it, typing))) return read;
+    const stays = eachSentence(words) ?? ((it: T) => !saidNoTo(words, it, typing));
     const [matches, near] = [read.matches.filter(stays), read.near.filter(stays)];
     if (matches.length === read.matches.length && near.length === read.near.length) return read;
     if (matches.length + near.length === 0) return { kind: "need", matches: [], near: [] };
@@ -1035,7 +1030,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
    * With a "no" in front of the last word nothing is added: what the reader takes off is off at once.
    */
   // "Cup no" is on its way to "cup noodles". Where it is a no, `hear` has already checked it.
-  const hearTyping = (words: string): Heard<T> => lastCheck(words.replace(/ no$/i, ""), hearSoFar(words));
+  const hearTyping = (words: string): Heard<T> => lastCheck(words, hearSoFar(words), true);
   const hearSoFar = (words: string): Heard<T> => {
     const heard = hear(words);
     if (heard.kind === "list") return heard;
