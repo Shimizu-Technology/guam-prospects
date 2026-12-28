@@ -104,6 +104,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   const previewButton = useRef<HTMLButtonElement>(null);
   const previewed = useRef(false);
   const box = useRef<HTMLTextAreaElement>(null);
+  const still = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!preview) {
@@ -134,15 +135,15 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   const question = pair ? plain(pair) : "";
   /** Their own words, without our question about "these". */
   const theirs = ours >= 0 ? without(text, ours, question.length) : text;
-  /** "Make that 2 cases of rice only", with noodles attached. Until they say, the message doesn't name noodles. */
+  /** "Make that 2 cases of rice only", with noodles attached. They are asked, and the message waits until they say. */
   const moved = item !== null && !off && !kept && wrote && movedOn(item.id, theirs, "line" in subject ? subject.as : undefined);
-  const asked: Subject = byName ? { product } : item && (off || moved) ? { topic: "general", text: text.trim() || " ", offer: item.group } : subject;
+  const asked: Subject = byName ? { product } : item && off ? { topic: "general", text: text.trim() || " ", offer: item.group } : subject;
   const offered = off ? "" : question;
   const opening = topic && subject.topic === "opening";
 
   const fixed = (need: Need) => missing[need] && setMissing({ ...missing, [need]: undefined });
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     const gaps: Partial<Record<Need, Pair>> = {};
     if (byName && !product.trim()) gaps.product = copy.needProduct;
@@ -155,6 +156,17 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
     if (first) {
       (e.currentTarget as HTMLFormElement).querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
       return;
+    }
+    // Never settled for them: the question comes before the message, even if the search is still on its way.
+    if (item && wrote && !off && !kept) {
+      await loadFinder();
+      if (movedOn(item.id, theirs, "line" in subject ? subject.as : undefined)) {
+        requestAnimationFrame(() => {
+          still.current?.scrollIntoView({ block: "center" });
+          still.current?.querySelector("button")?.focus({ preventScroll: true });
+        });
+        return;
+      }
     }
     setPreview(true);
   }
@@ -219,7 +231,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
         {preview ? (
           <div ref={previewRef} tabIndex={-1} className="spe-preview">
             <p>{t(copy.sent)}</p>
-            <p className="kit-message">{message(asked, lang, { route, text: moved ? theirs : text, business, reply })}</p>
+            <p className="kit-message">{message(asked, lang, { route, text, business, reply })}</p>
             <div className="kit-actions">
               <a className="kit-button" href={CONTACT.phoneHref}>
                 {fill(plain(copy.call), { phone: CONTACT.phone })}
@@ -249,7 +261,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
                   )}
                 </p>
               )}
-              {item && !off && <p>{t("line" in subject && subject.as ? THIS_LINE : item.id === "frozen-fish" && "text" in subject && noFillets(subject.text) ? UNCUT : item.parent)}</p>}
+              {item && !off && <p>{t("line" in subject && (subject.as || subject.brief) ? THIS_LINE : item.id === "frozen-fish" && "text" in subject && noFillets(subject.text) ? UNCUT : item.parent)}</p>}
               <p>
                 {t(copy.goesTo)}
                 {colon}
@@ -295,7 +307,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
             </Field>
             {/* Under the box, where they are writing. */}
             {item && !off && (
-              <div role="status">
+              <div ref={still} role="status">
                 {moved && (
                   <div className="spe-moved">
                     <p>{t(copy.still, { item: about(subject, lang) })}</p>

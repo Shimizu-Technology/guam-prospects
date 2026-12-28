@@ -1,0 +1,34 @@
+import { search } from "../find";
+import { about } from "../message";
+
+/** Things that share a card, each by every name buyers use for it. */
+const CARDS: string[][][] = [
+  [["soy sauce", "shoyu", "shouyu", "醤油", "しょうゆ", "正油"], ["miso", "味噌", "みそ"]],
+  [["bonito flakes", "katsuobushi", "dried bonito", "鰹節", "かつお節", "削り節"], ["kombu", "konbu", "kelp", "昆布"], ["wakame", "わかめ", "若布"], ["nori", "海苔", "のり"]],
+  [["coffee", "珈琲", "コーヒー"], ["black tea", "紅茶"], ["green tea", "緑茶", "抹茶", "matcha"], ["juice", "ジュース"]],
+  [["udon", "うどん"], ["soba", "そば", "蕎麦"], ["ramen", "ラーメン"], ["pasta", "パスタ", "spaghetti"]],
+  [["tofu", "豆腐"], ["natto", "納豆"]],
+  [["fruit", "果物"], ["vegetables", "野菜"], ["daikon", "大根"], ["cabbage", "キャベツ"]],
+  [["salmon", "鮭", "サーモン"], ["tuna", "maguro", "まぐろ", "鮪"], ["shrimp", "prawns", "えび", "海老"]],
+  [["pots", "鍋"], ["knives", "包丁", "ナイフ"], ["ladles", "おたま"]],
+  [["gyoza", "餃子"], ["edamame", "枝豆"]],
+];
+const japanese = (text: string) => /[\u3041-\u9fff]/.test(text);
+
+/** "No shoyu, miso only": what they turned down is in no name, description, picture, Ask sheet or message, in either language. */
+export function names(check: (group: string, what: string, got: string, want: string) => void) {
+  for (const card of CARDS)
+    for (const no of card)
+      for (const wanted of card) {
+        if (no === wanted) continue;
+        for (const a of no)
+          for (const b of wanted) {
+            const queries = japanese(a) !== japanese(b) ? [`no ${a}, 2 cs ${b}`] : japanese(a) ? [`${a}は不要、${b}だけ`, `${b}2ケース、${a}なし`] : [`no ${a}, ${b} only`, `2 cs ${b} - ${a} not needed`];
+            for (const query of queries) check("by any name", `"${query}"`, search(query).found.flatMap(({ line, subject }) => {
+              if (!("line" in subject)) return [];
+              const said = [subject.as ?? "", ...(subject.as && subject.bare ? [] : [line.name.en, line.name.ja]), ...(subject.brief || !line.detail ? [] : [line.detail.en, line.detail.ja]), about(subject, "en"), about(subject, "ja"), ...(subject.crate ? [] : [line.drawn])].join("; ").replaceAll("|", "").toLowerCase();
+              return no.filter((name) => (japanese(name) ? said.includes(name) : new RegExp(`(?<![a-z])${name.replace(/s$/, "")}`).test(said)));
+            }).join(" "), "");
+          }
+      }
+}

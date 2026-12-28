@@ -116,6 +116,10 @@ export const range = {
   off: p("Not part of this search:", "今回の検索から|除いた商品："),
   /** "Hold the rice for Friday" may mean keep it for them, or leave it off. */
   hold: p("You wrote “hold” for {item}. Tell us in your question if you want it set aside or left off.", "「{item}」は、|お取り置きか、|今回は不要かを|お問い合わせ内容に|お書き添えください。"),
+  /** "Udon, no soba, tofu and miso": the last two may be wanted, or not. Their answer goes in the message under their own words. */
+  either: p("Do you want {items}, or no {items}?", "「{items}」は|必要ですか、|それとも|不要ですか？"),
+  eitherYes: p("We want {items}", "「{items}」も必要です"),
+  eitherNo: p("No {items}", "「{items}」は不要です"),
   alcoholTitle: p("Alcoholic drinks aren’t shown here.", "酒類は|掲載しておりません。"),
   alcoholBody: p("Ask S.P.E. (Guam) Inc. about them.", "当社まで|お問い合わせください。"),
   tradeTitle: p("Ask about buying wholesale.", "卸売について|お問い合わせください。"),
@@ -130,7 +134,7 @@ export const range = {
   emptyBody: p("This page shows kinds of goods, not every product. Ask us, and your words go in the message.", "このページに|掲載しているのは、|商品の大まかな|分類のみです。|一覧にない商品も、|ご入力内容のまま|お問い合わせいただけます。"),
   /** Something they don't want, and nothing about what is in it. */
   leftOutTitle: p("You’ve ruled something out, so we haven’t listed anything.", "除外のご希望が|含まれているため、|品目を|表示しておりません。"),
-  leftOutBody: p("Ask us, and your words go in the message.", "入力した内容のまま|お問い合わせいただけます。"),
+  leftOutBody: p("Ask us, and your words go in the message.", "ご入力内容のまま、|お問い合わせいただけます。"),
   /** An allergy, a diet, or what is in it. */
   dietBody: p("Ingredients, allergens and other product details aren’t listed here. Ask us, and your words go in the message.", "原材料や|アレルギー対応などの|詳細は|掲載しておりませんので、|ご入力内容のまま|お問い合わせください。"),
   emptyAsk: p("Ask our Harmon warehouse", "この内容で|お問い合わせ"),

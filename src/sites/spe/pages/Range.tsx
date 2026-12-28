@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useSearchParams } from "react-router";
-import { ask as sheet, CONTACT, contact, range as copy, store, type Pair } from "../copy";
+import { ask as sheet, CONTACT, contact, fill, range as copy, store, type Pair } from "../copy";
 import type { Result } from "../find";
 import { loadFinder, loadFinderAgain, useFinder } from "../finder";
 import { LINES, type Line } from "../goods";
@@ -9,7 +9,7 @@ import { addressNow, stateNow, useSite, type Subject } from "../lang";
 import { Masthead } from "../parts";
 import { OtherAsk, Shelf } from "../Shelf";
 import { SiteLink } from "../SiteLink";
-import { Goods } from "../art/Goods";
+import { Crate, Goods } from "../art/Goods";
 
 type Group = "all" | Line["group"];
 const GROUPS: [Group, "everything" | "food" | "goods"][] = [
@@ -103,6 +103,9 @@ export function Range() {
   const answer = useRef<HTMLDivElement>(null);
   /** The search they asked to see the matches of, after the page said it may have misread it. A new search closes it again. */
   const [shown, setShown] = useState<string>();
+  /** Whether they want what stands after a no, "udon, no soba, tofu and miso", once they have said so. It goes with that search only. */
+  const [said, setSaid] = useState<{ typed: string; items: string; yes: boolean }>();
+  const answered = said?.typed === typed ? said : undefined;
   const finder = useFinder();
   /** What the box held when they last stopped. Until they stop, "nor" is the start of nori, and no message says it wasn't found. */
   const [rested, setRested] = useState(typed);
@@ -119,10 +122,10 @@ export function Range() {
   }, [searching]);
   /** Their words are in the box and the search isn't here yet. Asking already works. */
   const waiting = searching && typeof finder !== "object";
-  const read: Pick<Result, "held" | "alcohol" | "diet" | "no" | "left" | "topic" | "also" | "rest" | "exact" | "other" | "browse" | "off" | "hold" | "unlisted"> & { found: { line: Line; subject: Subject }[] } = !typed
+  const read: Pick<Result, "held" | "either" | "alcohol" | "diet" | "no" | "left" | "topic" | "also" | "rest" | "exact" | "other" | "browse" | "off" | "hold" | "unlisted"> & { found: { line: Line; subject: Subject }[] } = !typed
     ? EVERYTHING
     : typeof finder === "object"
-      ? (typing ? finder.soFar(query) : finder.search(query))
+      ? (typing ? finder.soFar(query) : finder.search(query, answered?.yes))
       : { found: [], other: { topic: "general", text: typed } };
   const unsure = read.held !== undefined && (shown !== typed || !read.held.length);
   /** Something of it reads plainly. Otherwise only asking is safe. */
@@ -251,6 +254,14 @@ export function Range() {
     box.current?.focus();
   }
 
+  /** Two things a no may reach, and two buttons. What they tap is a line of the message, under their own words. */
+  const either = typing ? undefined : (answered?.items ?? result.either);
+  const answerLine = answered && fill(plain(answered.yes ? copy.eitherYes : copy.eitherNo), { items: answered.items });
+  const withAnswer = (subject: Subject): Subject => (answerLine && "text" in subject && subject.text ? { ...subject, text: `${subject.text}\n${answerLine}` } : subject);
+  const request = withAnswer(result.other);
+  /** The drawings in the masthead are goods too, and never stand over a search that turns something down. */
+  const turnsDown = searching && (waiting || result.no || result.left || result.diet || result.held || result.off || result.hold);
+
   const inSaipan = /saipan|サイパン/i.test(typed.normalize("NFKC"));
   // Seventeen lines, or the five supplies, leave one place free at two, three and six across.
   const asksFirst = searching && found.length > 0 && !result.exact;
@@ -260,7 +271,7 @@ export function Range() {
       strip={strip}
       title={result.unlisted && !typing ? <><span className="spe-unlisted">{result.unlisted.join(lang === "ja" ? "、" : ", ")}{lang === "ja" ? "：" : ": "}</span>{t(copy.emptyTitle)}</> : t(result.alcohol ? copy.alcoholTitle : asksFirst && !typing ? copy.notQuite : copy.elseTitle)}
       label={t(searching ? copy.emptyAsk : copy.elseAsk)}
-      onClick={() => ask(result.other)}
+      onClick={() => ask(request)}
     />
   );
   return (
@@ -271,16 +282,13 @@ export function Range() {
         title={t(copy.title)}
         lead={t(copy.lead)}
         action={
-          <button type="button" className="spe-link" onClick={() => ask(typed ? result.other : { topic: "general" })}>
+          <button type="button" className="spe-link" onClick={() => ask(typed ? request : { topic: "general" })}>
             {t(copy.askFirst)}
           </button>
         }
         art={
           <div className="spe-row">
-            <Goods id="produce" />
-            <Goods id="soy" />
-            <Goods id="noodles" />
-            <Goods id="kitchen" />
+            {turnsDown ? <Crate /> : (["produce", "soy", "noodles", "kitchen"] as const).map((id) => <Goods key={id} id={id} />)}
           </div>
         }
       />
@@ -323,6 +331,16 @@ export function Range() {
             {status()}
           </p>
         </div>
+        {either && (
+          <div className="spe-moved" role="group" aria-labelledby="spe-either">
+            <p id="spe-either">{t(copy.either, { items: either })}</p>
+            {([true, false] as const).map((yes) => (
+              <button key={String(yes)} type="button" aria-pressed={answered?.yes === yes} onClick={() => setSaid({ typed, items: either, yes })}>
+                {t(yes ? copy.eitherYes : copy.eitherNo, { items: either })}
+              </button>
+            ))}
+          </div>
+        )}
         {inSaipan && <p className="spe-saipan">{t(copy.saipan)}</p>}
         {found.length > 0 ? (
           <>
@@ -331,7 +349,7 @@ export function Range() {
             {/* "What do you sell?" is a question for a person too. */}
             {result.browse && (
               <div className="spe-actions spe-browse">
-                <button type="button" className="spe-button" onClick={() => ask(result.other)}>
+                <button type="button" className="spe-button" onClick={() => ask(request)}>
                   {t(copy.emptyAsk)}
                 </button>
                 <a className="spe-link" href={CONTACT.phoneHref}>
@@ -339,7 +357,7 @@ export function Range() {
                 </a>
               </div>
             )}
-            <Shelf found={found} extra={roomForOne && !result.browse ? other(false) : undefined} />
+            <Shelf found={answerLine ? found.map((one) => ({ ...one, subject: withAnswer(one.subject) })) : found} extra={roomForOne && !result.browse ? other(false) : undefined} />
             {!asksFirst && !roomForOne && !result.browse && other(true)}
           </>
         ) : waiting && finder !== "failed" ? (
@@ -380,7 +398,7 @@ export function Range() {
               </>
             )}
             <div className="spe-actions">
-              <button type="button" className="spe-button" onClick={() => ask(result.other)}>
+              <button type="button" className="spe-button" onClick={() => ask(request)}>
                 {t(copy.emptyAsk)}
               </button>
               {result.topic === "place" && !unsure && !typing && (

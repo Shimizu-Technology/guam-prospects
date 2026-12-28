@@ -71,7 +71,7 @@ export function polite(queries: string[], check: (group: string, what: string, g
     const japanese = /[\u3041-\u9fff]/.test(query);
     // "Please opening a case of udon was easy" isn't English.
     // "No ramen, udon" may turn down both. "No ramen, udon please" asks for the udon.
-    const both = /\b(?:no|not) [a-z ]+, [a-z ]+$/i.test(query);
+    const both = /\b(?:no|not|cancel|skip) [a-z ]+, [a-z ]+$/i.test(query);
     for (const frame of japanese ? POLITE_JA : POLITE.filter((polite) => !(polite.startsWith("please") && /^opening/.test(query)) && !(both && polite === "{q} please"))) check("asked politely", JSON.stringify(frame.replace("{q}", query)), lines(frame.replace("{q}", query)), lines(query));
   }
 }

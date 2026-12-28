@@ -10,16 +10,21 @@ export const FIRST = 0xe100;
 const G = "[\ue100-\ue1ff]";
 /** After a "no" in brackets, the no is over. */
 const OVER = "\ue0ff";
+/** Stands where a new line of the message starts. */
+const LINE = "\ue0fe";
 
 /** What is said of the goods in one clause. `past` is what an earlier order had. */
 export interface Clause {
-  say: "want" | "no" | "later" | "past" | "aside";
+  /** `either`: "udon, no soba, tofu and miso". The last two may be wanted, or turned down with the soba. */
+  say: "want" | "no" | "later" | "past" | "aside" | "either";
   /** Our letters, with the amounts around them. For `aside`, the whole clause. */
   text: string;
   /** Whether anything but the bare name says it is wanted: an amount, "need", "please". */
   asked?: boolean;
   /** Traded for something else, or left out this time: a line of the order, and never what is in one. */
   line?: boolean;
+  /** "Nori (no wasabi)": said about the thing before it. */
+  inside?: boolean;
   /** "Just the udon", うどんだけ. */
   just?: boolean;
   /** "Hold the rice for the moment": set aside for them, or left off. Only they can say. */
@@ -59,7 +64,7 @@ const EN = {
   ),
   over: pick(`${LINK}${ASK}?(?<want>${LIST})${END}\\s+(?:instead of|rather than|in place of|in lieu of|not)\\s+(?<no>${LIST})${END}`),
   /** Only for two things on one card. "Noodles except shrimp" may be about what is in them. */
-  but: pick(`${LINK}${ASK}?(?:(?:all|any|every)(?: of)?\\s+)?(?<want>${LIST})\\s+(?:except(?: for)?|exclud(?:e|es)|besides|other than|excluding|aside from|apart from|but(?: not)?)\\s+(?<no>${LIST})(?:\\s+(?:one|ones|kind))?${END}`),
+  but: pick(`${LINK}${ASK}?(?:(?:all|any|every)(?: of)?\\s+)?(?<want>${LIST})\\s+(?:except(?: for)?|exclud(?:e|es)|besides|minus|other than|excluding|aside from|apart from|but(?: not)?)\\s+(?<no>${LIST})(?:\\s+(?:one|ones|kind))?${END}`),
   no: pick(`${LINK}(?:${WHEN}\\s+)?${NO}(?<no>${LIST})(?:\\s+(?:ones?|needed|necessary|on (?:it|this|there|this order)))?${END}`, `${LINK}(?:take|leave)\\s+(?<no>${LIST})\\s+(?:off|out)(?: (?:of )?(?:the|this|my|our) (?:order|list))?${END}`, `${LINK}take (?:off|out)\\s+(?<no>${LIST})${END}`, `${LINK}(?<no>${LIST})\\s+(?:(?:is|are|r)\\s+)?(?:not (?:needed|necessary|required|wanted)|no longer (?:needed|necessary|required|wanted)|no thanks|no thank you|no need|cancel(?:led|ed)?)${END}`, `${LINK}(?<no>${ITEM})\\s+(?:no|nope)${END}`, `${LINK}(?<no>${LIST})\\s+(?:is|are)\\s+(?:an?\\s+)?(?:hard\\s+|definite\\s+)?no(?:[\\s-]go)?${END}`),
   later: pick(`${LINK}(?:we|i) (?:do not|don['’]?t|won['’]?t|will not) need\\s+(?:any\\s+)?(?<later>${LIST})\\s+(?:until|till?|before)(?: [a-z0-9]+){1,3}`, `${LINK}${ASK}?(?<later>${LIST})\\s+${WAIT}`, `${LINK}(?:next (?:week|month|time|order))\\s+${ASK}?(?<later>${LIST})${END}`),
   past: pick(`${LINK}(?:${SO_MANY}\\s*)?(?<past>${LIST})\\s+${BEFORE}`, `${LINK}${BEFORE}\\s+(?:(?:we|i|you|it)\\s+)?(?:${HAD}\\s+)?(?<past>${LIST})`, `${LINK}(?:we|i|you)(?: guys)?\\s+${HAD}\\s+(?<past>${LIST})\\s+${BEFORE}`,
@@ -120,12 +125,14 @@ function cut(text: string, japanese: boolean): string[] {
       .split(/[、,。.!！;；\n]+/);
   }
   return text
+    .replace(/\n+/g, (line) => line + LINE)
     // "Swap A for B and C for D".
     .replace(new RegExp(`\\b((?:swap|switch|change|exchange|trade|replace)(?:\\s+out)?)(\\s[^,;.!?\\n]*?${G}[^,;.!?\\n]*?\\s(?:for|to|with|into)\\s[^,;.!?\\n]*?${G}[^,;.!?\\n]*?)\\s+and\\s+(?=[^,;.!?\\n]*?${G}[^,;.!?\\n]*?\\s(?:for|to|with|into)\\s[^,;.!?\\n]*?${G})`, "gi"), "$1$2, $1 ")
     // "Udon yes soba no".
     .replace(new RegExp(`(${G}\\s+(?:yes|no))\\s+(?=(?:the\\s+)?${G}\\s+(?:yes|no)(?![a-z]))`, "gi"), (pair) => (/\byes\b/i.test(text) ? `${pair}, ` : pair))
     // "No rice or nori just udon".
     .replace(new RegExp(`(\\b(?:no|not|skip)\\b[^,;.!?\\n]*?${G}(?:\\s+(?:please|pls|plz))?)\\s+(?=(?:just|only|send|need|want|give)\\b[^,;.!?\\n]*?${G})`, "gi"), "$1, ")
+    .replace(new RegExp(`\\s+[-–—]+\\s*(?=(?:the\\s+)?${G}\\s+(?:is\\s+|are\\s+)?(?:not?|nope)\\b)`, "gi"), ", ")
     .replace(/\s+[-–—]+\s*(?=(?:no|not|skip|hold|without|cancel|don['’]?t|just|only)\b)/gi, ", ")
     .replace(new RegExp(`\\(\\s*(?:-\\s*|(?:no|not|skip|hold|without)\\s+)(?:the\\s+)?(${G})\\s*\\)`, "gi"), `, no $1${OVER}, `)
     .replace(new RegExp(`(${G}[^,;.!?\\n]*?)\\s+(?=(?:(?:but|and)\\s+)?(?:(?:definitely|absolutely|def)\\s+)?(?:no|hold|skip|cancel|nix|ditch|drop|scratch|forget)\\s+(?:the\\s+|any\\s+)?${G})`, "gi"), "$1, ")
@@ -147,12 +154,20 @@ export function readClauses(text: string, japanese: boolean, refuses: (clause: s
   let open = false;
   /** Bare names in a row, one to a clause. */
   let bare = 0;
-  /** うどん、そばは不要: the udon is wanted, unless something else is. Then both may be turned down. */
-  let either = false;
+  /** "Udon, no soba, tofu and miso": bare names after the no, with something wanted before it. */
+  let after: { clause: Clause; count: number; joined: boolean }[] = [];
+  /** A plain list after the no is wanted, one thing or many. A list joined with "and" can be read two ways, so only they can say. */
+  const settle = () => {
+    const [count, joined] = [after.reduce((sum, one) => sum + one.count, 0), after.some((one) => one.joined)];
+    if (count > 1 && joined) for (const { clause } of after) clause.say = "either";
+    after = [];
+  };
   for (const part of cut(text, japanese)) {
     const over = part.includes(OVER);
-    const clause = part.replace(OVER, "").trim();
+    const clause = part.replace(OVER, "").replaceAll(LINE, "").trim();
     if (!clause) continue;
+    // On a line of its own it has nothing to do with the no above.
+    if (part.includes(LINE)) [open, after] = [false, (settle(), after)];
     if (!letters.test(clause)) {
       if (refuses(clause)) return null;
       if (BY_THE_WAY.test(clause)) continue;
@@ -182,8 +197,8 @@ export function readClauses(text: string, japanese: boolean, refuses: (clause: s
     if (no) {
       // 鮭、大根、米は不要です: all three could be meant.
       if (japanese ? bare > 1 : bare > 0 && !(shapes.no[0]!.test(clause) || /^\W*(?:\w+ )?(?:take|leave)\b|\b(?:no|nope)\b(?!\s+(?:thanks?|need)\b)/i.test(clause))) return null;
-      either ||= japanese && !over && bare === 1;
-      said.push({ say: "no", text: no, line: TIME.test(clause) || LIKED.test(clause) });
+      settle();
+      said.push({ say: "no", text: no, inside: over || undefined, line: TIME.test(clause) || LIKED.test(clause) });
       [open, bare] = [!over && !japanese, 0];
       continue;
     }
@@ -197,12 +212,19 @@ export function readClauses(text: string, japanese: boolean, refuses: (clause: s
     const want = find(shapes.want);
     // 米、海苔はなし、あと味噌も. "Rice, no nori, plus miso".
     const added = /^\W*(?:plus|also|yes to)\b|^\s*(?:あと|それと|それから|また)/i.test(clause);
-    if (!want || (either && !added)) return null;
+    if (!want) return null;
     const asked = Boolean(want.ask || want.end?.trim() || want.when?.trim() || MANY.test(want.want!.replace(letters, "")));
     // "No rice, udon": the udon may be turned down too.
     // "No ramen, udon please" asks for the udon. "No ramen, udon or soba please" may turn down all three.
     const please = /\b(?:please|pls|plz|only)\W*$/i.test(clause) && items(want.want!, japanese).length === 1;
-    if (open && !added && !please && !/\byes\b/i.test(clause) && !(want.ask || want.when?.trim() || MANY.test(want.want!.replace(letters, "")))) return null;
+    if (open && !added && !please && !/\byes\b/i.test(clause) && !(want.ask || want.when?.trim() || MANY.test(want.want!.replace(letters, "")))) {
+      if (!said.slice(0, -1).some(({ say }) => say === "want") && !after.length) return null;
+      const one: Clause = { say: "want", text: want.want! };
+      const count = items(want.want!, japanese).length;
+      after.push({ clause: one, count, joined: (count > 1 && !/^[^&/]*\bplus\b[^&/]*$/i.test(clause)) || (after.length > 0 && /^\W*(?:and|or|&)(?![a-z])/i.test(clause)) });
+      said.push(one);
+      continue;
+    }
     // "No shrimp or black cod, just dumplings" chooses between things. One "no" could still be about the recipe.
     const last = said.at(-1);
     if (last?.say === "no" && (last.text.match(letters)?.length ?? 0) > 1 && /^\W*(?:just|only)\b/i.test(clause)) last.line = true;
@@ -210,5 +232,6 @@ export function readClauses(text: string, japanese: boolean, refuses: (clause: s
     bare = asked || items(want.want!, japanese).length > 1 ? 0 : bare + 1;
     open = false;
   }
+  settle();
   return said;
 }
