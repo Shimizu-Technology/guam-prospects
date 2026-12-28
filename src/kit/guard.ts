@@ -57,6 +57,8 @@ const noBullets = (text: string) => {
 
 const plainly = (text: string) =>
   noBullets(text)
+    // Struck through.
+    .replace(/~~([^~\n]+)~~/g, " ; no $1 ; ")
     // US beef, not "call us".
     .replace(/\bU\.S\.(?:A\.)?|\bUSA\b/g, "usa")
     .replace(/\bUS\b/g, (us) => (/[a-z]/.test(text) ? "usa" : us))
@@ -83,8 +85,9 @@ const clean = (text: string) =>
       .replace(/\s+/g, " "),
   ).replace(/ +(?=[ ,;.])/g, "");
 
-/** "Brisket yes ribeye no tri tip yes", "kraft: yes / tyson: no": each answer is about the words before it. */
-const yesAndNo = (text: string) =>
+/** "Brisket yes ribeye no tri tip yes", "kraft: yes / tyson: no", "eggs y ham n": each answer is about the words before it. */
+const yesAndNo = (text: string) => answers(/[a-z] y\b/.test(text) && / n\s*$/.test(text) ? text.replace(/(?<=[a-z]) y(?= |$)/g, " yes").replace(/ n\s*$/, " no") : text);
+const answers = (text: string) =>
   /^\W*(?:yes|no)\b/.test(text) || !/\byes\b/.test(text) || !/\w[\s:(-]*\bno\b/.test(text) ? text : text.replace(/[\s:(-]*\b(yes|no)\b\)?/g, " $1 ; ");
 
 /** Each pattern starts at a clause or a set word and has one open-ended part, or a long message without punctuation takes seconds.
@@ -104,9 +107,19 @@ const unsaid = (text: string) => {
   };
   const SELF = "(?:i|we|ive|weve|im|were)";
   return text
+    // "10 taro 5 matcha 0 pita". "Coke 0 sugar" is a drink.
+    .replace(/(?<=\b[1-9]\d* [a-z][^;.!?]{0,200})\b0 (?=[a-z]{3})(?!(?:sugar|cal|carb|fat|trans|sodium|degree|proof)[a-z]*\b)/g, " ; no ")
     .replace(/\b(?:(?:i|we) (?:have|got) )?no (?:need|use|room|space) for (?=[a-z])/g, "no ")
-    // "Taro not today", "taro is a no", "taro - 0"
-    .replace(/(?<![^,;.!?()])([^,;.!?()]+?)(?: not (?:today(?!,? (?:but )?(?:tomorrow|next|on|mon|tue|wed|thu|fri|sat|sun))|tomorrow|now|yet|this (?:week|month|time|order))|(?: (?:is|are))? not (?:needed|wanted|required)(?: (?:today|this (?:week|month|time)))?| (?:is|are) (?:a )?no(?: go)?(?: (?:today|this (?:week|month|time)))?| ?[-:=] ?0)(?=\s*(?:[,;!?()]|\.(?!\d)|$))/g, (all, about: string) => (!/[a-z]{3}/.test(about) || /\b(?:why|is|are|do|did|have|can|if)\b/.test(about) ? all : no(about)))
+    // "No longer need the taro", "don't want taro anymore"
+    .replace(/\bno longer (?=(?:need|want|use|take|like)\b)/g, "dont ")
+    .replace(/\b((?:dont|do not) (?:want|need|use|like)\b[^,;.!?()]*?) any ?more\b/g, "$1")
+    // "Forget the taro", "never mind the taro", "changed my mind about the taro", "rather have matcha than taro"
+    .replace(/(?<!\b(?:dont|cant|cannot|never|not|wont|didnt|i|we|you|u|to|ill) )(?:forget(?: about)?|never ?mind(?: about)?|nvm|scrap|lose) (?!(?:it|this|that|them|those|i|we|you|u|to|my|what|its|im|if|about)\b)(?=[a-z\d])/g, "no ")
+    .replace(/\bchanged? (?:my|our) minds? (?:about|on) (?!(?:it|this|that)\b)/g, "no ")
+    .replace(/\b(rather (?:have|get|take|do|go with|use) [^,;.!?()]+?) than (?=[a-z\d])/g, "$1 ; no ")
+    .replace(/(?<![^,;.!?()])([^,;.!?()]+?)(?: (?:never ?mind|nvm)| (?:is|are|was|were)(?: not|nt) what (?:i|we) (?:want|need|wanted|needed|ordered|asked for))(?=\s*(?:[,;.!?()]|$))/g, (all, about: string) => (/[a-z]{3}/.test(about) ? no(about) : all))
+    // "Taro not today", "taro is a no", "taro no good", "taro - 0"
+    .replace(/(?<![^,;.!?()])([^,;.!?()]+?)(?: not (?:today(?!,? (?:but )?(?:tomorrow|next|on|mon|tue|wed|thu|fri|sat|sun))|tomorrow|now|yet|this (?:week|month|time|order))|(?: (?:is|are))? not (?:needed|wanted|required)(?: (?:today|this (?:week|month|time)))?| (?:is|are) (?:a )?(?:no(?: go)?|pass)(?: (?:today|this (?:week|month|time)))?|(?: (?:is|are|was|were))? (?:no|not) (?:good|go|bueno|gd)(?: (?:today|this (?:week|month|time)))?| (?:is|are) over| ?[-:=] ?0)(?=\s*(?:[,;!?()]|\.(?!\d)|$))/g, (all, about: string) => (!/[a-z]{3}/.test(about) || /\b(?:why|is|are|do|did|have|can|if)\b/.test(about) ? all : no(about)))
     .replace(/(^|[,;.!?] ?)already (?:have|got) (?!(?:to|no|been|a|an)\b)([^,;.!?()]+?)(?= (?:and|but|so) (?:i |we )?(?:need|want|just|only|send)|[,;.!?()]|$)/g, (_, start: string, about: string) => `${start}${no(about)}`)
     .replace(/(?:(?<![^,;.!?()])|(?<= wait))([^,;.!?()]+?) (?:can|could|will have to|has to|have to) wait\b/g, (all, about: string) => (/[a-z]/.test(about) ? no(about) : all))
     .replace(new RegExp(`\\b(?:${SELF} )?(?:accidentally |already )?(?:ordered|got|bought|sent|sent us|sent me) ([^,;.!?()]+?) by (?:mistake|accident)\\b`, "g"), (_, about: string) => no(about))
@@ -127,6 +140,10 @@ const notANo = (text: string) =>
     .replace(/\b(?:i|we|ive|weve|guy|vendor|supplier|company|distributor) (?:still )?(?:has|had|have|got)(?: got)? no (?!(?:need|use|room|space|interest|time|more)\b)(?=[a-z])/g, " ")
     // "Honeydew if no taro", "if not vanilla is fine"
     .replace(/\bif (?:(?:theres|there is|there are|its|(?:you|u|they) (?:have|got|are)) )?not?,? (?=\w)/g, " ; ")
+    // "Is there no more taro?" asks for it.
+    .replace(/\b(?:is|are) there no (?:more )?(?=[a-z])/g, " ")
+    // "Drop the taro to 5 cases" is a new amount.
+    .replace(/\bdrop (?=[^,;.!?]* to \d)/g, " ")
     // "Don't cancel the taro"
     .replace(/\b(?:dont|do not|never|not)(?: (?:want|need|have) to)? (?:cancel|drop|skip|remove|hold|leave (?:out|off)|exclude|omit|ditch|forget|scratch)\b/g, " ")
     // "Hold the rye for me": keep it for them.
@@ -313,4 +330,20 @@ export function ruledOut(typed: string, printed: string, typing = false): boolea
     if (named.some((w) => /^(?:zero|diet|lite|light)$/.test(w) && !row.has(w))) return false;
     return named.length === 0 || named.some((w) => row.has(w)) || ![...wanted].some((w) => /^[a-z]/.test(w) && !named.includes(w) && !thing.includes(w) && row.has(w));
   });
+}
+
+const MOVED = /\b(?:changed? (?:my|our) minds?|not (?:this|that) (?:one|item)|never ?mind|nvm|forget (?:it|this|that)|something else|(?:a )?different (?:one|item|product|thing)|wrong (?:one|item)|(?:swap|switch|trade|exchange|change) (?:this|it|that)|instead(?! of))\b/;
+
+/**
+ * For the question box, before Preview: true when their words turn down the item they tapped, or have moved on to something else without
+ * naming it ("actually I want the matcha instead", "not this one"). Then ask "Still asking about ...?". Never use it to hide a row.
+ * `name` is the item's own name, `printed` everything its row prints.
+ */
+export function turnsAway(typed: string, name: string, printed = name): boolean {
+  if (ruledOut(typed, printed)) return true;
+  if (!MOVED.test(clean(typed.toLowerCase()))) return false;
+  // They name it and don't turn it down, so it's still the one they want.
+  const said = new Set(words(clean(typed.toLowerCase())));
+  const own = words(clean(name.toLowerCase()));
+  return own.filter((word) => said.has(word)).length * 2 < own.length || own.length === 0;
 }
