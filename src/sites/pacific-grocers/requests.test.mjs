@@ -309,7 +309,7 @@ test("a long order arrives whole, its lines as they were pasted", () => {
 });
 
 test("no search can stop the page", () => {
-  for (const typed of ["mango is the one ".repeat(180), "mango no ".repeat(330), "mango - ".repeat(370), "i don't want ".repeat(230), "treet, mango i don't need ".repeat(110), "besides ".repeat(370), "treet other than ".repeat(170), "forget the ".repeat(270), `treet${" ".repeat(2900)}no`, "🍜", "udon 🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷 treet", "%", "(((", "\\", "[", "constructor", "__proto__ treet", "toString", "hasOwnProperty", "valueOf", "a".repeat(3000), "beef".repeat(750), "treet ".repeat(500), "1".repeat(3000), "\n\n\n", "treet\n\n", "treet, ".repeat(400), "3 cases of treet, ".repeat(150), "we have treet ".repeat(200), "no treet and ".repeat(200)]) {
+  for (const typed of ["mango is the one ".repeat(180), `${"please ".repeat(280)}no`, "no mango, ".repeat(199), "mango no ".repeat(330), "mango - ".repeat(370), "i don't want ".repeat(230), "treet, mango i don't need ".repeat(110), "besides ".repeat(370), "treet other than ".repeat(170), "forget the ".repeat(270), `treet${" ".repeat(2900)}no`, "🍜", "udon 🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷 treet", "%", "(((", "\\", "[", "constructor", "__proto__ treet", "toString", "hasOwnProperty", "valueOf", "a".repeat(3000), "beef".repeat(750), "treet ".repeat(500), "1".repeat(3000), "\n\n\n", "treet\n\n", "treet, ".repeat(400), "3 cases of treet, ".repeat(150), "we have treet ".repeat(200), "no treet and ".repeat(200)]) {
     const from = process.cpuUsage();
     for (const rested of [false, true]) sentence(wordsFor(answerTo(typed, rested)));
     for (const [, draft] of drafts(typed, ["treet"])) if (typed.trim()) assert.equal(draft.question, typed.trim());
@@ -2164,12 +2164,49 @@ test("what they took back goes, what they put in its place stays, and what can b
     assert.equal(answerTo(typed, true).out.map((one) => one.short).join(), out, typed);
   }
   for (const typed of ["treet forget it beef stew", "treet i mean beef stew", "treet, i mean beef stew", "2 cs treet I mean 3 cs beef stew", "treet, nvm, beef stew", "treet\nscratch that\nbeef stew", "treet, actually no, beef stew"]) assert.deepEqual(shownFor(typed), [ID.stew], typed);
-  for (const typed of ["treet scratch that beef stew", "mango scratch that watermelon and fruit punch", "3 cs mango, 2 cs treet scratch that 2 cs premium", "treet actually no beef stew", "mango and treet i mean beef stew", "treet nvm beef stew", "treet never mind 2 cs beef stew"]) {
+  for (const typed of ["3 cs mango, 2 cs treet scratch that 2 cs premium", "treet actually no beef stew", "mango and treet i mean beef stew", "treet nvm beef stew", "treet never mind 2 cs beef stew"]) {
     assert.deepEqual(shownFor(typed), [], typed);
     assert.equal(sentence(wordsFor(answerTo(typed, true))), "Ask the office with your exact wording.", typed);
   }
   for (const typed of ["2 cs clorox, never mind the treet", "clorox nvm the treet"]) assert.ok(!shownFor(typed).includes(ID.treet), typed);
   for (const [typed, ids] of [["don't forget it, treet and beef stew", ["treet", "stew"]], ["treet i mean it", ["treet"]], ["vienna i mean chicken vienna", ["chicken"]], ["2 cs treet i mean 3 cs treet", ["treet"]], ["mango, treet, i mean beef stew", ["mango", "stew"]]]) assert.deepEqual([...shownFor(typed)].sort(), ids.map((id) => ID[id]).sort(), typed);
+});
+
+test("a sign or a shorthand for no is a no, and what they want is listed", () => {
+  for (const [typed, ids, out] of [
+    ["treet ≠ vienna", ["treet"], ["vienna", "chicken"]], ["treet != vienna", ["treet"], ["vienna", "chicken"]], ["treet <> vienna", ["treet"], ["vienna", "chicken"]], ["lemonade !watermelon", ["lemonade"], ["watermelon"]],
+    ["mango x, watermelon 2 cs", ["watermelon"], ["mango"]], ["lemonade - 2, watermelon - 0, bleach - 3", ["lemonade", "clorox"], ["watermelon"]],
+    ["treet, no vienna, our customers hate it", ["treet"], ["vienna", "chicken"]], ["arizona, no mango because it doesn't sell", ["punch", "watermelon", "lemonade"], ["mango"]],
+    ["arizona without mango and a case of treet", ["punch", "watermelon", "lemonade", "treet"], ["mango"]],
+  ]) {
+    assert.deepEqual([...shownFor(typed)].sort(), ids.map((id) => ID[id]).sort(), typed);
+    assert.deepEqual(answerTo(typed, true).out.map((one) => one.id).sort(), out.map((id) => ID[id]).sort(), typed);
+  }
+  for (const [typed, ids] of [["is there no more treet?", ["treet"]], ["2 cs treet, no hoagie rolls", ["treet"]], ["drinks, bottle only", ["punch", "watermelon", "mango"]], ["drinks, can only", ["lemonade"]], ["vienna, eight pack only", []], ["arizona, 12 oz only", []], ["treet, 3 cs vienna 8 pack only", ["treet"]]]) assert.deepEqual([...shownFor(typed)].sort(), ids.map((id) => ID[id]).sort(), typed);
+});
+
+test("after a no, one more item is wanted, and a joined list is asked about once before any of it is shown", () => {
+  for (const [typed, ids] of [
+    ["lemonade, no mango, vienna", ["lemonade", "vienna", "chicken"]], ["lemonade, no mango, 2 cs vienna", ["lemonade", "vienna", "chicken"]], ["lemonade, no mango, 2 cs bleach and treet", ["lemonade", "clorox", "treet"]], ["lemonade, no mango, plus bleach and treet", ["lemonade", "clorox", "treet"]],
+    ["mango scratch that watermelon", ["watermelon"]], ["treet scratch that beef stew", ["stew"]], ["no treet, stew, mango", ["stew", "mango"]],
+  ]) {
+    assert.deepEqual([...shownFor(typed)].sort(), ids.map((id) => ID[id]).sort(), typed);
+    assert.equal(answerTo(typed, true).which, undefined, typed);
+    assert.match(sentence(wordsFor(answerTo(typed, true))), /We left out (?:Mucho Mango|Treet Luncheon Meat)\./, typed);
+  }
+  for (const [typed, first, yes, no, asks] of [
+    ["lemonade, no mango, bleach and treet", ["lemonade"], ["lemonade", "clorox", "treet"], ["lemonade"], "Do you want bleach and Treet, or no bleach and Treet?"],
+    ["mango scratch that watermelon and fruit punch", [], ["watermelon", "punch"], [], "Do you want watermelon and fruit punch, or no watermelon and fruit punch?"],
+    ["arizona, no mango, watermelon", ["punch", "lemonade"], ["punch", "watermelon", "lemonade"], ["punch", "lemonade"], "Do you want watermelon, or no watermelon?"],
+  ]) {
+    const shown = (wants) => { const answer = answerTo(typed, true, wants); return ("items" in answer ? answer.items : []).map((one) => one.id).sort(); };
+    for (const [wants, ids] of [[undefined, first], [true, yes], [false, no]]) assert.deepEqual(shown(wants), ids.map((id) => ID[id]).sort(), `${typed} ${wants}`);
+    assert.ok(sentence(wordsFor(answerTo(typed, true))).endsWith(asks), typed);
+    for (const wants of [true, false]) assert.equal(answerTo(typed, true, wants).which, undefined, typed);
+    assert.equal(askFor(typed).question, typed);
+    for (const id of yes) assert.ok(!refuses(typed, ID[id]), `tapped ${id}: ${typed}`);
+    assert.ok(refuses(typed, ID.mango), typed);
+  }
 });
 
 test("ticks, \"all except\", another brand and no substitutions are read as they're meant", () => {

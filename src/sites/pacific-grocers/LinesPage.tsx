@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { Art } from "./Art";
-import { Answered, kept, WritingLine } from "./Tag";
+import { Answered, kept, WhichOnes, WritingLine } from "./Tag";
 import { useHeard, useSettled } from "./useSettled";
 import { askAsWritten, askFor, askForAnother, makeBrandAsk, type AskDraft } from "./ask";
 import { type Answer } from "./answer";
+import { type Which } from "./plainly";
 import { AS_TYPED, BRAND_GROUPS, CONTACT, SHOW_GUESS, telHref, type PublishedItem } from "./data";
 import { useWarehouseStatus } from "./hours";
 import { callsSaipan, routeOf } from "./places";
@@ -82,12 +83,13 @@ function Calls({ typed }: { typed: string }) {
   );
 }
 /** One yellow strip across the shelf, its button beside its words. It ends every shelf, or leads it when the line says more than an item. */
-function Strip({ lead, words, ask, onClick, calls = "" }: { lead?: string; words: string; ask: string; onClick: () => void; calls?: string }) {
+function Strip({ lead, words, ask, onClick, calls = "", which, onPick }: { lead?: string; words: string; ask: string; onClick: () => void; calls?: string; which?: Which; onPick?: (wants: boolean) => void }) {
   return (
     <div className="pg-strip">
       <p>
         {lead && <strong>{kept(lead)}</strong>} {kept(words)}
       </p>
+      {which && onPick && <WhichOnes which={which} onPick={onPick} />}
       <button type="button" className="pg-btn" onClick={onClick}>
         {ask}
       </button>
@@ -131,13 +133,17 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   // Our guess at a sentence we weren't sure of comes out only on a tap, and only for those words.
   const [openFor, setOpenFor] = useState("");
   if (openFor && openFor !== wanted) setOpenFor("");
-  const last = useMemo(() => opened(answerTo(heard, heard === given.trim() || (rested && heard === wanted)), openFor === heard), [answerTo, opened, heard, wanted, rested, given, openFor]);
+  // What they said to "Do you want bleach and Treet, or no bleach and Treet?", for those words only.
+  const [picked, setPicked] = useState({ words: "", wants: false });
+  const wants = picked.words !== "" && picked.words === heard ? picked.wants : undefined;
+  const last = useMemo(() => opened(answerTo(heard, heard === given.trim() || (rested && heard === wanted), wants), openFor === heard), [answerTo, opened, heard, wanted, rested, given, openFor, wants]);
   // The moment the words change, what's showing goes unless it still answers them.
   const answer = useMemo(() => (heard === wanted ? last : (stillTrue(last, wanted) ?? WAITING)), [stillTrue, last, heard, wanted]);
   const searching = wanted !== "";
-  // "No beef stew", then Armour: the line stays with the brand, so what they ruled out never comes back.
-  const holding = searching && rulesOut(wanted);
-  // A search looks through all three, so All is the one that's on, unless they've put a brand to a search with a "no" in it.
+  // A brand narrows the search it was tapped for and never clears it, so what they ruled out can't come back. New words look
+  // through all three again, unless there's a "no" in them.
+  const ruled = searching && rulesOut(wanted);
+  const holding = ruled || (searching && given.trim() === wanted);
   const showing: BrandFilter = searching && !holding ? "All" : brand;
   const listed = "items" in answer ? answer.items : answer.kind === "writing" ? answer.likely : [];
   const results = holding && brand !== "All" ? listed.filter((item) => item.brand === brand) : listed;
@@ -178,8 +184,9 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
     if (next === showing) return;
     chose.current = true;
     if (wanted) keep(wanted);
-    setSearchParams({ ...(holding && { q: wanted }), ...(next !== "All" && { brand: next }) });
+    setSearchParams({ ...(searching && { q: wanted }), ...(next !== "All" && { brand: next }) });
   }
+  const pick = (yes: boolean) => setPicked({ words: wanted, wants: yes });
   function showAll() {
     if (wanted) keep(wanted);
     setSearchParams({});
@@ -280,6 +287,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               <h2 data-long={wanted.length > 32 || wanted.includes("\n")}>“{wanted}”</h2>
               <Answered words={elsewhere ? { before: "", lead: `No ${brand} items match this search.`, more: alsoSaid(answer) } : said} />
               <div className="pg-tag-do">
+                {answer.kind === "question" && answer.which && <WhichOnes which={answer.which} onPick={pick} />}
                 <button type="button" className="pg-btn" onClick={() => send(askFor(query))}>
                   {askLabel(answer, wanted)}
                 </button>
@@ -294,7 +302,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                   </button>
                 ) : (
                   <button type="button" className="pg-quiet" onClick={showAll}>
-                    Show all eleven
+                    {ruled ? "Clear search" : "Show all eleven"}
                   </button>
                 )}
               </div>
@@ -308,9 +316,11 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 {asWritten && (
                   <Strip
                     lead={published?.lead ?? (partly ? (said.before ? sentence(said) : said.lead) : (size?.ours ?? (leftOut || AS_TYPED)))}
-                    words={partly ? (said.before ? "" : said.more) : [published?.more, published || size ? told : told.slice(leftOut.length).trim(), size?.theirs, but && `We’ve featured ${results.length === 1 ? "it" : "them"} ${but}.`, !published && !size && leftOut && AS_TYPED].filter(Boolean).join(" ")}
+                    words={partly ? (said.before ? "" : said.more) : [published?.more, published || size ? told : told.slice(leftOut.length).trim(), size?.theirs, but && `We’ve featured ${results.length === 1 ? "it" : "them"} ${but}.`, !published && !size && leftOut && !("which" in answer && answer.which) && AS_TYPED].filter(Boolean).join(" ")}
                     ask={askLabel(answer, wanted)}
                     calls={wanted}
+                    which={answer.kind === "closest" ? answer.which : undefined}
+                    onPick={pick}
                     onClick={() => send(askFor(query))}
                   />
                 )}

@@ -8,6 +8,7 @@ import { isGoods } from "./goods.ts";
 import { placeIn } from "./places.ts";
 import { ANOTHER, passedOver, type PassedOver } from "./swaps.ts";
 import { asAsked, NO_JUST } from "./asked.ts";
+import { plainOf, SIZE_ONLY, type Plain, type Which } from "./plainly.ts";
 import { OTHER_BRAND, takenBack, type TakenBack } from "./takeback.ts";
 import { eitherOne } from "./either.ts";
 import { rightNow } from "./hours.ts";
@@ -28,9 +29,9 @@ export type Answer =
   /** Two or more, so no single item is the answer. */
   | { kind: "many"; items: PublishedItem[]; /** How many things they named. With more than one, there's nothing to pick. */ asks: number; also: string[] }
   /** There's more in the line than the words for these: another size, a price, a day, something we haven't shown. `said` is what we publish about it, and `also` the parts of an order we don't show. */
-  | { kind: "closest"; items: PublishedItem[]; /** How many things they named that we show. */ asks: number; said: Said | null; also: string[]; /** Ours that they turned down, out of the ones we would have shown. */ out: PublishedItem[]; /** Lines of theirs we left out behind the button, as they wrote them. */ missed: string[]; /** What each thing they named goes by: "Vienna Sausage". */ called: string[]; /** It's what they named. Only the rest of the sentence (a day, a price, a place) isn't on the shelf. */ exact: boolean; /** What makes it only close, when it's the package: "in a 20 fl oz bottle, not a can". */ but: string; /** Our size and theirs, when they asked for one we haven't shown. */ size?: { ours: string; theirs: string }; /** Said after what we left out. */ note?: string }
+  | { kind: "closest"; items: PublishedItem[]; /** How many things they named that we show. */ asks: number; said: Said | null; also: string[]; /** Ours that they turned down, out of the ones we would have shown. */ out: PublishedItem[]; /** Lines of theirs we left out behind the button, as they wrote them. */ missed: string[]; /** What each thing they named goes by: "Vienna Sausage". */ called: string[]; /** It's what they named. Only the rest of the sentence (a day, a price, a place) isn't on the shelf. */ exact: boolean; /** What makes it only close, when it's the package: "in a 20 fl oz bottle, not a can". */ but: string; /** Our size and theirs, when they asked for one we haven't shown. */ size?: { ours: string; theirs: string }; /** Said after what we left out. */ note?: string; /** Two ways to read the end of the line, for them to pick from. */ which?: Which }
   /** Nothing we show, though we may have published the answer. `aside`: it's about hours, delivery or the like, not something to buy. */
-  | { kind: "question"; said: Said; aside: boolean; /** What we'd have shown, had we been sure of the sentence. Only a tap brings it out. */ guess?: Answer };
+  | { kind: "question"; said: Said; aside: boolean; /** What we'd have shown, had we been sure of the sentence. Only a tap brings it out. */ guess?: Answer; which?: Which };
 
 // ---------- the words ----------
 
@@ -298,7 +299,7 @@ function heardAs(typed: string): string {
   // "Need Armour but only Treet" is "Armour, only Treet". Not "anything but just Treet".
   return line.replace(/(?<!\b(?:all|any\w*|every\w*|no\w*|last)\s+)\bbut(?=\s+(?:only|just|strictly)\s+(?!(?:if|when|not|no)\b))/gi, "   ");
 }
-const SIZE_AFTER_NO = /^((?:\W*(?:hi|hey|hello|please|pls|plz|thanks|thank you|thx|tnx|ty)\b[\s,!.]*)*[^,;.!?\n]*?\p{L})\s*,?\s+(no|not|nix|minus)\s+(\p{L}[\p{L} ]*?)\s+(\d+(?:\.\d+)?\s*-?\s*(?:fl\.?\s*oz|oz|ounces?|packs?|pks?))(?=(?:\s*(?:please|pls|plz|thanks|thank you|thx|tnx|ty)\b)*\W*$)/iu;
+const SIZE_AFTER_NO = /^(\W*(?:(?:hi|hey|hello|please|pls|plz|thanks|thank you|thx|tnx|ty)\b[\s,!.]*)*[^,;.!?\n]*?\p{L})\s*,?\s+(no|not|nix|minus)\s+(\p{L}[\p{L} ]*?)\s+(\d+(?:\.\d+)?\s*-?\s*(?:fl\.?\s*oz|oz|ounces?|packs?|pks?))(?=(?:\s*(?:please|pls|plz|thanks|thank you|thx|tnx|ty)\b)*\W*$)/iu;
 /** "No mango or punch, just canned goods" is a list of what they won't take. */
 const NONE_JUST = /\bno\s[^,;.\n]*\bor\s[^,;.\n]*\bjust\b/i;
 /** "86 list: Treet, stew": the whole list is what they won't take, and where it ends is for a person to say. */
@@ -348,7 +349,7 @@ const CANNED = new RegExp(String.raw`(?<=^\s*${HI}(?:(?:all|any|what|which|the|y
 const NO_BLEACH = /(?<=\b(?:hold(?: off(?: on)?)?|drop|lose|nix|scratch|cancel|bin|ditch|cut|scrap|kill|(?:good|set|fine|stocked(?: up)?|loaded(?: up)?|done|covered) (?:on|with|for)|enough|plenty(?: of)?)\s+(?:(?:the|any|more|our|that)\s+)*)bleach\b/gi;
 const GOOD_ON = /(?:\b(?:(?:i['’]?m|we['’]?re|i am|we are|am|are)\s+)?(?:(?:all|still|pretty|already)\s+)*)(?:good|set|fine|stocked(?: up)?|loaded(?: up)?|covered)\s+(?:on|with)\s+((?:(?:the|our)\s+)?(?!it\b|that\b|them\b|those\b|this\b)\p{L}+(?: (?:tea|rice|paper|towels|bags|sauce|water|milk|juice))?)\b(?=\s*(?:$|[,;.!\n]|\b(?:just|only|send|need|want|give|get|bring|keep|double|add|but|so)\b))/giu;
 /** Things beside a can or a bottle on an order that nobody would look for inside one. */
-const EXTRAS = String.raw`(?:spam|rice|corned beef|tuna|sardines|hot ?dogs?|(?:paper |hand )?towels?|toilet paper|tissues?|napkins|(?:trash|garbage) bags?|chips|noodles|ramen|coffee|bottled water|ice|coke|pepsi|sprite|sodas?|beer|(?:paper |foam )?(?:plates|cups)|wipes|detergent|dish soap|(?:(?:green|sweet|black|white|iced) )?teas?|arnold palmer)`;
+const EXTRAS = String.raw`(?:(?:(?!(?:and|or|the|any|more|no|not|with|for|in|on|treet|vienna|stew|armour|arizona|clorox)\b)[a-z]+ )?(?:rolls|buns|tortillas|bagels|croissants|cookies|crackers|gloves|foil|fries|candy|batteries|diapers|charcoal)|spam|rice|corned beef|tuna|sardines|hot ?dogs?|(?:paper |hand )?towels?|toilet paper|tissues?|napkins|(?:trash|garbage) bags?|chips|noodles|ramen|coffee|bottled water|ice|coke|pepsi|sprite|sodas?|beer|(?:paper |foam )?(?:plates|cups)|wipes|detergent|dish soap|(?:(?:green|sweet|black|white|iced) )?teas?|arnold palmer)`;
 /** "Treet, no rice": turned down, and nothing we show. */
 const NO_EXTRA = new RegExp(String.raw`(?<=\S)(?:\s*[,;(–—-]+\s*|\s+)(?:but\s+)?(?:(?:no|not|skip|minus|hold)(?: the| any| more)?|(?:do(?:n['’]?t| not)) (?:need|want|send)(?: the| any| more)*)\s+${EXTRAS}(?:\s+(?:please|pls|thanks|today|this (?:time|week)))?\)?(?=\s*(?:$|[.!;\n]|,(?!\s*(?:and|or|&)\b)))`, "gi");
 /** "Treet but not spicy": about one item, and more than its label tells. */
@@ -1530,7 +1531,8 @@ function readRequest(raw: string): Request {
   return latest;
 }
 /** They ruled something out, whether or not we could read what. */
-export function rulesOut(typed: string): boolean {
+export function rulesOut(raw: string): boolean {
+  const typed = tappedIn(raw);
   const { line, tokens, named, unclear, narrowed } = requestIn(typed);
   const diet = dietIn(line, tokens, named);
   return unclear || narrowed || (diet !== null && diet.kind !== "contents") || asksClaim(typed) || tokens.some((t) => t.refused) || unreadNo(line, tokens) || oneOfThose(tokens, named) || unsure(line, tokens).length > 0;
@@ -1610,10 +1612,48 @@ function avoids(tokens: Token[]): boolean {
 }
 /** "No watermellon" is read as a food to avoid, as "no watermelon" is: another item could have it inside. */
 const refusedFood = (token: Token) => token.refused === true && token.slipped === true && token.words.some((word) => isOurs(word) || word === "pork");
+/** The line in plain words. Everything here that's given what they typed reads it this way. */
+function plain(raw: string): Plain {
+  if (spelled?.raw === raw) return spelled.plain;
+  const as = plainOf(raw, {
+    names: (words) => namedIn(tokensOf(words)).map((run) => run.items.map((item) => item.id)),
+    thing: (words) => {
+      const tokens = tokensOf(words).filter((t) => t.role !== "filler" && !t.amount);
+      return tokens.length > 0 && tokens.every((t) => !t.refused && (t.role === "known" || t.role === "unknown" || t.role === "neutral")) && tokens.some((t) => t.role === "known" || isGoods(t.words[0] ?? "")) && (namedIn(tokensOf(words)).length === 1 || tokens.some((t) => isGoods(t.words[0] ?? "")));
+    },
+    short: (id) => PUBLISHED_ITEMS.find((item) => item.id === id)?.short ?? "",
+    finds: (line, wants, not) => {
+      const answer = answerFor(line, true);
+      const ids = idsOf(answer);
+      return answer.kind !== "writing" && ids.length > 0 && wants.every((want) => want.some((id) => ids.includes(id) || not.includes(id))) && !not.some((id) => ids.includes(id));
+    },
+  });
+  spelled = { raw, plain: as };
+  return as;
+}
+let spelled: { raw: string; plain: Plain } | undefined;
+/** For an item they've already tapped, what they haven't said isn't a no. */
+const tappedIn = (typed: string) => plain(typed).which?.yes ?? plain(typed).line;
 const PRINTED = [...BRANDS, ...PUBLISHED_ITEMS.flatMap((item) => [item.name, item.short])];
 
 /** `rested`: they've stopped for a good while, or pressed the button, so what's there is all of it. */
-export function answerTo(raw: string, rested = false): Answer {
+/** `wants`: what they said to "Do you want bleach and Treet, or no bleach and Treet?" */
+export function answerTo(typed: string, rested = false, wants?: boolean): Answer {
+  const { line, which } = plain(typed);
+  if (!which) return answerFor(line, rested);
+  const answer = answerFor(line, rested);
+  // "AriZona, no mango, watermelon": the watermelon is one of them already.
+  if (wants) return which.ids.length > 0 && which.ids.every((id) => idsOf(answer).includes(id)) ? answer : answerFor(which.yes, true);
+  if (answer.kind === "writing") return answer;
+  // What they haven't said they want is neither shown nor called left out.
+  const theirs = PUBLISHED_ITEMS.filter((item) => which.ids.includes(item.id));
+  const items = "items" in answer ? answer.items.filter((item) => !theirs.includes(item)) : [];
+  if (items.length === 0) return wants === false ? { kind: "question", said: LEAVE_OUT, aside: false } : { kind: "question", said: { lead: whichOf(which), more: "" }, aside: false, which };
+  const left = answer.kind === "closest" ? answer : closest({ items, asks: answer.kind === "many" ? answer.asks : 1, said: null, also: [] }, line);
+  return left.kind === "closest" ? { ...left, items, ...(wants === false ? { out: [...left.out, ...theirs.filter((item) => !left.out.includes(item))] } : { which }) } : left;
+}
+const whichOf = ({ them }: Which) => `Do you want ${them}, or no ${them}?`;
+function answerFor(raw: string, rested: boolean): Answer {
   const read = readAs(raw, rested);
   // "Treet, no rice", "Treet but not spicy": it's the Treet, and there was more to it than that.
   const kept = "items" in read && read.kind !== "closest" && (NO_EXTRA.test(raw) || NOT_LIKE.test(raw) || raw.search(PACK_IT) >= 0) ? closest({ items: read.items, asks: read.kind === "many" ? read.asks : 1, said: null, also: [] }, raw) : read;
@@ -1621,13 +1661,16 @@ export function answerTo(raw: string, rested = false): Answer {
   const answer = kept.kind === "closest" && !kept.said && !kept.note && NOT_LIKE.test(raw) ? { ...kept, exact: false, note: "Ask us about the rest." } : kept;
   // "Only eleven of our 5,000+ products are shown here" is never said of a line that names one of the eleven.
   // "Luncheon meat other brand": not the one we'd show.
+  if (answer.kind === "closest" && answer.size && SIZE_ONLY.test(raw)) return { kind: "question", said: { lead: answer.size.ours, more: answer.size.theirs }, aside: false };
   if ("items" in answer && OTHER_BRAND.test(raw)) return { kind: "question", said: LEAVE_OUT, aside: false };
   const last = lastCheck(answer.kind === "question" && answer.said === NOT_SHOWN && namesOurs(requestIn(raw).tokens) ? { ...answer, said: LEAVE_OUT } : answer, raw, !rested);
   return last.kind === "question" && last.said === LEAVE_OUT && onlyPacksOut(requestIn(raw).tokens) ? { ...last, said: NO_OTHER_PACK } : last;
 }
 /** Whatever got this far, an item that says all of something they turned down goes no further. With none left, it's their own words and Ask. */
 function lastCheck(answer: Answer, typed: string, typing: boolean): Answer {
-  const no = (item: PublishedItem) => saidNo(typed, item, typing);
+  // "Treet, 3 cs Vienna 8 pack only"
+  const only = SIZE_ONLY.test(typed) ? typed.split(/[,;\n]/).filter((part) => SIZE_ONLY.test(part)) : [];
+  const no = (item: PublishedItem) => saidNo(typed, item, typing) || only.some((part) => namedIn(tokensOf(part)).some((run) => run.items.includes(item)) && otherSizeThan(item, part, ""));
   if (answer.kind === "writing") return answer.likely.some(no) ? { kind: "writing", likely: answer.likely.filter((item) => !no(item)) } : answer;
   if (answer.kind === "question") {
     const guess = answer.guess && lastCheck(answer.guess, typed, typing);
@@ -1645,7 +1688,7 @@ function saidNo(typed: string, item: PublishedItem, typing = false): boolean {
   const { line, tokens, named } = requestIn(typed);
   const byName = named.some((run) => !run.near && !run.not && run.items.includes(item) && run.items.length <= 2);
   const said = backIn(typed).line;
-  return turnedDown(byName ? andThen(said, line, tokens) : said, item, { typing, byName });
+  return turnedDown(byName ? andThen(said, line, tokens) : said, item, { typing, byName, among: named.length > 1 });
 }
 /**
  * "Treet not Premium and stew", "Vienna not chicken and Treet", "AriZona bottles, no cans and Treet": the no picks among the
@@ -1977,13 +2020,15 @@ export function alsoSaid(answer: Answer): string {
     "note" in answer && answer.note,
     answer.also.length > 0 && `Also in your question: ${list(answer.also)}`,
     "missed" in answer && answer.missed.length > 0 && `We couldn’t match: ${list(answer.missed)}`,
+    answer.kind === "closest" && answer.which && whichOf(answer.which),
   ].filter(Boolean).join(" ");
 }
 /** One stop at the end, whatever their words end with. */
 const ended = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
 
 /** How an item stands to what they wrote: whether it's only near it, and our size when theirs is another. */
-export function gapTo(typed: string, item: PublishedItem): { near: boolean; size: string } {
+export function gapTo(raw: string, item: PublishedItem): { near: boolean; size: string } {
+  const typed = tappedIn(raw);
   const { tokens, named } = requestIn(typed);
   const run = named.find((each) => each.items.includes(item));
   if (!run) return { near: false, size: "" };
@@ -2020,7 +2065,8 @@ const NO_SWAPS = /\b(?:please )?(?:no|don['’]?t|do not|never)\s+(?:(?:sub|subs
  * Whether what they've written since turns down the item they picked. Then they have to answer before the message can name it,
  * so more for the same order, or a question about it, never sets it off. A whole other order on its own does: "2 cases rice".
  */
-export function movedOn(text: string, id: string, before = ""): boolean {
+export function movedOn(raw: string, id: string, before = ""): boolean {
+  const text = tappedIn(raw);
   if (OTHER_KIND.test(text) && !isQuestion(text)) return true;
   if (otherSizeThan(PUBLISHED_ITEMS.find((item) => item.id === id), text, before)) return true;
   const { line, tokens, named } = requestIn(text.replace(NO_SWAPS, " "));
@@ -2045,7 +2091,8 @@ export function movedOn(text: string, id: string, before = ""): boolean {
 }
 
 /** The search they tapped the item from turns it down, by its name or by what's printed on it. */
-export const refuses = (typed: string, id: string): boolean => [...refusedIn(requestIn(typed).tokens)].some((item) => item.id === id) || PUBLISHED_ITEMS.some((item) => item.id === id && turnedDown(typed, item));
+export const refuses = (raw: string, id: string): boolean => refusesIn(tappedIn(raw), id);
+const refusesIn = (typed: string, id: string): boolean => [...refusedIn(requestIn(typed).tokens)].some((item) => item.id === id) || PUBLISHED_ITEMS.some((item) => item.id === id && turnedDown(typed, item));
 
 /** "Armour Potted Meat in a 3 oz can". */
 function featuredAs(items: PublishedItem[], asks = 1): string {

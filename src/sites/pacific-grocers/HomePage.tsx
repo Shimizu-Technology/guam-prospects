@@ -4,7 +4,7 @@ import { SitePhoto } from "../../kit/SitePhoto";
 import { type Answer } from "./answer";
 import { Art } from "./Art";
 import { Shelf, type TagState } from "./Shelf";
-import { Answered, WritingLine } from "./Tag";
+import { Answered, WhichOnes, WritingLine } from "./Tag";
 import { askFor, askForAnother, type AskDraft } from "./ask";
 import { BRANCHES, BRAND_GROUPS, CONTACT, EXPORT_ISLANDS, formatList, SHOW_GUESS, telHref, type PublishedItem } from "./data";
 import { useWarehouseStatus } from "./hours";
@@ -53,7 +53,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const [written, setWritten] = useState(lastWritten);
   const [focused, setFocused] = useState(false);
   const read = useReading(focused || written !== "");
-  const { answerTo, askLabel, opened, pictureFor, sameAnswer, spokenFor, stillTrue, wordsFor } = read;
+  const { answerTo, askLabel, opened, pictureFor, refuses, sameAnswer, spokenFor, stillTrue, wordsFor } = read;
   const status = useWarehouseStatus();
   const navigate = useNavigate();
 
@@ -63,7 +63,10 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   // Our guess at a sentence we weren't sure of comes out only on a tap, and only for those words.
   const [openFor, setOpenFor] = useState("");
   if (openFor && openFor !== wanted) setOpenFor("");
-  const settled = useMemo(() => opened(answerTo(heard, rested && heard === wanted), openFor === heard), [answerTo, opened, heard, wanted, rested, openFor]);
+  // What they said to "Do you want bleach and Treet, or no bleach and Treet?", for those words only.
+  const [picked, setPicked] = useState({ words: "", wants: false });
+  const wants = picked.words !== "" && picked.words === heard ? picked.wants : undefined;
+  const settled = useMemo(() => opened(answerTo(heard, rested && heard === wanted, wants), openFor === heard), [answerTo, opened, heard, wanted, rested, openFor, wants]);
   const next = "items" in settled ? pictureFor(settled.items) : null;
   const likely = useMemo(() => {
     if (next || wanted.length < 3) return next;
@@ -148,6 +151,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               {(state === "found" || state === "many" || state === "closest" || state === "asking") && <Answered words={said} />}
             </div>
             <div className="pg-tag-do">
+              {"which" in answer && answer.which && <WhichOnes which={answer.which} onPick={(yes) => setPicked({ words: wanted, wants: yes })} />}
               <button type="submit" className="pg-btn">
                 {picking && "items" in answer ? (answer.items.length === 2 ? "See both" : `See all ${answer.items.length}`) : state === "looking" || state === "empty" ? "Ask us" : askLabel(answer, wanted)}
               </button>
@@ -193,7 +197,8 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 {STACKS[group.brand].map((stack, i) => (
                   <span key={i} className="pg-stack">
                     {stack.map((id) => (
-                      <span key={id} className="pg-solo" style={STACKED[id]}>
+                      // What they've turned down is off these shelves too, and its place stays empty.
+                      <span key={id} className="pg-solo" style={wanted && refuses(wanted, id) ? { ...STACKED[id], visibility: "hidden" } : STACKED[id]}>
                         <Art name={`solo-${id}`} sizes="280px" />
                       </span>
                     ))}

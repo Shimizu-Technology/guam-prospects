@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties } from "react";
 import { X } from "lucide-react";
 import { type Words } from "./answer";
+import { type Which } from "./plainly";
 
 /** The line on a yellow shelf tag that you write on. A long one runs on to more lines, as many as it needs, and a pasted list keeps its own. Shift and Enter adds a line. */
 export function WritingLine({
@@ -68,6 +69,21 @@ export function WritingLine({
 
 /** "a 5 oz size" stays on one line. */
 export const kept = (text: string) => text.replace(/(\d) (?=(?:fl|oz|lb|gal|am|pm|cans?|bottles?|cases?)\b)/g, "$1\u00a0").replace(/\bfl oz\b/g, "fl\u00a0oz").replace(/(\ba) (?=\d)/g, "$1\u00a0");
+
+/** The two answers to "Do you want bleach and Treet, or no bleach and Treet?". Nothing of it is shown until one is tapped. */
+export function WhichOnes({ which, onPick }: { which: Which; onPick: (wants: boolean) => void }) {
+  const them = which.one ? which.them : "them";
+  return (
+    <div className="pg-which" role="group" aria-label={`Do you want ${which.them}?`}>
+      <button type="button" onClick={() => onPick(true)}>
+        {which.one ? `Yes, ${them}` : "I want them"}
+      </button>
+      <button type="button" onClick={() => onPick(false)}>
+        {which.one ? `No ${them}` : "Leave them out"}
+      </button>
+    </div>
+  );
+}
 
 /** The answer under the line. Only an item's name, or an answer that fits on one line, is set large. */
 export function Answered({ words: { before, lead, more } }: { words: Words }) {
