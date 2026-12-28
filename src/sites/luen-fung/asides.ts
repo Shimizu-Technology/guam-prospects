@@ -56,10 +56,18 @@ export const printsFrom = (row: string) => COUNTRIES.some(([, , is]) => is.test(
 const CONDITION = /[\s,;(–—-]*\b(?:but +)?((?:no|not|without|nothing|don['’]?t (?:send|want|give)(?: (?:me|us))?)(?: +(?:any|the))? +(?:broken|torn|ripped|damaged|leak(?:ing|y)|smashed|crushed|opened|open|spoiled|rotten|moldy|dirty|wet|bent|freezer[- ]?burn(?:ed|t)?|thawed)(?: +(?:up|or [a-z]+))?(?: +(?:bags?|sacks?|box(?:es)?|cases?|cartons?|cans?|packs?|packages?|packaging|bottles?|ones?|items?|products?|stuff|goods))?)\)?(?=\s*(?:$|[,.;!?)\n]|(?:and|plus|also|please|pls|thanks?)\b))/gi;
 /** So is what it comes in: the list prints "12/46 OZ", not whether that's a can. */
 const HELD_IN = /(?<=[a-z\d)])[\s,(–—-]+((?:only +(?:in +)?(?:cans|bottles|jars|cartons|boxes|pouches)|(?:in +)?(?:cans|bottles|jars|cartons|boxes|pouches) +only))\b\)?/gi;
+/** A bigger pack is one to ask about, whichever lines there are. */
+const BIGGER = /[\s,;(–—-]*\bbut +((?:(?:make it|in|with|it has to be|needs? to be|a|an|the) +)*(?:bigger|larger|smaller|better)(?: +(?:packs?|packages?|packaging|sizes?|bags?|box(?:es)?|cases?|cans?|bottles?|ones?|quality))?)\)?(?=\s*(?:please|pls)?\s*(?:$|[,.;!?\n]|(?:and|plus|also)\b))/gi;
+/** So is a lower price. The list doesn't print any. */
+const CHEAPER = /^\W*(?:a )?(?:cheap(?:er|est)?|less expensive|low(?:er|est)[- ]priced?) +(?=[a-z])|[\s,;(–—-]*\bbut +(?:(?:make it|get|something|a|an|the|one|ones|at|for|that['’]?s|is|with) +)*(?:cheap(?:er|est)?|less expensive|(?:a )?(?:lower|better) price)(?: +(?:ones?|kind|brand|price))?\)?(?=\s*(?:please|pls)?\s*(?:$|[,.;!?\n]|(?:and|plus|also)\b))/gi;
+export function cheaper(typed: string): string | null {
+  const rest = typed.replace(CHEAPER, " ").replace(/ {2,}/g, " ").replace(/ +(?=[,;.])/g, "").trim();
+  return rest === typed.trim() || !/[a-z]{3}/i.test(rest) ? null : rest;
+}
 export function condition(typed: string): { said: string[]; rest: string } | null {
   const said: string[] = [];
   const take = (_: string, one: string) => { said.push(one); return " "; };
-  const rest = typed.replace(CONDITION, take).replace(HELD_IN, take).replace(/ {2,}/g, " ").replace(/ +(?=[,;.])/g, "").trim();
+  const rest = typed.replace(CONDITION, take).replace(HELD_IN, take).replace(BIGGER, take).replace(/ {2,}/g, " ").replace(/ +(?=[,;.])/g, "").trim();
   return said.length > 0 ? { said, rest } : null;
 }
 

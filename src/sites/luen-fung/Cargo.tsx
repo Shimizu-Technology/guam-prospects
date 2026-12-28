@@ -7,7 +7,7 @@ import { Painted, type Lettering } from "./Painted";
 import { readPack, soldBy, spellOut } from "./plain";
 import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
 import type { Line, OrderPart } from "./find";
-import { eitherSays, FROZEN, heading, items, KEEP_TYPING, leftOutSays, MISREAD, MORE as MORE_LINES, NO_PORK, partSays, PRODUCE_TOO, SHOW_IT, WHOLE_LIST } from "./says";
+import { CANT_TELL, eitherSays, yesJust, FROZEN, heading, items, KEEP_TYPING, leftOutSays, MISREAD, MORE as MORE_LINES, NO_PORK, partSays, PRODUCE_TOO, SHOW_IT, WHOLE_LIST } from "./says";
 import { useList, useSearch } from "./useList";
 import meta from "./catalog-meta.json";
 
@@ -297,12 +297,12 @@ function Beside({ title, ...listed }: Listed & { title: string }) {
 }
 
 /** One part of an order: the buyer's words for it, the best line, and the rest behind a button. */
-function Part({ part, quiet, wait, ...listed }: { part: OrderPart; quiet: boolean; wait: boolean } & Omit<Listed, "lines">) {
+function Part({ part, quiet, told, wait, ...listed }: { part: OrderPart; quiet: boolean; told: boolean; wait: boolean } & Omit<Listed, "lines">) {
   return (
     <section className="lf-part" data-found={part.lines.length > 0}>
       <h2>“{part.typed}”</h2>
       {/* What couldn't be told is said once, over all of it. */}
-      {!wait && !(quiet && part.kind === "unsure" && part.lines.length === 0) && <p>{partSays(part)}</p>}
+      {!wait && !(quiet && part.kind === "unsure" && part.lines.length === 0) && <p>{partSays(part, told)}</p>}
       {part.lines.length > 0 && <Rows key={listed.visit} {...listed} lines={part.lines} first={1} closest={part.kind === "closest"} />}
     </section>
   );
@@ -419,6 +419,11 @@ export function Cargo({ view, still, now, typing }: { view: View; still: boolean
               </button>
             )}
           </p>
+          {answer?.just && !held && !wait && (
+            <button type="button" className="lf-show-it" onClick={() => setParams({ q: answer.just?.q ?? "" })}>
+              {yesJust(answer.just)}
+            </button>
+          )}
           {answer && answer.leftOut.length > 0 && <p className="lf-cargo-fact lf-left-out">{leftOutSays(answer.leftOut)}</p>}
           {answer?.byName && !held && <p className="lf-cargo-fact">{NO_PORK}</p>}
           {answer?.either && !held && !wait && (
@@ -477,7 +482,7 @@ export function Cargo({ view, still, now, typing }: { view: View; still: boolean
       {!list && !failed && <Coming />}
       {lines.length > 0 && <Rows key={asSearched} visit={asSearched} lines={lines} now={asked} closest={answer?.kind === "closest"} alive={alive} headed />}
       {groups.map((part, i) => (
-        <Part key={`${i}|${part.typed}`} part={part} quiet={!!answer?.unclear} wait={wait && !!search?.partWaits(part)} visit={`${view.visit}|${i}|${part.typed}`} now={asked} alive={alive} headed={part === firstFound} />
+        <Part key={`${i}|${part.typed}`} part={part} quiet={!!answer?.unclear} told={!!answer && heading(answer).includes(CANT_TELL.slice(0, -1))} wait={wait && !!search?.partWaits(part)} visit={`${view.visit}|${i}|${part.typed}`} now={asked} alive={alive} headed={part === firstFound} />
       ))}
       {answer && answer.close.length > 0 && (
         <Beside title={MORE_LINES} visit={`${view.visit}|${query}|close`} lines={answer.close} now={asked} closest alive={alive} />

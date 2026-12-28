@@ -84,7 +84,9 @@ function Sign() {
       <a className="lf-call" href={TEL}>
         <Painted word="call" className="lf-call-words" />
         <Painted word="number" className="lf-call-number" />
-        <span className="lf-sr">Call for free delivery, 646-7072</span>
+        <span className="lf-sr">Call for free delivery, 646-7072. </span>
+        {/* Stores are named at the top of the sign, and the trucks go to restaurants and hotels. */}
+        <span className="lf-call-who">For Guam restaurants and hotels</span>
       </a>
     </>
   );

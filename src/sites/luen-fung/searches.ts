@@ -2185,3 +2185,23 @@ export const ASKED_ONCE: [typed: string, said: string, now: RegExp, yes: RegExp[
   ["foam cups, no 8 oz, 12 oz", "12 oz", /^FOAM CUP/, [/^FOAM CUP 12/], /\b(?:8|12) ?OZ/],
   ["beef, no tongue, tripe and tails, 2 cases rice", "tripe and tails", /BEEF/, [/BEEF/, /TRIPE/, /TAIL/, /^RICE/], /TONGUE|TRIPE|TAIL/],
 ];
+/** What they want it to be, and what they've left out themselves: everything that's said, the first row and how many. */
+export const ASKED_FOR: [typed: string, says: string, first: RegExp | null, n: number][] = [
+  ["soy sauce, but low sodium", "We list soy sauces marked “less sodium.” Ask us if any meet your low-sodium requirement.", /LESS SODIUM/, 3],
+  ["low sodium soy sauce", "We list soy sauces marked “less sodium.” Ask us if any meet your low-sodium requirement.", /LESS SODIUM/, 3],
+  ["soy sauce but make it low-sodium please", "We list soy sauces marked “less sodium.” Ask us if any meet your low-sodium requirement.", /LESS SODIUM/, 3],
+  ["2 cs soy sauce, but low sodium, and 3 cs napkins", "Lines for both, in the order you typed them. | We list soy sauces marked “less sodium.” Ask us if any meet your low-sodium requirement. | 9 items", /LESS SODIUM/, 12],
+  ["soy sauce, but make it gluten-free", "1 soy sauce labeled gluten-free.", /GLUTEN-FREE/, 1],
+  ["gluten-free soy sauce", "1 soy sauce labeled gluten-free.", /GLUTEN-FREE/, 1],
+  ["soy sauce, but it has to be gluten free", "1 soy sauce labeled gluten-free.", /GLUTEN-FREE/, 1],
+  ["soy sauce, but organic", "We can’t tell from here.", null, 0],
+  ["soy sauce, but halal", "We can’t tell from here.", null, 0],
+  ["rice, but in a bigger pack", "12 items. Ask us about “in a bigger pack”.", /^RICE/, 12],
+  ["rice, but cheaper", "12 items. The list doesn’t print prices. Ask us which costs less.", /^RICE/, 12],
+  ["soy sauce, but leave out Kikkoman", "12 soy sauces from other brands | Left out: “Kikkoman”.", /^SOY SAUCE/, 12],
+  ["soy sauce, but please leave out the Kikkoman", "12 soy sauces from other brands | Left out: “Kikkoman”.", /^SOY SAUCE/, 12],
+  ["961620 and 945160 but not 961620", "Did you mean 945160 only?", /945160/, 1],
+  ["961620, 945160 and 306460 but not 306460", "Did you mean 961620 and 945160 only? | 1 item | 1 item", /961620/, 2],
+  ["soy sauce and rice but not soy sauce", "Just rice?", /^RICE/, 12],
+  ["napkins and forks but no napkins", "Just forks?", /FORK/, 3],
+];

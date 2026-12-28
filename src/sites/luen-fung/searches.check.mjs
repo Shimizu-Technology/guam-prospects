@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(mkdtempSync(path.join(tmpdir(), "luen-fung-")), "search.mjs");
 await build({
   stdin: {
-    contents: `export { findWanted, findLines as safely, caught, asTyped } from "./find"; export { hidden, lessRefused, turnsDown } from "./lastcheck"; export { alsoCalled } from "./names"; export { partsToShow } from "../../kit/plain"; export { splitOrder, withoutHeading } from "../../kit/order"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, ASKED_ONCE } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
+    contents: `export { findWanted, findLines as safely, caught, asTyped } from "./find"; export { hidden, lessRefused, turnsDown } from "./lastcheck"; export { alsoCalled } from "./names"; export { partsToShow } from "../../kit/plain"; export { splitOrder, withoutHeading } from "../../kit/order"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, ASKED_ONCE, ASKED_FOR } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
     resolveDir: here,
     loader: "ts",
   },
@@ -32,7 +32,7 @@ await build({
     },
   ],
 });
-const { partsToShow, splitOrder, withoutHeading, findWanted, safely, caught, hidden, lessRefused, turnsDown, asTyped, alsoCalled, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, ASKED_ONCE, openNow, daySays, goneSays, unclearSays, unlistedSays, askToo, othersSay, tornSays, oneOf, catalog } = await import(pathToFileURL(file).href);
+const { partsToShow, splitOrder, withoutHeading, findWanted, safely, caught, hidden, lessRefused, turnsDown, asTyped, alsoCalled, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, ASKED_ONCE, openNow, daySays, goneSays, unclearSays, unlistedSays, askToo, othersSay, tornSays, justSays, markedSays, leftOutSays, ASKED_FOR, oneOf, catalog } = await import(pathToFileURL(file).href);
 rmSync(path.dirname(file), { recursive: true });
 const all = catalog.items.map((item) => {
   const words = wordsFor(item);
@@ -126,8 +126,10 @@ function spoken(typed, a) {
   answered += 1;
   const n = a.lines.length;
   // What's for a person to answer comes after the count, word for word, and so does an item they both asked for and left out.
+  if (a.just) return heading(a) === justSays(a.just) && letters(a.just.said).every((w) => letters(typed).includes(w)) ? "" : `says “${heading(a)}”`;
+  if (a.marked && heading(a) !== markedSays(n, a.marked)) return `says “${heading(a)}”`;
   const after = [a.ask && askToo(a.ask), a.torn && tornSays(a.torn)].filter(Boolean);
-  const says = after.reduce((s, end) => (s === end ? "" : s.endsWith(` ${end}`) ? s.slice(0, -end.length - 1).replace(/(items?|brands?)\.$/, "$1") : s), heading(a));
+  const says = a.marked ? `${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}` : after.reduce((s, end) => (s === end ? "" : s.endsWith(` ${end}`) ? s.slice(0, -end.length - 1).replace(/(items?|brands?)\.$/, "$1") : s), heading(a));
   if (a.torn && (says === "" || /^(?:[\d,]+ items?|Lines for (?:one item|both of the others|the others)\.)$/.test(says))) return a.torn.every((name) => typed.includes(name)) ? "" : `asks about “${a.torn}”`;
   const allowed = [`${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}`, ...(a.browse ? [WHOLE_LIST(n)] : []), ...(a.others ? [othersSay(n, a.others)] : []), ...HEADINGS];
   const clear = letters(a.unclear ?? "").every((w) => letters(typed).includes(w)) && a.unclear && [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].some((k) => says.replace(/^(?:Lines for (?:one item|both items|all (?:\w+)|\d+ of \d+)|[\d,]+ items?)\. /, "") === unclearSays(a.unclear, k));
@@ -136,11 +138,11 @@ function spoken(typed, a) {
   if (a.kind === "all" && n === 0) return "no items, and says it understood";
   if (new Set([...a.lines, ...a.close]).size < a.lines.length + a.close.length) return "a line twice";
   if (a.kind === "order") {
-    const odd = a.parts.find((p) => (p.gone ? partSays(p) !== goneSays(p.gone) : !PARTS.test(p.ask && p.lines.length > 0 ? partSays(p).replace(` ${askToo(p.ask)}`, "").replace(/(items?)\.$/, "$1") : partSays(p))) || !p.typed.trim() || new Set(p.lines).size < p.lines.length);
+    const odd = a.parts.find((p) => (p.marked ? partSays(p) !== markedSays(p.lines.length, p.marked) : p.gone ? partSays(p) !== goneSays(p.gone) : !PARTS.test(p.ask && p.lines.length > 0 ? partSays(p).replace(` ${askToo(p.ask)}`, "").replace(/(items?)\.$/, "$1") : partSays(p))) || !p.typed.trim() || new Set(p.lines).size < p.lines.length);
     if (odd) return `part “${odd.typed}” says “${partSays(odd)}”`;
     const has = new Set([...a.parts.map((p) => p.typed), ...a.leftOut].flatMap(letters));
     // "Fruit platter:" is what it's for, and "both frozen" is said of each. Both are in the message.
-    const lost = letters(withoutHeading(typed.replace(/ 4 da weekend$|, [a-z ]+ - 0(?=,)|, don't be late$/, "").replace(/ if you have them$|^not a huge order,? (?:just )?|\bin (?=12oz$)/, "").replace(/, if none then/, "").replace(/^besides (.+?),? we (?:also )?need (.+?)(?: too)?$/, "$1, $2").replace(/^(.+) if you have it, if not |^(.+) if no (?=[a-z])/, "$1$2, ")).replace(/^(?:Mosa's|P\.O\. 4471|Guam Reef Hotel) - |\bnot just\b/g, "").replace(/^good afternoon! /, "").replace(/, call before delivery - ask for Joe$|\. Invoice to Joe's Diner$| Call Mike\.$|, no substitutes$|, please call back$/, "").replace(/ ?Opening Jan 15\.| - Ben$| ?-? ?\(?Joe(?: (?:@|at) Proa\)?)?$|(?:, deliver)? to 123 Marine Corps Dr(?: Tamuning\. -Ann)?$|\bcouple\b|\bsend over\b|\bguys\b|\bmorning\b| to our restaurant tomorrow morning\?|\bqty:? /g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
+    const lost = letters(withoutHeading(typed.replace(/ 4 da weekend$|, [a-z ]+ - 0(?=,)|, don't be late$/, "").replace(/ if you have them$|^not a huge order,? (?:just )?|\bin (?=12oz$)/, "").replace(/, if none then/, "").replace(/^besides (.+?),? we (?:also )?need (.+?)(?: too)?$/, "$1, $2").replace(/^(.+) if you have it, if not |^(.+) if no (?=[a-z])/, "$1$2, ")).replace(/^(?:Mosa's|P\.O\. 4471|Guam Reef Hotel) - |\bnot just\b/g, "").replace(/^good afternoon! /, "").replace(/, call before delivery - ask for Joe$|\. Invoice to Joe's Diner$| Call Mike\.$|, no substitutes$|, please call back$|,? but(?= low sodium)/, "").replace(/ ?Opening Jan 15\.| - Ben$| ?-? ?\(?Joe(?: (?:@|at) Proa\)?)?$|(?:, deliver)? to 123 Marine Corps Dr(?: Tamuning\. -Ann)?$|\bcouple\b|\bsend over\b|\bguys\b|\bmorning\b| to our restaurant tomorrow morning\?|\bqty:? /g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
     // When it may have been read wrong, only the pieces that read plainly are there to see.
     // A no that ruled nothing out isn't on the page. It's in the message, which is checked below.
     // "Napkins and forks are sold out here, send 2 cs" is an order for both.
@@ -393,6 +395,14 @@ group("a no inside one item, that could take in the next: asked once, and each a
     if (gone) return `yes doesn't show ${gone}`;
     const still = shown(less).find((l) => never.test(row(l)));
     return still ? `no still shows ${row(still)}` : "";
+  }));
+group("a quality stays with the product, and what they left out themselves is a question first", ASKED_FOR, ([typed, says, first, n]) =>
+  tryOne(typed, (a) => {
+    const all_ = a.parts.length > 0 ? [heading(a), ...a.parts.map((p) => partSays(p, heading(a).includes("We can’t tell from here")))].join(" | ") : [heading(a), a.leftOut.length > 0 ? leftOutSays(a.leftOut) : ""].filter(Boolean).join(" | ");
+    if (all_ !== says) return `says “${all_}”`;
+    if ((all_.match(/We can’t tell from here/g) ?? []).length > 1) return "says it can’t tell twice";
+    if (first && !first.test(row(shown(a)[0] ?? { description: "nothing" }))) return `shows ${shown(a)[0]?.description}`;
+    return shown(a).length === n ? "" : `${shown(a).length} rows, not ${n}`;
   }));
 /** A question with an "if" in it, two and three deep: every one comes back with an answer, or says it can't tell. */
 const ASKED_IF = ["are you open saturday", "do you deliver to Dededo", "can i pick up", "is the oxtail in stock", "do you have rice", "what are your hours"];

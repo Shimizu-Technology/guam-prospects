@@ -33,7 +33,7 @@ import { alsoMeans, mustSay, PLAIN_OF, saysHow, UN } from "./means";
 import { Reworded, noesIn, saidAgain, thingsIn, type Again } from "./kinds";
 import { readNoes, type Is, type No } from "./noes";
 import { asTyped, opposites, withoutParts } from "./trade";
-import { cancelled, condition, notFrom, printsFrom } from "./asides";
+import { cancelled, cheaper, condition, notFrom, printsFrom } from "./asides";
 import { lessRefused, printed as rowPrints } from "./lastcheck";
 import { AMOUNT_FIRST, NO_FIRST, asTypedWord, eitherWay, learn, piecesOf, plainly, tornNames, tornNumbers, type Piece } from "./theirno";
 import { ANIMALS, CARTON, CUTS, HOLDS, HOW, SHORT, SLIPS, VAGUE, isEveryday, isRealWord, isWholeWord, PLACES_NAMED } from "./words";
@@ -91,10 +91,20 @@ export interface Found {
   torn?: string[];
   /** All of one thing but the brands they don't want: its name. */
   others?: string;
+  /** What they most likely mean by it: "Just rice?" */
+  just?: { said: string; q: string; number: boolean };
+  /** What every line of it prints about itself, where they asked for that or something close to it. */
+  marked?: Marked;
   /** What the rows can't settle, for a person to answer. */
   ask?: AskToo;
   /** Something after a no that they may want or may not, and the order put each way. */
   either?: { said: string; yes: string; no: string };
+}
+/** "Gluten-free soy sauce", printed that way. Or they need low sodium, and it says LESS SODIUM, which isn't the same. */
+export interface Marked {
+  name: string;
+  mark: string;
+  need?: string;
 }
 /** What there's nothing left of, and its one brand if that's all there is. */
 export interface Gone {
@@ -106,8 +116,10 @@ export interface AskToo {
   from?: true;
   word?: string;
   state?: string;
+  price?: true;
 }
 export interface OrderPart {
+  marked?: Marked;
   ask?: AskToo;
   /** The buyer's own text for it. */
   typed: string;
@@ -2705,7 +2717,7 @@ export function findWanted(all: Line[], typed: string): Found {
 function findIn(all: Line[], typed: string): Found {
   const { text, back } = plainly(typed);
   const numbers = tornNumbers(text);
-  if (numbers) return { ...(/[a-z\d]/i.test(numbers.rest) ? inPieces(all, numbers.rest) : { ...NOTHING, kind: "unsure" }), no: true, torn: numbers.torn };
+  if (numbers) return { ...(/[a-z\d]/i.test(numbers.rest) ? inPieces(all, numbers.rest) : { ...NOTHING, kind: "unsure" }), no: true, torn: numbers.torn, just: numbers.just && { ...numbers.just, number: /^[\d, and]+$/.test(numbers.just.said) } };
   const either = ABOUT_THEM.test(text.toLowerCase()) ? null : eitherWay(text, lookups(all));
   if (either) {
     const found = inPieces(all, either.now);
@@ -2715,8 +2727,12 @@ function findIn(all: Line[], typed: string): Found {
   }
   const off = cancelled(text);
   const found = off ? withoutCancelled(all, off, text) : inPieces(all, text);
-  const torn = tornNames(text);
-  const own = torn.length > 0 ? { ...found, torn, leftOut: found.leftOut.filter((out) => !torn.some((name) => out.toLowerCase().includes(name.toLowerCase()))) } : { ...found, others: otherBrands(all, found, text) };
+  const { torn, just } = tornNames(text);
+  if (just) {
+    const left = inPieces(all, just.q);
+    return inTheirWords({ ...left, close: left.lines.length > 0 ? [] : left.close, no: true, torn, just: { ...just, number: false } }, back);
+  }
+  const own = torn.length > 0 ? { ...found, torn, leftOut: found.leftOut.filter((out) => !torn.some((name) => out.toLowerCase().includes(name.toLowerCase()))) } : { ...found, others: otherBrands(all, found, text), marked: found.parts.length === 0 && (found.kind === "all" || found.kind === "closest") ? markedAs(all, text, found.lines) : undefined, parts: found.parts.map((p) => (p.missed || p.gone || p.cant || p.ask ? p : { ...p, marked: markedAs(all, p.typed, p.lines) })) };
   return text === typed ? own : inTheirWords(own, back);
 }
 const inTheirWords = (found: Found, back: (said: string) => string): Found => ({
@@ -2726,6 +2742,19 @@ const inTheirWords = (found: Found, back: (said: string) => string): Found => ({
   unclear: found.unclear && back(found.unclear),
   parts: found.parts.map((p) => ({ ...p, typed: back(p.typed), name: back(p.name), missed: p.missed?.map(back) })),
 });
+/** What they want it to be, and every line there is prints it, or prints "less sodium" where they need low. */
+function markedAs(all: Line[], typed: string, lines: Line[]): Marked | undefined {
+  if (lines.length === 0 || ABOUT_THEM.test(typed.toLowerCase())) return undefined;
+  const low = typed.match(/\b(?:low(?:er)?|reduced)[- ]?(?:sodium|salt)\b/i)?.[0];
+  const free = typed.match(/\b[a-z]{3,}[- ]free\b/i)?.[0];
+  const said = low ?? free;
+  const [name, ...more] = said ? (thingsNamed(typed.replace(said, " ").replace(AMOUNT_FIRST, " "), bookOf(all)) ?? []) : [];
+  if (!said || !name || more.length > 0 || saysNo(typed.replace(said, " "))) return undefined;
+  const print = (mark: RegExp) => lines.every((l) => mark.test(l.description));
+  if (low) return print(/\bLESS SODIUM\b/) ? { name, mark: "less sodium", need: low.toLowerCase().replace(/ /g, "-") } : undefined;
+  const mark = said.toLowerCase().replace(/ /g, "-");
+  return print(new RegExp(`\\b${mark.replace("-", "[- ]")}\\b`, "i")) ? { name, mark } : undefined;
+}
 /** "Soy sauce, no Kikkoman": the thing's name, when all that's gone is a brand and every line left prints another one. */
 function otherBrands(all: Line[], found: Found, typed: string): string | undefined {
   if (found.kind !== "all" || found.guess || found.ask || found.parts.length > 0 || found.lines.length === 0 || found.lines.some((l) => !l.brand)) return undefined;
@@ -2794,6 +2823,11 @@ const asPart = ({ typed, item }: Piece, found: Found): OrderPart => ({
 /** One item, read without what's said around it: where it isn't to be from, and how it should arrive. */
 function oneByOne(all: Line[], typed: string): Found {
   if (ABOUT_THEM.test(typed.toLowerCase())) return readOne(all, typed);
+  const cheap = cheaper(typed);
+  if (cheap) {
+    const found = oneByOne(all, cheap);
+    return found.guess || rowsIn(found).length === 0 || found.parts.length > 0 ? found : { ...found, close: found.lines.length > 0 ? [] : found.close, ask: { ...found.ask, price: true } };
+  }
   const from = notFrom(typed);
   const state = condition(from?.rest ?? typed);
   const rest = state?.rest ?? from?.rest ?? typed;

@@ -429,15 +429,25 @@
 }
 .lf .lf-call {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  align-content: center;
+  justify-content: center;
+  gap: 4px 10px;
   color: var(--blue);
 }
+/* On the same slat, under the offer it belongs to. */
+.lf .lf-call-who {
+  flex-basis: 100%;
+  font: 650 0.9375rem/1 var(--d-font-sans);
+  font-stretch: 88%;
+  color: var(--ink);
+}
 .lf .lf-call-words {
-  --cap: min(4.35vw, 20px);
+  --cap: min(4.1vw, 20px);
 }
 .lf .lf-call-number {
-  --cap: min(5.3vw, 25px);
+  --cap: min(4.75vw, 25px);
 }
 
 /* The door's bottom rail: extruded aluminium with a card holder riveted to it. */
@@ -1753,10 +1763,10 @@
     --cap: min(2.7cqw, 29px);
   }
   .lf .lf-call-number {
-    --cap: min(3.5cqw, 38px);
+    --cap: min(3.3cqw, 38px);
   }
   .lf .lf-call {
-    gap: 18px;
+    gap: 5px 18px;
   }
   .lf .lf-bar {
     padding: 14px 24px 18px;
@@ -1891,6 +1901,15 @@
   }
 }
 @media (min-width: 760px) and (max-width: 999px) {
+  .lf .lf-call {
+    row-gap: 3px;
+  }
+  .lf .lf-call-words {
+    --cap: 2.35cqw;
+  }
+  .lf .lf-call-number {
+    --cap: 2.8cqw;
+  }
   /* Accounting's address fits beside its name. */
   .lf .lf-details .lf-emails {
     column-gap: 28px;
@@ -1950,6 +1969,10 @@
   }
 }
 @media (min-width: 1000px) {
+  .lf .lf-call-who {
+    flex-basis: auto;
+    font-size: clamp(1rem, 1.9cqw, 1.25rem);
+  }
   .lf .lf-line {
     grid-template: "what pack sold brand no ask" auto / var(--cols);
     align-items: baseline;

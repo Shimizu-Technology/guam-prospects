@@ -61,6 +61,10 @@ let known: Known | null = null;
 export const learn = (from: Known) => void (known = from);
 export const named = (name: string) => known?.named(name) ?? null;
 
+/** "Soy sauce, but low sodium", "but make it gluten-free": it's what they want the soy sauce to be, so it goes in front of it. */
+const BUT = "\\s*[,;–—-]*\\s*\\bbut\\s+(?:(?:make|get|need|want|like|prefer|have|has|be|is|it|them|they|that|i|we|us|me|the|a|an|to|in|only|just|all|should|must|please|pls|with|of|kind|one|ones)\\s+)*";
+const CLAIM = "(?:(?:low(?:er)?|less|reduced)[ -]?(?:in )?(?:sodium|salt|fat|sugar)|(?!(?:tax|toll|duty|risk|hands) ?-?free)[a-z]{3,}[ -]free|organic|halal|kosher|vegan|vegetarian|non[ -]?gmo|unsalted|unsweetened|whole[ -](?:grain|wheat)|natural|low[ -]carb)";
+const BUT_IT_IS = new RegExp(`(^|[,;\\n]\\s*|\\band\\s+)((?:\\d{1,3} ?(?:${COUNTS}) (?:of )?)?)((?!(?:and|but) )[a-z][a-z' -]*?)${BUT}(${CLAIM})(?: (?:ones?|kind|version|type|please|pls|thanks))*(?=\\s*(?:$|[,.;!?\\n]|(?:and|plus|also)\\b))`, "gi");
 /** A size, a color or how hot it is. None of them is an item. */
 const LOOK = "(?:\\d+(?:\\.\\d+)?[ -]?(?:oz|ounces?|lbs?|pounds?|gal(?:lons?)?|ct|count|in|inch(?:es)?|ml|ltr|liters?|kg|gm?)(?: (?:bags?|size|cans?|bottles?))?|white|black|brown|red|green|blue|yellow|pink|purple|clear|x?-?small|medium|x?-?large|extra (?:large|small)|jumbo|mini|spicy|mild|hot|sweet|plain|original|regular|\\d{1,3}/\\d{1,3}(?: ?(?:ct|count))?|(?:crinkle|steak|shoestring|wedge|straight|thin|regular|natural)[ -]cut|boneless|bone[ -]?in|skinless|sliced|diced|shredded)";
 /** Two of one sort are two items: "medium and large". Two sorts are one: "white, 1 gallon". */
@@ -125,7 +129,8 @@ export function plainly(typed: string): Plainly {
     return to;
   };
   const amount = (all: string, count: string) => { const lead = /^\s/.test(all) || all.startsWith(",") ? " " : ""; put.push([`${lead}${count}`, all]); return `${lead}${count}`; };
-  const plain = SHORTHAND.reduce((s, [from, to]) => s.replace(from, to), together(typed.replace(OPENING, "").replace(FOLLOWING, "")));
+  const asked = typed.replace(OPENING, "").replace(FOLLOWING, "").replace(BUT_IT_IS, (all: string, lead: string, count: string, item: string, claim: string) => (SAYS_NO.test(item) ? all : `${lead}${count}${claim} ${item}`));
+  const plain = SHORTHAND.reduce((s, [from, to]) => s.replace(from, to), together(asked));
   let text = (HEALTH.test(plain) ? plain : plain.replace(REASON, "")).replace(IN_WORDS, (all: string, ...rest: (string | undefined)[]) => { const is = inDigits(all, rest[0], rest[1], rest[2]); put.push([is, all]); return is; }).replace(/\bcream[ -]style\b/gi, (all) => { put.push(["creamstyle", all]); return "creamstyle"; }).replace(/\baji[ -]no[ -]moto\b/gi, (all: string) => { put.push(["ajinomoto", all]); return "ajinomoto"; }).replace(AT_LEAST, amount).replace(POUNDS, (all: string, at: number, whole: string) => {
     if (at === 0) return "";
     if (/ (?:of|worth of) $/i.test(all)) return `${all.trimStart().startsWith(",") ? "," : ""} `;
@@ -260,7 +265,7 @@ const NO_NUMBER = /[\s,;]*\b(?:but |and |just |please )*(?:not|no|without|except
 /** They've thought again, and said so. That's a no like any other. */
 const THOUGHT_AGAIN = /\b(?:actually|cancel|scratch|never ?mind|nvm|changed|instead|forget|wait|sorry|oops|have|got|had|left)\b/i;
 /** Item numbers they both asked for and left out, and the order without them. */
-export function tornNumbers(typed: string): { torn: string[]; rest: string } | null {
+export function tornNumbers(typed: string): { torn: string[]; rest: string; just?: Just } | null {
   if (THOUGHT_AGAIN.test(typed)) return null;
   const refused = new Set<string>([...typed.matchAll(NO_NUMBER)].flatMap((m) => m[1]?.match(/\d{5,7}/g) ?? []));
   if (refused.size === 0) return null;
@@ -271,18 +276,38 @@ export function tornNumbers(typed: string): { torn: string[]; rest: string } | n
   const rest = typed
     .replace(NO_NUMBER, (_: string, numbers: string) => { const left = (numbers.match(/\d{5,7}/g) ?? []).filter((n) => !torn.includes(n)); return left.length > 0 ? `, not ${left.join(" or ")}` : " "; })
     .split(/\s*[,;\n]\s*|\s+(?:and|plus|also|&|\+)\s+/i)
-    .filter((piece) => !torn.some((n) => piece.includes(n)) && /[a-z\d]/i.test(piece))
-    .join(", ");
-  return { torn, rest };
+    .filter((piece) => !torn.some((n) => piece.includes(n)) && /[a-z\d]/i.test(piece));
+  return { torn, rest: rest.join(", "), just: justThe(rest) };
+}
+/** What's left of an order once what they left out themselves is gone, when that's all there is to say about it. */
+function justThe(pieces: string[]): Just | undefined {
+  const some = pieces.map((piece) => piece.replace(/[\s,;]*\bbut\W*$/i, "").trim()).filter((piece) => /[a-z\d]/i.test(piece));
+  if (some.length === 0 || some.length > 4 || some.some((piece) => NO_FIRST.test(piece) || SAYS_NO.test(piece))) return undefined;
+  const names = some.map((piece) => piece.replace(AMOUNT_FIRST, "").replace(/^\s*(?:(?:of|the|some|need|want|send|i|we)\s+)+/i, "").trim() || piece);
+  return { said: names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`, q: some.join(", ") };
+}
+export interface Just {
+  /** The names, for a sentence. */
+  said: string;
+  /** The order without the rest. */
+  q: string;
 }
 /** The same for a thing by name: "rice and napkins but not rice". */
-export function tornNames(typed: string): string[] {
-  if (THOUGHT_AGAIN.test(typed)) return [];
+export function tornNames(typed: string): { torn: string[]; just?: Just } {
+  const NONE = { torn: [] };
+  if (THOUGHT_AGAIN.test(typed)) return NONE;
   const { refused } = refusals(typed);
-  if (refused.length === 0) return [];
+  if (refused.length === 0) return NONE;
   const at = typed.search(SAYS_NO);
-  const asked = typed.slice(0, Math.max(at, 0)).split(BETWEEN).map((piece) => piece.trim().replace(AMOUNT_FIRST, "").replace(/^(?:of |the |some |need |want |send )+/i, "").trim()).filter(Boolean);
-  if (asked.length < 2) return [];
+  const nameOf = (piece: string) => piece.trim().replace(/[\s,;]*\bbut\W*$/i, "").replace(AMOUNT_FIRST, "").trim().replace(/^(?:of |the |some |need |want |send )+/i, "").trim();
+  const pieces = typed.slice(0, Math.max(at, 0)).split(BETWEEN);
+  const asked = pieces.map(nameOf).filter(Boolean);
+  if (asked.length < 2) return NONE;
   const twice = (name: string) => typed.toLowerCase().split(name.toLowerCase()).length > 2;
-  return asked.filter((name) => twice(name) && refused.some((stems) => new RegExp(`^${stems.map(asTypedWord).join("\\W+")}$`, "i").test(name)));
+  const torn = [...new Set(asked.filter((name) => twice(name) && refused.some((stems) => new RegExp(`^${stems.map(asTypedWord).join("\\W+")}$`, "i").test(name))))];
+  if (torn.length === 0) return NONE;
+  const isTorn = (name: string) => torn.some((one) => one.toLowerCase() === name.toLowerCase());
+  // "…but not soy sauce, and 2 cs napkins" goes on, so there's more to it than what's left before the no.
+  const after = torn.reduce((s, name) => s.toLowerCase().split(name.toLowerCase()).join(" "), typed.slice(at).replace(SAYS_NO, " ")).replace(/\b(?:the|any|more|please|pls|thanks|and|or|out)\b/gi, "");
+  return { torn, just: /[a-z\d]/i.test(after) ? undefined : justThe(pieces.filter((piece) => !isTorn(nameOf(piece)))) };
 }

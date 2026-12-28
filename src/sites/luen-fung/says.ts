@@ -1,4 +1,4 @@
-import type { AskToo, Found, Gone, OrderPart } from "./find";
+import type { AskToo, Found, Gone, Marked, OrderPart } from "./find";
 
 /**
  * Everything the search can say. The rows show what's printed, so nothing here says what an item is, isn't,
@@ -34,7 +34,9 @@ export const cantSays = (cant: "skin" | "bones") => `We can’t tell which ones 
 /** Under "no pork", when what's shown is plain meat of another kind. */
 export const NO_PORK = "We left out pork by name. Ask us about anything else.";
 /** What they said no to. It isn't something they're ordering, so it's a line under the heading and never one of its own. */
-export const leftOutSays = (out: string[]) => `Left out: ${listed(out.map((text) => `“${[...text].length > 60 ? `${[...text].slice(0, 58).join("")}…` : text}”`))}.`;
+const BARE = /^(?:(?:no|not|without|minus|skip|hold|but|leave out|leave|any|the)\s+)+|\s+(?:out|off)$/gi;
+const once = (out: string[]) => out.filter((text, i) => out.findIndex((other) => other.toLowerCase().replace(BARE, "") === text.toLowerCase().replace(BARE, "")) === i);
+export const leftOutSays = (out: string[]) => `Left out: ${listed(once(out).map((all) => all.replace(/^leave (?:out )?(?:the )?(.+?)(?: out| off)?$/i, "$1")).map((text) => `“${[...text].length > 60 ? `${[...text].slice(0, 58).join("")}…` : text}”`))}.`;
 
 /** The list has it, and all of it is what they said no to. */
 export const goneSays = ({ name, brand }: Gone) => (brand ? `The ${short(name)} on our list ${/[^s]s$/.test(name) ? "are" : "is"} all ${brand}. Ask us about others.` : "Everything we list for that is what you left out. Ask us about others.");
@@ -45,17 +47,29 @@ export const tornSays = (torn: string[]) => `You asked for ${listed(torn.map((na
 const BY_THE_NAME = /(?:sauce|napkin|noodle|cracker|cookie|chip|bean|cup|plate|fork|spoon|glove|juice|drink|candy|vinegar|towel)s?$/i;
 /** "12 soy sauces from other brands". */
 export const othersSay = (n: number, name: string) => `${n} ${n === 1 ? `${oneOf(name)}${BY_THE_NAME.test(name) ? "" : " line"} from another brand` : BY_THE_NAME.test(name) ? `${oneOf(name).replace(/(?<=[^aeiou])y$/i, "ie")}s from other brands` : `${oneOf(name)} lines from other brands`}`;
+/** What's left when they've left out something they'd asked for. It's a question first, with a button that keeps just that. */
+export const justSays = ({ said, number }: { said: string; number: boolean }) => (number ? `Did you mean ${said} only?` : `Just ${said}?`);
+export const yesJust = ({ said, number }: { said: string; number: boolean }) => (number ? `Yes, ${said} only` : `Yes, just ${said}`);
+const manyOf = (name: string) => (BY_THE_NAME.test(name) ? `${oneOf(name).replace(/(?<=[^aeiou])y$/i, "ie")}s` : `${oneOf(name)} lines`);
+/** "1 soy sauce labeled gluten-free." Less sodium isn't low sodium, so that one's for a person. */
+export const markedSays = (n: number, { name, mark, need }: Marked) =>
+  need
+    ? `We list ${n === 1 ? `one ${BY_THE_NAME.test(name) ? oneOf(name) : `${oneOf(name)} line`}` : manyOf(name)} marked “${mark}.” Ask us if ${n === 1 ? "it meets" : "any meet"} your ${need} requirement.`
+    : `${n} ${n === 1 ? (BY_THE_NAME.test(name) ? oneOf(name) : `${oneOf(name)} line`) : manyOf(name)} labeled ${mark}.`;
 /** It could be read either way, so they're asked once. */
 export const eitherSays = (said: string) => `Do you want ${short(said)}, or no ${short(said)}?`;
 /** The brand they don't want isn't one of ours. */
 export const unlistedSays = (brands: string[]) => `We don’t see ${brands.length < 2 ? brands.join("") : `${brands.slice(0, -1).join(", ")} or ${brands.at(-1)}`} on our list.`;
 
 /** What the rows can't settle. */
-export const askToo = ({ from, word, state }: AskToo) =>
-  [from ? "The list doesn’t print where these come from. Ask us." : "", word ? `The rest don’t print “${short(word)}”. Ask us to be sure.` : "", state ? `Ask us about “${short(state)}”.` : ""].filter(Boolean).join(" ");
+export const askToo = ({ from, word, state, price }: AskToo) =>
+  [price ? "The list doesn’t print prices. Ask us which costs less." : "", from ? "The list doesn’t print where these come from. Ask us." : "", word ? `The rest don’t print “${short(word)}”. Ask us to be sure.` : "", state ? `Ask us about “${short(state)}”.` : ""].filter(Boolean).join(" ");
 const ended = (text: string) => (/[.?!]$/.test(text) ? text : `${text}.`);
 /** What a part of an order that isn't just a count of lines says under its heading. */
-export function partSays(part: OrderPart): string {
+export function partSays(part: OrderPart, said = false): string {
+  // "We can't tell from here" is said once, over all of it.
+  if (said && part.kind === "unsure" && part.lines.length === 0 && !part.cant && !part.gone && !part.missed) return "It goes with your question.";
+  if (part.marked && part.lines.length > 0) return markedSays(part.lines.length, part.marked);
   const { ask } = part;
   return ask && part.lines.length > 0 && askToo(ask) ? `${ended(sayPart(part))} ${askToo(ask)}` : sayPart(part);
 }
@@ -106,6 +120,8 @@ function order(parts: OrderPart[]): string {
 
 /** What the list says about the thing that was asked for. */
 export function heading(found: Found): string {
+  if (found.just) return justSays(found.just);
+  if (found.marked && found.lines.length > 0) return markedSays(found.lines.length, found.marked);
   const { ask } = found;
   return ask && found.lines.length + found.parts.length > 0 && askToo(ask) ? `${ended(says(found))} ${askToo(ask)}` : says(found);
 }
