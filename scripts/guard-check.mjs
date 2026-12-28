@@ -81,6 +81,9 @@ const CASES = {
   "rice if you have it, if not udon": [[], ["Rice", "Udon"]],
   "no taro, 4 packs pita or brioche": [["Taro rolls"], ["Pita", "Brioche buns"]],
   "no 4 pack or 6 pack buns": [["Buns 4 pack", "Buns, 6 ct"], ["Buns, 12 pack"]],
+  "coffee beans, not 5 lb, prefer 1 lb or 2.2 lb": [["Coffee beans 5 lb"], ["Coffee beans 1 lb", "Coffee beans 2.2 lb"]],
+  "no taro, preferably honeydew or mango": [["Taro powder"], ["Honeydew powder", "Crushed mango"]],
+  "no taro, rather honeydew or mango": [["Taro powder"], ["Honeydew powder", "Crushed mango"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
