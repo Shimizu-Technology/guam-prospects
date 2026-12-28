@@ -1905,7 +1905,7 @@ function turned(typed: string): string {
   return text === typed.trim().replace(/[\s.!]+$/, "") ? typed : text;
 }
 /** Groceries we don't sell, typed in a row with things we do: "coke sprite milk eggs bread". */
-const GROCERY = /^(?:peanut butter|cream cheese|sour cream|whipped cream|toilet paper|paper towels?|paper plates?|eggs?|breads?|butter|cheese|rice|flour|cereals?|yogh?urts?|bacon|ham|sausages?|chicken|beef|pork|fish|tuna|spam|vegetables?|veggies|noodles|pasta|oil|tofu|potato(?:es)?|onions?|ketchup|mayo|honey|jam|jelly|salt|oatmeal|napkins?|meats?|chips)$/;
+const GROCERY = /^(?:(?:potato|tortilla|corn|banana) chips?|peanut butter|cream cheese|sour cream|whipped cream|toilet paper|paper towels?|paper plates?|eggs?|breads?|butter|cheese|rice|flour|cereals?|yogh?urts?|bacon|ham|sausages?|chicken|beef|pork|fish|tuna|spam|vegetables?|veggies|noodles|pasta|oil|tofu|potato(?:es)?|onions?|ketchup|mayo|honey|jam|jelly|salt|oatmeal|napkins?|meats?|chips)$/;
 /** Puts a comma around each of those, so our items are found and the rest is named. "Milk crates" and "butter pecan" stay whole. */
 function apart(typed: string): string {
   const words = typed.split(/\s+/).filter(Boolean);
@@ -2212,7 +2212,7 @@ export function searchProducts(typed: string): Found {
 /** Everything a row says, for the last check: its names, its size and pack, and its kind as the message has it. */
 const ROW_KIND: Record<string, string> = { milk: "milk", water: "water", sparkling: "sparkling", coffee: "iced coffee", icecream: "ice cream", milkshake: "milkshake shake", smoothie: "smoothie", dairy: "dairy", soda: "soda", sports: "sports drink", tea: "tea", juice: "juice" };
 const ROW_FORM: Partial<Record<Form, string>> = { bib: "fountain syrup bag in box", base: "fountain base", concentrate: "fountain concentrate", can: "can", bottle: "bottle", carton: "carton", jug: "jug", tub: "tub" };
-const PRINTED = new Map(LIST.map((e) => [e.p, [e.p.name, e.p.full, e.p.pack, e.p.kind, e.p.flavors, /coke/.test(e.p.id) ? "Coke Coca-Cola" : "", ROW_FORM[e.form], ...[...e.cats].map((cat) => ROW_KIND[cat])].filter(Boolean).join(" , ")]));
+const PRINTED = new Map(LIST.map((e) => [e.p, [e.p.name, e.p.full, e.p.pack, e.p.kind, e.p.flavors, /coke/.test(e.p.id) ? "Coke Coca-Cola" : "", /^(?:dasani|smartwater)/.test(e.p.id) ? "purified" : "", ROW_FORM[e.form], ...[...e.cats].map((cat) => ROW_KIND[cat])].filter(Boolean).join(" , ")]));
 /** Sizes the kit treats as everyday words, kept as words of their own: "no quart cartons" is about quarts, not every carton. "No gallons" isn't about a 1.6 gal jug. A box's count isn't a size. */
 const sized = (text: string) => text.replace(/\bquarts?\b/gi, "quartsize").replace(/(?<!\d\.\d[\s-]?)\bgal(?:lon)?s?\b/gi, "gallonsize");
 const printed = (p: Product) => sized((PRINTED.get(p) ?? p.name).replace(/, (?:24 to a box|two 12-packs)/, ""));
@@ -2256,7 +2256,7 @@ export function lastCheck(typed: string, f: Found, typing = false): Found {
 /** The search's own answer, before the last check. */
 export function reading(typed: string): Found {
   try {
-    return delivered(typed, unpackedToo(typed, unsaidPack(typed, onlyNos(typed, search(typed)))));
+    return delivered(typed, atLeast(typed, unpackedToo(typed, unsaidPack(typed, onlyNos(typed, withChips(typed))))));
   } catch {
     return { kind: "none", items: [], close: [], places: [], parts: [], missing: [], gone: [] };
   }
@@ -2296,14 +2296,16 @@ function onlyNos(typed: string, f: Found): Found {
   const [pieces, joins] = [joined.filter((_, i) => i % 2 === 0).filter(Boolean), joined.filter((_, i) => i % 2 === 1)];
   const rows = [...f.items, ...f.close, ...(f.held?.items ?? []), ...(f.held?.close ?? [])];
   const [first = ""] = pieces;
-  if (rows.length === 0 || pieces.length < 2) return f;
+  // "No purified water" by itself is a no to one of ours, not an ask for the other waters.
+  const pure = /^purified (?:drinking )?waters?$/i.test(first);
+  if (rows.length === 0 || (pieces.length < 2 && !pure)) return f;
   if (NEW_WISH.test(list)) return untilWish(list, f);
   // "No diet, Coke" and "no cans, Coke" are about the Coke they'd like. "No syrup and canned soda" is two no's.
   const comma = (joins[0] ?? "").trim() === ",";
   if (plain(first).split(" ").every((w) => VARIANT.has(w)) || (!cleanly(first) && (comma || read(correct(phrases(plain(first)))).forms.length === 0))) return f;
-  // "No more Diet Coke, Sprite please" and "no Sprite or Coke this time, root beer" end the no at the comma.
+  // "No Coke, Sprite" and "no Sprite or Coke, root beer": one comma, at the end, starts what they'd like. "No Coke, Sprite or Fanta" is three no's.
   const commas = joins.flatMap((join, i) => (join.trim() === "," ? [i] : []));
-  if ((commas.length === 1 && commas[0] === joins.length - 1 && /\b(?:please|pls|plz)[\s.!]*$/i.test(typed)) || commas.some((i) => SIGN_OFF.test(pieces[i] ?? ""))) return f;
+  if ((commas.length === 1 && commas[0] === joins.length - 1) || commas.some((i) => SIGN_OFF.test(pieces[i] ?? ""))) return f;
   // "No Dasani, water" is the other waters.
   if (joins.at(-1)?.trim() === ",") {
     const last = cleanly(pieces.at(-1) ?? "");
@@ -2313,7 +2315,6 @@ function onlyNos(typed: string, f: Found): Found {
   }
   // "No Coke and spr" is on its way to Sprite, or a slip for it.
   const no = new Set(pieces.flatMap((piece, i) => { const g = search(piece); return g.items.length > 0 || i === 0 || /,/.test(joins[i - 1] ?? "") ? g.items : g.close; }));
-  if (!rows.some((p) => no.has(p))) return f;
   return { ...f, kind: "none", items: [], close: [], parts: [], missing: [], sister: undefined, head: undefined, held: undefined, say: UNSORTED, gone: [...new Set([...f.gone, ...no])], named: sideOf({ ...f, named: undefined, items: [...no], close: [] }) ?? "both" };
 }
 /** A gallon pack is four quart cartons, so "no quarts" is about both. Unless it's the gallon they'd like. */
@@ -2343,13 +2344,58 @@ function delivered(typed: string, f: Found): Found {
   Object.assign(f, { delivery: true, say: deliveryLine(typed) });
   return f;
 }
+/** One thing they don't want and one they do, said in a sentence. Each is put as "root beer, no purified water". */
+const THIS = "(?<out>[^,.;:!?\\n]+?)";
+const WISH = "(?<want>[^.;:!?\\n]+?)";
+const SENTENCES = [
+  `(?:i |we )?(?:don[’']?t|do not) (?:want|need) (?:any |the )?${THIS}[,.;] *(?:so )?(?:what|how) about ${WISH}`,
+  `(?:the )?${THIS} (?:can|will) wait[,.;] *(?:but |just )?${WISH}`,
+  `(?:(?:i|we) )?(?:ordered|got|bought) (?:the )?${THIS} by (?:mistake|accident)[,.;]? *(?:but )?(?:(?:i|we) )?(?:really |actually )?(?:wanted|meant|need|want) ${WISH}`,
+  `(?:the |your )?last (?:guy|driver|time|order) (?:sent|brought|gave us) (?:us )?(?:the )?${THIS}[,.;] *(?:(?:i|we) )?(?:need|want) ${WISH},? (?:not that|not those|instead)`,
+  `${WISH},? (?:please|pls)[,.;] *(?:the )?${THIS} (?:(?:i|we) )?(?:still )?(?:got|have) (?:tons|plenty|lots|loads|enough)`,
+  `(?:please )?(?:send|need|want) ${WISH}[,.;] *not (?:the )?${THIS}(?: ones?)?(?:[,.;] *(?:those|they|it|that)(?:[’']?re| are|[’']?s| is)? (?:too|way too) [a-z]+)?`,
+  `${THIS} no[,.;] *${WISH}`,
+  `(?:please )?(?:don[’']?t|do not) (?:cancel|drop|remove|skip|forget) (?:the |my |our )?${WISH}`,
+  `${WISH},? (?:with )?no (?:fewer|less) than (?:\\d+|[a-z]+) (?:per|to a|in a|a) (?:pack|case|box)`,
+].map((form) => new RegExp(`^\\s*${form}[\\s.!?]*$`, "i"));
+function laidOut(typed: string): string {
+  for (const form of SENTENCES) {
+    const { out = "", want = "" } = form.exec(typed)?.groups ?? {};
+    if (!want || SAYS_NO.test(want)) continue;
+    const outs = out ? out.split(/\s*(?:&|\+|\/|\band\b|\bor\b)\s*/i).map((part) => part.replace(HOW_MANY, "")) : [];
+    if (outs.every((part) => cleanly(part)) && hasHead(phrases(correct(plain(want))))) return outs.length > 0 ? leftOut(want, outs) : want;
+  }
+  return typed;
+}
+/** Potato chips aren't mint chip, and neither are "chips" by themselves. They're named as something we don't list. */
+const CHIPS = /(?<!\b(?:no|not|without|skip|except|hold|minus|dont want|don[’']t want) (?:the |any )?)\b(?:potato|tortilla|corn|banana) chips?\b/i;
+const JUST_CHIPS = /(?<=(?:^|[,.;\n]|\b(?:and|n|or|plus|some|of|cs|cases?|bags?|\d+))\s*)\bchips(?=\s*(?:$|[,.;!?\n]|(?:and|n|or|plus|for|4|please|pls)\b))/i;
+function withChips(typed: string): Found {
+  const bare = JUST_CHIPS.test(typed);
+  const f = search(bare ? typed.replace(JUST_CHIPS, "potato chips") : typed);
+  if (!firstOf(f)) return bare ? search(typed) : f;
+  const name = bare ? "chips" : CHIPS.exec(typed)?.[0].toLowerCase();
+  return name ? { ...f, missing: [...f.missing.filter((thing) => !/\bchips?$/i.test(thing)), name] } : f;
+}
+/** "No fewer than six per pack": a pack we know is smaller goes, and one we don't know stands apart. */
+const COUNTS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, eight: 8, ten: 10, twelve: 12, "a dozen": 12 };
+function atLeast(typed: string, f: Found): Found {
+  const [, said = ""] = /\bno (?:fewer|less) than (\d+|[a-z]+) (?:per|to a|in a|a) (?:pack|case|box)\b/i.exec(typed) ?? [];
+  const least = Number(said) || COUNTS[said.toLowerCase()];
+  if (!least || !firstOf(f)) return f;
+  const count = (p: Product) => Math.max(0, ...(LIST.find((e) => e.p === p)?.counts ?? []));
+  const rows = [...f.items, ...f.close].filter((p) => count(p) === 0 || count(p) >= least);
+  const items = rows.filter((p) => count(p) > 0 && f.items.includes(p));
+  const close = rows.filter((p) => !items.includes(p));
+  return { ...f, kind: items.length > 0 ? "items" : close.length > 0 ? "close" : "none", items, close, say: rows.length > 0 ? f.say : UNSORTED };
+}
 /** The page, the inquiry and the preview ask about the same words, so the last few answers are kept. */
 function search(typed: string): Found {
   const known = answers.get(typed);
   if (known) return known;
   readings.clear();
   if (answers.size > 7) answers.clear();
-  const heard = marked(typed);
+  const heard = marked(laidOut(typed));
   // "[x] Coke [ ] Sprite": a tick may be a yes or a no, so it goes to a person.
   if (heard === undefined) {
     const f: Found = { kind: "none", items: [], close: [], places: placesIn(typed), parts: [], missing: [], gone: [], say: UNSORTED, named: sideOf(find(typed.replace(new RegExp(BOXES, "giu"), ", ").replace(new RegExp(MARKS, "gu"), ", "))) ?? "both" };
