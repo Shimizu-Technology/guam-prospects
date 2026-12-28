@@ -172,7 +172,7 @@ const TIMES = "(?:time|week|month|order|delivery|year)";
 /** "Last time 2 cs eggs, this time 3 cs romaine" and "eggs last time, romaine this time": only this time's. With "same", "also" or a no in it, it isn't that plain. */
 export function thisTime(text: string): [from: number, to: number][] {
   if (/\b(?:same|again|repeat|usual|also|too|plus|more|less|double|twice|half|forgot|missing|short|owe|like last|as last|since last|than last)\b/i.test(text)) return [];
-  const first = new RegExp(`^\\W*(?:(?:hi|hello|hey|so|but|and|we|i)[\\s,!.]+)*last ${TIMES}\\b(?!['\u2019]?s\\b)[^;\\n]*?[\\s,.;]+(?:(?:and|but|so|for)\\s+)*this ${TIMES}\\b[\\s,:]*(?:(?:it['\u2019]?s|its|is|just|only|we|i|want|need|take|send|get|order|do|please|pls)\\s+)*(?=[a-z\\d])`, "i").exec(text);
+  const first = new RegExp(`^[^;\\n]{0,80}?\\blast ${TIMES}\\b(?!['\u2019]?s\\b)[^;\\n]*?[\\s,.;]+(?:(?:and|but|so|for)\\s+)*this ${TIMES}\\b[\\s,:]*(?:(?:it['\u2019]?s|its|is|just|only|we|i|want|need|take|send|get|order|do|please|pls)\\s+)*(?=[a-z\\d])`, "i").exec(text);
   if (first) return [[0, first[0].length]];
   const after = new RegExp(`^[^;\\n]*?[a-z] last ${TIMES}[\\s,.;]+(?:(?:and|but|so)\\s+)*(?=[a-z\\d])`, "i").exec(text);
   const now = after && new RegExp(`(?<=[a-z\\d])[\\s,]+this ${TIMES}(?=[\\s,.!]*(?:$|(?:please|pls|thanks?|tnx|thank you)\\b))`, "i").exec(text);

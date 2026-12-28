@@ -460,10 +460,14 @@ else {
     for (const one of [(a, b, c) => `${a}: yes ${b}: no ${c}: yes`, (a, b, c) => `${b} no ${a} yes ${c} yes`]) each((a, b, c) => { const typed = one(a, b, c); report(judge(typed, [a, c], [b]), typed); });
   });
   count("Last time, besides, and the next sentence", () => {
-    // Only the second. What they had last time isn't what they want now.
-    const second = [(a, b) => `last time ${a}, this time ${b}`, (a, b) => `last week 2 cs ${a}, this week 3 cs ${b}`, (a, b) => `${a} last time, ${b} this time`, (a, b) => `do not include ${a} with my ${b}`, (a, b) => `the customers dont like ${a}, send ${b}`, (a, b) => `nobody buys ${a}, send ${b}`, (a, b) => `2 cs ${b}. no ${a}`, (a, b) => `I need ${b}. Please leave out ${a}`, (a, b) => `${b}. skip the ${a}`];
-    // What's in ketchup, or in a candy bar, is a question for the office
     const made = (thing) => ({ ask: alone.get(thing).some((item) => !/^(?:fruit|vegetables|air-flown|bananas|beef|pork|poultry|seafood|philippine|rice)$/.test(item.category)) });
+    // Only the second. What they had last time isn't what they want now.
+    const second = [(a, b) => `last time ${a}, this time ${b}`, (a, b) => `last week 2 cs ${a}, this week 3 cs ${b}`, (a, b) => `${a} last time, ${b} this time`, (a, b) => `do not include ${a} with my ${b}`, (a, b) => `the customers dont like ${a}, send ${b}`, (a, b) => `nobody buys ${a}, send ${b}`, (a, b) => `2 cs ${b}. no ${a}`, (a, b) => `I need ${b}. Please leave out ${a}`, (a, b) => `${b}. skip the ${a}`,
+      (a, b) => `${a}, no longer needed. 5 cs ${b}`, (a, b) => `5 cs ${b}. ${a} later`, (a, b) => `5 cs ${b}, ${a} next week`, (a, b) => `we got ${a} last week so this week only ${b}`, (a, b) => `${a} ❌ ${b} ✅`, (a, b) => `got ${a}, wanted ${b}`, (a, b) => `you sent ${a}, we ordered ${b}`, (a, b) => `yes to ${b}, no to ${a}`, (a, b) => `switch from ${a} to ${b}`, (a, b) => `send ${b}. not the ${a} one`, (a, b) => `cancel ${a}. keep ${b}`, (a, b) => `no problem if out of ${a}, 2 cs ${b} is fine`];
+    // Plain orders, whatever else is said, and never "these come closest"
+    for (const one of [(a) => `dont want to run out of ${a} this weekend`, (a) => `we dont have any ${a} left for the weekend`, (a) => `4 cs ${a} no subs for Tumon cafe Friday`, (a, b) => `not a huge order, just 2 cs ${a} and 1 ${b}`]) each((a, b) => { const typed = one(a, b); const found = findItems(items, typed); report([...judge(typed, one.length > 1 ? [a, b] : [a], []), found.over && !findItems(items, a).over && !findItems(items, b).over && "says these come closest"].filter(Boolean), typed); });
+    each((a, b, c) => { const typed = `${a}, no ${b}, plus 2 cs ${c}`; report(judge(typed, [a, c], [b], { ask: made(a).ask || made(c).ask }), typed); });
+    // What's in ketchup, or in a candy bar, is a question for the office
     for (const one of second) each((a, b) => { const typed = one(a, b); report(judge(typed, [b], [a], made(b)), typed); });
     for (const one of [(a, b, c) => `no ${a} or ${b} just ${c}`, (a, b, c) => `I need ${c}. Please leave out ${a} and ${b}`]) each((a, b, c) => { const typed = one(a, b, c); report(judge(typed, [c], [a, b], made(c)), typed); });
     // Both, and it never says one was left out

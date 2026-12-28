@@ -338,7 +338,10 @@ export const KEPT = [
   ["last time eggs, this time also romaine", "doubt"], ["last time 2 cs eggs, this time no eggs", "unsure", { never: /Eggs/ }], ["last week no eggs, this week eggs", /Eggs/], ["you forgot the eggs last time, romaine this time", "doubt"],
   ["besides eggs, we also need 2 cs romaine and 1 cs garlic", undefined, { lines: ["eggs", "2 cs romaine", "1 cs garlic"], without: [] }], ["besides ribeye, what steaks do you have", /Striploin/, { never: /Ribeye/ }], ["besides romaine what lettuce do you have?", /Lettuce/, { never: /Romaine/ }], ["besides eggs what do you have", null],
   ["5 cs prime 20z", size(/PRIME/)], ["hot sauce 3.4z", /3.4 oz/], ["lucerne strawberry ice cream", close(/Lucerne .*Ice Cream/), { never: /Baskin/ }], ["prime ribeye", confirm(/Ribeye/)], ["skittles and lime", undefined, { lines: ["skittles", "lime"] }],
-  ["ribeye if not frozen", /Chilled/, { never: /Frozen/ }], ["shrimp if not cooked", /Shrimp/, { never: /Cooked/ }], ["Skittles peach, 1 cs romaine", undefined, { lines: ["Skittles peach", "1 cs romaine"] }]
+  ["ribeye if not frozen", /Chilled/, { never: /Frozen/ }], ["shrimp if not cooked", /Shrimp/, { never: /Cooked/ }], ["Skittles peach, 1 cs romaine", undefined, { lines: ["Skittles peach", "1 cs romaine"] }],
+  // Other than, later, and what a size or a flavor goes with
+  ["other lettuce than romaine", /Lettuce/, { never: /Romaine/ }], ["any other candy than skittles", /3 Musketeers/, { never: /Skittles/ }], ["another steak than ribeye", /Striploin/, { never: /Ribeye/ }], ["anything but sour skittles", /Skittles/, { never: /Sour/ }], ["anything but mango okf", "unsure", { first: /OKF/, never: /Mango/ }],
+  ["2 cs eggs, pay next week", "unsure"], ["2 cs romaine, deliver next week", /Romaine/], ["mango okf in cans", close(/OKF/)], ["snickers or twix in 20oz", undefined, { lines: ["snickers", "twix in 20oz"] }], ["whipping cream no quart cartons", "unsure"], ["cream cheese, no quart cartons", /Cream Cheese/], ["half gallon vanilla ice cream", size(/Vanilla/)], ["[x] romaine [ ] iceberg", "unsure"]
 ];
 
 /** [typed, item picked (or null for the general Ask), rows after Item and Pack, the question offered, or in the box when nothing is typed]. */

@@ -8,6 +8,7 @@ import { fullName, type Item } from "./data";
 import type { Ask } from "./hooks";
 import { belongs, namesAnother, VARIETY } from "./groups";
 import { readRequest, type Request } from "./request";
+import { RECASTS } from "./recast";
 import { ADDS, AT_THE_END, BESIDES, EACH_KIND, eachOf, FROM_WHOM, lastNo, letGo, NO_THING, NOBODY, noForAll, NOT_FORM, ON_THE_COB, ONES_WITH, onlyKind, onlyNumbers, OR_SIZE, OTHER_SIZE, refs, SAYS_FORM, thenPlease, thisTime, TURNS_DOWN, UNFORMED, WHAT_ELSE, WHICH_ONE, whoFor, yesAndNo } from "./said";
 import { IN_FOOD, ruledOut, setAside, THEN, tidyNo, type RuledOut } from "./ruled-out";
 import { hasSize } from "./sizes";
@@ -440,8 +441,21 @@ function around(items: Item[], query: string): Edit[] {
   // "3 cs romaine and swap the green leaf for red leaf"
   const swap = /(?<=[a-z\d][\s,;.]*)(?:(?:and|then|but|also|please|pls) )*\b(?:swap|switch|trade|replace|change)(?: out)? (?:the |my |our )?([a-z][a-z' -]*?) (?:for|with|to) (?:the |some )?([a-z\d][a-z\d' -]*?)(?=\s*(?:$|[,.;!\n]| (?:t(?:hn|h|n)x|thanks?|thank you|ty|please|pls|hi|hello)\b))/i.exec(query);
   if (swap && goods(swap[1] ?? "") && goods(swap[2] ?? "") && goods(query.slice(0, swap.index))) add(swap.index, swap.index + swap[0].length, `${/[,;.]\s*$/.test(query.slice(0, swap.index)) ? "" : ", "}${swap[2]}, no ${swap[1]}`);
+  for (const [said, plainly, things] of RECASTS) for (const found of query.matchAll(said)) if (things.every((i) => goods(found[i] ?? ""))) add(found.index, found.index + found[0].length, plainly(found));
+  // "Snickers or Twix in 20 oz": the size is for both.
+  for (const found of query.matchAll(/\b([a-z][a-z\d'& ]*?) or ([a-z][a-z\d'& ]*?)( in \d+(?:\.\d+)? ?(?:fl ?)?(?:oz|z|g|ml|l|lbs?|ct)\b)/gi)) {
+    const at = found.index + (found[1] ?? "").length;
+    if (goods(found[1] ?? "") && goods(found[2] ?? "")) add(at, at + 1, `${found[3]} `);
+  }
+  // "4 cs romaine for Tumon cafe Friday"
+  for (const found of query.matchAll(/(?<=[a-z]{3}) for (?:the |our |my )?([a-z'\u2019]+ )(?:[a-z'\u2019]+ )?(?:cafe|café|restaurant|hotel|resort|kitchen|bakery|catering)(?=\s*(?:$|[,.;!\n]|(?:on |by |this |next )?(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\b|today|tomorrow|please|pls|thanks?))/gi)) if (!goods(found[1] ?? "")) add(found.index, found.index + found[0].length, "");
+  // "Anything but sour skittles"
+  const [all = "", of = "", kind = ""] = /^\W*(?:anything|any|everything|all)(?: of them)? (?:but|except)(?: the)? ((?:[a-z]+ )+?)([a-z&']+)\W*$/i.exec(query) ?? [];
+  if (all && goods(kind) && of.trim().split(" ").every(isFlavor)) add(0, query.length, `${kind}, no ${of.trim()}`);
   // "Last time eggs, this time romaine" is romaine. "Besides eggs we also need romaine" is both.
-  for (const [start, end] of thisTime(query)) if (goods(query.slice(start, end).replace(/\b(?:last|this) [a-z]+/gi, "")) || start > 0) add(start, end, "");
+  for (const [start, end] of thisTime(query)) add(start, end, "");
+  // "2 cs romaine. No iceberg. 3 cs garlic"
+  for (const [start, end] of matches(/(?<=\b(?:no|not|without|skip|cancel) [a-z][a-z' ]*)\.\s+(?=\d+ ?(?:x |cs |cases? |bags? |box(?:es)? |lbs? )(?:of )?[a-z])/gi, query)) add(start, end, "; ");
   const both = !/\b(?:what|which|any|anything|else|no|not|never|don['\u2019]?t)\b/i.test(query) && ADDS.test(query) ? BESIDES.exec(query) : null;
   if (both && goods(both[2] ?? "")) {
     const at = both[0].indexOf(both[2] ?? "", (both[1] ?? "").length + 7);
@@ -1753,10 +1767,11 @@ function inPieces(items: Item[], words: string): Match {
 /** "Lucerne strawberry": they make other flavors, and it's still Lucerne they want. Never someone else's, and never the fruit. */
 const NO_FLAVOR = new Set("milk butter cream bread cake beef steak chicken vegetable fruit salad tortilla sugar salt vinegar soda tea fried".split(" ").map(stem));
 const isFlavor = (word: string) => (FLAVOR_STEMS.has(stem(word)) || /^bananas?$/.test(word)) && !NO_FLAVOR.has(stem(word));
-function ofFlavor(items: Item[], words: string): Match | undefined {
-  const brand = brandsOf(items).filter((one) => `${words} `.startsWith(`${folded(one)} `)).sort((a, b) => b.length - a.length)[0];
+function ofFlavor(items: Item[], asked: string): Match | undefined {
+  const words = asked.replace(/(?: in)? (?:cans?|bottles?)$/, "");
+  const brand = brandsOf(items).filter((one) => `${words} `.startsWith(`${folded(one)} `) || (words.endsWith(` ${folded(one)}`) && !/^prime$/i.test(one))).sort((a, b) => b.length - a.length)[0];
   const theirs = items.filter((item) => item.brand === brand);
-  const rest = brand ? words.slice(folded(brand).length).trim().split(" ").filter(Boolean) : [];
+  const rest = brand ? ` ${words} `.replace(` ${folded(brand)} `, " ").trim().split(" ").filter((word) => word && !COMES_IN.test(word) && !FILLER.test(word) && !/^(?:in|cans?|bottles?)$/.test(word)) : [];
   if (!theirs.some(({ category }) => FLAVORED.has(category) || category === "bread") || !rest.some(isFlavor)) return undefined;
   if (!rest.every((word) => isFlavor(word) || theirs.some((item) => has(item, word))) || theirs.some((item) => rest.every((word) => has(item, word)))) return undefined;
   const said = (item: Item) => rest.filter((word) => has(item, word)).length;
