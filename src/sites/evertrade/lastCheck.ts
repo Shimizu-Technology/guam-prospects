@@ -16,6 +16,8 @@ const ONE_WAY: [RegExp, string][] = [
   [/\b(?:item|code|part|model|stock|cat(?:alog)?|sku|ref|style|product|scoop|disher)s? no\.? (?=[a-z]*\d)|\bno\. ?(?=\d)/gi, " "],
   [/\b(?:x|extra)[- ]?large\b|\bxl\b/gi, "sizexl"],
   [/\bmedium density\b/gi, "mediumdensity"],
+  // "Drop off 4 cases" is a delivery.
+  [/\bdrop(?:ping|ped)?[- ]?off\b/gi, "bring"],
   // A knife with a rounded tip isn't round.
   [/\brounded tip/gi, "roundedtip"],
   [/\b(paper|poly|cello|plastic|individually)[- ]?wrap(?:p?ed|p?ers?|pings?|s)?\b/gi, "$1wrap"],
