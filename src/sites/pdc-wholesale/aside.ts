@@ -60,6 +60,8 @@ const SHORT: [RegExp, string][] = [
   [/^\s*(?:is|are) there no more ([a-z][a-z ]*?)\s*\?*\s*$/i, "$1"],
   [/^\s*([a-z][a-z ]{2,30}?) x\s*,\s*(.+)$/i, "$2, no $1"],
   [/\b(?:without|no) (?:any )?breading\b/gi, "not breaded"],
+  // "Shrimp, no cooked cuts": the no is on "cooked".
+  [/\b(without|no|not) ((?:any )?(?!(?:cold|other|more|special|custom)\b)[a-z-]+) cuts\b/gi, "$1 $2"],
   [/(\b(?:without|no|not) [a-z]+) and (?=(?:an? )?(?:\d+ )?(?:cases?|cs|bags?|box(?:es)?) )/gi, "$1, "],
 ];
 export function inFull(query: string): string {
