@@ -110,6 +110,11 @@ const NAMED_FIRST: [frame: string, shown: string, never: string][] = [
   ["5 cs {a}; hold {b}", "a", "b"],
   ["{a}, no durian", "a", ""],
   ["PO#4471 {a} 10", "a=", ""],
+  ["besides {a} we also need {b}", "ab=", ""],
+  ["besides {a} we need {b} too", "ab=", ""],
+  ["{a} if you have it, if not {b}", "ab=", ""],
+  ["{b} if no {a}", "ab=", ""],
+  ["no {b} or {c} just {a}", "a", "bc"],
 ];
 const NAMED_FIRST_JA: [frame: string, shown: string, never: string][] = [
   ["{a}は要りません。{b}をお願いします", "b", "a"],
@@ -136,6 +141,9 @@ const NAMED_FIRST_JA: [frame: string, shown: string, never: string][] = [
   ["{a}をキャンセルして{b}は残してください", "b", "a"],
   ["{a}は保留、{b}は2倍で", "b", "a"],
   ["{a}×3 {b}×2", "ab=", ""],
+  ["{a}のほかに、{b}も必要です", "ab=", ""],
+  ["{a}があれば{a}、なければ{b}", "ab=", ""],
+  ["{a}がなければ{b}をお願いします", "ab=", ""],
 ];
 
 /** The no comes after the name, or one thing in an order is marked off: every two lines, in each wording. */
@@ -180,8 +188,8 @@ export function afterTheName(check: (group: string, what: string, got: string, w
 }
 
 /** One thing wanted and one turned down, with nothing else to read. {a} is wanted, {b} isn't. A = marks one that can't be about what is in it. */
-const CLEAR = ["{a} 5 cs, no {b}", "no {b}, 5 cs {a}", "no {b} please, just {a}", "{a} 3 cs, skip the {b}", "swap the {b} for {a}=", "{a} instead of {b}=", "last order had {b}, this time {a} only=", "{a} this time not {b}=", "{a} this week, {b} next week=", "cancel the {b} and send 2 cs {a}", "{a} 2 cs - no {b} needed", "Hyatt Regency Guam, 10 cases of {a}, no {b}"];
-const CLEAR_JA = ["{a}5箱、{b}なし", "{a}5箱、{b}は不要です", "{b}は要りません、{a}だけ", "今回は{b}不要、{a}を4ケース=", "{b}を{a}に変更してください=", "{b}の代わりに{a}を3箱=", "{b}じゃなくて{a}をお願いします=", "前回は{b}でした、今回は{a}だけ=", "{a}は今週、{b}は来週で=", "{a}5箱 {b}なし", "{a}2ケース、{b}は抜きで", "居酒屋さくら、{a}3箱、{b}なし"];
+const CLEAR = ["{a} 5 cs, no {b}", "no {b}, 5 cs {a}", "no {b} please, just {a}", "{a} 3 cs, skip the {b}", "swap the {b} for {a}=", "{a} instead of {b}=", "last order had {b}, this time {a} only=", "{a} this time not {b}=", "{a} this week, {b} next week=", "cancel the {b} and send 2 cs {a}", "{a} 2 cs - no {b} needed", "Hyatt Regency Guam, 10 cases of {a}, no {b}", "2 cs {a}. no {b}", "I need {a}. Please leave out {b}", "last week 2 cs {b}, this week 3 cs {a}=", "{b} last time, {a} this time=", "the customers dont like {b}, send {a}=", "nobody buys {b}, send {a}="];
+const CLEAR_JA = ["{a}5箱、{b}なし", "{a}5箱、{b}は不要です", "{b}は要りません、{a}だけ", "今回は{b}不要、{a}を4ケース=", "{b}を{a}に変更してください=", "{b}の代わりに{a}を3箱=", "{b}じゃなくて{a}をお願いします=", "前回は{b}でした、今回は{a}だけ=", "{a}は今週、{b}は来週で=", "{a}5箱 {b}なし", "{a}2ケース、{b}は抜きで", "居酒屋さくら、{a}3箱、{b}なし", "{a}を2ケース。{b}はなし。", "先週は{b}2ケース、今週は{a}3ケース=", "{b}は前回、今回は{a}="];
 /** Nobody puts chopsticks in rice, and nothing of ours goes into a cabbage: beside these the no is a line of the order. */
 const NOT_A_RECIPE = new Set<GoodsId>(["fish", "produce", "rice", "kitchen", "foodpack", "daily", "hotel", "seasonal"]);
 /** But these may well have the second in them: shrimp gyoza, rice crackers, tea with brown rice. */

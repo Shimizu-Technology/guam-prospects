@@ -1773,6 +1773,17 @@ function settled(typed: string): string {
     .replace(/\byou guys\b/gi, "you").replace(/\bsend over\b/gi, "send").replace(/\ba couple(?: of)?(?= (?:cases?|cs|box(?:es)?|bags?|packs?)\b)/gi, "2").replace(/\b(tomorrow|this|today) (?:morning|afternoon|evening)\b/gi, "$1")
     // "Rice x3 trays x2", "candy 2 trays 1": trays are ours too, and not how the rice is packed.
     .replace(/(\bx\s?\d+)\s+(?=(?:trays?|containers?|bowls?)\s+x\s?\d)/gi, "$1, ").replace(/(?<=[a-z]\s+)(\d+)\s+(?=(?:trays?|containers?|bowls?)\s+\d+\s*(?:$|[a-z]))/gi, "$1, ");
+  // "Besides rice we also need udon", "rice if you have it, if not udon", "udon if no soba": both are asked for.
+  const both = (lead: string, next: string) => goodsIn(lead).length > 0 && goodsIn(next.split(/[.;!\n。]/)[0]!).length > 0;
+  text = text
+    .replace(/(?<=\d)z\b/gi, " oz")
+    .replace(/^\s*(?:besides|in addition to|on top of|along with)\s+([^,;.!?\n]+?),?\s+(?:(?:we|i)(?:['’]?(?:d|ll))?\s+)?(?:also\s+|still\s+)?(?:need|want|like|will take|send|add)\s+(.+)$/is, (whole, one: string, two: string) => (both(one, two) && !refuses(one) ? `need ${one}, ${two.replace(/\s+(?:too|as well|also)(?=\s*[.!]*\s*$)/i, "")}` : whole))
+    .replace(/^([^.;!?\n]+?)\s+if (?:you|u) (?:have|got|have got) (?:it|them|any|some)\s*[,;.]?\s*(?:(?:and|or)\s+)?(?:if not|otherwise|or else|else|or)\s*,?\s+(?:then\s+|just\s+|send\s+)?(.+)$/is, (whole, one: string, two: string) => (both(one, two) ? `${one}, ${two}` : whole))
+    .replace(/^([^,.;!?\n]+?)\s+if (?:(?:there(?:['’]?s| is| are)|(?:you|u)(?:['’]?re| are| r| have| got)?)\s+)?(?:no|out of)\s+(.+)$/is, (whole, one: string, two: string) => (both(one, two) ? `${one}, ${two.replace(/\s+left\b/i, "")}` : whole))
+    .replace(/の(?:ほか|他)に(?:は|も)?[、\s]*(?=何|なに|どんな)/g, "以外に")
+    .replace(/^([^、。\n]+?)の(?:ほか|他)に(?:も)?[、\s]*(?!何|なに|どんな)(.+)$/s, (whole, one: string, two: string) => (both(one, two) ? `${one}、${two}` : whole))
+    .replace(/^([^、。\n]+?)が(?:あれば|ある場合は)[^、。\n]*[、\s]*(?:なければ|無ければ|ない場合は|なかったら)[、\s]*(.+)$/s, (whole, one: string, two: string) => (both(one, two) ? `${one}、${two}` : whole))
+    .replace(/^([^、。\n]+?)が(?:なければ|無ければ|ない場合は|なかったら)[、\s]*(.+)$/s, (whole, one: string, two: string) => (both(one, two) ? `${one}、${two}` : whole));
   text = text.replace(/\b86(?:['’]?d)? the (?=[a-z])/gi, "cancel the ");
   const starts = (next: string) => goodsIn(next.split(/[,;.!\n、。]/)[0]!.split(/\s+/).slice(0, 4).join(" ")).length > 0 && !/^\s*(?:off|out|away|back|from|to|in|on|at|up|it|them)\b/i.test(next);
   // "Hold rice" on an order takes it off. "Hold rice for me" doesn't.
