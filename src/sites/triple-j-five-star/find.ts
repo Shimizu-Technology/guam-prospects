@@ -1318,15 +1318,15 @@ const inside = (watch: string) => {
 const PICTURES: Record<string, string> = site.imagery.stills;
 /** A dish link, with what goes in it. The first one is the dish in the row's picture, so what the picture shows counts too. */
 const DISH_SAYS = CUTS.flatMap((cut) => cut.dishes.map((d, i) => ({ of: cut, name: d.name, says: `${d.name}, ${d.short ?? ""}, ${inside(d.watch)}, ${i === 0 ? (PICTURES[`row-${cut.id}`] ?? "").replace(/\bcut\b/g, "") : ""}` })));
-/**
- * The last check looks for a no and then what comes after it. Three ways of talking put them the other way round, so those are put
- * plainly first: "brisket, no. Ribeye, yes", "tri-tip if there's no strip loin" (both are wanted), and "no bone: ribeye, strip loin".
- */
 const ANSWERS_AFTER = /^(?!\s*(?:yes|no|not)\b)(?=[^]*\byes\b)[^]*\b(?:yes|no|nope|nah)\W*$/iu;
+/**
+ * The shared check looks for a no and what it's about. Four ways of writing one are put plainly for it, and each still counts as a no:
+ * "brisket yes ribeye no tri-tip yes", "brisket's not for us", "no bone: ribeye, strip loin", and "brisket no. 120", which is a number.
+ */
 const forCheck = (said: string) =>
-  (ANSWERS_AFTER.test(said) ? said.replace(/(?<=[\p{L}\d][®’'"]?\s*[:=(?–—-]?\s*)\b(?:no|nope|nah)\b(?=\W|$)/giu, ".") : said)
-    .replace(/\bif (?:(?:there(?:[’']?s| is| are)|you(?:[’']ve)?(?: have| got)?|u(?: have| got)?) )?(?:not?|none)\b/giu, "or")
-    .replace(/\b(?:no|not|cancel|skip|(?:do ?n[’']?t|do not) (?:need|want)|not for (?:us|me))(?=[^\S\n]*(?:[\n.,;?!)/]|$))/giu, "")
+  (ANSWERS_AFTER.test(said) ? said.replace(/(?<=[\p{L}\d][®’'"]?\s*[:=(?–—-]?\s*)\b(?:(no|nope|nah)|yes)\b[ ,/)-]*/giu, (_, no?: string) => (no ? "no. " : ". ")) : said)
+    .replace(/\bno\. ?(?=\d{3})/giu, "")
+    .replace(/(?:[’']?s| is| are)? not for (?:us|me)(?=\s*(?:[.,;!]|$))/giu, " no")
     .replace(/\b(no|not|without) (bones?|smoked|grilled|cooked): ?/giu, "$1 $2. ");
 /** The last check. Whatever the search made of it, a row, dish or picture that says everything they said no to stays off the page. It only takes away. */
 function checked(typed: Typed, text: string, rows: Item[] = CUTS): Typed {

@@ -4052,3 +4052,9 @@ prime rib roast without the holiday recipe | ~ rib-roast; without Holiday rib ro
 no smoked anything, 3 cs brisket | ~ brisket; raw only
 teppanyaki ribeye nope, plain ribeye yes | none; unclear no; without Teppanyaki
 water & milk, avoid california sunshine | ~ hawaii-water pauls
+# Yes and no after each name, one line of each.
+tenderloin: yes brisket: no nathan’s: yes | ~ tenderloin nathans
+tenderloin: yes  beef patties: no  california sunshine: yes | ~ tenderloin california-sunshine
+tenderloin: yes ribeye: no beef patties: yes | ~ tenderloin patties
+tenderloin yes strip loin no ribeye roast yes | ~ tenderloin rib-roast
+hi, no brisket, ribeye yes | ~ ribeye
