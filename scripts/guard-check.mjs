@@ -79,6 +79,9 @@ const CASES = {
   "- pita\n- rye bread": [[], ["Pita", "Rye bread"]],
   "tofu yes, natto no, miso yes": [["Natto"], ["Tofu", "Miso"]],
   "rice if you have it, if not udon": [[], ["Rice", "Udon"]],
+  "no taro, 4 packs pita or brioche": [["Taro rolls"], ["Pita", "Brioche buns"]],
+  "no 4 pack or 6 pack buns": [["Buns 4 pack", "Buns, 6 ct"], ["Buns, 12 pack"]],
+  "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
 let bad = 0;
@@ -86,5 +89,6 @@ for (const [text, [go, stay]] of Object.entries(CASES)) {
   for (const row of go) if (!ruledOut(text, row)) { bad += 1; console.log(`still shown: ${text} => ${row}`, refusals(text)); }
   for (const row of stay) if (ruledOut(text, row)) { bad += 1; console.log(`wrongly hidden: ${text} => ${row}`, refusals(text)); }
 }
+if (ruledOut("ramen no", "Ramen", true) || !ruledOut("no ramen no", "Ramen", true)) { bad += 1; console.log("typing: ramen no"); }
 console.log(bad ? `${bad} problems` : `guard: ${Object.keys(CASES).length} searches kept what they should`);
 process.exit(bad ? 1 : 0);
