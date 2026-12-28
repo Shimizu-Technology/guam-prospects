@@ -122,7 +122,7 @@ export function Range() {
   }, [searching]);
   /** Their words are in the box and the search isn't here yet. Asking already works. */
   const waiting = searching && typeof finder !== "object";
-  const read: Pick<Result, "held" | "either" | "alcohol" | "diet" | "no" | "left" | "topic" | "also" | "rest" | "exact" | "other" | "browse" | "off" | "hold" | "unlisted"> & { found: { line: Line; subject: Subject }[] } = !typed
+  const read: Pick<Result, "held" | "either" | "alcohol" | "diet" | "no" | "left" | "topic" | "also" | "rest" | "exact" | "other" | "browse" | "off" | "hold" | "unlisted" | "about" | "short"> & { found: { line: Line; subject: Subject }[] } = !typed
     ? EVERYTHING
     : typeof finder === "object"
       ? (typing ? finder.soFar(query) : finder.search(query, answered?.yes))
@@ -214,27 +214,31 @@ export function Range() {
           </span>
         )}
         {hold && <span className="spe-also">{t(copy.hold, { item: hold.join(lang === "ja" ? "」「" : ", ") })}</span>}
-        {(rest || (!naming && (off || result.no))) && <span className="spe-also">{t(copy.allOfIt)}</span>}
+        {(rest || (!naming && result.short)) && <span className="spe-also">{t(copy.allOfIt)}</span>}
         <span>{t(diet ? copy.cantTell : copy.pickOne)}</span>
       </>
     );
   }
 
   /** Nothing on the list to show: say why, and let the buyer send exactly what they typed. */
-  function nothing(): { title: Pair; body?: ReactNode } {
+  function nothing(): { title: Pair; body?: ReactNode; empty?: boolean } {
     if (typing && !waiting) return { title: copy.waiting };
+    // The other side may hold only part of what they named, so Japanese just says where the cards are.
+    if (elsewhere && lang === "ja" && result.short) return { title: everywhere.length === 1 ? copy.otherOne : copy.otherMany };
     if (elsewhere)
       return {
         title: group === "food" ? copy.noFood : copy.noGoods,
         body: t(everywhere.length === 1 ? copy.otherOne : copy.otherMany, { n: String(everywhere.length), group: plain(group === "food" ? copy.goods : copy.food) }),
       };
     if (waiting) return { title: copy.failedTitle, body: t(copy.failedBody) };
+    // Japanese gives no reason: whatever was typed, these two are true.
+    if (lang === "ja" && !result.alcohol) return { title: result.about ? copy.cantTell : copy.unsure, empty: !(result.about || unsure || result.topic || result.left || result.diet || result.no) };
     if (unsure) return { title: copy.unsure, body: t(copy.unsureBody) };
     if (result.alcohol) return { title: copy.alcoholTitle, body: t(copy.alcoholBody) };
     if (result.topic === "trade") return { title: copy.tradeTitle, body: t(copy.tradeBody) };
     if (result.left) return { title: copy.leftOutTitle, body: t(copy.leftOutBody) };
     if (result.diet || result.no) return { title: copy.cantTell, body: t(copy.dietBody) };
-    return { title: copy.emptyTitle, body: t(copy.emptyBody) };
+    return { title: copy.emptyTitle, body: t(copy.emptyBody), empty: true };
   }
 
   /** The button goes once it is pressed, so the reader is taken to what it brought. */
@@ -390,11 +394,11 @@ export function Range() {
             ) : (
               <>
                 {/* A search for Saipan is answered above. */}
-                {!(inSaipan && nothing().title === copy.emptyTitle) && (
+                {!(inSaipan && nothing().empty) && (
                   <>
-                    <h2>{t(nothing().title)}</h2>
-                    {/* Holds its place, so the button under it doesn't move when the message comes. */}
-                    <p className={nothing().body ? undefined : "spe-held"} aria-hidden={nothing().body ? undefined : true}>{nothing().body ?? t(copy.emptyBody)}</p>
+                    <h2>{t(nothing().title, { n: String(everywhere.length), group: plain(group === "food" ? copy.goods : copy.food) })}</h2>
+                    {/* Holds its place, so the button under it doesn't move when the message comes. Japanese has only the heading. */}
+                    {(lang === "en" || nothing().body) && <p className={nothing().body ? undefined : "spe-held"} aria-hidden={nothing().body ? undefined : true}>{nothing().body ?? t(copy.emptyBody)}</p>}
                   </>
                 )}
               </>

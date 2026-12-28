@@ -59,6 +59,10 @@ export interface Result {
   rest?: boolean;
   /** The search has words that aren't plain searching or ordering, so it may mean the opposite. The page says so, and shows these only when asked: the lines for the parts that read plainly by themselves. Often none. */
   held?: Found[];
+  /** It asks about salt, sugar, an allergy or what is in it. */
+  about?: boolean;
+  /** Cards are shown, and something was turned down or a line they named isn't among them. */
+  short?: boolean;
   /** They asked to see what there is, so this is the whole list. */
   browse?: boolean;
 }
@@ -110,7 +114,7 @@ const ONLY = new Map<string, GoodsId[]>([
 ]);
 const PLAIN = new Set(list("sugar, salt, sodium, 砂糖, 塩, しお, さとう"));
 /** Printed facts about a product that nothing here prints. */
-const CLAIM = list("low sodium, reduced sodium, less sodium, low salt, no salt added, low sugar, organic certified, sugar free, sugarfree, unsweetened, boneless, skinless, 骨なし, 皮なし, 減塩, 低糖, 糖質, 低カロリー, 無糖, シュガーフリー, ノンシュガー");
+const CLAIM = list("low sodium, reduced sodium, less sodium, low salt, no salt added, low sugar, organic certified, sugar free, sugarfree, unsweetened, boneless, skinless, 骨なし, 皮なし, 減塩, 無添加, 低糖, 糖質, 低カロリー, 無糖, シュガーフリー, ノンシュガー");
 const ALCOHOL = list(
   "sake, beer, wine, shochu, soju, liquor, alcohol, spirit, whisky, whiskey, vodka, gin, rum, tequila, umeshu, highball, chuhai, nihonshu, 酒, お酒, 日本酒, 清酒, 焼酎, しょうちゅう, ビール, 生ビール, ワイン, 赤ワイン, 白ワイン, 酒類, アルコール, ウイスキー, ウィスキー, 梅酒, チューハイ, ハイボール, 発泡酒, にほんしゅ, スピリッツ, さけ, おさけ, asahi, asahi super dry, super dry, asahi beer, kirin, kirin ichiban, kirin beer, sapporo, sapporo beer, sapporo premium, suntory, suntory whisky, hibiki, nikka, yebisu, dassai, gekkeikan, hakutsuru, ozeki, choya, iichiko, アサヒ, スーパードライ, アサヒスーパードライ, キリン, キリン一番搾り, 一番搾り, サッポロ, サッポロ黒ラベル, 黒ラベル, サントリー, 響, ニッカ, エビス, ヱビス, 獺祭, 月桂冠, 白鶴, チョーヤ, いいちこ, awamori, orion, orion beer, 泡盛, あわもり, オリオン, オリオンビール, 地酒, jizake",
 );
@@ -1662,6 +1666,15 @@ const TICK = /[\s:=-]+(?:y|yes)\s*(?=$|[/,;、\n|.])/gi;
 /** What they said when the page asked whether the things after a no are wanted: "tofu and miso", yes or no. */
 let answerGiven: boolean | undefined;
 export function search(query: string, wanted?: boolean): Result {
+  const read = answerTo(query, wanted);
+  if (read.browse) return read;
+  const about = !read.found.length && (LESS.test(query) || contents(query) || asWanted(query).without.some(({ thing }) => IN_FOOD.test(thing)));
+  const shown = (read.found.length ? read.found : (read.held ?? [])).map(({ line: { id } }) => id);
+  const short = shown.length > 0 && Boolean(read.no || read.off || read.rest || refuses(query) || REFUSES_JA.test(query) || /くな[いく]/.test(query) || goodsIn(query).some((word) => !linesOf(word).some((id) => shown.includes(id))));
+  return about || short ? { ...read, ...(about && { about }), ...(short && { short }) } : read;
+}
+const LESS = /控え|ひかえ|少なめ|すくなめ|低め|低塩|薄味|カフェイン|糖|甘さ|カロリー|アレルギ|栄養|原料|\b(?:salty?|sugar|sweet|caffeine|decaf|calorie)/i;
+function answerTo(query: string, wanted?: boolean): Result {
   const typed = query.trim();
   if (!typed) return look(typed);
   const before = answerGiven;
@@ -1716,7 +1729,10 @@ const YES_ANY = /^(?:y|yes|必要|要る?|いる|あり|[○〇◯])(?:です)?$
 const NOT_ANY = /^(?:(?:今回は?)?(?:不要|なし|無し|(?:い|要)ら(?:ない|ん)|(?:い|要)りません)(?:です)?|(?:0|zero)(?:\s*[^\d\s]{1,6})?|none|no|nope|skip|not needed|[x×✕✗❌-])$/i;
 /** "Udon: 5 cases, soba: none", うどん：5ケース、そば：不要. Written out plainly, or null when a line of it can't be read. */
 function amounts(typed: string): string | null {
-  const lines = typed.normalize("NFKC").split(/[、,;。\n]+/).map((line) => line.trim()).filter(Boolean).map((line) => /^([^:→]+?)\s*(?::|→|->|=>)\s*(.+?)\.?$/.exec(line));
+  const parts = typed.normalize("NFKC").split(/[、,;。\n]+/).map((line) => line.trim()).filter(Boolean);
+  const lines = parts.map((line) => /^([^:→]+?)\s*(?::|→|->|=>)\s*(.+?)\.?$/.exec(line));
+  // うどん 5ケース / そば：なし: beside a plain no, a line with its amount after a space reads the same.
+  if (lines.some((line) => line && NOT_ANY.test(line[2]!))) for (const [i, said] of parts.entries()) lines[i] ??= /^(\D+?)\s+([1-9]\d*\s*[^\s\d]{0,8})$/.exec(said);
   if (lines.length < 2 || lines.filter(Boolean).length < 2) return typed;
   if (!lines.some((line) => line && NOT_ANY.test(line[2]!))) return lines.some((line) => line && /^\d.*(?:なし|無し|抜き|不要|以外)/.test(line[2]!) && goodsIn(line[1]!).length > 0) ? null : typed;
   const read = lines.map((line) => (line && goodsIn(line[1]!).length === 1 && !refuses(line[1]!) ? { name: line[1]!, many: line[2]!.replace(YES_ANY, ""), no: NOT_ANY.test(line[2]!) } : undefined));

@@ -130,10 +130,10 @@ export const range = {
   /** Over a line that only comes closest. */
   notQuite: p("Not quite it?", "お探しの品目と|違う場合は"),
   elseAsk: p("Ask about another product", "商品名を入力して|問い合わせる"),
-  emptyTitle: p("We couldn’t match that wording.", "一致する品目が|見つかりませんでした。"),
+  emptyTitle: p("We couldn’t match that wording.", "お探しの品目を|特定できませんでした。"),
   emptyBody: p("This page shows kinds of goods, not every product. Ask us, and your words go in the message.", "このページに|掲載しているのは、|商品の大まかな|分類のみです。|一覧にない商品も、|ご入力内容のまま|お問い合わせいただけます。"),
   /** Something they don't want, and nothing about what is in it. */
-  leftOutTitle: p("You’ve ruled something out, so we haven’t listed anything.", "除外のご希望が|含まれているため、|品目を|表示しておりません。"),
+  leftOutTitle: p("You’ve ruled something out, so we haven’t listed anything.", "お探しの品目を|特定できませんでした。"),
   leftOutBody: p("Ask us, and your words go in the message.", "ご入力内容のまま、|お問い合わせいただけます。"),
   /** An allergy, a diet, or what is in it. */
   dietBody: p("Ingredients, allergens and other product details aren’t listed here. Ask us, and your words go in the message.", "原材料や|アレルギー対応などの|詳細は|掲載しておりませんので、|ご入力内容のまま|お問い合わせください。"),

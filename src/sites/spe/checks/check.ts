@@ -3,7 +3,7 @@ import { LISTED as LINES, listed as line } from "../listed";
 import { add, message, offer, ourQuestion, starter } from "../message";
 import type { Lang, Subject } from "../lang";
 import type { Route } from "../message";
-import { ALL_ALONG, EITHER, LEFT_OFF, ANY_NO, HOW_ONLY, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, ON_TAP, OPENINGS, OPENINGS_ENGLISH, ORDERS, ORDERS_ENGLISH, SAME, SEARCHES } from "./cases";
+import { ALL_ALONG, CANT_TELL, NOT_SURE, EITHER, LEFT_OFF, ANY_NO, HOW_ONLY, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, ON_TAP, OPENINGS, OPENINGS_ENGLISH, ORDERS, ORDERS_ENGLISH, SAME, SEARCHES } from "./cases";
 import { NOT_PLAIN, NOT_PLAIN_ENGLISH, NOT_PLAIN_WHOLE, PLAIN, PLAIN_ENGLISH, PLAIN_WHOLE } from "./plain";
 import { names } from "./names";
 import { afterTheName, clearNo, pairs, polite } from "./pairs";
@@ -206,9 +206,14 @@ for (const typed of ["冷凍うどんは不要です。常温のうどんはあ�
   check("no word of how it is kept", JSON.stringify(typed), search(typed).found.map(({ subject }) => ("brief" in subject && subject.brief ? "brief" : "says both")).join(" "), "brief");
 for (const [typed, want] of LEFT_OFF) check("left off", JSON.stringify(typed), search(typed).off?.join(" | ") ?? "", want);
 for (const typed of ALL_ALONG) {
-  const { found, off, no, rest } = search(typed);
-  check("all of it goes along", JSON.stringify(typed), String(found.length > 0 && Boolean(off || no || rest)), "true");
+  const { found, short } = search(typed);
+  check("all of it goes along", JSON.stringify(typed), String(found.length > 0 && short), "true");
 }
+for (const [list, want] of [[CANT_TELL, "can't tell"], [NOT_SURE, "not sure"]] as const)
+  for (const typed of list) {
+    const { found, about } = search(typed);
+    check("no cards in Japanese", JSON.stringify(typed), found.length ? "cards" : about ? "can't tell" : "not sure", want);
+  }
 for (const { id, short } of LINES)
   for (const [b, j, own] of [["rice", "米", "rice"], ["nori", "海苔", "seaweed"], ["chopsticks", "箸", "kitchen"]] as const) {
     if (id === own) continue;
