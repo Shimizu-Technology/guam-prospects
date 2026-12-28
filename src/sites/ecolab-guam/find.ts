@@ -568,11 +568,11 @@ const GOES_BY: [RegExp, string][] = [
   [/\bsilver power\b/, "Solid Silver Power"],
 ];
 
-/** "Oven cleaner", "ice machine cleaner": ends in what kind of goods it is, and every word is a real one. Never what goes on a person. */
+/** "Oven cleaner", "ice machine cleaner": ends in what kind of goods it is, and every word is a real one. Never what goes on a person or an animal, or near what's eaten or drunk. */
 const GOODS = /^(?:[a-z]+[ -]){1,3}(?:cleaners?|removers?|polish|soaps?|sanitizers?|disinfectants?|shampoos?|wash|detergents?|deodorizers?|strippers?|sealers?|fresheners?|openers?|conditioners?)$/i;
-const isGoods = (said: string) => GOODS.test(said) && !/\b(?:skin|wounds?|faces?|eyes?|body|hair|mouth|teeth|human|people|person)\b/i.test(said) && !SOMEONE.test(plain(said)) && plain(said).split(" ").every((w) => OURS.has(w) || OURS.has(single(w)) || REAL_WORDS.has(w) || THEIRS.has(w));
+const isGoods = (said: string) => GOODS.test(said) && !/\b(?:skin|wounds?|faces?|eyes?|body|hair|mouth|teeth|human|people|person|dogs?|cats?|pets?|pupp(?:y|ies)|animals?|aquariums?|fish|vegetables?|veggies?|fruits?|produce|lettuce|salads?|meats?|chicken|poultry|food|drinking|water|wells?|cisterns?|tanks?|pools?|hot tubs?|jacuzzis?|spas?)\b/i.test(said) && !SOMEONE.test(plain(said)) && plain(said).split(" ").every((w) => OURS.has(w) || OURS.has(single(w)) || REAL_WORDS.has(w) || THEIRS.has(w));
 /** What gets cleaned that isn't in our own words. */
-const THEIRS = new Set("ice oven pizza fryer grill griddle microwave window windows pool spa carpet rug car truck boat vegetable veggie veggies fruit produce fridge freezer cooler refrigerator drain grout brick deck driveway tire wheel engine brass copper silver jewelry leather upholstery couch furniture wood marble granite keyboard screen lens coffee espresso machine maker brewer kettle dog cat pet aquarium tank cistern bbq barbecue hood vent chimney stove hot tub jacuzzi water jug mold mildew rust paint glue sticker graffiti gum wax tar ink odor pressure washer gutter roof concrete patio".split(" "));
+const THEIRS = new Set("ice oven pizza fryer grill griddle microwave window windows carpet rug car truck boat fridge freezer cooler refrigerator drain grout brick deck driveway tire wheel engine brass copper silver jewelry leather upholstery couch furniture wood marble granite keyboard screen lens coffee espresso machine maker brewer kettle bbq barbecue hood vent chimney stove jug mold mildew rust paint glue sticker graffiti gum wax tar ink odor pressure washer gutter roof concrete patio".split(" "));
 const SOMEONE = /\b(?:wife|husband|sons?|daughters?|kids?|child|children|baby|babies|mom|dad|nana|tata|dogs?|cats?|pets?|toddlers?|boys?|girls?)\b/;
 
 /** Null when nothing was asked, which shows everything. Any mark at all is a question. */
