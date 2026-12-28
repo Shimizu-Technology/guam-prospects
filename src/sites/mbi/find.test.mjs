@@ -15,10 +15,10 @@ import { has, list } from "./words.ts";
 
 const products = JSON.parse(fs.readFileSync(new URL("./products.json", import.meta.url), "utf8"));
 /**
- * What the page shows, last check and all. The kit's check reads these few orders as a no and hides what they want, so the
+ * What the page shows, last check and all. The kit's check reads "no gum or chocolate, chips" as a no to all three, so the
  * page asks. Our own search is still held to them until the kit reads them.
  */
-const KIT_READS_WRONG = [/\bif (?:not|no) /i, /^(?:ty |pls )?no [^,]+ or [^,]+, /i, /no flavou?r /i];
+const KIT_READS_WRONG = [/^(?:ty |pls )?no [^,]+ or [^,]+, /i];
 const find = (all, typed) => (KIT_READS_WRONG.some((form) => form.test(typed)) ? search : checked)(all, typed);
 const ids = (list) => list.map((p) => p.id).sort();
 const STANDARD = /^(?:Is this in stock, and what’s the price\?|Which (?:fish|cuts of (?:poultry|US beef)) do you have in stock, and what’s the price\?)$/;
@@ -1075,4 +1075,16 @@ test("swaps every way round, one kind of what they turned down, and “86 list�
   for (const typed of ["what do you have, no ketchup no gum no chips", "what do you have, no Raspberry no orange no Ham & Cheddar", "everything you have, no ketchup no gum"]) assert.ok(!ids(shownFor(typed)).some((id) => /ketchup|gum/.test(id)) && !(/Raspberry/.test(typed) && shownFor(typed).some((p) => p.kinds?.includes("Raspberry"))), typed);
   assert.deepEqual(ids(shownFor("juice, no 1 L")), ["sunkist-juice-small-carton"]);
   for (const typed of ["why is there no ketchup", "how come no ketchup", "you have no ketchup?", "you don't have any ketchup?", "ketchup please, don't be late", "ketchup fresh, never frozen", "need sum ketchup 4 da weekend", "2 cs ketchup, no fries"]) assert.deepEqual(ids(shownFor(typed)), ["heinz-tomato-ketchup"], typed);
+});
+
+test("the last check: no kind they turn down stays on a row, and any beginning of a name finds it", () => {
+  assert.deepEqual(find(products, "no chocolate, just Kit Kat").items.map((p) => p.kinds), [["Kit Kat"]]);
+  assert.ok(turnsDown(products, "doritos-nacho-cheese", "2 cs please, no Doritos"));
+  for (const typed of ["Everything, no Raisinets", "Everything except Raisinets"]) assert.ok(find(products, typed).items.some((p) => p.id === "ferrero-us-candy" && !p.kinds.includes("Raisinets")), typed);
+  for (const name of ["Anchor Pure New Zealand butter, unsalted", "Original Soft Spreadable butter", "Lamination butter sheets, unsalted", "Colgate Toothpaste"]) {
+    const row = products.find((p) => `${p.brand} ${p.name}`.toLowerCase().includes(name.toLowerCase()));
+    for (let n = 3; n <= name.length; n += 1) assert.ok(find(products, name.slice(0, n), true).items.some((p) => p.id === row.id), name.slice(0, n));
+  }
+  for (const typed of ["bleach", "rice", "toilet", "honey"]) assert.equal(find(products, typed).items.length, 0, typed);
+  assert.ok(find(products, "spaghetti no", true).items.length > 0);
 });

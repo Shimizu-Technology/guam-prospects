@@ -5,10 +5,10 @@ export const unread = (text: string, refused = true): Found => ({ text, items: [
 
 /** If the search ever breaks on something they typed, the page stays up with their words in the box, and says it couldn't match them. */
 export const safely =
-  <P>(find: (products: P, text: string) => Found) =>
-  (products: P, text: string): Found => {
+  <P>(find: (products: P, text: string, typing?: boolean) => Found) =>
+  (products: P, text: string, typing = false): Found => {
     try {
-      return find(products, text);
+      return find(products, text, typing);
     } catch (error) {
       console.error(error);
       return unread(text, false);

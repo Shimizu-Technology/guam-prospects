@@ -204,13 +204,14 @@ export function RangePage() {
     };
   }, [find, wanted]);
 
-  const seenFor = useMemo(() => (looked ? (find?.(PRODUCTS, looked) ?? unread(looked)) : undefined), [find, looked]);
   // "Ice cr" may be on its way to ice cream, so nothing is called missing until the typing stops.
   const [rested, setRested] = useState(typed);
   useEffect(() => {
     const timer = window.setTimeout(() => setRested(typed), 1000);
     return () => window.clearTimeout(timer);
   }, [typed]);
+  const resting = rested === typed;
+  const seenFor = useMemo(() => (looked ? (find?.(PRODUCTS, looked, !resting) ?? unread(looked)) : undefined), [find, looked, resting]);
   // A sentence that might mean the opposite lists nothing until they ask to see it. A new search closes it again.
   const [shownFor, setShownFor] = useState("");
   const holding = Boolean(seenFor?.unsure) && shownFor !== looked;
@@ -279,7 +280,7 @@ export function RangePage() {
   let status = hour ? `${hour.name}: ${items.length} ${FROM}. Ask what’s in today.` : EVERYTHING;
   if (found) {
     if (!find) status = lost ? "The search didn’t load. Ask us." : "Looking…";
-    else if (rested !== typed && items.length + like.length === 0 && !found.service) status = "Looking…";
+    else if (!resting && items.length + like.length === 0 && !found.service) status = "Looking…";
     else if (holding) status = "We may have read that wrong, so we haven’t guessed.";
     else if (found.browse) status = items.length < PRODUCTS.length ? `${items.length} of our ${PRODUCTS.length} listings. Ask what’s in today.` : EVERYTHING;
     else if (found.tool) status = "Only part of our range is listed here. This comes closest.";
@@ -296,7 +297,7 @@ export function RangePage() {
   }
   /** What's in the box may be a letter ahead of the list, and a "no" may be in that letter. */
   const askRow = (next: Ask, p: Product) => {
-    const now = find && typed !== looked ? find(PRODUCTS, typed) : undefined;
+    const now = find && typed !== looked ? find(PRODUCTS, typed, !resting) : undefined;
     const gone = now && ![...(now.unsure ? [] : [...now.items, ...now.like])].some(({ id }) => id === p.id);
     ask(gone ? askFor(now) : next);
   };
@@ -422,7 +423,7 @@ export function RangePage() {
               Ask us
             </button>
           )}
-          {found && rested === typed && found.missing.length > 0 && (
+          {found && resting && found.missing.length > 0 && (
             <div className="mbi-also">
               <p>Also in your question: {found.missing.join(", ")}.</p>
               {!askFirst && (
