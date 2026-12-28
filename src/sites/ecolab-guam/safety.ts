@@ -219,6 +219,8 @@ const plainly = (left: string) => (!NOT_YET.test(left) && IN_SHORT.test(left)) |
 const IN_SHORT = any(
   String.raw`; (?:\w+ ){0,3}(?:in|into|inside|near|on) (?:(?:${WHOSE}|the|an?|one) )?(?:\w+ )?(?:${EYES}|mouth|nose|throat)\b`,
   String.raw`^(?:\w+ )?(?:; ${EYES}|${EYES} ;)$`,
+  // "Splash in the eye from Ultra San".
+  String.raw`^(?:(?:an?|got|some|small|big|chemical|help) )*(?:splash(?:ed|es)?|squirt(?:ed)?|spray(?:ed)?|splatter(?:ed)?|drops?) (?:\w+ )?(?:in|into|on) (?:(?:${WHOSE}|the|an?|one|both) )?(?:\w+ )?(?:${EYES}|${SKIN}|mouth)(?: (?:from|by|with|of) (?:the |some |our )*;)?$`,
   String.raw`\b(?:rash(?:es)?|hives|blisters?|welts|burns?|itch(?:y|ing)|stinging|irritation|redness|swelling) (?:\w+ ){0,3}(?:from|after|by|because of) ${W(3)};`,
   String.raw`\b(?:rash(?:es)?|hives|blisters?|welts|burns?|itch(?:y|ing)|stinging|irritation|redness|swelling) (?:\w+ ){0,2}(?:on|all over|over) (?:(?:${WHOSE}|the) )?(?:\w+ )?${SKIN} (?:\w+ ){0,2};`,
   String.raw`\bdrunk (?:(?:the|some|a|of|from|bottle|cup|bit|little) )*;`,
@@ -349,6 +351,8 @@ function hurt(text: string, left: string, kinds: Set<Kind>): Route[] | undefined
   if (routes.size > 0) return [...routes];
   // "My kid got into the bleach": nobody knows how it reached them, so it's every step.
   if (chem && matches(left, String.raw`\b(?:i|ive|he|she|they|${PERSON}) (?:\w+ ){0,2}?(?:got|gets|getting|gotten|broke) into (?!(?:a |an |the |our )?(?:contract|deal|agreement|argument|business)\b)${W(4)};(?! (?:aisle|section|business|pricing|prices?|contract|deal)\b)`)) return [];
+  // "He got it on his skin and it's burning": whatever it was.
+  if (matches(left, String.raw`\b(?:got|spilled|splashed|dripped) (?:it|some|this|that|something) (?:\w+ )?(?:on|over|down) (?:all over )?${WHOSE} (?:\w+ )?(?:skin|${SKIN})\b.*\b(?:burn(?:s|ing|ed|t)?|sting(?:s|ing)?|itch(?:y|es|ing)|hurt(?:s|ing)?|blister\w*|red|rash|peeling|numb)\b`)) return ["skin"];
   // "She has blisters all over her hands."
   if (!SHOPPING.test(text.replace(/\bhave\b/g, " ")) && matches(left, String.raw`\b(?:has|have|got|getting) (?:\w+ ){0,2}(?:burns|blisters|welts|hives|rash(?:es)?) (?:\w+ ){0,3}(?:on|over|across|up) ${WHOSE} (?:\w+ )?(?:${SKIN}|mouth)\b`)) return ["skin"];
   // "The dog got into the roach bait."

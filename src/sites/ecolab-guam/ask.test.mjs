@@ -174,7 +174,8 @@ for (const engine of ["chromium", "webkit"]) {
           await show.click();
           await page.locator(".eg-row").first().waitFor();
           assert.deepEqual(await page.locator(".eg-row").evaluateAll((all) => all.map((r) => r.id)), rows, typed);
-          assert.doesNotMatch(await page.locator(".eg-results-head, .eg-found").allInnerTexts().then((t) => t.join(" ")), gone, typed);
+          // It may say what it left out, and nothing else about it.
+          assert.doesNotMatch(await page.locator(".eg-results-head, .eg-found").allInnerTexts().then((t) => t.join(" ").replace(/We left out [^.]*\./g, "")), gone, typed);
           await page.locator(".eg-ask").first().click();
           assert.equal(await question(page).inputValue(), typed);
           await fillIn(page);
@@ -523,6 +524,32 @@ for (const engine of ["chromium", "webkit"]) {
       await question(page).fill("2 cs orange force, and add blue towels");
       await fillIn(page);
       assert.match(await preview(page), /Product: Orange Force/);
+      await page.close();
+    });
+
+    test("the pack they tapped is the one it asks about, and first aid comes before that", async () => {
+      const page = await open(engine, products("oasis 146"));
+      await page.getByRole("button", { name: /^Ask about Oasis.*15 gal/ }).first().click();
+      await question(page).fill("no 15 gal, just the 2.5 gal");
+      await fillIn(page);
+      await page.waitForTimeout(400);
+      const go = page.getByRole("button", { name: "Preview message" });
+      await go.click();
+      await page.getByText("Still asking about Oasis™ 146 Multi-Quat Sanitizer?").waitFor();
+      await question(page).fill("can I get the 15 gal");
+      await go.click();
+      await page.locator(".kit-message").waitFor();
+      await page.getByRole("button", { name: "Edit" }).click();
+      await question(page).fill("never mind the oasis 146, splash in the eye from ultra san");
+      await go.click();
+      await page.getByText("Get help first.").waitFor();
+      const sure = page.locator(".eg-sure");
+      assert.match(await sure.innerText(), /Hold the eye open/);
+      assert.deepEqual(await sure.locator("a").evaluateAll((all) => all.map((a) => a.getAttribute("href"))), ["tel:911", "tel:+18003280026"]);
+      assert.equal(await page.getByText("Still asking about").count(), 0);
+      if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+      await page.getByRole("button", { name: "Go on to my message" }).click();
+      await page.getByText("Still asking about Oasis™ 146 Multi-Quat Sanitizer?").waitFor();
       await page.close();
     });
 

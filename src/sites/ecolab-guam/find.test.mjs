@@ -2543,6 +2543,8 @@ test("a no covers what an item is, and never asks for something else", () => {
     ["we ordered degreaser by mistake, wanted hand soap", "hand-care"],
     ["hand soap, no fewer than six per pack", "hand-care"],
     ["need hand soap by Dec 30", "hand-care"],
+    ["why not oasis 146", "oasis-146"],
+    ["quat, changed my mind about bleach", "oasis-146"],
   ]) assert.deepEqual(rowsOf(search.find(typed)), rows, typed);
   // It's shown as the closest: no row says how many come in a pack.
   assert.deepEqual(search.find("hand soap, no fewer than six per pack").also, ["six per pack"]);
@@ -2553,4 +2555,29 @@ test("a no covers what an item is, and never asks for something else", () => {
   // Every item goes by its kind, printed or not, even if the search had listed it.
   const none = { ...find("no xyz"), rows: PRODUCTS, both: [], refused: new Set() };
   for (const [kind, id] of [["degreaser", "orange-force"], ["bleach", "ultra-san"], ["dish soap", "hand-dishwashing"], ["floor cleaner", "floor-care"], ["rinse aid", "solid-brilliance"], ["laundry soap", "biocare"], ["rags", "blue-towel"], ["water filter", "filtration"], ["pest control", "pest-elimination"], ["toilet cleaner", "restrooms"]]) assert.ok(!search.lastCheck(`${kind} can wait`, none).rows.some((p) => p.id === id), kind);
+});
+
+test("the question box asks when they turn down what they tapped or have moved on, pack and all", () => {
+  for (const [id, item, other] of [["orange-force", "Orange Force", "hand soap"], ["ultra-san", "Ultra San", "Oasis 146"], ["blue-towel", "blue towels", "bar mats"], ["oasis-146", "Oasis 146", "blue towels"]]) {
+    const { name } = PRODUCTS.find((p) => p.id === id);
+    for (const typed of [`I don't want ${item} anymore`, `forget ${item}. I need 2 ${other}`, `never mind the ${item}, 2 cases ${other}`, `actually I want the ${other} instead`, `not this one, do you have ${other}?`, "I changed my mind, how do I open an account instead?"]) assert.ok(search.movedOn(id, typed, name), `${id}: ${typed}`);
+    for (const typed of [`can I get ${item} instead`, `2 cases of ${item} for Friday`, "how much is this one", `can I get ${item}`]) assert.ok(!search.movedOn(id, typed, name), `${id}: ${typed}`);
+  }
+  for (const [id, typed, pack, asks] of [
+    ["oasis-146", "no 15 gal, just the 2.5 gal", "15 gal (6117718)", true],
+    ["oasis-146", "can I get the 2.5 gal instead", "15 gal (6117718)", true],
+    ["oasis-146", "no 15 gal, just the 2.5 gal", "1 × 2.5 gal (6100536)", false],
+    ["oasis-146", "can I get the 15 gal", "15 gal (6117718)", false],
+    ["oasis-146", "can I get the 15 gal instead", "15 gal (6117718)", false],
+    ["orange-force", "no 6 x 32 oz, just the 2.5 gal", "6 × 32 oz (6100463)", true],
+    ["dry-wipe", "no canisters, just the rolls", "6 empty canisters", true],
+    ["dry-wipe", "can I get the empty canisters", "6 empty canisters", false],
+  ]) assert.equal(search.movedOn(id, typed, PRODUCTS.find((p) => p.id === id).name, pack), asks, `${pack}: ${typed}`);
+  assert.ok(search.movedOn("orange-force", "I don't want degreaser anymore", "Orange Force (Oasis™ 137)"));
+  assert.ok(!search.movedOn("orange-force", "can I get the degreaser instead", "Orange Force (Oasis™ 137)"));
+});
+
+test("a splash, and something on their skin that burns, are emergencies in few words", () => {
+  for (const [typed, route] of [["splash in the eye from ultra san", "eyes"], ["splash in eye", "eyes"], ["he got it on his skin and its burning", "skin"], ["got it on her arm and it burns", "skin"]]) assert.deepEqual([danger(typed)?.need, danger(typed)?.routes], ["hurt", [route]], typed);
+  for (const typed of ["goggles for a splash in the eye from ultra san", "splash guard for the sink", "he got it on his invoice and it hurt"]) assert.equal(danger(typed), undefined, typed);
 });

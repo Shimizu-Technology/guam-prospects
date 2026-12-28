@@ -224,6 +224,8 @@ const PRINTED = PRODUCTS.flatMap((p) => [p.name, ...(p.names ?? []), ...(p.model
 
 /** The codes of one size, as printed on any row. */
 const sized = (said: string) => PRODUCTS.flatMap((p) => p.packs ?? []).filter((k) => sameSize(said, k.size) || (k.also && sameSize(said, k.also))).map((k) => k.code ?? SHARED_CODE.code);
+/** The codes of every size named in it: "the 2.5 gal instead". */
+export const sizesIn = (text: string) => new Set((text.match(new RegExp(SIZED, "gi")) ?? []).flatMap(sized));
 
 const AT_LEAST = "(?<![\\d-])";
 const IN_PIECES = [...PACK_CODES.values()].map((code) => [new RegExp(`${AT_LEAST}${[...code.replace(/\D/g, "")].join("[\\s-]?")}(?![\\d]|-\\d)`, "g"), code] as const);

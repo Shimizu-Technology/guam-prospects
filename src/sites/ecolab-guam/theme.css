@@ -2995,6 +2995,9 @@
   margin: 0;
   font-weight: 700;
 }
+.eg-sure p[data-says] {
+  font-weight: 400;
+}
 .eg-sure p:focus {
   outline: none;
 }

@@ -1,8 +1,8 @@
-import { ruledOut as saysNoTo } from "../../kit/guard.ts";
+import { ruledOut as saysNoTo, turnsAway } from "../../kit/guard.ts";
 import { find as search, namedIn, type Found } from "./find.ts";
 import { needs } from "./needs.ts";
 import { askAboutProduct as ask, type AskAbout, type Pack } from "./questions.ts";
-import { ruledOut } from "./ruled-out.ts";
+import { ruledOut, sizesIn } from "./ruled-out.ts";
 import { PADS, PRODUCTS, type Product } from "./data.ts";
 import { STRIPS, WORDS } from "./words.ts";
 
@@ -25,10 +25,10 @@ export function find(query: string, typing = false): Found | null {
 
 /* ---------- The last check ---------- */
 
-/** "Sink & Surface" is one name, and "remove stains" and "stain remove" are jobs for something here, not a no. */
-const oneName = (text: string) => text.replace(/\bsinks?\s*(?:&|and|n)\s*surfaces?\b/gi, "sinksurface");
+/** "Sink & Surface" is one name, and "remove stains" and "stain remove" are jobs for something here, not a no. "Why not" only asks. */
+const oneName = (text: string) => text.replace(/[™®]/g, "").replace(/\bsinks?\s*(?:&|and|n)\s*surfaces?\b/gi, "sinksurface");
 const refusedBy = (typed: string, says: string, typing = false) =>
-  saysNoTo(oneName(typed).replace(/\bremov(?:e|es|ing)\b(?= (?:\w+ ){0,3}(?:stains?|spots?|grease|soil|lime|scale|calcium|buildup|fingerprints?|smoke|smells?|odou?rs?)\b)/gi, "clean off").replace(/\b(stains?|spots?|grease|lime|scale|calcium) remove\s*$/i, "$1 remover"), oneName(says), typing);
+  saysNoTo(oneName(typed).replace(/\bwhy not\b/gi, " ").replace(/\bremov(?:e|es|ing)\b(?= (?:\w+ ){0,3}(?:stains?|spots?|grease|soil|lime|scale|calcium|buildup|fingerprints?|smoke|smells?|odou?rs?)\b)/gi, "clean off").replace(/\b(stains?|spots?|grease|lime|scale|calcium) remove\s*$/i, "$1 remover"), oneName(says), typing);
 
 /** "Don't use it on silver", "never mix it with bleach": what a row warns about isn't what it is. */
 const WARNS = /[^.]*\b(?:don['’]t|never|not for|do not)\b[^.]*\./gi;
@@ -67,13 +67,15 @@ const KINDS: Record<string, string[]> = {
   // Hand care prints its own: "hand sanitizer without the soap" is still this row.
   "pest-elimination": ["pest control"],
 };
+const refusesRow = (p: Product, typed: string, typing = false) => refusedBy(typed, printed(p), typing) || !!KINDS[p.id]?.some((kind) => refusedBy(typed, kind, typing));
+/** "1 × 2.5 gal" is one pail, not the 1 gal. */
+const packSays = (pack: string) => pack.replace(/^1 × /, "");
 /** The row without anything on it that they said no to, or nothing when that's the row itself. */
 function allowed(p: Product, typed: string, typing = false): Product | null {
-  if (refusedBy(typed, printed(p), typing) || KINDS[p.id]?.some((kind) => refusedBy(typed, kind, typing))) return null;
+  if (refusesRow(p, typed, typing)) return null;
   const names = p.names?.filter((name) => !refusedBy(typed, name, typing));
   const models = p.models?.filter((name) => !refusedBy(typed, name, typing));
-  // "1 × 2.5 gal" is one pail, not the 1 gal.
-  const packs = p.packs?.filter((k) => !refusedBy(typed, `${k.size.replace(/^1 × /, "")} ${k.code ?? ""}`, typing));
+  const packs = p.packs?.filter((k) => !refusedBy(typed, `${packSays(k.size)} ${k.code ?? ""}`, typing));
   if (names?.length === p.names?.length && models?.length === p.models?.length && packs?.length === p.packs?.length) return p;
   const none = (now?: unknown[], then?: unknown[]) => !!then?.length && now?.length === 0;
   // A name left out of the list has to leave the sentence it's in, and that's for the row's own words to do.
@@ -104,16 +106,25 @@ const NOT_THIS = /\b(?:not|dont (?:want|need)|don['’]t (?:want|need)|instead o
 /**
  * They tapped one item, then wrote about something else: "no bleach, just the towels", "actually I need
  * Lime-A-Way instead, not this one". Any other product named in it counts, unless theirs is in it too.
+ * `pack` is the one they tapped, as the form shows it: "15 gal (6117718)".
  */
-export function movedOn(item: string, typed: string, name = ""): boolean {
+export function movedOn(item: string, typed: string, name = "", pack = ""): boolean {
   const text = typed.replace(NOT_THIS, " ");
   if (text !== typed) return true;
+  if (pack && refusedBy(text, packSays(pack))) return true;
+  // The 15 gal was tapped, and now it's "the 2.5 gal instead".
+  if (pack && /\b(?:only|just|instead|rather|actually|make (?:that|it)|switch|swap|change)\b/i.test(text)) {
+    const sizes = sizesIn(text);
+    const others = PRODUCTS.find((p) => p.id === item)?.packs?.filter((k) => k.code && sizes.has(k.code)) ?? [];
+    if (others.length > 0 && !others.some((k) => pack.includes(k.code!))) return true;
+  }
+  const away = turnsAway(oneName(text), oneName(name), oneName(name));
   const found = find(text);
-  if (!found || found.all) return false;
+  if (!found || found.all) return away;
   if (found.refused.has(item)) return true;
   // The row as this search leaves it: "bar mats, no strips" is still the mats.
   const on = [...found.rows, ...PRODUCTS].find((p) => p.id === item);
-  if (on ? refusedBy(text, printed(on)) || (name !== on.name && refusedBy(text, name)) : item === "strips" && refusedBy(text, "Test strips")) return true;
+  if (on ? refusesRow(on, text) || (name !== on.name && refusedBy(text, name)) : item === "strips" && refusedBy(text, "Test strips")) return true;
   const listed = found.rows.length > 0 ? found.rows : found.maybe;
   const names = named(text);
   // Lime-A-Way was tapped, and now it's Scout: one row, two products.
@@ -122,7 +133,7 @@ export function movedOn(item: string, typed: string, name = ""): boolean {
   const inside = [...(tapped?.names ?? []), ...(tapped?.models ?? [])].find((says) => name === says || name === `${says} dish machine`);
   if (inside && inRow.length > 0 && !inRow.includes(inside) && !inRow.includes(tapped!.name)) return true;
   if (listed.some((p) => p.id === item) || inRow.length > 0 || ((found.strips || found.maybeStrips) && item === "strips")) return false;
-  if (names.length > 0) return true;
+  if (names.length > 0 || away) return true;
   // "I need hand soap" is about something else. "Need this for the stainless counters" isn't.
   if (listed.length > 0 && !found.unsure.length && !/\b(?:this|it|these|them|for|with)\b/i.test(text) && /\b(?:need|want|order|send|get|looking for|\d+ ?(?:cs|cases?))\b/i.test(text)) return true;
   return (listed.length > 0 || found.strips) && /\b(?:only|just|instead|rather|actually|make (?:that|it)|switch|swap|scratch that|never ?mind|nvm|chang(?:e|ed) (?:my|our|the) (?:minds?|order))\b/i.test(text);
