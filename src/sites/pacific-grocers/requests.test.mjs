@@ -2266,6 +2266,7 @@ const EITHER_WAY = [
 /** B is what they want. A is what doesn't sell, waits, has stopped, or came last time. */
 const NOT_A = [
   "the customers dont like A, send B", "send B, the customers dont like A", "nobody buys the A, send B", "send B, nobody buys the A", "A doesnt sell, 3 cs B", "3 cs B, A doesnt sell", "2 cs B, hold off on the A til the 5th", "hold off on the A til the 5th, 2 cs B",
+  "swap B in for the A", "please swap 2 cs B in for A", "swap in B for A", "sub in B for A", "switch B in for A", "substitute A with B", "sub the A with 2 cs B please", "swap A for B", "replace A with B", "not A but B, please", "returning 2 cs A, need B", "A is a no this week, 3 cs B", "yes to B, no to A",
   "stop sending A, B only", "zero A, B", "2 cs B, zero A", "last time A, this time B", "A last time, B this time", "last week 2 cs A, this week 3 cs B", "do not include A with my B", "2 cs B. no A", "I need B. Please leave out A", "B. skip the A",
 ];
 const put = (way, names) => way.replace(/\b[ABCDG]\b/g, (letter) => names[letter]);
@@ -2327,4 +2328,19 @@ test("the moment a no or another search is typed, the rows from before are gone"
       else assert.ok(!rows.some((id) => ofOther.includes(id)), `${name} → ${typed}: ${rows}`);
     }
   }
+});
+
+test("two names for one thing show nothing, one kind of a group shows that kind, and a question about something missing shows it", () => {
+  const wrong = [];
+  for (const [a, ofA] of Object.entries(EVERY_NAME)) {
+    for (const way of ["why is there no A", "how come no A", "you have no A?", "A please, don't be late", "dont want to run out of A this weekend", "A, skip the fries", "A, no milk this week"]) if (a !== "premium" && [...shownFor(put(way, { A: a }))].sort().join() !== [...ofA].sort().join()) wrong.push(`${put(way, { A: a })}: ${shownFor(put(way, { A: a }))}`);
+    for (const [b, ofB] of Object.entries(EVERY_NAME)) {
+      const typed = `no ${a}, just ${b}`;
+      const shown = shownFor(typed);
+      const answer = answerTo(typed, true);
+      if (ofB.every((id) => ofA.includes(id)) && ofB.length === ofA.length && (shown.length > 0 || answer.out?.length)) wrong.push(`${typed}: ${shown}`);
+      else if (ofB.length < ofA.length && ofB.every((id) => ofA.includes(id)) && b !== "premium" && (shown.join() !== ofB.join() || answer.out?.length)) wrong.push(`${typed}: ${shown}`);
+    }
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
 });
