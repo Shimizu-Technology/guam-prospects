@@ -122,10 +122,10 @@ const INSIDE = "We don’t list ingredients or halal here. Sales can check.";
 const ANSWERS = "Sales can answer this one.";
 const HELPS = "Sales can help with that.";
 const WHICH = "We’re not sure what to leave out, so ask sales in your own words.";
-const CLOSE = "These come closest.";
+const close = (n: number) => (n === 1 ? "This comes closest." : "These come closest.");
 /** Over the rows for several things at once. "Ribeye" alone can be two rows, so a count would only puzzle them. */
 const FROM_ORDER = "Listed here from your order";
-const AS_TYPED = "Your question goes as you typed it.";
+const AS_TYPED = "We’ll send sales your exact words.";
 /** An order we can't read isn't a dead end. */
 const AS_WRITTEN = "Send this to sales as you wrote it.";
 const and = new Intl.ListFormat("en", { type: "conjunction" });
@@ -149,7 +149,7 @@ function heading({ named, closest, whole, unsure, why, helps, browse, trim, allC
   if (named.length + closest.length === 0) return clash ? SAME[clash] : allCab ? `Every cut listed here is ${CAB}.` : asWritten ? AS_WRITTEN : unsure && why === "diet" ? (inIt ? INSIDE : UNSURE) : helps ? HELPS : why === "no" ? WHICH : without.length + noDish.length > 0 ? `We’ve left out ${without.length + noDish.length > 3 ? "those" : and.format([...without.map((i) => (i.kind === "brand" ? i.short : i.said)), ...noDish])}. Tell sales what you need.` : lost ? NO_MATCH : missing ? "We haven’t listed that here." : ANSWERS;
   const shown = named.length > 0 ? named : closest;
   if (trim && shown.length <= 3) return `We found ${called(shown)}.`;
-  if (named.length === 0) return CLOSE;
+  if (named.length === 0) return close(closest.length);
   if (order) return FROM_ORDER;
   // Their own words may say more than we can read, but the thing they named comes first.
   if (!whole && named.length <= 3) return and.format(named.map((i) => (i.kind === "brand" ? i.short : i.name)));
@@ -277,7 +277,7 @@ function Answer({ found, anyway, onAnyway }: { found: Found; anyway: boolean; on
             {note}
           </p>
         ))}
-        {named.length === 0 && !browse && <p className="fs-diet">{AS_TYPED}</p>}
+        {named.length === 0 && !browse && asides.length === 0 && <p className="fs-diet">{AS_TYPED}</p>}
         {gone.length > 0 && <p className="fs-diet">{showing ?? `Left out, as you asked: ${gone.join(", ")}`}</p>}
         {also.length > 0 && <p className="fs-diet">Also in your question: {also.join(", ")}</p>}
         {order ? null : asides.length > 0 ? (

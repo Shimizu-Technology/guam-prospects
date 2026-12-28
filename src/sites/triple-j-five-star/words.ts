@@ -361,6 +361,8 @@ const PRINTED = new Set(
 /** "Saaag" and "pual": a letter doubled, or two swapped. */
 const doubled = (typed: string, key: string) => typed !== key && (typed.replace(/(.)\1+/g, "$1") === key.replace(/(.)\1+/g, "$1") || (typed.length === key.length && slips(typed, key) === 1 && [...typed].sort().join() === [...key].sort().join()));
 
+/** One letter for a doubled one, and "k" for "ck": "brisckit" is "briskit", and "tocinno" is "tocino". */
+export const sound = (word: string) => word.replace(/ck/g, "k").replace(/(.)\1+/g, "$1");
 /**
  * The nearest printed name to a misspelling, if there's one near enough. Words this file only knows
  * behind the scenes are never offered: "chuck" is a cut, not a slip for "chicken".
@@ -371,14 +373,22 @@ export function guess(typed: string): { sense: Sense; off: number } | undefined 
   if (typed === "brisquet") return { sense: table.get("brisket") as Sense, off: 1 };
   let found: { sense: Sense; off: number } | undefined;
   for (const [key, sense] of table) {
-    if (!PRINTED.has(key)) continue;
+    // "Longanesa" isn't printed, though it's what someone calls one of the foods here. It has to be a longer word, or the same but for a doubled letter.
+    if (!PRINTED.has(key)) {
+      if (sense.is !== "kind" || key.length < 4 || key[0] !== typed[0] || Math.abs(key.length - typed.length) > 2) continue;
+      const near = slips(sound(typed), sound(key));
+      if (near === 0 || (near === 1 && key.length >= 7)) {
+        if (1 + near < (found?.off ?? 9)) found = { sense, off: 1 + near };
+      }
+      continue;
+    }
     // "Tomahok" is two slips from an eight-letter name.
     const allowed = key.length >= 8 && typed.length >= 7 ? 2 : 1;
     // A short name is one letter from too many other words, so only a doubled or swapped letter counts there.
     if (key.length === 4 && (sense.is !== "brand" || !doubled(typed, key))) continue;
     // "Risket" and "yomahawk" miss the first letter of a long name.
     if (key.length < 4 || (key[0] !== typed[0] && (key.length < 7 || typed.length < 6 || slips(typed, key) > 1)) || Math.abs(key.length - typed.length) > allowed || /^(?:filler|plain|number|unit|date)$/.test(sense.is)) continue;
-    const off = slips(typed, key);
+    const off = Math.min(slips(typed, key), key.length > 5 ? Math.max(1, slips(sound(typed), sound(key))) : 9);
     if (off <= allowed && off < (found?.off ?? 9)) found = { sense, off };
   }
   return found;

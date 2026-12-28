@@ -79,6 +79,7 @@ const DATES = [
 ];
 const LEFT = "for 300 people|every week|not frozen|per pound|how much|USDA choice|lip on|16 oz|6/#10|80/20|2%|4x10 lb|454g|12 pack|ba kayo|para sa fiesta|for my restaurant|smoked|grass fed|wagyu|for tacos|with garlic|cut 1 inch thick|xyzzy".split("|");
 const PLACES = [["for Guam", "Guam"], ["to Saipan", "Saipan"], ["for Garapan", "Saipan"], ["hotel in Tumon", "Guam"], ["Dededo", "Guam"], ["Chalan Kanoa", "Saipan"], ["Hagåtña", "Guam"], ["Talo’fo’fo’", "Guam"]];
+const CUT_IDS = CUTS.map((c) => c.id);
 const NEEDS = ["halal", "no shellfish", "pork free", "gluten free", "walang baboy", "alergic to eggs", "without nuts", "vegan"];
 const names = [...new Set(NAMES.map(([name]) => name))];
 const idOf = new Map(NAMES.map(([name, id]) => [name, id]));
@@ -94,6 +95,11 @@ for (const name of names) {
   for (const need of NEEDS)
     for (const query of some([`${need} ${name}`, `${name} ${need}`, `do you have ${name}, ${need}?`])) {
       const a = ask("needs", query);
+      // Nobody asks whether there's shellfish in a raw cut, so the cut stays, with no episode beside it.
+      if (need === "no shellfish" && CUT_IDS.includes(idOf.get(name)) && !a.unsure) {
+        if (listed(a).length === 0 || a.links.length > 0 || listed(a).some((id) => !CUT_IDS.includes(id))) fail("needs", query, "cuts, with no episode", shows(a));
+        continue;
+      }
       if (a.rows.length > 0 || !a.unsure) fail("needs", query, "nothing listed, and the line that says we can't tell", shows(a));
     }
   for (const other of names) {
@@ -180,7 +186,6 @@ ITEMS.forEach((one, i) =>
   }),
 );
 /* The brand on a cut's label is refused, so the cut is too. */
-const CUT_IDS = CUTS.map((c) => c.id);
 for (const label of ["CAB", "Certified Angus Beef", "Certified Angus", "Angus"]) {
   for (const food of ["beef", "steaks", "meat", "roasts", ...CUTS.map((c) => c.said)]) for (const query of some([`${food}, no ${label}`, `${food} but not ${label}`, `no ${label} ${food}`, `non-${label} ${food}`])) refused(query, ["cab", ...CUT_IDS]);
 }
@@ -623,8 +628,8 @@ for (const food of ["dairy", "milk", "nuts", "eggs", "pork", "soy", "gluten", "w
   for (const wantsIt of ["hot dogs", "ice cream", "fries", "brisket", "Tyson nuggets", "sausage", "tocino", "loco moco"])
     for (const query of some([`No ${food}, do you have ${wantsIt}?`, `${wantsIt}, no ${food}`, `do you have ${wantsIt}? no ${food}`, `no ${food}. ${wantsIt}?`, `we can't have ${food}. do you have ${wantsIt}`, `allergic to ${food}, looking for ${wantsIt}`, `${wantsIt} for a kid allergic to ${food}`, `my son can't eat ${food}, any ${wantsIt}?`, `do you have ${wantsIt} without ${food}`])) {
       const a = ask("can't have", query);
-      // Raw beef has no garlic or pork in it, so the cut stays, with no episode beside it.
-      if (wantsIt === "brisket" && /^(?:garlic|pork)$/.test(food) && a.why !== "diet") {
+      // Raw beef has no garlic, pork or shellfish in it, so the cut stays, with no episode beside it.
+      if (wantsIt === "brisket" && /^(?:garlic|pork|shellfish)$/.test(food) && a.why !== "diet") {
         if (listed(a).join() !== "brisket" || a.links.length > 0) fail("can't have", query, "brisket and Ask, with no episode", shows(a));
         continue;
       }
