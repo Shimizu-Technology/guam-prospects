@@ -1386,15 +1386,15 @@ function unpackedIn(found: Found): Found {
   return { ...found, matches, closest, all: false, clear: matches.length > 0, without: [...(found.without ?? []), said] };
 }
 /** Whether they said no to something this row prints. The group isn't passed: "Bread and buns" is over every loaf. */
-const refusedRow = (typed: string, b: Bread) => saidNo(typed, [b.brand, b.name, b.size, b.pack].filter(Boolean).join(" "));
+const refusedRow = (typed: string, b: Bread, typing = false) => saidNo(typed, [b.brand, b.name, b.size, b.pack].filter(Boolean).join(" "), typing);
 /** The kit's last check, over every row and sheet about to show. It only takes away. With nothing left, their own words go to Sales. */
-function lastly(found: Found): Found {
-  const stays = (b: Bread) => !refusedRow(found.typed, b);
-  const sheetStays = (id: SheetId) => !saidNo(found.typed, SHEETS.find((s) => s.id === id)?.name ?? "");
+function lastly(found: Found, typing = false): Found {
+  const stays = (b: Bread) => !refusedRow(found.typed, b, typing);
+  const sheetStays = (id: SheetId) => !saidNo(found.typed, SHEETS.find((s) => s.id === id)?.name ?? "", typing);
   const [matches, closest] = [found.matches.filter(stays), found.closest.filter(stays)];
   const sheet = found.sheet && sheetStays(found.sheet) ? found.sheet : undefined;
   const sheets = found.sheets?.filter(sheetStays);
-  const offer = found.offer && lastly({ ...found.offer, typed: found.typed });
+  const offer = found.offer && lastly({ ...found.offer, typed: found.typed }, typing);
   const checked = { ...found, matches, closest, sheet, sheets: sheets?.length ? sheets : undefined, offer: offer && offer.matches.length + offer.closest.length > 0 ? offer : undefined };
   const before = found.matches.length + found.closest.length + (found.sheet ? 1 : 0) + (found.sheets?.length ?? 0);
   const after = matches.length + closest.length + (sheet ? 1 : 0) + (sheets?.length ?? 0);
@@ -1411,7 +1411,7 @@ export function find(typed: string): Found {
 /** What to show while they're still typing, after the same last check. */
 export function midway(typed: string, found: Found = find(typed)): Found | null {
   const partway = partwayThrough(typed, found);
-  return partway && lastly(partway);
+  return partway && lastly(partway, true);
 }
 function search_(typed: string): Found {
   const found = unpackedIn(besideNo(typed) ?? readAll(typed));
