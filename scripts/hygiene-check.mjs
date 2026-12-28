@@ -205,11 +205,14 @@ if (fs.existsSync(distDir)) {
     });
   for (const file of walk(distDir)) {
     const rel = path.relative(ROOT, file);
-    if (heldSlugs.some((slug) => rel.split("/").includes(slug))) errors.push("Held concept's file in the public build: " + rel);
+    // Names of files and folders count too: a photo folder, a gallery thumbnail, a generated chunk.
+    for (const slug of heldSlugs) if (rel.includes(slug)) errors.push(`Held concept's file in the public build: ${rel}`);
+    if (INDEX_PATH_RE.test(rel) || (localIndexPath && rel.includes(localIndexPath))) errors.push(`Private index path in a file name: ${rel}`);
     if (rel.startsWith("dist/showcase/") && !/^dist\/showcase\/[a-z0-9-]+-(phone|desktop)-\d+\.webp$/.test(rel)) {
       errors.push(`Unexpected file in the public gallery: ${rel}`);
     }
-    if (![".html", ".js", ".css", ".json", ".txt", ".xml", ".svg"].includes(path.extname(file))) continue;
+    // No extension: Netlify's _headers and _redirects.
+    if (!["", ".html", ".js", ".css", ".json", ".txt", ".xml", ".svg"].includes(path.extname(file))) continue;
     const content = fs.readFileSync(file, "utf8");
     if (/studio-/i.test(content) || INDEX_PATH_RE.test(content) || (localIndexPath && content.includes(localIndexPath))) {
       errors.push(`Built file exposes the private index (studio- string or path): ${rel}`);

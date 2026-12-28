@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useModalFocus } from "../templates/distributor/useModalFocus";
+import { useScrollLock } from "./scrollLock";
 import "./kit.css";
 
 /**
@@ -111,13 +112,7 @@ export function Sheet({
   const leave = useBackCloses(onClose, step, onStepBack);
   useModalFocus(true, panel, leave);
   useEffect(() => heading.current?.focus(), []);
-  useEffect(() => {
-    const { overflow } = document.body.style;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = overflow;
-    };
-  }, []);
+  useScrollLock();
   return (
     <div
       className="kit-backdrop"
