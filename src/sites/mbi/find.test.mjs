@@ -15,11 +15,11 @@ import { has, list } from "./words.ts";
 
 const products = JSON.parse(fs.readFileSync(new URL("./products.json", import.meta.url), "utf8"));
 /**
- * What the page shows, last check and all. The kit's check reads "no gum or chocolate, chips" as a no to all three, and "no
- * flavor water" as a no to water, so the page asks. Our own search is still held to them until the kit reads them.
+ * What the page shows, last check and all. The kit's check reads "no flavor X" as a no to X, so the page asks unless it's
+ * water. Our own search is still held to those until the kit reads them.
  */
-const KIT_READS_WRONG = [/^(?:ty |pls )?no [^,]+ or [^,]+, /i, /no flavou?r /i];
-const find = (all, typed, typing) => (KIT_READS_WRONG.some((form) => form.test(typed)) ? search : checked)(all, typed, typing);
+const KIT_READS_WRONG = /no flavou?r (?!water)/i;
+const find = (all, typed, typing) => (KIT_READS_WRONG.test(typed) ? search : checked)(all, typed, typing);
 const ids = (list) => list.map((p) => p.id).sort();
 const STANDARD = /^(?:Is this in stock, and what’s the price\?|Which (?:fish|cuts of (?:poultry|US beef)) do you have in stock, and what’s the price\?)$/;
 
@@ -1087,4 +1087,27 @@ test("the last check: no kind they turn down stays on a row, and any beginning o
   }
   for (const typed of ["bleach", "rice", "toilet", "honey"]) assert.equal(find(products, typed).items.length, 0, typed);
   assert.ok(find(products, "spaghetti no", true).items.length > 0);
+});
+
+test("everyday messages that say no without a no list what they want, and leave the gum out", () => {
+  const shown = (typed) => {
+    const { items, like, unsure, untold } = find(products, typed);
+    assert.ok(!unsure && !untold, typed);
+    return [...items, ...like];
+  };
+  const kitKat = (typed, kinds = "Kit Kat") => shown(typed).some((p) => p.kinds?.includes(kinds));
+  for (const typed of ["we ordered gum by mistake, wanted kit kat", "last guy sent gum, we need kit kat not that", "chips and kit kat please, gum we still got tons", "all out of space for gum so only kit kat", "my other guy brings the gum, i need kit kat", "kit kat (x gum)", "send kit kat, NOT the gum ones, those are too big", "sub kit kat for gum"]) {
+    assert.ok(kitKat(typed), typed);
+    assert.ok(!shown(typed).some((p) => p.is.includes("gum")), typed);
+    assert.deepEqual(find(products, typed).left, ["gum"], typed);
+  }
+  assert.ok(shown("chips and kit kat please, gum we still got tons").some((p) => p.id === "lays-potato-chips"));
+  assert.ok(kitKat("dont cancel the kit kat") && find(products, "dont cancel the kit kat").whole);
+  assert.ok(kitKat("kit kat, no fewer than six per pack") && !find(products, "kit kat, no fewer than six per pack").whole);
+  assert.deepEqual(shown("no flavor water").map((p) => p.id), ["t-grand-assam-pure-water"]);
+  // The no carries on to a second thing, or might, so a person reads it.
+  for (const typed of ["last guy sent gum, ketchup, we need chips", "send chips, ketchup, gum we still got tons", "we ordered gum by mistake, ketchup too", "my other guy brings the gum, i need chips, ketchup he brings too", "sub chips for gum and ketchup", "dont cancel the chips, cancel the ketchup"]) {
+    const { items, unsure } = find(products, typed);
+    assert.ok(unsure || !items.some((p) => p.id === "heinz-tomato-ketchup"), typed);
+  }
 });

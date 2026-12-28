@@ -1,6 +1,7 @@
 import { refusals, ruledOut } from "../../kit/guard.ts";
 import { find as search, turnsDown as turnedDown, type Found } from "./find.ts";
 import type { Product } from "./hours";
+import { plainWater, retold } from "./retold.ts";
 
 /** Printed words that name another thing altogether, unless they're the very words typed: full cream milk isn't cream. */
 const OTHER_THINGS: [RegExp, string][] = [
@@ -21,7 +22,8 @@ const printed = (p: Product, text: string, kind = "") => {
 const words = (name: string) => [...refusals(name).wanted];
 
 /** The row without anything their words turn down. A row of several kinds is checked one kind at a time. */
-function kept(p: Product, text: string, typing: boolean): Product | undefined {
+function kept(p: Product, typed: string, typing: boolean): Product | undefined {
+  const text = plainWater(typed) ? "water" : typed;
   if (!p.kinds) return ruledOut(text, printed(p, text), typing) ? undefined : p;
   const kinds = p.kinds.filter((kind) => !ruledOut(text, printed(p, text, kind), typing));
   if (kinds.length === p.kinds.length) return p;
@@ -41,7 +43,7 @@ export function lastCheck(text: string, found: Found, typing = false): Found {
 
 const flat = (text: string) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 let names: { all: readonly Product[]; rows: { p: Product; whole: string[]; parts: string[] }[] } | undefined;
-function read(products: readonly Product[]) {
+function printedNames(products: readonly Product[]) {
   if (names?.all === products) return names.rows;
   const row = (p: Product) => {
     const own = [p.name, p.full ?? "", `${p.brand} ${p.name}`];
@@ -52,7 +54,7 @@ function read(products: readonly Product[]) {
 }
 /** The rows whose printed name starts the way this does. `inside` also takes a later word: "smoked" on the cheddar. */
 function beginning(products: readonly Product[], text: string, inside: boolean): Product[] {
-  return read(products).filter(({ whole, parts }) => whole.some((name) => name.startsWith(text)) || (inside && parts.some((name) => name.includes(` ${text}`)))).map(({ p }) => p);
+  return printedNames(products).filter(({ whole, parts }) => whole.some((name) => name.startsWith(text)) || (inside && parts.some((name) => name.includes(` ${text}`)))).map(({ p }) => p);
 }
 /** "Anchor Pure New Z" is on its way to a name we print, so its row stays while they type the rest. */
 function onTheWay(products: readonly Product[], text: string, got: Found, typing: boolean): Found {
@@ -61,17 +63,32 @@ function onTheWay(products: readonly Product[], text: string, got: Found, typing
   const shown = got.unsure || got.untold ? [] : got.items;
   if (got.whole && !got.started && shown.length > 0) return got;
   // Once they stop, whole words are a finished search: "bleach" isn't on its way to anything.
-  if (!typing && !/^(?:original|traditional|classic)$/.test(typed) && read(products).some(({ parts }) => parts.some((name) => `${name} `.includes(` ${typed} `)))) return got;
+  if (!typing && !/^(?:original|traditional|classic)$/.test(typed) && printedNames(products).some(({ parts }) => parts.some((name) => `${name} `.includes(` ${typed} `)))) return got;
   const more = beginning(products, typed, typing && shown.length === 0).filter((p) => !shown.some(({ id }) => id === p.id));
   if (more.length === 0) return got;
   return { ...got, items: [...shown, ...more], like: got.like.filter(({ id }) => ![...shown, ...more].some((p) => p.id === id)), whole: true, started: true, unsure: false, untold: false, known: false, refused: false, none: false, left: [], missing: [], part: undefined };
 }
 
+/** The message told the short way, when we can't read it as it is and list everything the short way asks for. */
+function shorter(products: readonly Product[], text: string, got = search(products, text)) {
+  if (!(got.unsure || got.untold) || got.items.length + got.like.length > 0) return undefined;
+  const short = retold(text);
+  const wants = short && search(products, short.want);
+  return wants?.whole && wants.items.length > 0 && !wants.unsure && !wants.untold && !wants.respelled ? short : undefined;
+}
+function read(products: readonly Product[], text: string): Found {
+  const got = search(products, text);
+  const short = shorter(products, text, got);
+  if (!short) return got;
+  const again = search(products, short.text);
+  return again.unsure || again.untold ? got : { ...again, text, ...(short.part && { whole: false }) };
+}
+
 /** `typing` while they're still at it: any beginning of a listed name matches, and a last "no" may be on its way to "noodles". */
-export const find = (products: readonly Product[], text: string, typing = false): Found => lastCheck(text, onTheWay(products, text, search(products, text), typing), typing);
+export const find = (products: readonly Product[], text: string, typing = false): Found => lastCheck(text, onTheWay(products, text, read(products, text), typing), typing);
 
 /** They picked a row and their words turn it down. */
 export const turnsDown = (products: readonly Product[], id: string, text: string): boolean => {
   const row = products.find((p) => p.id === id);
-  return turnedDown(products, id, text) || Boolean(row && !kept(row, text, false));
+  return turnedDown(products, id, shorter(products, text)?.text ?? text) || Boolean(row && !kept(row, text, false));
 };
