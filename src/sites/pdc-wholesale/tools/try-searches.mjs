@@ -31,7 +31,7 @@ let every = 1;
 let place = 0;
 const ready = search(items, "romaine");
 const isTurn = () => every === 1 || (Math.imul(place + 1, 2654435761) >>> 0) / 2 ** 32 < 1 / every;
-const findItems = (from, typed) => (isTurn() || (typed.split(/\s+/).length < 4 && !/\b(?:no|not|except|only|but)\b|[,;?]/.test(typed)) ? search(from, typed) : ready);
+const findItems = (from, typed) => (isTurn() || (typed.split(/\s+/).length < 6 && !/\b(?:no|not|except|only|but)\b|[,;?]/.test(typed)) ? search(from, typed) : ready);
 const only = process.env.FROM ? fs.readFileSync(process.env.FROM, "utf8").split("\n").filter(Boolean) : process.argv.slice(2);
 function report(problems, line) {
   const turn = isTurn();
