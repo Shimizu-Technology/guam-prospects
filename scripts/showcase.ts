@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { readStudioData, STUDIO_DIR } from "./concept-index.ts";
+import { readSites } from "./sites.ts";
 
 export const SHOWCASE_DIR = path.join(STUDIO_DIR, "showcase");
 
@@ -35,17 +36,37 @@ export function showcaseFiles(item: Pick<ShowcaseItem, "id" | "phone" | "desktop
   );
 }
 
+/** Names studio.json marks `showcase: true` today, by link. The generated file can be older than that choice. */
+function listedNames(): Map<string, string> {
+  const file = path.join(STUDIO_DIR, "studio.json");
+  const listed = new Map<string, string>();
+  if (!fs.existsSync(file)) return listed;
+  const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+  const held = new Set(readSites().filter((site) => site.held).map((site) => site.slug));
+  for (const c of Array.isArray(raw?.concepts) ? raw.concepts : []) {
+    if (c?.showcase === true && !held.has(c.slug)) listed.set(`/${c.slug}/`, String(c.name).trim());
+  }
+  for (const e of Array.isArray(raw?.showcaseExternal) ? raw.showcaseExternal : []) {
+    if (e?.showcase === true) listed.set(e.href, String(e.name).trim());
+  }
+  return listed;
+}
+
 /** The gallery entries, public fields only. A thumbnail counts only when every width exists. */
 export function readShowcase(): ShowcaseItem[] {
   const file = path.join(STUDIO_DIR, "showcase.json");
   if (!fs.existsSync(file)) return [];
   const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+  const listed = listedNames();
   const items: ShowcaseItem[] = [];
   for (const e of Array.isArray(raw?.items) ? raw.items : []) {
     if (typeof e?.id !== "string" || !ID_RE.test(e.id)) continue;
     if (typeof e.name !== "string" || !e.name.trim() || typeof e.kind !== "string") continue;
     const external = e.external === true;
     if (typeof e.href !== "string" || !(external ? EXTERNAL_HREF_RE : INTERNAL_HREF_RE).test(e.href)) continue;
+    if (listed.get(e.href) !== e.name.trim()) {
+      throw new Error(`showcase: "${e.id}" is not marked showcase: true in studio.json, or its concept is held. Run \`npm run studio\`.`);
+    }
     const has = (kind: "phone" | "desktop") =>
       e[kind] === true &&
       SHOWCASE_WIDTHS[kind].every((w) => fs.existsSync(path.join(SHOWCASE_DIR, `${e.id}-${kind}-${w}.webp`)));

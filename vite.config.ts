@@ -6,9 +6,8 @@ import { defineConfig, type Plugin } from "vite";
 import type { OutputBundle } from "rollup";
 import { readStudioData, renderStudioIndex, STUDIO_DIR, STUDIO_FONTS } from "./scripts/concept-index.ts";
 import { assertPublicSafe, readShowcase, SHOWCASE_DIR, showcaseFiles } from "./scripts/showcase.ts";
+import { BUILD_DIR, includedSites, isExcluded } from "./scripts/sites.ts";
 
-// A local review can include held concepts. The deploy directory always stays public-only.
-const includeFiveStar = process.env.FIVE_STAR_PREVIEW === "1" && !process.env.NETLIFY;
 const PRIVATE_ASSETS_DIR = path.resolve(__dirname, "assets-private");
 const VIRTUAL_ID = "virtual:private-assets";
 const RESOLVED_VIRTUAL_ID = "\0" + VIRTUAL_ID;
@@ -34,7 +33,7 @@ function scanPrivateAssets(): Record<string, string[]> {
   for (const entry of fs.readdirSync(PRIVATE_ASSETS_DIR, { withFileTypes: true })) {
     // `_studio/` holds the private index data; only studioIndexPlugin reads it, and it never ships as-is.
     if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name.startsWith("_")) continue;
-    if (entry.name.toLowerCase() === "triple-j-five-star" && !includeFiveStar) continue;
+    if (isExcluded(entry.name)) continue;
     const slugDir = path.join(PRIVATE_ASSETS_DIR, entry.name);
     const files = fs
       .readdirSync(slugDir, { withFileTypes: true })
@@ -77,7 +76,7 @@ function privateAssetsPlugin(): Plugin {
         if (!req.url) return next();
         const safeRel = path.normalize(decodeURIComponent(req.url)).replace(/^(\.\.(\/|\\|$))+/, "");
         const filePath = path.join(PRIVATE_ASSETS_DIR, safeRel);
-        if (!includeFiveStar && path.relative(PRIVATE_ASSETS_DIR, filePath).split(path.sep)[0]?.toLowerCase() === "triple-j-five-star") {
+        if (isExcluded(path.relative(PRIVATE_ASSETS_DIR, filePath).split(path.sep)[0] ?? "")) {
           res.statusCode = 404;
           return res.end();
         }
@@ -113,6 +112,25 @@ function privateAssetsPlugin(): Plugin {
   };
 }
 
+/** `virtual:sites`: one lazy route per included concept, so adding a site never edits shared files. */
+const SITES_ID = "virtual:sites";
+
+function sitesPlugin(): Plugin {
+  return {
+    name: "sites-plugin",
+    resolveId(id) {
+      return id === SITES_ID ? "\0" + SITES_ID : null;
+    },
+    load(id) {
+      if (id !== "\0" + SITES_ID) return null;
+      const entries = includedSites().map(
+        ({ slug }) => `{ slug: ${JSON.stringify(slug)}, load: () => import(${JSON.stringify(`/src/sites/${slug}/index.tsx`)}) }`,
+      );
+      return `export const sites = [${entries.join(", ")}];`;
+    },
+  };
+}
+
 interface HeroPreload {
   srcset: string;
   type: string;
@@ -129,6 +147,8 @@ interface SitePreload {
   fonts?: string[];
   hero?: HeroPreload;
   heroMobile?: HeroPreload;
+  /** `loadBackground` in site.json: painted at once, so a slow line shows the site's color instead of white. */
+  bg?: string;
 }
 
 /**
@@ -154,7 +174,9 @@ function sitePreloadPlugin(): Plugin {
 
       const sitePath = path.resolve(__dirname, "src/sites", slug, "site.json");
       const siteJson = fs.existsSync(sitePath) ? JSON.parse(fs.readFileSync(sitePath, "utf8")) : undefined;
-      const hero: { image?: string; mobileImage?: string; media?: string; sizes?: string } | undefined = siteJson?.imagery?.hero;
+      const hero:
+        | { image?: string; mobileImage?: string; media?: string; sizes?: string; mobileSizes?: string; splitAt?: number }
+        | undefined = siteJson?.imagery?.hero;
       const fontStems: string[] = Array.isArray(siteJson?.preloadFonts) ? siteJson.preloadFonts : [];
       const fonts = fontStems
         .map((stem) =>
@@ -165,6 +187,7 @@ function sitePreloadPlugin(): Plugin {
         .filter((file): file is NonNullable<typeof file> => Boolean(file))
         .map((file) => base + file.fileName);
       if (fonts.length > 0) entry.fonts = fonts;
+      if (/^#[0-9a-f]{6}$/i.test(siteJson?.loadBackground ?? "")) entry.bg = siteJson.loadBackground;
       const preloadFor = (name: string | undefined): HeroPreload | undefined => {
         const record = name ? images[slug]?.[name] : undefined;
         if (!name || !record || record.widths.length === 0) return undefined;
@@ -179,9 +202,15 @@ function sitePreloadPlugin(): Plugin {
       const heroPreload = preloadFor(hero?.image);
       const mobilePreload = preloadFor(hero?.mobileImage);
       if (heroPreload && mobilePreload) {
-        // Matches the Photo component's breakpoint for the phone crop.
-        entry.hero = { ...heroPreload, media: "(min-width: 700px)" };
-        entry.heroMobile = { ...mobilePreload, media: "(max-width: 699px)" };
+        // 700 is the Photo component's breakpoint for the phone crop. A site that swaps elsewhere says so
+        // with `splitAt`, or screens in between would preload the picture they don't show.
+        const splitAt = hero?.splitAt ?? 700;
+        entry.hero = { ...heroPreload, media: `(min-width: ${splitAt}px)`, ...(hero?.sizes ? { sizes: hero.sizes } : {}) };
+        entry.heroMobile = {
+          ...mobilePreload,
+          media: `(max-width: ${splitAt - 1}px)`,
+          ...(hero?.mobileSizes ? { sizes: hero.mobileSizes } : {}),
+        };
       } else if (heroPreload) {
         // A hero shown only at some widths preloads only there.
         entry.hero = { ...heroPreload, ...(hero?.media ? { media: hero.media } : {}), ...(hero?.sizes ? { sizes: hero.sizes } : {}) };
@@ -200,15 +229,24 @@ function sitePreloadPlugin(): Plugin {
         if (!ctx.bundle) return html;
         const sites = collect(ctx.bundle, "/");
         if (Object.keys(sites).length === 0) return html;
-        const script =
+        const preloads =
           `(function(){var s=${JSON.stringify(sites).replace(/</g, "\\u003c")},p=location.pathname,h=document.head;` +
           `while(p.length>1&&p.charAt(p.length-1)==="/")p=p.slice(0,-1);` +
           `function l(r,u,x){var e=document.createElement("link");e.rel=r;if(u)e.href=u;if(x)for(var k in x)e[k]=x[k];h.appendChild(e)}` +
-          `for(var k in s){var b="/"+k;if(p!==b&&p.indexOf(b+"/")!==0)continue;var d=s[k];` +
+          `for(var k in s){var b="/"+k;if(p!==b&&p.indexOf(b+"/")!==0)continue;var d=s[k];window.__siteCss=d.css;if(d.bg)document.documentElement.style.backgroundColor=d.bg;` +
           `if(p===b)[d.hero,d.heroMobile].forEach(function(x){if(!x)return;var o={as:"image",type:x.type,imageSrcset:x.srcset,imageSizes:x.sizes||"100vw",fetchPriority:"high"};if(x.media)o.media=x.media;l("preload","",o)});` +
           `(d.fonts||[]).forEach(function(u){l("preload",u,{as:"font",type:"font/woff2",crossOrigin:"anonymous"})});` +
-          `d.css.forEach(function(u){l("stylesheet",u)});d.js.forEach(function(u){l("modulepreload",u)})}})();`;
-        return [{ tag: "script", children: script, injectTo: "head" }];
+          `d.css.forEach(function(u){l("preload",u,{as:"style"})});d.js.forEach(function(u){l("modulepreload",u)})}})();`;
+        // An inline script waits for every stylesheet above it, so the preloads go before the shared
+        // one. The site's own stylesheet is still attached after it, which keeps the cascade order.
+        const styles =
+          `(window.__siteCss||[]).forEach(function(u){var e=document.createElement("link");e.rel="stylesheet";e.href=u;document.head.appendChild(e)});`;
+        const firstAsset = html.search(/<(script|link)\b[^>]*(type="module"|rel="stylesheet")/);
+        if (firstAsset < 0) throw new Error("site-preload-plugin: no module script or stylesheet in index.html");
+        return {
+          html: `${html.slice(0, firstAsset)}<script>${preloads}</script>\n    ${html.slice(firstAsset)}`,
+          tags: [{ tag: "script", children: styles, injectTo: "head" }],
+        };
       },
     },
   };
@@ -332,10 +370,9 @@ function fontLicenses(): Plugin {
 }
 
 export default defineConfig({
-  define: { __FIVE_STAR_PREVIEW__: JSON.stringify(includeFiveStar) },
-  plugins: [fontLicenses(), react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin(), showcasePlugin()],
+  plugins: [sitesPlugin(), fontLicenses(), react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin(), showcasePlugin()],
   build: {
-    outDir: includeFiveStar ? "shots/private-preview" : "dist",
+    outDir: BUILD_DIR,
     target: "es2022",
     chunkSizeWarningLimit: 650,
     rollupOptions: {

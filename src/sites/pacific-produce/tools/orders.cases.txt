@@ -1,0 +1,192 @@
+// Whole orders: every listed food in one is shown (first names), and every other one is named (after the bar). "need" shows nothing.
+Hi, need 3 cs romaine, 2 cs iceberg and a case of celery for Thursday = romaine iceberg celery |
+10 bx bananas\n5 bx red apples\n2 bx kiwi = bananas red-apples kiwi |
+can I get 4 cases of chicken thighs + 2 cases wings + 6 dozen eggs = chicken-thighs chicken-wings | eggs
+rice 50lb x 4, macaroni x 2, spaghetti x 2 = brown-rice macaroni | spaghetti
+bacon 2 cs hot dogs 4 cs buns 10 packs = bacon frankfurters | buns
+salami\nbologna\nham\nswiss cheese\nmayo = salami bologna pullman mayonnaise | cheese
+2cs tomato sauce/2cs tomato puree/1cs mushrooms = tomato-sauce tomato-puree mushrooms |
+5 gal oil, shortening, baking powder, all purpose flour = vegetable-oil-5 shortening baking | flour
+potatoes carrots celery onions = potatoes carrots celery green-onions |
+watermelon cantaloupe honeydew pineapple = watermelon cantaloupe honeydew sliced-pineapple |
+For the school lunch: 8 cs beef patties, 8 cs chicken patties, 300 burger buns = beef-patties chicken-patties | buns
+1) corned beef 2 cs\n2) spam 2 cs\n3) vienna sausage 1 cs = corned-beef luncheon | vienna
+two sacks of brown rice and one sack of white rice = brown-rice | white rice
+oranges by the case, 3; limes, 1 = oranges | limes
+frozen peas, frozen corn, frozen spinach = peas whole-kernel | spinach
+Good morning! Please send 5 cases lettuce and 5 cases tomatoes tomorrow before 8am. Thank you, Rosa = green-lettuce tomatoes |
+peaches #10 2 cs pears #10 2 cs fruit cocktail #10 1 cs = sliced-peaches pear-halves fruit-cocktail |
+chicken base and beef base, 1 each = chicken-base beef-base |
+oatmeal, brown sugar, raisins and almond milk for breakfast = oatmeal brown-sugar raisins | almond milk
+15 lb ground turkey 20 lb ground beef = ground-turkey | ground beef
+cup noodles 10 cs (beef 5, shrimp 5) = cup-noodles-beef cup-noodles-shrimp |
+broccoli & cauliflower, whatever you have = broccoli cauliflower |
+Need by Wed: 6 cs green bell peppers; 2 cs red bell peppers; 1 cs zucchini = green-bell red-bell | zucchini
+portuguese sausage and rice and eggs for 60 people Saturday = portuguese brown-rice | eggs
+1 case popcorn, 2 cases fruit snacks, 3 cases juice boxes = popcorn fruit-snacks | 
+chili with beans, chili no beans, one case each = chili-with chili-con |
+turkey roll 2, pullman ham 2, provolone 1 = turkey-roll pullman | provolone
+grapes\nstrawberries\nbananas\nyogurt = red-seedless bananas | strawberries yogurt
+6 cs cukes and 4 cs tomatos = cucumbers tomatoes |
+beef stew meat 40lb, potatoes 50lb, carrots 25lb, beef base 1 = beef-stew potatoes carrots beef-base |
+pancake syrup, butter, maple syrup 1 gal = imitation | butter
+fish sticks 5 cs tartar sauce 2 gal = fish | tartar
+tuna 3 cs, mayo 1 cs, celery 1 cs, wheat bread 20 loaves = tuna mayonnaise celery | bread
+5 cases bananas, 5 cases oranges, 5 cases dragon fruit = bananas oranges | dragon
+siboyas, tomatoes, lemons, donne = green-onions tomatoes | lemons donne
+kamba 2 bx, chandiha 5 pcs, papaya 3 bx = cucumbers watermelon | papaya
+hot links 3 cases bacon 3 cases links 2 cases = beef-hot bacon pork-link |
+whole kernel corn 10 bags, green beans 10 bags, lima beans 5 bags = whole-kernel cut | lima
+cornstarch 1, powdered sugar 2, vanilla extract 1 = cornstarch powdered | vanilla
+Can you price out peanut butter, grape jelly and crackers? = peanut | jelly crackers
+5cs applesauce,3cs peaches,2cs pears = applesauce sliced-peaches pears |
+rigatoni & shells, parmesan too = rigatoni medium | parmesan
+half case celery, half case carrots = celery carrots |
+melons (any kind) and grapes = melon red-seedless |
+lettuce tomatoes onions pickles for burgers = green-lettuce tomatoes green-onions | pickles
+2 cases bacon - 1 case sausage links - 5 lb coffee = bacon pork-link | coffee
+bacon 4 cases, deliver to 123 Marine Corps Drive, call 671-555-0100 when close = bacon |
+top round 60 lb and brisket 40 lb = beef-top | brisket
+baked beans 2 cs, pork n beans 2 cs, chili 1 cs = pork-and chili-con | baked
+canned goods and 2 cases bananas = corned-beef bananas |
+orange juice 4 cs apple juice 4 cs = orange-juice | apple juice
+soup bowls and cup noodles for the storm = soup cup-noodles-chicken |
+red cabbage 1 cs green cabbage 2 cs napa cabbage 1 cs = red-cabbage green-cabbage | napa
+olives + mushrooms + pepperoni + mozzarella = olives mushrooms | pepperoni mozzarella
+Order for Friday\n\nRomaine - 3\nCucumbers - 2\nRadish - 1\n\nThanks, Joe = romaine cucumbers | radish
+carrots and potatoes, no onions = carrots potatoes |
+bananas 3 cs, no peanuts anywhere near them = need |
+ground turkey, chicken thighs, tofu and tempeh = ground-turkey chicken-thighs | tofu tempeh
+vegetable oil 1 gallon 2 cases, olive oil 1 case = vegetable-oil-1 | olive oil
+wings x5 thighs x5 drumsticks x5 = chicken-wings chicken-thighs | drumsticks
+
+// Kinds of a food that aren't one of ours.
+2 cases dragon fruit, bacon = bacon | dragon fruit
+star fruit = red-apples | star fruit
+bacon, garbanzo beans = bacon | garbanzo
+bacon, italian sausage = bacon | italian
+snow peas, bacon = bacon peas | snow
+mac and cheese, salt & pepper, bacon = bacon | mac salt
+20 cases of dr pepper, bacon = bacon | dr pepper
+
+// Notes around an order.
+bacon to 123 Marine Corps Dr, call 671-555-0100 = bacon |
+5 cases bananas either way = bananas |
+drop off Friday: 2 cases bananas = bananas |
+don't need it frozen, just broccoli = broccoli |
+
+// Left out: fresh produce goes on showing the rest, and never the one ruled out.
+carrots, no celery = only carrots
+carrots, omit celery = only carrots
+carrots, leave out celery = only carrots
+carrots, potatoes, avoid celery = only carrots potatoes
+no bananas, just apples = only red-apples
+no more bananas, just apples = only red-apples
+drop the celery, add carrots = only carrots
+nothing with bacon = need
+nothing with dairy = need
+omit bacon = need
+omit celery = need
+avoid bacon = need
+bacon-free = need
+celery-free = need
+leave out beef stew = need
+keep the dairy out = need
+cancel the bananas = need
+instead of bananas, apples = only red-apples
+bacon, omit ham = bacon |
+
+// Labels, slashes, #10, zeros, swaps and noes, the way a school, a hotel or a small store pastes them.
+Lunch menu, week of Jan 5\nMonday: chicken patties 6 cs, green beans 4 cs\nTuesday: beef patties 6 cs, corn 4 cs\nWednesday: fish sticks 5 cs, peas 3 cs = chicken-patties cut-green beef-patties whole-kernel fish-sticks peas | 
+JFK High School\nPO 1123\nItem 1: Tomato Sauce #10 x4\nItem 2: Fruit Cocktail #10 x4\nItem 3: Sliced Peaches #10 x2 = tomato-sauce fruit-cocktail sliced-peaches | 
+Kitchen: 5 cs romaine / 3 cs cucumbers / 2 cs tomatoes / no celery = romaine cucumbers tomatoes | 
+Breakfast\n- Oatmeal 2 cs\n- Raisins 1 cs\n- Bananas 5 cs\n- Milk 10 cs = oatmeal raisins bananas | milk
+1. Bacon 4 cs\n2. Eggs 10 cs\n3. OJ 6 cs\n4. Red apples 3 cs = bacon red-apples orange-juice | eggs
+Banquet order: 10 cs chicken thighs, 5 cs potatoes, 4 cs carrots, no kiwi = potatoes carrots | 
+item\tqty\nRomaine\t6\nIceberg\t4\nRed onion\t2 = romaine iceberg | onion
+Qty Item\n5 Bananas\n3 Oranges\n2 Honeydew\n0 Watermelon = bananas oranges honeydew | 
+Store order\nSpam 5 cs\nCup noodles beef 10 cs\nCup noodles chicken 10 cs\nPopcorn 3 cs = luncheon cup-noodles-beef cup-noodles-chicken popcorn | 
+Mayo 1 gal x 4 / peanut butter #10 x 2 / shortening x 1 = mayonnaise peanut-butter shortening | 
+Snack: apples, oranges, grapes, no melon, no pears = red-apples oranges red-seedless | 
+Chef needs for Sat: broccoli 4cs; cauliflower 4cs; carrots 3cs; NO bacon = broccoli cauliflower carrots | 
+Dinner: beef stew meat 5 cs / potatoes 3 cs / no celery / no corn = potatoes | 
+Sub ground turkey for beef patties, 4 cs. Also 2 cs tomatoes = ground-turkey tomatoes | 
+bananas x5, kiwi x0, cantaloupe x3 = bananas cantaloupe | 
+Lettuce green 4 cs, instead of romaine = green-lettuce | 
+Tomato Paste #10 x6 / Tomato Puree #10 x6 / Ketchup #10 x6 = tomato-puree | paste ketchup
+Mandarin oranges #10 2cs, pineapple #10 2cs = sliced-pineapple | mandarin
+Dept: Produce\nRed cabbage - 2 cs\nGreen cabbage - 2 cs\nCelery - none\nCucumbers - 3 cs = red-cabbage green-cabbage cucumbers | 
+Deliver to: Tamuning Elementary\nMon: hot dogs 5 cs\nTue: chicken wings 5 cs\nWed: bologna 3 cs = frankfurters chicken-wings bologna | 
+rice 50lb 4 sacks\nflour 50lb 2 sacks\nsugar brown 2 cs\ncorn starch 1 cs = brown-rice brown-sugar cornstarch | flour
+Salad bar: romaine, tomatoes, cucumbers, carrots, no olives, no bacon bits = romaine tomatoes cucumbers carrots | 
+(4) cs peas frozen\n(4) cs corn frozen\n(2) cs mixed veg\nno broccoli please = peas whole-kernel | 
+Fruit: watermelon 3, honeydew 3, cantaloupe 3\nVeg: celery 2, carrots 2 = watermelon honeydew cantaloupe celery carrots | 
+Order for Fri 1/9: 6 cs red apples; 6 cs pears; swap the bananas to oranges = red-apples pears oranges | 
+Poolside kitchen: Salami 2 cs, Bologna 2 cs, Pullman ham 1 cs, romaine 2 cs, without mayonnaise = romaine | 
+Macaroni 2 cs + tomato sauce 3 cs + ground turkey 4 cs + parmesan 1 cs = macaroni tomato-sauce ground-turkey | parmesan
+Line 1 - Pear halves #10 - 4 cs\nLine 2 - Applesauce #10 - 4 cs\nLine 3 - Peaches #10 - 4 cs = pear-halves applesauce sliced-peaches | 
+Hi! For the store pls: tuna 3 cs, corned beef 5 cs, vienna sausage 5 cs. Ty! = tuna corned-beef | vienna
+Need by Wed\n2 x bell peppers red\n2 x bell peppers green\n1 x bell peppers yellow\nno orange = red-bell green-bell yellow-bell | 
+Menu A: beef hot links, potatoes. Menu B: portuguese sausage, brown rice. No pork and beans. = potatoes brown-rice | 
+Replace the iceberg with romaine 5 cs, tomatoes 3 cs = romaine tomatoes | 
+Beef base (2), chicken base (2), mushrooms #10 (1), noodles (4) = beef-base chicken-base mushrooms | 
+Lunch: turkey roll 3cs, lettuce 2cs, tomatoes 2cs, hold the mayo = tomatoes romaine iceberg | 
+Agueda Middle School - cafeteria\n3 cs fruit snacks\n3 cs popcorn\n0 cs raisins = fruit-snacks-assorted popcorn | 
+cucumber 2, carrot 2, spinach 2, no cabbage or celery = cucumbers carrots | spinach
+AM: bananas / oatmeal / OJ\nPM: apples / celery / peanut butter = bananas oatmeal orange-juice red-apples celery peanut-butter | 
+Acct 4471 Mrs. Cruz. grapes 2 cs, kiwi 2 cs, not the melon = red-seedless kiwi | 
+Reorder: vegetable oil 5 gal x 3, vegetable oil 1 gal x 2, syrup x 1, no shortening = vegetable-oil-5 vegetable-oil-1 imitation-maple |
+Potatoes 5cs, onions green 1cs, garlic 1 cs, ginger 1 cs, no tomatoes, no cucumbers = potatoes green-onions | garlic ginger
+italian sausage, 2 cs bananas = bananas | italian sausage
+summer sausage, bacon = bacon | summer sausage
+2 cs dragon fruit, bacon = bacon | dragon fruit
+// Round 13: what's named as not found.
+corn and green beans, all of it canned = whole-kernel-corn-frozen mini-corn-on-the-cob cut-green-beans-frozen pork-and-beans | canned corn green beans
+fiesta plates chicken and ribs and red rice for 300 pax = chicken-patties chicken-thighs-frozen chicken-wings-frozen beef-stew-meat-2-inch-cubes pork-link-sausage | ribs red rice
+red rice, finadene, chicken kelaguen, and short ribs for fiesta = chicken-thighs-frozen chicken-wings-frozen chicken-patties beef-stew-meat-2-inch-cubes beef-top-round | red rice finadene chicken kelaguen short ribs
+red rice, finadene, chicken kelaguen, and short ribs = chicken-thighs-frozen chicken-wings-frozen chicken-patties beef-stew-meat-2-inch-cubes beef-top-round | red rice finadene chicken kelaguen short ribs
+aloha maid orange juice = orange-juice-100-unsweetened | aloha maid orange juice
+hey its the cafe on marine corps dr, we ran out of bacon and eggs lol = bacon-pre-cooked | eggs
+2 cs hormel chili, 2 cs spam, 1 cs vienna sausage, thank u = chili-con-carne chili-with-beans luncheon-meat-lite-or-25-less-salt frankfurters-8-inch-frozen pork-link-sausage beef-hot-links portuguese-sausage | vienna sausage
+team bbq on sunday: patties, buns, lettuce, tomatoes, onions = beef-patties chicken-patties green-lettuce iceberg-lettuce romaine-lettuce tomatoes whole-peeled-tomatoes green-onions-siboyas-chamorro | buns
+// The short pass: what's named as not found.
+peanut butter and jelly for the school, 6 cs each = peanut-butter | jelly
+need flour, sugar, cornstarch and baking powder = brown-sugar powdered-sugar cornstarch baking-powder | flour
+Can you send 2 cs fish sticks & 1 cs shrimp by thursday noon = fish-sticks | shrimp
+pork sausage and portuguese sausage 1 cs each, and eggs if you have = pork-link-sausage portuguese-sausage | eggs
+Spinach 2 cs. Green onions 1 cs. Radish if u got. = green-onions-siboyas-chamorro green-lettuce romaine-lettuce iceberg-lettuce | spinach radish
+2 cs OJ and 1 cs apple juice for church breakfast = orange-juice-100-unsweetened | apple juice
+need 10 lb ground beef, 10 lb ground turkey, no pork = ground-turkey beef-patties beef-stew-meat-2-inch-cubes beef-top-round | ground beef
+// Everything but, swaps, and 40 new orders: what's named as not found.
+salad mix stuff but no cucumbers = green-lettuce romaine-lettuce iceberg-lettuce | salad mix
+// Another 40 new orders: what's named as not found.
+reorder please - tomato paste 6, tomato sauce 6, ketchup 2 = tomato-sauce tomato-puree | tomato paste ketchup
+flour 50 lb x2, cornstarch 1, baking powder 1 = cornstarch baking-powder | flour
+need syrup for pancakes, 2 cs, and butter = imitation-maple-syrup | butter
+any fish? tuna or cod is ok = fish-sticks tuna-water-packed | cod
+pls send 1 cs jelly 1 cs crackers 1 cs cereal = oatmeal-regular | jelly crackers cereal
+no spam: vienna sausage, corned beef = corned-beef corned-beef-hash frankfurters-8-inch-frozen pork-link-sausage beef-hot-links portuguese-sausage | vienna sausage
+canned corn, not cream style = whole-kernel-corn-frozen mini-corn-on-the-cob | canned corn
+// Yes and no after each food, delivery notes, packing and swaps: what's named as not found.
+bacon and tomato paste, no subs = bacon-pre-cooked | tomato paste
+// Notes and noes together: what's named as not found.
+// This time and last time, besides, and if not: what's named as not found.
+// Headings that say no: what's named as not found.
+// Swaps all ways round, and two names for one food: what's named as not found.
+// A no that belongs to the food it follows: what's named as not found.
+// A no in any shape, with the kit's last check: what's named as not found.
+chicken thighs and drumsticks, I can do without the thighs = chicken-wings-frozen chicken-patties | drumsticks
+ground beef 10 lb and patties, scratch the patties = beef-stew-meat-2-inch-cubes beef-top-round | ground beef
+wings yes breasts no legs yes = chicken-wings-frozen | legs
+// A no in any shape, with the kit's last check: what's named as not found.
+red apples, eggs, cabbage no red = red-apples green-cabbage | eggs
+// A no in any shape, with the kit's last check: what's named as not found.
+Order for Mon: 20# grd turkey / 2 cs mayo / 1 cs choc milk = mayonnaise ground-turkey | choc milk
+baking stuff: sugar, cornstarch, baking powder. not powdered sugar = cornstarch baking-powder | baking
+ham, sliced not whole = pullman-ham-cooked | sliced ham
+// A no in any shape, with the kit's last check: what's named as not found.
+napkins, no straws, bananas = bananas | napkins
+oatmeal, no raisens, honey = oatmeal-regular | honey
+// A no in any shape, with the kit's last check: what's named as not found.
+red onion not regular onion, 2 cs rice = brown-rice-enriched | red onion
+sweet potato, not normal potatoes, 3 cs carrots = carrots carrots-frozen | sweet potato

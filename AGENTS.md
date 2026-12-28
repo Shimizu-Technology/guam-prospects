@@ -34,5 +34,6 @@ This repo is **public** (for free GitHub Actions minutes). Anything committed ca
 
 ## Structure
 - One Vite + React + TypeScript + Tailwind app, one Netlify site, one path per business (`/<slug>/`).
+- A concept with its own layout lives entirely in `src/sites/<slug>/` and uses `src/kit/`. It registers itself; don't edit shared files to add one. It starts with `"held": true` in `site.json` and only loses that when it passes the design gate.
 - `src/templates/<type>/` holds shared components and layout. `src/sites/<slug>/` holds data (JSON) and theme only. A new business of an existing type should need no template changes.
 - Follow `shimizu-pr-workflow`: branch, PR, the lead merges. CI must pass (build, type check, lint, design check, the repo hygiene check).

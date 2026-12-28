@@ -2,64 +2,69 @@
   "slug": "triple-j-five-star",
   "businessName": "Triple J Five Star Wholesale Foods",
   "shortName": "Triple J Five Star",
-  "structure": "food-line-inquiry",
-  "listPath": "catalog",
-  "listLabel": "Food lines",
+  "routes": [
+    "",
+    "cuts",
+    "who-we-supply",
+    "ask",
+    "not-here"
+  ],
+  "structure": "dish-to-cut-stages",
+  "preloadFonts": [
+    "grenze-latin-800-normal",
+    "hanken-grotesk-latin-wght-normal"
+  ],
   "theme": {
-    "harbor": "#052e42",
-    "sun": "#ffd258",
-    "paper": "#fff9e7",
-    "reef": "#075e5b"
+    "navy": "#0B1E3F",
+    "deep": "#07142C",
+    "royal": "#1858A8",
+    "gold": "#F2B32B",
+    "cream": "#FBF3E0",
+    "beef": "#A82C31",
+    "red": "#C41028"
   },
-  "preloadFonts": ["archivo-latin-standard-normal", "manrope-latin-wght-normal"],
   "imagery": {
     "hero": {
       "image": "tenderloin",
-      "alt": "Chefs preparing tenderloin in the Meat Minutes series",
-      "sizes": "(max-width: 699px) 100vw, 78vw"
+      "mobileImage": "tenderloin-phone",
+      "alt": "Two smiling chefs in tall white hats hold out a pan of sliced beef tenderloin, pink inside, with greens",
+      "raw": "tenderloin-raw",
+      "mobileRaw": "tenderloin-raw-phone",
+      "rawAlt": "A raw beef tenderloin on a wooden board, with slices cut from one end",
+      "sizes": "100vw"
     },
-    "feature": {
-      "image": "brisket",
-      "alt": "Smoked brisket being sliced for service"
+    "stills": {
+      "tenderloin-raw": "A raw beef tenderloin on a wooden board, with slices cut from one end",
+      "tomahawk-grilled": "A grilled tomahawk steak with crossed grill marks, held by its long bone over the flames",
+      "tomahawk-raw": "Two raw tomahawk steaks held up by their long bones over a wooden board",
+      "brisket-smoked": "Two thick pieces of smoked brisket on a cutting board, pink inside under a black bark",
+      "brisket-raw": "A raw brisket in two pieces on a wooden board, the thick end cut open and the flat held up beside it",
+      "strip-grilled": "Three strip loin steaks on a grill, seen from above, with crossed grill marks",
+      "strip-raw": "A raw strip loin on a cutting board, with one steak sliced off the end",
+      "ribs-carved": "Thick pink slices of a two-bone tomahawk under fresh greens, in front of its two long bones",
+      "row-tenderloin": "Sliced roast tenderloin, pink inside, in a pan with greens",
+      "row-brisket": "Smoked brisket, cut open on a board",
+      "row-tomahawk": "Two tomahawk steaks on a flaming grill",
+      "row-patties": "Loco moco: rice, a beef patty, gravy and a fried egg",
+      "row-ribeye": "Seared ribeye from the teppan, cut in pieces, on a white plate",
+      "row-rib-roast": "A ribeye roast, sliced pink, in a pan",
+      "row-strip": "Sliced strip loin, kalbi style, on a plate with vegetables",
+      "row-tri-tip": "Marinated tri-tip on a grill, with a crust starting to form",
+      "row-t-bone": "A T-bone steak on a grill over glowing coals",
+      "row-short-rib": "Small plates of braised short rib on polenta"
     }
   },
   "signatureMoment": {
-    "heading": "From cut to kitchen",
-    "story": "In Meat Minutes, chefs show how they trim tenderloin and slice smoked brisket. Planning a menu? Start with the cut, then ask sales about case weight and delivery."
+    "heading": "The plate, then the case",
+    "story": "A gold star pulls a gold line across each dish, and the raw cut takes its place. Asking sales about it is one tap at any point.",
+    "still": "The gold line rests at the edge of the food, with the whole dish on one side of it. The raw cut comes in behind the line as the star moves."
   },
-  "system": [
-    {
-      "name": "Meat",
-      "ask": "Cut, grade and case weight",
-      "items": ["Certified Angus Beef® tenderloin", "Beef brisket", "Tomahawk steak", "Beef patties"]
-    },
-    {
-      "name": "Poultry",
-      "ask": "Cuts and pieces per case",
-      "items": ["Chicken"]
-    },
-    {
-      "name": "Seafood",
-      "ask": "Species, portion size and pack",
-      "items": ["Available species and portions"]
-    },
-    {
-      "name": "Groceries",
-      "ask": "Brand and units per case",
-      "items": ["California Sunshine Milk", "Dreyer’s ice cream", "Hawaii Water", "Nathan’s Famous hot dogs"]
-    }
-  ],
-  "islands": ["Guam", "Saipan"],
-  "source": "https://www.triplej.net/about-us/divisions#food_division",
-  "series": "https://www.youtube.com/@TripleJFiveStarWholesale/videos",
-  "copy": {
-    "label": "Wholesale Foods",
-    "eyebrow": "Wholesale food / The Marianas",
-    "headline": "Bound for",
-    "intro": "Meat, poultry, seafood and groceries for restaurants, hotels and stores.",
-    "series": "Meat Minutes",
-    "seriesLink": "Watch the series on YouTube",
-    "about": "Part of Triple J Enterprises, the wholesale food division supplies hotels, restaurants and grocery stores on Guam and Saipan.",
-    "source": "Triple J Enterprises · Food division"
+  "system": {
+    "name": "Dish, cut, question",
+    "steps": [
+      "The dish",
+      "The cut",
+      "Ask sales"
+    ]
   }
 }

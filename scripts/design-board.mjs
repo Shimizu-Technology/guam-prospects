@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
 import sharp from "sharp";
+import { BUILD_DIR, isExcluded } from "./sites.ts";
 
 const ROOT = process.cwd();
 const OUT_DIR = path.resolve(ROOT, process.env.SHOTS_DIR ?? "shots");
@@ -272,11 +273,10 @@ async function main() {
   const { slug, siteDir } = parseSlug();
   const { displayName, routes } = loadSiteRoutes(slug, siteDir);
 
-  const privatePreview = process.env.FIVE_STAR_PREVIEW === "1" && !process.env.NETLIFY;
-  if (slug === "triple-j-five-star" && !privatePreview && !EXTERNAL_BASE_URL) {
-    throw new Error("Use FIVE_STAR_PREVIEW=1 for both the local build and the design board.");
+  if (isExcluded(slug) && !EXTERNAL_BASE_URL) {
+    throw new Error("This concept is held. Use HELD_PREVIEW=1 for both the local build and the design board.");
   }
-  const index = privatePreview ? "shots/private-preview/index.html" : "dist/index.html";
+  const index = `${BUILD_DIR}/index.html`;
   if (!EXTERNAL_BASE_URL && !fs.existsSync(path.join(ROOT, index))) {
     throw new Error(`${index} not found. Build the matching preview first.`);
   }

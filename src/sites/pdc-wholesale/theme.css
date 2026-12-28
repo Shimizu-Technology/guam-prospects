@@ -1,0 +1,2584 @@
+[data-site="pdc-wholesale"] {
+  --door: #e3ae32;
+  --door-line: #b9861f;
+  --paint: #ffd040;
+  --night: #0f2327;
+  --concrete: #45423a;
+  --crate: #0b5a74;
+  --truss: #b4452a;
+  --rack: #ede8de;
+  --rule: rgb(15 35 39 / 0.24);
+  --sage: #547258;
+  --slate: #22333b;
+  --pale: #dfe6d6;
+  /* Focus ring. Dark grounds turn it cream. */
+  --ring: var(--night);
+  /* Where the page's left margin falls once the window is wider than the content */
+  --edge: max(var(--pad), calc((100vw - 1440px) / 2 + var(--pad)));
+  --slim: 52px;
+
+  --d-font-display: "Overpass Variable", "Arial Narrow", sans-serif;
+  --d-font-sans: "Overpass Variable", "Helvetica Neue", sans-serif;
+  --d-font-mono: "Overpass Mono Variable", ui-monospace, monospace;
+
+  --k-bg: #fffdf8;
+  --k-ink: var(--night);
+  --k-muted: #47575a;
+  --k-line: var(--rule);
+  --k-accent: var(--night);
+  --k-on-accent: #fff;
+  --k-focus: var(--truss);
+  --k-radius: 0px;
+  --k-notice-bg: var(--night);
+
+  --pad: 20px;
+  --hd: 60px;
+  background: var(--night);
+  color: var(--night);
+  font: 400 1.0625rem/1.5 var(--d-font-sans);
+
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-family: var(--d-font-display);
+    text-wrap: balance;
+  }
+  h1,
+  h2 {
+    font-weight: 850;
+    font-size: clamp(1.625rem, 1.1rem + 2.9vw, 3.25rem);
+    line-height: 1;
+    letter-spacing: -0.028em;
+  }
+  h1 {
+    font-size: clamp(2rem, 1.2rem + 4vw, 4rem);
+  }
+  h3 {
+    font-weight: 750;
+    font-size: 1.1875rem;
+    line-height: 1.25;
+  }
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  /* The page reserves room for a sticky header. This one scrolls away, so undo that. */
+  --unhdr: calc(var(--slim) - var(--hdr, 60px) - 16px);
+  section {
+    scroll-margin-top: var(--unhdr);
+  }
+  .kit-message {
+    margin: 12px 0 16px;
+  }
+  .kit-demo {
+    margin-top: 12px;
+  }
+  .kit-rows dd,
+  .kit-message {
+    word-spacing: 0.08em;
+    font-kerning: none;
+  }
+  a,
+  button,
+  select,
+  input {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  .nowrap {
+    white-space: nowrap;
+  }
+  /* The kit's <picture> has no box of its own, so its sources would each take a grid cell. */
+  source {
+    display: none;
+  }
+  .kit-notice {
+    text-wrap: balance;
+  }
+  .kit-panel-head h2 {
+    font-size: 1.375rem;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+  }
+  .kit-button,
+  .btn {
+    border-radius: 0;
+  }
+  .kit-skip,
+  .hero-strip,
+  .floor,
+  .fish,
+  .veg,
+  .sage,
+  .about,
+  .cut-top,
+  .ft {
+    --ring: #fffdf8;
+  }
+  .roll {
+    --ring: var(--night);
+  }
+  .kit-panel :focus-visible {
+    outline-color: var(--truss);
+  }
+  address {
+    font-style: normal;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: max(var(--pad), env(safe-area-inset-left)) max(var(--pad), env(safe-area-inset-right));
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .num {
+    font-family: var(--d-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The ribbed skin of a roll-up door. Its header is the same door, rolled up. */
+  .ribs {
+    background: repeating-linear-gradient(to bottom, var(--door) 0 13px, #edbd49 13px 14px, var(--door-line) 14px 15px) var(--door);
+    color: var(--night);
+  }
+
+  /* Words sit on one flat slat, with the ribs above and below them. */
+  .hd,
+  .slim {
+    --slat: 17px;
+    background:
+      linear-gradient(
+          transparent calc(50% - var(--slat) - 1px),
+          var(--door-line) 0 calc(50% - var(--slat)),
+          #edbd49 0 calc(50% - var(--slat) + 1px),
+          var(--door) 0 calc(50% + var(--slat)),
+          var(--door-line) 0 calc(50% + var(--slat) + 1px),
+          transparent 0
+        )
+        no-repeat,
+      repeating-linear-gradient(to bottom, var(--door) 0 13px, #edbd49 13px 14px, var(--door-line) 14px 15px) var(--door);
+  }
+
+  /* Header */
+  .hd {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: var(--hd);
+    padding-inline: var(--edge);
+    border-bottom: 5px solid #10191a;
+  }
+  .logo {
+    position: absolute;
+    left: var(--edge);
+    top: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 104px;
+    height: calc(var(--hd) + 14px);
+    padding: 10px 14px;
+    background: var(--slate);
+    color: #fff;
+  }
+  .logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .logo span {
+    font: 600 1.875rem/1 var(--d-font-display);
+    text-align: center;
+    letter-spacing: 0.01em;
+  }
+  .logo small {
+    display: block;
+    margin-top: 5px;
+    padding: 4px 0 2px;
+    border-top: 1px solid;
+    font-size: 0.625rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .hd-links {
+    display: none;
+    gap: 32px;
+  }
+  .hd-links a {
+    display: flex;
+    align-items: center;
+    height: 48px;
+    font-weight: 750;
+  }
+  .hd-links a:hover,
+  .hd-links a[aria-current] {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+  .hd-menu,
+  .menu-close {
+    min-height: 48px;
+    padding: 0 4px 0 20px;
+    font-weight: 800;
+    font-size: 1.125rem;
+  }
+
+  .slim {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    height: calc(var(--slim) + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) var(--edge) 0;
+    border-bottom: 4px solid #10191a;
+    transform: translateY(-110%);
+    visibility: hidden;
+  }
+  .slim[data-on] {
+    transform: none;
+    visibility: visible;
+  }
+  .slim nav {
+    display: flex;
+  }
+  .slim a,
+  .slim button {
+    display: flex;
+    align-items: center;
+    padding: 3px 18px 0;
+    font-weight: 800;
+    font-size: 1.0625rem;
+  }
+  .slim .slim-home {
+    margin-left: calc(var(--edge) * -1);
+    padding-inline: var(--edge) 18px;
+    background: var(--slate);
+    color: #fff;
+    font-size: 1.25rem;
+    letter-spacing: 0.01em;
+    --ring: #fffdf8;
+  }
+  .slim a:nth-child(n + 3) {
+    display: none;
+  }
+  .slim button {
+    padding-right: 0;
+  }
+  .slim :focus-visible {
+    outline-offset: -5px;
+  }
+
+  /* Menu: the door comes down */
+  .menu-back {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgb(8 18 20 / 0.6);
+  }
+  .menu nav {
+    padding-top: 52px;
+  }
+  .menu {
+    position: relative;
+    max-height: 100dvh;
+    overflow-y: auto;
+    padding: max(18px, env(safe-area-inset-top)) var(--pad) 34px;
+    border-bottom: 8px solid #10191a;
+    outline: none;
+  }
+  .menu-close {
+    position: absolute;
+    right: var(--pad);
+    top: max(14px, env(safe-area-inset-top));
+    padding-left: 14px;
+    background: linear-gradient(var(--door), var(--door)) 0 50% / 100% 28px no-repeat;
+  }
+  /* Each room is on a slat of its own, so the ribs run between the names and never through them. */
+  .menu-rooms li,
+  .menu-pages {
+    margin-inline: calc(var(--pad) * -1);
+    padding-inline: var(--pad);
+    background: var(--door);
+    box-shadow: inset 0 1px #edbd49, inset 0 -1px var(--door-line);
+  }
+  .menu-rooms a {
+    display: block;
+    padding: 9px 0 5px;
+    font-weight: 900;
+    font-size: clamp(2rem, 9.4vw, 2.75rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .menu-pages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    margin-top: 22px;
+    padding-block: 6px 2px;
+    border-block: 3px solid;
+  }
+  .menu-pages a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    font-weight: 750;
+  }
+
+  /* Photos with paint on the floor */
+  .scene {
+    position: relative;
+    container-type: size;
+    overflow: hidden;
+    width: 100%;
+    background: var(--concrete);
+  }
+  .scene-in {
+    --w: max(100cqw, calc(100cqh * var(--ar)));
+    position: absolute;
+    left: calc((100cqw - var(--w)) * var(--pfx));
+    top: calc((100cqh - var(--w) / var(--ar)) * var(--pfy));
+    width: var(--w);
+    height: calc(var(--w) / var(--ar));
+    isolation: isolate;
+  }
+  .scene-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+  .paint {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--paint);
+    mix-blend-mode: hard-light;
+    opacity: 0.92;
+    pointer-events: none;
+  }
+  /* Yellow paint doesn't show on pale asphalt, so the ground goes into shade where the word is. Same paint, same crew. */
+  [data-pale] .scene-in::before {
+    content: "";
+    position: absolute;
+    inset: 55% 0 0;
+    background: linear-gradient(transparent, #5d5a52 38%, #4d4b45);
+    mix-blend-mode: multiply;
+  }
+  .sign {
+    position: absolute;
+    left: var(--pad);
+    top: 0;
+    z-index: 1;
+    padding: 12px 16px 7px;
+    background: var(--night);
+    color: var(--paint);
+    font-weight: 900;
+    font-size: clamp(1.25rem, 1rem + 1vw, 1.875rem);
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .wide-only {
+    display: none;
+  }
+  .drawn {
+    display: block;
+    width: 100%;
+    height: 100%;
+    font-family: var(--d-font-sans);
+  }
+
+  /* Opening */
+  .hero {
+    display: flex;
+    flex-direction: column;
+    height: calc(100svh - var(--hd) - 46px);
+    min-height: 470px;
+    background: var(--night);
+  }
+  .hero .scene {
+    flex: 1 1 0;
+    min-height: 150px;
+  }
+  .hero-strip {
+    display: grid;
+    gap: 8px;
+    padding: 16px var(--pad) max(18px, env(safe-area-inset-bottom));
+    color: #fff;
+  }
+  .hero-strip h1 {
+    font-size: clamp(1.875rem, 0.7rem + 6vw, 3.25rem);
+    line-height: 1.02;
+  }
+  .hero-strip p {
+    font-size: 1.0625rem;
+    line-height: 1.35;
+  }
+  .hero-go {
+    display: flex;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .hero-go .btn {
+    flex: 1;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 12px 24px 10px;
+    background: var(--paint);
+    color: var(--night);
+    font-weight: 800;
+    font-size: 1.0625rem;
+    line-height: 1.15;
+    text-align: center;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .btn[data-line] {
+    background: transparent;
+    color: inherit;
+    box-shadow: inset 0 0 0 2px currentcolor;
+  }
+  .btn[data-dark] {
+    background: var(--night);
+    color: #fff;
+  }
+  .text-link {
+    display: inline;
+    padding: 0;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  /* On a line of its own, a link gets a full-size touch target. */
+  .text-link[data-solo] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* Bare concrete, from the floor in their own photo */
+  .floor {
+    position: relative;
+    background: linear-gradient(rgb(30 29 25 / 0.5), rgb(30 29 25 / 0.5)), var(--floor-photo, none) center / cover, var(--concrete);
+    color: #fff;
+  }
+
+  .ripening-in {
+    display: grid;
+    gap: 28px;
+    /* Room for the bar that slides in once the opening is gone */
+    padding-block: 72px 44px;
+  }
+  /* "Look around" lands with the opening all the way out of view, so the bar comes in. */
+  .ripening {
+    scroll-margin-top: calc(var(--unhdr) - var(--slim) - 2px);
+  }
+  .ripening-text {
+    display: grid;
+    gap: 20px;
+    justify-items: start;
+  }
+  .veg-text {
+    order: 1;
+  }
+
+  /* Ripening door: their own B2, in its frame, over their own bananas */
+  .roll {
+    position: relative;
+    height: 360px;
+    margin-inline: calc(var(--pad) * -1);
+    overflow: hidden;
+    background: #1a2422;
+    border: solid #858c86;
+    border-width: 0 12px;
+    border-image: linear-gradient(90deg, #4b524f, #8b918b 5px, #636a66 12px, #636a66 calc(100% - 12px), #8b918b calc(100% - 7px), #4b524f) 0 12;
+    box-shadow: inset 0 0 0 1px #3a4240;
+    user-select: none;
+  }
+  /* The room's own floor slab, so the cases and the door both stand on concrete */
+  .roll::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 12px;
+    background: linear-gradient(rgb(12 14 12 / 0.85), rgb(12 14 12 / 0.3)), var(--floor-photo, none) center / 600px, #6b665a;
+  }
+  /* The door runs deep inside its tracks */
+  .roll::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    box-shadow: inset 16px 0 14px -10px rgb(5 8 7 / 0.9), inset -16px 0 14px -10px rgb(5 8 7 / 0.9), inset 0 14px 14px -8px rgb(5 8 7 / 0.55);
+    pointer-events: none;
+  }
+  .roll-room,
+  .roll-room img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 82% 50%;
+  }
+  /* The door throws a shadow on what's behind it */
+  .roll-room::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgb(10 18 16 / 0.5), transparent 40%);
+    pointer-events: none;
+  }
+  .roll-door {
+    position: absolute;
+    inset: 0 0 11px;
+    border-bottom: 6px solid #111716;
+    box-shadow: 0 5px 7px rgb(0 0 0 / 0.75), 0 18px 34px rgb(0 0 0 / 0.72);
+    cursor: grab;
+    transition: transform 620ms cubic-bezier(0.3, 0.9, 0.3, 1);
+  }
+  .roll[data-dragging] .roll-door {
+    transition: none;
+  }
+  .roll-drawn {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .roll-pull {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    min-width: 190px;
+    min-height: 48px;
+    padding: 4px 26px 0;
+    translate: -50% 0;
+    background: var(--night);
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.0625rem;
+    cursor: grab;
+  }
+  /* Inside the button: the frame would cut the bottom off a ring round it. */
+  .roll-pull:focus-visible {
+    outline: 3px solid #fffdf8;
+    outline-offset: -7px;
+  }
+  .roll[data-dragging] :is(.roll-door, .roll-pull) {
+    cursor: grabbing;
+  }
+  .roll-head {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 10px;
+    background: linear-gradient(#a3aaa4, #6f7873);
+    /* and its shade on the top of the door */
+    box-shadow: 0 3px 5px rgb(18 13 3 / 0.6), 0 10px 26px rgb(18 13 3 / 0.5);
+    pointer-events: none;
+  }
+
+  /* Lists of what's in a room */
+  .cream {
+    background: var(--rack);
+  }
+  .square {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+  .serve .drawn {
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .stock {
+    display: grid;
+    padding-block: 36px 40px;
+  }
+  .stock-text,
+  .meat-text {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 14px;
+  }
+  .stock-text > p,
+  .meat-text > p {
+    max-width: 34em;
+  }
+  .stock .shelves,
+  .meat-text .shelves {
+    width: 100%;
+    margin-top: 6px;
+  }
+  .stock-photo {
+    display: none;
+  }
+  .stock-photo img,
+  .stock-photo .drawn {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .shelves {
+    align-self: start;
+    border-top: 4px solid;
+  }
+  .shelves li {
+    border-bottom: 1px solid var(--rule);
+  }
+  .shelves a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 13px 0 8px;
+    font-weight: 750;
+    font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.75rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .shelves .num {
+    font-weight: 500;
+    font-size: 1.0625rem;
+    letter-spacing: 0;
+  }
+  .names {
+    max-width: 34em;
+  }
+  .aside {
+    display: grid;
+    gap: 4px;
+    justify-items: start;
+    max-width: 38em;
+  }
+
+  /* Meat plant */
+  .meat {
+    background: #dce3e6;
+  }
+  .meat-photo {
+    position: relative;
+    height: 250px;
+    overflow: hidden;
+  }
+  .meat-photo img,
+  .meat-photo .drawn {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 42% 50%;
+  }
+  .meat-text {
+    padding: 36px var(--pad) 8px;
+  }
+  .meat-text .btn {
+    margin-top: 8px;
+  }
+  .four {
+    padding-block: 32px 40px;
+  }
+  .four ul {
+    margin-top: 14px;
+    border-top: 4px solid;
+  }
+  .four li {
+    border-bottom: 1px solid var(--rule);
+  }
+  .four button {
+    display: block;
+    width: 100%;
+    padding: 11px 0 9px;
+    color: #a23a24;
+    transition: color 140ms ease;
+  }
+  .four svg {
+    display: block;
+    height: 52px;
+    max-width: 100%;
+    fill: currentcolor;
+  }
+
+  /* Dry aisles */
+  .dry {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+    padding-block: 36px 40px;
+  }
+  .aisles {
+    width: 100%;
+    border-top: 4px solid;
+  }
+  .aisles a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 0 16px;
+    padding: 13px 0 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .aisles b {
+    font-weight: 750;
+    font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.75rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .aisles span:not(.num, .sr) {
+    grid-column: 1;
+    grid-row: 2;
+    color: #2f4144;
+    text-wrap: balance;
+  }
+
+  /* Fish by name */
+  .fish {
+    background: var(--night);
+    color: #fff;
+  }
+  .fish .wrap {
+    display: grid;
+    gap: 20px;
+    padding-block: 40px 36px;
+  }
+  .fish-rule {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+  }
+  .fish-rule p {
+    max-width: 32em;
+  }
+  .fish-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 22px;
+    border-top: 4px solid;
+  }
+  .fish-list button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    min-height: 50px;
+    padding: 5px 0 2px;
+    border-bottom: 1px solid rgb(255 255 255 / 0.3);
+    color: #a9dae3;
+    font-weight: 750;
+    font-size: 1rem;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    text-align: left;
+    transition: color 140ms ease;
+  }
+  .cue {
+    flex: none;
+    color: #fff;
+    font-size: 1rem;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  /* Vegetable line */
+  .veg {
+    display: grid;
+    background: var(--crate);
+    color: #fff;
+  }
+  .veg-photo {
+    position: relative;
+  }
+  .veg-photo img,
+  .veg-photo .drawn {
+    display: block;
+    width: 100%;
+    height: 320px;
+    object-fit: cover;
+    object-position: 50% 48%;
+  }
+  .veg-text {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+    padding: 36px var(--pad) 32px;
+  }
+  .veg-text > p {
+    max-width: 30em;
+  }
+  blockquote {
+    margin: 0;
+  }
+  blockquote p {
+    font-weight: 650;
+    font-size: 1.3125rem;
+    line-height: 1.3;
+  }
+  blockquote footer {
+    margin-top: 8px;
+    font-weight: 500;
+  }
+  .veg blockquote {
+    max-width: 26em;
+    padding-left: 18px;
+    border-left: 6px solid #b9cf4e;
+  }
+  .text-link + .text-link,
+  .btn + .text-link {
+    align-self: center;
+  }
+
+  .sage {
+    background: var(--sage);
+    color: #fff;
+  }
+  .pale {
+    background: var(--pale);
+  }
+  .fleet-in {
+    display: grid;
+    gap: 16px;
+    padding-block: 36px 40px;
+  }
+  .fleet-in > div {
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+  }
+  .big-links {
+    display: grid;
+    justify-items: start;
+    gap: 2px;
+  }
+  .big-links a {
+    min-height: 46px;
+    padding: 12px 0 4px;
+    font-weight: 850;
+    font-size: clamp(1.4375rem, 6.4vw, 2.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+
+  #cold .scene,
+  #dry .scene {
+    height: 340px;
+  }
+  #fleet .scene {
+    height: min(88vw, 380px);
+  }
+
+  /* Dropdowns with the arrow set in from the edge */
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1.5 1.5 8 8l6.5-6.5' fill='none' stroke='%230f2327' stroke-width='2.6'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 18px center !important;
+    background-size: 16px 10px !important;
+  }
+
+  /* Find an item */
+  .items {
+    min-height: 100dvh;
+    padding-bottom: 80px;
+  }
+  .items-head {
+    display: grid;
+    gap: 12px;
+    padding-top: 48px;
+    padding-bottom: 20px;
+  }
+  .items-head p {
+    max-width: 38em;
+  }
+  .finder {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--rack);
+    border-bottom: 4px solid var(--night);
+  }
+  /* The names going by underneath stay clear of its edge */
+  .finder:has([data-past]) {
+    box-shadow: 0 5px 12px -2px rgb(15 35 39 / 0.22);
+  }
+  .finder form {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding-block: 10px;
+  }
+  .find-box,
+  .finder select {
+    width: 100%;
+    min-width: 0;
+    border: 2px solid var(--night);
+    border-radius: 0;
+    background: #fff;
+    color: var(--night);
+    font: 650 1.1875rem/23px var(--d-font-sans);
+  }
+  .find-box {
+    --foot: 11px;
+    position: relative;
+    grid-column: 1 / -1;
+  }
+  /* Covers the room at the foot, so a long order in the box ends on a whole line */
+  .find-box::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--foot);
+    background: #fff;
+    pointer-events: none;
+  }
+  .find-box:focus-within:has(textarea:focus-visible) {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  .find-box textarea {
+    display: block;
+    width: 100%;
+    height: 50px;
+    padding: 16px 56px var(--foot) 14px;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    resize: none;
+  }
+  .find-clear {
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    translate: 0 -50%;
+  }
+  .find-clear svg {
+    width: 18px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.6;
+  }
+  .find-clear:focus-visible,
+  .rooms :focus-visible {
+    outline-offset: -3px;
+  }
+  .find-skip {
+    position: absolute;
+    left: max(var(--pad), env(safe-area-inset-left));
+    top: 100%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 3px 18px 0;
+    background: var(--night);
+    color: #fff;
+    font-weight: 750;
+  }
+  .find-skip:not(:focus) {
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .find-links,
+  .find-home {
+    display: none;
+  }
+  .find-links a,
+  .find-menu {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 3px 4px 0 14px;
+    font-weight: 800;
+  }
+  .finder select {
+    grid-column: 1 / -1;
+  }
+  /* Once the opening is gone it's one slim row, and the list gets the screen. */
+  @media (max-width: 699px) {
+    .finder [data-past] {
+      grid-template-columns: minmax(0, 1fr) clamp(5.5rem, 30vw, 7.5rem) auto;
+      padding-block: 6px;
+    }
+    .finder [data-past] .find-box {
+      --foot: 8px;
+      font-size: 1.0625rem;
+      line-height: 21px;
+    }
+    .finder [data-past] textarea {
+      height: 44px;
+      padding: 15px 44px var(--foot) 12px;
+    }
+    .finder [data-past] select {
+      grid-column: auto;
+      padding: 3px 24px 0 9px;
+      background-position: right 8px center !important;
+      background-size: 13px 8px !important;
+      font-size: 0.9375rem;
+      text-overflow: ellipsis;
+    }
+    .finder [data-past] .find-box {
+      grid-column: auto;
+    }
+    .finder [data-past] .find-clear {
+      right: 0;
+    }
+    .finder [data-past] .find-menu {
+      padding-inline: 6px 2px;
+    }
+    .finder [data-past] textarea:placeholder-shown {
+      padding-right: 4px;
+    }
+    /* While they type it has a row of its own. The list stays where it is, under the second row. */
+    .finder:has([data-past][data-typing]) {
+      margin-bottom: -54px;
+    }
+    .finder [data-past][data-typing] {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 8px;
+    }
+    .finder [data-past][data-typing] .find-box {
+      grid-column: 1 / -1;
+    }
+    .finder [data-past][data-typing] select {
+      font-size: 1rem;
+    }
+  }
+  @media (max-width: 359px) {
+    .finder [data-past] textarea {
+      padding-left: 8px;
+    }
+    .finder [data-past] .find-box {
+      font-size: 1rem;
+    }
+  }
+  .finder textarea::placeholder {
+    color: #5c696b;
+    opacity: 1;
+  }
+  .finder select {
+    height: 48px;
+    padding: 3px 46px 0 14px;
+    font-size: 1rem;
+  }
+  .rooms {
+    display: none;
+  }
+  .results {
+    min-width: 0;
+    scroll-margin-top: calc(140px - var(--slim) + var(--unhdr));
+    outline: none;
+    position: relative;
+  }
+  /* The words changed and the list hasn't caught up. If that takes longer than a blink, the old rows go and the office is there to ask. */
+  .results[data-behind] > :not(.behind) {
+    visibility: hidden;
+    transition: visibility 0s 120ms;
+  }
+  .behind {
+    position: absolute;
+    inset: 0 0 auto;
+    animation: pdc-behind 1ms 120ms both;
+  }
+  /* Clear of the search box, which stays at the top */
+  .results :is(a, button) {
+    scroll-margin-top: 72px;
+  }
+  .cut-too {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    padding-top: 6px;
+  }
+  .results-count {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 20px;
+    min-height: 44px;
+    margin-top: 10px;
+    font-weight: 600;
+  }
+  .whole-order {
+    margin: 18px 0 12px;
+  }
+  .which {
+    margin: 0 0 14px;
+    padding: 14px;
+    border: 2px solid var(--slate);
+  }
+  .results .which h2 {
+    margin: 0 0 12px;
+    padding: 0;
+    border: 0;
+    font-size: 1.125rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .which span {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .which .btn {
+    overflow-wrap: anywhere;
+  }
+  .which-said {
+    padding-top: 0;
+  }
+  .results .going {
+    max-width: 62ch;
+    margin: 0 0 14px;
+  }
+  .results-count[data-none] {
+    min-height: 0;
+    margin: 0;
+  }
+  .none .text-link + .text-link {
+    margin-top: -8px;
+  }
+  .results section {
+    padding-top: 36px;
+  }
+  /* A phone's list of shelves: a name and a count, until it's tapped */
+  .results section h2:has(button) {
+    padding-bottom: 0;
+  }
+  .results section h2 button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    min-height: 52px;
+    padding-top: 4px;
+    text-align: left;
+  }
+  .results section[data-shut] {
+    padding-top: 0;
+  }
+  .results section[data-shut] h2 {
+    border-bottom: 1px solid var(--rule);
+    font-size: 1.25rem;
+  }
+  .results section:not([data-shut]) + [data-shut] {
+    margin-top: 28px;
+    border-top: 4px solid;
+  }
+  /* An order, line by line */
+  .results .order-line {
+    padding-top: 28px;
+  }
+  .results .order-line h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 16px;
+    overflow-wrap: anywhere;
+  }
+  .results .order-line h3 {
+    padding-top: 14px;
+    color: #47575a;
+    font-weight: 600;
+    font-size: 1rem;
+    letter-spacing: 0;
+  }
+  .results .order-line small {
+    color: #47575a;
+    font-weight: 600;
+    font-size: 1rem;
+    letter-spacing: 0;
+  }
+  .browsing {
+    margin: 4px 0 18px;
+  }
+  .results section h2:has(> .num) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .results section h2 .num {
+    font-weight: 400;
+    font-size: 1.0625rem;
+  }
+  .results section h2 {
+    padding-bottom: 8px;
+    border-bottom: 4px solid;
+    font-size: clamp(1.75rem, 1.4rem + 1.3vw, 2.5rem);
+  }
+  /* What's only close sits under its own heading, quieter than a match */
+  .results .near h2 {
+    padding-bottom: 6px;
+    border-bottom-width: 2px;
+    font-size: 1.375rem;
+  }
+  .rule {
+    padding: 12px 0 4px;
+  }
+  .item {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 2px 16px;
+    width: 100%;
+    min-height: 56px;
+    padding: 13px 0 10px;
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+  }
+  .item > :not(.item-ask) {
+    grid-column: 1;
+  }
+  .item-name {
+    font-weight: 500;
+    font-size: 1.125rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .item-name b {
+    font-weight: 800;
+  }
+  .item-note {
+    color: #47575a;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+  .item-pack {
+    font: 500 1.0625rem/1.3 var(--d-font-mono);
+    letter-spacing: -0.02em;
+    word-spacing: -0.28em;
+  }
+  .item-pack:empty {
+    display: none;
+  }
+  .item-ask {
+    grid-column: 2;
+    grid-row: 1;
+    font-weight: 750;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .say {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    margin: 6px 0 8px;
+    padding: 14px 0 14px 16px;
+    border-left: 6px solid var(--door);
+    font-weight: 600;
+  }
+  .cut-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+  }
+  .say .cut-links {
+    gap: 8px;
+  }
+  .source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    padding-top: 14px;
+  }
+  .cut-too + .source {
+    padding-top: 0;
+  }
+  .found ~ .cut-too {
+    padding-top: 14px;
+  }
+  /* The item came off the message, so there's nothing left to cut. */
+  .kit-rows:not(:has([data-remove])) .sheet-cut {
+    display: none;
+  }
+  .pick-check {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 10px;
+    order: -1;
+    padding: 14px;
+    border: 2px solid var(--slate);
+  }
+  .pick-check p {
+    flex: 1 0 100%;
+    margin: 0;
+    font-weight: 700;
+  }
+  .kit-rows .sheet-cut {
+    align-items: center;
+    padding-block: 0;
+  }
+  .kit-rows .sheet-cut a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .more {
+    width: 100%;
+    min-height: 56px;
+    padding: 6px 0 2px;
+    font-weight: 800;
+    font-size: 1.0625rem;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .none {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+    padding-top: 40px;
+  }
+  .none h2 {
+    font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem);
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+  .none .btn {
+    overflow-wrap: anywhere;
+  }
+  .none-go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+  }
+
+  /* Cut to order */
+  .cut-kinds {
+    display: flex;
+    height: 58vw;
+    max-height: 400px;
+    background: var(--night);
+  }
+  .cut-kinds button {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    transition: flex-grow 320ms cubic-bezier(0.3, 0.9, 0.3, 1);
+  }
+  .cut-kinds button[aria-pressed="true"] {
+    flex-grow: 1.7;
+  }
+  .cut-kinds img,
+  .cut-kinds .drawn {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    object-fit: cover;
+    object-position: 68% 50%;
+  }
+  .cut-kinds button:first-child img {
+    object-position: 40% 50%;
+  }
+  .cut-kinds span {
+    padding: 13px 16px 8px;
+    border-top: 6px solid transparent;
+    background: var(--night);
+    color: #c3cfd1;
+    font-weight: 700;
+    font-size: clamp(1.25rem, 0.9rem + 1.5vw, 2rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-align: left;
+  }
+  /* The one picked is lit, topped with yellow, and runs into the form. */
+  .cut-kinds [aria-pressed="false"] :is(img, .drawn) {
+    opacity: 0.5;
+  }
+  .cut-kinds [aria-pressed="true"] span {
+    border-color: var(--paint);
+    background: var(--slate);
+    color: #fff;
+    font-weight: 850;
+  }
+  .cut-kinds button:focus-visible {
+    outline: none;
+  }
+  .cut-kinds button:focus-visible span {
+    outline: 3px solid var(--ring);
+    outline-offset: -5px;
+  }
+  .cut-card {
+    display: grid;
+    gap: 20px;
+    padding: 28px var(--pad) 40px;
+    background: var(--slate);
+    color: #fff;
+  }
+  .cut-card form {
+    display: grid;
+    gap: 16px;
+  }
+  .cut-card :is(.cut-field > span, legend) {
+    display: block;
+    margin-bottom: 6px;
+    padding: 0;
+    font-weight: 700;
+  }
+  .cut-card small {
+    margin-left: 4px;
+    color: #c3cfd1;
+    font-weight: 400;
+    font-size: 0.9375rem;
+  }
+  .cut-field :is(select, input) {
+    width: 100%;
+    min-width: 0;
+    height: 54px;
+    padding: 4px 16px 0;
+    border: 2px solid var(--night);
+    border-radius: 0;
+    background: #fffdf8;
+    color: var(--night);
+    font: 700 1.125rem/1.2 var(--d-font-sans);
+    text-overflow: ellipsis;
+  }
+  .cut-field textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 12px 16px 10px;
+    border: 2px solid var(--night);
+    border-radius: 0;
+    background: #fffdf8;
+    color: var(--night);
+    font: 700 1.125rem/1.3 var(--d-font-sans);
+    resize: vertical;
+  }
+  .cut-field select {
+    padding-right: 48px;
+  }
+  .cut-field input::placeholder {
+    color: #5c696b;
+    font-weight: 450;
+    opacity: 1;
+  }
+  .cut-ways {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .cut-ways[data-three] {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .cut-ways label {
+    position: relative;
+    display: grid;
+  }
+  .cut-ways input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .cut-ways label span {
+    display: grid;
+    align-items: center;
+    min-height: 48px;
+    padding: 6px 12px 3px;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.38);
+    font-weight: 700;
+    font-size: 1.0625rem;
+    line-height: 1.12;
+  }
+  .cut-ways[data-three] label span {
+    padding-inline: 8px;
+    text-align: center;
+  }
+  .cut-ways input:checked + span {
+    background: #fffdf8;
+    color: var(--night);
+    box-shadow: inset 0 0 0 2px #fffdf8, inset 0 -7px 0 var(--paint);
+  }
+  .cut-ways input:focus-visible + span {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  .cut-pair {
+    display: grid;
+    gap: 18px;
+  }
+
+  /* Who does it: the word on the floor, then the two rooms with the people they've cut for */
+  .scene-cut {
+    height: 230px;
+    /* The whole word shows before the floor fades */
+    mask-image: linear-gradient(#000 82%, transparent);
+  }
+  .who .wrap {
+    display: grid;
+    gap: 28px;
+    padding-block: 12px 60px;
+  }
+  .who-two {
+    display: grid;
+    gap: 44px;
+  }
+  .who-two > div {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding-top: 18px;
+    border-top: 4px solid var(--paint);
+  }
+  .who h3 {
+    font-weight: 850;
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+  .who-two > div > p {
+    max-width: 34em;
+  }
+  .who blockquote {
+    margin-top: 16px;
+  }
+  .who blockquote p {
+    font-size: clamp(1.3125rem, 1.1rem + 0.9vw, 1.75rem);
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+  .contact dt {
+    font-weight: 800;
+    font-size: 1.1875rem;
+  }
+
+  /* Contact */
+  .scene-truck {
+    height: 62vw;
+    max-height: 420px;
+  }
+  .contact-top {
+    background: var(--rack);
+  }
+  .contact-call {
+    display: grid;
+    gap: 24px;
+    justify-items: start;
+    padding-block: 44px 36px;
+  }
+  .contact {
+    display: grid;
+    padding-block: 0 60px;
+  }
+  .contact dl {
+    width: 100%;
+    border-top: 4px solid;
+  }
+  .contact-hours + dl {
+    border-top: 0;
+  }
+  .contact dl > div {
+    display: grid;
+    gap: 2px;
+    padding: 14px 0 12px;
+    border-bottom: 1px solid rgb(15 35 39 / 0.45);
+  }
+  .contact dd {
+    margin: 0;
+  }
+  .contact dd a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .line {
+    display: block;
+  }
+  .now {
+    display: block;
+    font-weight: 800;
+  }
+  .serve {
+    display: grid;
+    gap: 36px;
+    padding-block: 60px;
+  }
+  .serve > div:first-child {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+  }
+  .serves li {
+    padding: 10px 0 5px;
+    border-bottom: 1px solid var(--rule);
+    font-weight: 750;
+    font-size: 1.375rem;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+  .about {
+    background: var(--sage);
+    color: #fff;
+  }
+  .about-photo,
+  .about > .drawn {
+    display: block;
+    width: 100%;
+    height: 64vw;
+    max-height: 560px;
+    object-fit: cover;
+    object-position: 42% 20%;
+  }
+
+  .about-text {
+    display: grid;
+    gap: 44px;
+    padding: 48px max(var(--pad), env(safe-area-inset-right)) 60px max(var(--pad), env(safe-area-inset-left));
+  }
+  .about-text > div {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+    max-width: 38em;
+  }
+  .about-text > div + div {
+    padding-top: 40px;
+    border-top: 1px solid rgb(255 255 255 / 0.4);
+  }
+
+  .noroom {
+    min-height: 74svh;
+    display: grid;
+    align-items: center;
+  }
+  .noroom .wrap {
+    display: grid;
+    gap: 20px;
+    justify-items: start;
+    padding-block: 72px;
+  }
+  .noroom p {
+    font-size: 1.1875rem;
+  }
+
+  /* Footer */
+  .ft {
+    padding: 48px 0 max(24px, env(safe-area-inset-bottom));
+    background: var(--night);
+    color: #dbe5e4;
+  }
+  .ft-in {
+    display: grid;
+    gap: 28px;
+  }
+  .ft-name {
+    color: #fff;
+    font-weight: 850;
+    font-size: 1.75rem;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .ft-name span {
+    display: block;
+    max-width: 22em;
+    margin-top: 8px;
+    color: #dbe5e4;
+    font-weight: 400;
+    font-size: 1rem;
+    line-height: 1.45;
+    letter-spacing: 0;
+  }
+  .ft address,
+  .ft nav {
+    display: grid;
+    justify-items: start;
+  }
+  .ft address span {
+    padding: 4px 0;
+  }
+  .ft nav a,
+  .ft address a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 650;
+  }
+  .ft a {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .ft-end a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .ft-end > span {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+  }
+  .ft-end {
+    display: grid;
+    margin-top: 32px;
+    padding-top: 18px;
+    font-size: 0.9375rem;
+  }
+
+  @media (max-width: 359px) {
+    .hero-go .btn {
+      padding-inline: 10px;
+      font-size: 1rem;
+    }
+    .hero-strip {
+      gap: 6px;
+      padding-block: 12px 14px;
+    }
+    .hero-strip p {
+      font-size: 0.9375rem;
+    }
+  }
+  /* Nine shelves and "See all", two across, or the nine three across. The brands go in one line underneath. */
+  @media (max-width: 699px) {
+    .all-link {
+      display: none !important;
+    }
+    /* The walk is long on a phone, so the rooms stand a little closer together. */
+    .ripening-in {
+      gap: 24px;
+      padding-block: 58px 36px;
+    }
+    .roll {
+      height: 340px;
+    }
+    #cold .scene,
+    #dry .scene {
+      height: 300px;
+    }
+    #fleet .scene {
+      height: min(80vw, 380px);
+    }
+    .meat-photo {
+      height: 220px;
+    }
+    .veg-photo :is(img, .drawn) {
+      height: 270px;
+    }
+    .stock,
+    .dry,
+    .fish .wrap,
+    .fleet-in {
+      padding-block: 30px 32px;
+    }
+    .meat-text,
+    .veg-text {
+      padding-block: 30px 26px;
+    }
+    .meat-text {
+      padding-bottom: 4px;
+    }
+    .four {
+      padding-block: 22px 28px;
+    }
+    .four button {
+      padding: 9px 0 5px;
+    }
+    .four svg {
+      height: 48px;
+    }
+    .ft {
+      padding-top: 36px;
+    }
+    .ft-in {
+      gap: 18px;
+    }
+    .ft-end {
+      margin-top: 14px;
+    }
+  }
+  @media (min-width: 700px) {
+    .all-cell {
+      display: none;
+    }
+  }
+  @media (max-width: 899px) {
+    .shelves[data-pairs],
+    .aisles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 30px;
+    }
+    .shelves[data-pairs] a,
+    .aisles a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      height: 100%;
+      min-height: 48px;
+      padding: 5px 0 2px;
+      font-size: 1rem;
+      text-wrap: balance;
+      line-height: 1.12;
+    }
+    .shelves[data-pairs] li,
+    .aisles li {
+      border-bottom: 1px solid var(--rule);
+    }
+    .aisles a {
+      border-bottom: 0;
+    }
+    .all-cell b {
+      font-weight: 750;
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+    }
+    .aisles b {
+      font-size: inherit;
+      line-height: inherit;
+    }
+    .aisles a > span:not(.num) {
+      display: none;
+    }
+    .shelves[data-pairs] .num,
+    .aisles .num {
+      font-size: 0.9375rem;
+    }
+  }
+  @media (min-width: 480px) {
+    .hero {
+      height: calc(100svh - var(--hd) - 29px);
+    }
+  }
+  @media (min-width: 700px) and (min-aspect-ratio: 1) {
+    .scene-in {
+      left: calc((100cqw - var(--w)) * var(--fx));
+      top: calc((100cqh - var(--w) / var(--ar)) * var(--fy));
+    }
+    .wide-only {
+      display: block;
+    }
+    .phone-only {
+      display: none;
+    }
+    /* Side by side, so the photo is tall enough to show B1 whole and the floor in front of it */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) min(60vw, calc((100svh - var(--hd) - 29px) * 1.22));
+    }
+    .hero .hero-strip {
+      order: -1;
+      align-content: center;
+      padding: calc(var(--hd) + 24px) 32px 28px var(--edge);
+      container-type: inline-size;
+    }
+    .hero .scene {
+      height: 100%;
+    }
+  }
+  @media (min-width: 700px) {
+    --pad: 40px;
+    --hd: 68px;
+    font-size: 1.125rem;
+
+    .hero-strip {
+      gap: 12px;
+      padding-block: 28px 32px;
+    }
+    .hero-strip h1 {
+      max-width: 14em;
+    }
+    .hero-strip p {
+      font-size: 1.1875rem;
+    }
+    .hero-go {
+      margin-top: 12px;
+    }
+    .hero-go .btn {
+      flex: none;
+    }
+    .hero-go .btn {
+      min-width: 176px;
+    }
+    .finder form {
+      grid-template-columns: minmax(0, 1fr) 260px;
+    }
+    .finder form[data-past] {
+      grid-template-columns: minmax(0, 1fr) 260px auto;
+    }
+    .find-box,
+    .finder select,
+    .finder [data-past] select {
+      grid-column: auto;
+    }
+    .finder select {
+      height: 54px;
+    }
+    .shelves[data-pairs],
+    .aisles {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    /* The door and what it is, side by side */
+    .ripening-in {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      align-items: center;
+      gap: 36px;
+      padding-block: 80px 48px;
+    }
+    .roll {
+      height: 420px;
+      margin-inline: 0;
+    }
+    .four ul {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: clamp(40px, 7vw, 112px);
+    }
+    .meat-photo,
+    .veg-photo img,
+    .veg-photo .drawn {
+      height: 420px;
+    }
+    #cold .scene,
+    #dry .scene,
+    #fleet .scene {
+      height: 480px;
+    }
+    .item {
+      grid-template-columns: minmax(0, 1fr) 13.5rem 3rem;
+    }
+    .item > .item-pack {
+      grid-row: 1;
+      grid-column: 2;
+      font-size: 1.125rem;
+    }
+    .item-ask {
+      grid-column: 3;
+      text-align: right;
+    }
+    .cut-ways {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    [data-kind="vegetables"] + .cut-card .cut-ways {
+      grid-template-columns: 1fr 1fr;
+    }
+    .cut-pair {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .cut-pair > :only-child {
+      grid-column: 1 / -1;
+    }
+    .scene-cut {
+      height: 340px;
+    }
+    .ft-in {
+      grid-template-columns: 1.2fr 1fr auto;
+      gap: 48px;
+    }
+    .ft-end {
+      grid-template-columns: auto auto;
+      justify-content: space-between;
+    }
+    .contact dl > div {
+      grid-template-columns: 11rem 1fr;
+      gap: 24px;
+    }
+  }
+  @media (min-width: 900px) {
+    --pad: clamp(40px, 5vw, 80px);
+
+    .hd-links {
+      display: flex;
+    }
+    .hd-menu {
+      display: none;
+    }
+    .logo {
+      width: 128px;
+      height: calc(var(--hd) + 22px);
+      padding: 12px 18px;
+    }
+    .slim a,
+    .slim button {
+      padding-inline: 24px;
+    }
+    .slim a:nth-child(n + 3) {
+      display: flex;
+    }
+    /* Every page is already in the bar. */
+    .slim button {
+      display: none;
+    }
+    .slim a[aria-current] {
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 5px;
+    }
+    .hero-strip h1 {
+      font-size: clamp(2.75rem, 4.55vw, 4.75rem);
+      line-height: 0.98;
+      letter-spacing: -0.032em;
+    }
+    .hero-strip p {
+      max-width: 24em;
+      font-size: 1.25rem;
+    }
+    .hero-strip {
+      gap: 20px;
+    }
+    .hero-go {
+      flex-wrap: wrap;
+    }
+    .ripening-in {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: center;
+      gap: clamp(48px, 6vw, 96px);
+      padding-block: 76px 60px;
+    }
+    .roll {
+      width: auto;
+      height: auto;
+      max-height: 480px;
+      aspect-ratio: 1.26;
+    }
+    h3 {
+      font-size: 1.5rem;
+    }
+    #cold .scene,
+    #dry .scene {
+      height: clamp(460px, 40vw, 600px);
+    }
+    /* The trucks, the word and the phone number in one window */
+    #fleet {
+      display: grid;
+      grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+    }
+    #fleet .scene {
+      height: clamp(500px, 78svh, 760px);
+    }
+    #fleet .sage {
+      display: grid;
+      align-items: center;
+    }
+    .stock {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: clamp(56px, 7vw, 112px);
+      padding-block: 60px;
+    }
+    .stock-text,
+    .meat-text {
+      gap: 24px;
+    }
+    .stock-photo {
+      position: relative;
+      display: block;
+    }
+    .stock-photo img,
+    .stock-photo .drawn {
+      position: absolute;
+      inset: 0;
+    }
+    .meat-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    /* No bigger than the photo is sharp */
+    .meat-photo {
+      align-self: center;
+      height: auto;
+      aspect-ratio: 8 / 5;
+    }
+    .meat-photo img,
+    .meat-photo .drawn {
+      position: absolute;
+      inset: 0;
+      object-position: 60% 50%;
+    }
+    .meat-text {
+      align-content: center;
+      padding: 52px var(--edge) 52px clamp(48px, 6vw, 96px);
+    }
+    .four {
+      padding-block: 40px 48px;
+    }
+    .four button {
+      padding: 14px 0 11px;
+    }
+    .four svg {
+      height: clamp(52px, 5.8vw, 88px);
+    }
+    .dry {
+      gap: 26px;
+      padding-block: 56px;
+    }
+    .names {
+      display: none;
+    }
+    .aisles a {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 7fr) 4rem;
+      padding: 11px 0 7px;
+    }
+    .aisles span:not(.num, .sr) {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .aisles .num {
+      text-align: right;
+    }
+    .fish .wrap {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 20px clamp(48px, 7vw, 112px);
+      padding-block: 60px 48px;
+    }
+    .fish-list {
+      column-gap: 40px;
+    }
+    .fish-list button {
+      min-height: 58px;
+      font-size: 1.375rem;
+    }
+    .cue {
+      font-size: 1.125rem;
+    }
+    .fish .text-link {
+      grid-column: 2;
+      justify-self: start;
+    }
+    .veg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .veg-photo img,
+    .veg-photo .drawn {
+      height: clamp(460px, 40vw, 600px);
+    }
+    .veg-text {
+      align-content: center;
+      gap: 26px;
+      padding: 72px clamp(48px, 6vw, 96px) 72px var(--edge);
+    }
+    .fleet-in {
+      gap: 24px;
+      padding: 56px var(--edge) 56px clamp(32px, 4vw, 72px);
+    }
+    .fleet-in > div {
+      gap: 20px;
+    }
+    .big-links a {
+      font-size: clamp(1.75rem, 2.7vw, 2.5rem);
+    }
+    .fleet-in .big-links a {
+      font-size: clamp(1.25rem, 2.05vw, 2.125rem);
+    }
+    .items-head {
+      grid-template-columns: auto minmax(0, 26em);
+      align-items: end;
+      justify-content: space-between;
+      padding-block: 52px 14px;
+    }
+    .finder form,
+    .finder form[data-past] {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      padding-block: 12px;
+    }
+    .finder form:not([data-past]) {
+      column-gap: 0;
+    }
+    /* The same yellow slat as the bar on the other pages, with the search in it */
+    .finder:has([data-past]) {
+      background: linear-gradient(var(--door-line), var(--door-line)) 0 5px / 100% 1px no-repeat, linear-gradient(var(--door-line), var(--door-line)) 0 calc(100% - 5px) / 100% 1px no-repeat, var(--door);
+      box-shadow: none;
+    }
+    .finder form[data-past] {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .find-home {
+      display: flex;
+      align-items: center;
+      margin: -12px 8px -12px calc(var(--edge) * -1);
+      padding: 3px 24px 0 var(--edge);
+      background: var(--slate);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: 0.01em;
+      --ring: #fffdf8;
+    }
+    .find-home:focus-visible {
+      outline-offset: -5px;
+    }
+    .find-links {
+      display: flex;
+    }
+    .find-links a {
+      padding-inline: 14px;
+    }
+    .find-menu {
+      display: none;
+    }
+    .results :is(a, button) {
+      scroll-margin-top: 28px;
+    }
+    .finder select {
+      display: none;
+    }
+    .find-box {
+      --foot: 12px;
+      font-size: 1.375rem;
+      line-height: 27px;
+    }
+    .find-box textarea {
+      height: 56px;
+      padding: 17px 60px var(--foot) 18px;
+    }
+    .items-body {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      align-items: start;
+      gap: clamp(40px, 5vw, 88px);
+    }
+    .results {
+      scroll-margin-top: calc(100px - var(--slim) + var(--unhdr));
+    }
+    .rooms {
+      position: sticky;
+      top: 92px;
+      display: grid;
+      gap: 4px;
+      max-height: calc(100dvh - 96px);
+      margin-top: 14px;
+      overflow-y: auto;
+      /* A shade at the foot while there's more below */
+      background:
+        linear-gradient(transparent, var(--rack) 70%) bottom / 100% 48px no-repeat local,
+        linear-gradient(transparent, rgb(15 35 39 / 0.22)) bottom / 100% 18px no-repeat scroll;
+      padding: 0 8px 24px 0;
+      font-size: 1rem;
+    }
+    .rooms button {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      width: 100%;
+      min-height: 44px;
+      padding: 3px 8px 0;
+      text-align: left;
+    }
+    .rooms > button,
+    .rooms-room {
+      font-weight: 800;
+      font-size: 1.125rem;
+    }
+    /* Two columns, so every shelf in the building is in view at once */
+    .rooms ul {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-auto-flow: row;
+    }
+    .rooms li button {
+      font-size: 0.9375rem;
+      line-height: 1.15;
+    }
+    /* A mouse needs less room than a thumb, and then every shelf shows in a laptop's window. */
+    @media (hover: hover) and (pointer: fine) {
+      .rooms {
+        gap: 2px;
+        padding-bottom: 0;
+      }
+      .rooms button {
+        min-height: 34px;
+      }
+      .rooms > div {
+        padding-top: 2px;
+      }
+    }
+    .rooms > div {
+      padding-top: 4px;
+      border-top: 1px solid var(--rule);
+    }
+    .rooms .num {
+      font-weight: 400;
+      font-size: 0.9375rem;
+    }
+    .rooms [aria-current] {
+      background: var(--night);
+      color: #fff;
+      --ring: #fff;
+    }
+    .cut-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) min(640px, 48vw);
+      min-height: min(820px, calc(100svh - 97px));
+    }
+    /* One over the other, so each photo shows smaller than it is and stays sharp. */
+    .cut-kinds {
+      flex-direction: column;
+      height: auto;
+      max-height: none;
+    }
+    .cut-kinds button {
+      min-height: 0;
+    }
+    .cut-kinds img,
+    .cut-kinds .drawn {
+      height: 0;
+    }
+    .cut-kinds span {
+      border-top: 0;
+      border-bottom: 6px solid transparent;
+      padding: 14px 24px 12px calc(max(0px, (100vw - 1440px) / 2) + var(--pad));
+    }
+    .cut-card {
+      align-content: center;
+      gap: 14px;
+      padding: 20px clamp(28px, 3vw, 56px) 24px;
+    }
+    .cut-card h1 {
+      font-size: clamp(1.75rem, 2.75vw, 2.75rem);
+      white-space: nowrap;
+    }
+    .cut-card form {
+      gap: 11px;
+    }
+    .cut-field :is(select, input) {
+      height: 48px;
+    }
+    .cut-ways label span {
+      min-height: 44px;
+    }
+    .scene-cut {
+      height: clamp(300px, 28vw, 480px);
+    }
+    .who .wrap {
+      gap: 40px;
+      padding-block: 8px 96px;
+    }
+    .who-two {
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(48px, 7vw, 112px);
+    }
+    .contact-top {
+      --ring: #fffdf8;
+      display: grid;
+      grid-template-columns: minmax(360px, 3fr) minmax(0, 7fr);
+      background: var(--night);
+      color: #fff;
+    }
+    .contact-call {
+      order: -1;
+      width: auto;
+      margin: 0;
+      align-content: center;
+      gap: 28px;
+      padding: 48px 24px 40px var(--edge);
+    }
+    .contact-call h1 {
+      font-size: clamp(2.25rem, 3.4vw, 3.75rem);
+    }
+    .contact-call .big-links a {
+      font-size: clamp(1.25rem, 1.75vw, 1.75rem);
+    }
+    /* All of the truck, from the top of its lettering to the ground under its tires */
+    .scene-truck {
+      height: clamp(380px, 36vw, 720px);
+      max-height: none;
+    }
+    .contact {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: clamp(48px, 7vw, 112px);
+      padding-block: 56px 72px;
+    }
+    .contact dl {
+      border-top: 4px solid;
+    }
+    .contact dl > div:last-child {
+      border-bottom: 0;
+    }
+    .contact .contact-hours > div {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+    .serve {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: clamp(56px, 8vw, 128px);
+      align-items: center;
+      padding-block: 96px;
+    }
+    .serves li {
+      font-size: clamp(1.5rem, 2.4vw, 2.125rem);
+      padding: 14px 0 8px;
+    }
+    /* The sign fills its side, as tall as what's said beside it */
+    .about {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+    }
+    .about-photo,
+    .about > .drawn {
+      height: 100%;
+      max-height: none;
+      min-height: 560px;
+      object-position: 33% 100%;
+    }
+    .about-text {
+      align-content: center;
+      padding: 60px max(var(--pad), calc((100vw - 1440px) / 2 + var(--pad))) 64px clamp(40px, 5vw, 80px);
+    }
+    .about-text h2 {
+      font-size: clamp(1.875rem, 2.9vw, 3rem);
+    }
+  }
+  @media (hover: hover) {
+    .btn:hover {
+      background: #fff;
+    }
+    .btn[data-line]:hover {
+      background: #fff;
+      color: var(--night);
+    }
+    .btn[data-dark]:hover {
+      background: #254047;
+    }
+    .four button:hover {
+      color: var(--night);
+    }
+    .shelves a:hover,
+    .aisles a:hover,
+    .item:hover {
+      background: var(--paint);
+      box-shadow: -14px 0 var(--paint), 14px 0 var(--paint);
+    }
+    .fish-list button:hover {
+      color: var(--paint);
+    }
+    .rooms button:not([aria-current]):hover {
+      background: rgb(15 35 39 / 0.1);
+    }
+  }
+  /* Beside the photo, sized so "for Guam's hotels," always holds one line. With the height for it, "Guam's hotels," does. */
+  @media (min-width: 700px) and (min-aspect-ratio: 1) {
+    .hero .hero-strip h1 {
+      font-size: clamp(2rem, 12.2cqi, 4.5rem);
+      line-height: 1;
+    }
+  }
+  @media (min-width: 900px) and (min-height: 700px) and (min-aspect-ratio: 1) {
+    .hero .hero-strip h1 {
+      font-size: clamp(2.5rem, 15.4cqi, 5.75rem);
+      line-height: 0.97;
+    }
+    .hero-strip {
+      gap: 24px;
+    }
+  }
+  @media (min-width: 1700px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr) min(54vw, calc((100svh - var(--hd) - 29px) * 1.22));
+    }
+  }
+  @media (max-width: 359px) {
+    .cut-kinds span {
+      padding-inline: 12px 6px;
+      font-size: 1.125rem;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .menu {
+      animation: pdc-door 340ms cubic-bezier(0.3, 0.9, 0.3, 1);
+    }
+    .slim {
+      transition: transform 260ms cubic-bezier(0.3, 0.9, 0.3, 1), visibility 260ms;
+    }
+    .menu-back {
+      animation: pdc-fade 200ms ease;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .roll-door,
+    .cut-kinds button {
+      transition: none;
+    }
+  }
+}
+@keyframes pdc-behind {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+@keyframes pdc-door {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes pdc-fade {
+  from {
+    opacity: 0;
+  }
+}

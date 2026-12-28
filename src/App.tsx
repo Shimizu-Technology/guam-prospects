@@ -1,11 +1,11 @@
-import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router";
+import { lazy, Suspense, type ReactNode } from "react";
+import { Route, Routes, useLocation, useNavigate } from "react-router";
+import { sites } from "virtual:sites";
+import { CrashGuard } from "./kit/CrashGuard";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ShimizuLanding } from "./pages/ShimizuLanding";
 
-const LuenFungSite = lazy(() => import("./sites/luen-fung"));
-const IdiSite = lazy(() => import("./sites/idi"));
-const FiveStarSite = __FIVE_STAR_PREVIEW__ ? lazy(() => import("./sites/triple-j-five-star")) : null;
+const SITE_ROUTES = sites.map(({ slug, load }) => ({ slug, Site: lazy(load) }));
 
 function SiteLoadingFallback() {
   return (
@@ -19,14 +19,25 @@ function SiteLoadingFallback() {
   );
 }
 
+/** Catches what a page's own guard can't: an error in the site's outer frame. */
+function SiteGuard({ children }: { children: ReactNode }) {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <CrashGuard place={pathname + search} onStartOver={() => navigate(pathname, { replace: true })}>
+      {children}
+    </CrashGuard>
+  );
+}
+
 export function App() {
   return (
     <Suspense fallback={<SiteLoadingFallback />}>
       <Routes>
         <Route path="/" element={<ShimizuLanding />} />
-        <Route path="/luen-fung/*" element={<LuenFungSite />} />
-        <Route path="/idi/*" element={<IdiSite />} />
-        {FiveStarSite && <Route path="/triple-j-five-star/*" element={<FiveStarSite />} />}
+        {SITE_ROUTES.map(({ slug, Site }) => (
+          <Route key={slug} path={`/${slug}/*`} element={<SiteGuard><Site /></SiteGuard>} />
+        ))}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>

@@ -1,0 +1,17 @@
+{
+  "emblem": {
+    "file": "tbs-logo-converted.png",
+    "kind": "logo",
+    "widths": [
+      104,
+      208,
+      312
+    ],
+    "extract": {
+      "left": 104,
+      "top": 88,
+      "width": 1966,
+      "height": 1974
+    }
+  }
+}

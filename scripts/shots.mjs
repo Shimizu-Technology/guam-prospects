@@ -20,16 +20,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
 import sharp from "sharp";
+import { includedSites } from "./sites.ts";
 
 const OUT_DIR = path.resolve(process.cwd(), process.env.SHOTS_DIR ?? "shots");
 const PORT = Number(process.env.SHOTS_PORT ?? 4179);
 const EXTERNAL_BASE_URL = process.env.BASE_URL;
 
-const SITE_ROUTES = {
-  "luen-fung": ["", "catalog", "contact", "specials", "locations", "account", "admin"],
-  idi: ["", "catalog", "updates", "contact", "locations", "account", "admin"],
-  ...(process.env.FIVE_STAR_PREVIEW === "1" ? { "triple-j-five-star": ["", "catalog", "contact", "about"] } : {}),
-};
+const SITE_ROUTES = Object.fromEntries(includedSites().map(({ slug, routes }) => [slug, routes]));
 
 const onlySlug = process.argv.slice(2).find((arg) => arg !== "--");
 if (onlySlug && !SITE_ROUTES[onlySlug]) {

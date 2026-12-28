@@ -8,6 +8,8 @@ Live concepts: `https://poc.shimizu-technology.com/<business>/` (noindex).
 
 - `src/templates/<type>/`: shared page templates. `distributor` is first: a searchable catalog, "who to contact for what" desks, a new-account form and monthly specials. Each site entry imports and `site.json` declares the frame (navigation and page architecture) from `src/templates/distributor/frames/`: `top-bar-stack` (sticky top bar, hero, stacked sections; IDI and Luen Fung) or `search-dock` (no top bar, a search-desks-quote dock on every width, a catalog-first counter home with audience doors; optional). A new frame is one component implementing `FrameDefinition`; it reuses the shared footer, sheets and pages. Optional `site.json` keys switch on other set-ups without template edits: `homeSections` (ordered home sections, including `counter`, `doors`, `route`, `team` and `brands` for the dock frame), `counter` and `doors` (the dock frame's counter and audience doors), `signatureMoment` (`sheetBoard`: a dated departures board of published price sheets), `system` (sheet codes, sea/air lanes, island codes), `updatesPage` (a dated closures and pre-orders feed in place of specials), `hoursGroups` (separate office and pick-up hours), `catalogCopy` (pick-list rows for catalogs listed by brand and pack), `account`, `chrome` and `deskLayout`.
 - `src/sites/<slug>/`: one business. Only its data (from its public site) and theme: `site.json` (facts, palette roles, temperature zones, photo picks, brand wall, delivery route, home headlines), `theme.css` (self-hosted fonts), `catalog.json` and its generated `catalog-meta.json`. A new distributor gets its own look from these files with no template edits.
+- `src/kit/`: parts for concepts with their own layout instead of a template: the outer shell (concept notice, skip link, titles and focus), the Shimizu credit, responsive photos, and one-product inquiry sheet. A site sets the `--k-*` roles and owns everything visual.
+- Sites register themselves: any `src/sites/<slug>/` with `index.tsx` and `site.json` gets a route at `/<slug>/`. `routes` in `site.json` lists its pages for screenshots. `"held": true` keeps a concept, its code and its photos out of the normal build; `HELD_PREVIEW=1` includes held concepts locally. New concepts start held.
 - `public/`: shared static files. Business logos and photos are **not** committed (see below).
 
 ## Rules (this repo is public)
@@ -25,6 +27,7 @@ npm run assets:luen-fung            # download only Luen Fung photos/logos into 
 npm run assets:idi                  # download only IDI's fleet photo and logos, lift the navy wash, cut the crops
 npm run design:check                # verify every site declares its own display font, palette, hero, system and signature moment
 npm run design:board -- luen-fung   # build phone + desktop comparison boards in shots/ beside the four reference sites
+npm run images -- <slug>            # build a bespoke concept's photos from ASSET_SOURCES/<slug>/assets-src and its images.config.json
 npm run check                       # typecheck, lint, design check, hygiene check, and production build
 npm run shots                       # capture 390x844 and 1280x800 Playwright screenshots into shots/ (SHOTS_DIR to override)
 npm run shots -- idi                # only one concept's routes
@@ -45,4 +48,4 @@ Leon's index of every concept is a separate static page at an unguessable path. 
 
 Run `BASE_URL=http://127.0.0.1:4173 node scripts/check-inquiries.mjs` against the public build served by `npm run preview`. The two catalogs offer direct product inquiries.
 
-For local food-line review only, use `FIVE_STAR_PREVIEW=1 npm run build` and `FIVE_STAR_PREVIEW=1 npm run preview`. Run `node scripts/check-food-lines.mjs` (set `EXPECT_PHOTOS=1` when local images are staged). Capture the local board with `FIVE_STAR_PREVIEW=1 npm run design:board -- triple-j-five-star`. The preview goes to `shots/private-preview`. Never publish that folder. Default builds exclude the held route and its images, even when present locally.
+For local food-line review only, use `HELD_PREVIEW=1 npm run build` and `HELD_PREVIEW=1 npm run preview`. Run `node scripts/check-food-lines.mjs` (set `EXPECT_PHOTOS=1` when local images are staged). Capture the local board with `HELD_PREVIEW=1 npm run design:board -- triple-j-five-star`. The preview goes to `shots/private-preview`. Never publish that folder. Default builds exclude the held route and its images, even when present locally.
