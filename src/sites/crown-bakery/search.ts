@@ -122,7 +122,7 @@ function answered(text: string): string {
 export const joined = (text: string) =>
   withoutSizes(figures(answered(unsigned(text)).replace(/\s*\n+\s*/g, "\n").trim().replace(/(?<![,;.!?])\n/g, ", ")))
     // "Challah, if not hoagies" is two things they'd take.
-    .replace(/(?<=\S)\s*,?\s*\bif (?:there(?:['’]?s| is) |you have )?no\s+(?:the |more )?([^,.;!?]+?)(?=\s*(?:$|[,.;!?]))/giu, (all: string, name: string) => (learn(), wholeNames.has(solidName(name)) && !sameFood(name) && !HEALTH.test(bareThing(name)) && !/sugar/i.test(name) ? ` or ${name}` : all))
+    .replace(/(?<=\S)\s*,?\s*\bif (?:there(?:['’]?s| is) |you have )?no\s+(?:the |more )?([^,.;!?]+?)(?=\s*(?:$|[,.;!?]))/giu, (all: string, name: string) => (learn(), wholeNames.has(solidName(name)) && !tasteOf(name) && !HEALTH.test(bareThing(name)) && !/sugar/i.test(name) ? ` or ${name}` : all))
     .replace(/,?\s*\bif not\b,?\s+(?:then )?(?=(\p{L}+))/giu, (all: string, next: string) => (learn(), foodWords.has(singular(next.toLowerCase())) || kindOf(next.toLowerCase()) || /^half$/i.test(next) ? " or " : all))
     .replace(/\s*[,;]\s*(?:the )?(?:boxes|box|bags?|twist ties|napkins|candles|labels) not (?:needed|necessary|required)\b/gi, " ")
     // "Minus the usual pandesal" is the pandesal.
