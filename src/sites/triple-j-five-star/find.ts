@@ -1370,11 +1370,13 @@ const PICTURES: Record<string, string> = site.imagery.stills;
 /** A dish link, with what goes in it. The first one is the dish in the row's picture, so what the picture shows counts too. */
 const DISH_SAYS = CUTS.flatMap((cut) => cut.dishes.map((d, i) => ({ of: cut, name: d.name, says: `${d.name}, ${d.short ?? ""}, ${inside(d.watch)}, ${i === 0 ? (PICTURES[`row-${cut.id}`] ?? "").replace(/\bcut\b/g, "") : ""}` })));
 /**
- * Four ways of writing a no that the shared check misplaces, put plainly for it. Each still counts as a no: "brisket's not for us",
+ * What the shared check misreads, put plainly for it: "0.5 case" is an amount and "rib roast not roasted" is about cooking it. The noes still count as one: "brisket's not for us",
  * "brisket? no ribeye? yes", "brisket: skip ribeye: 2 cs", and "not a fan of Tyson or Kraft, Hormel 2 cs", where the amount starts what they want.
  */
 const forCheck = (said: string) =>
   said
+    .replace(/(?<![\d.])0?\.(?=\d)/g, "1.")
+    .replace(/\b(roasts?),? not roasted\b/giu, "$1, not cooked")
     .replace(/(?:[’']?s| is| are)? not for (?:us|me)(?=\s*(?:[.,;!]|$))/giu, " no")
     .replace(/(?<=\p{L})\? ?(no|nope|yes) (?=[^?.,;!\n]{3,40}\? ?(?:no|nope|yes)\b)/giu, (_, says: string) => (/yes/i.test(says) ? ". " : " no. "))
     .replace(/(:\s*(?:skip|no|cancel)) (?=[^.,;:!?\n]{3,40}:\s*\d)/giu, "$1. ")
