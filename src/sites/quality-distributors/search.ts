@@ -615,7 +615,18 @@ function inTheirOrder(query: string, found: Found): Found {
   const plain = spelledOut(query).replace(/^[^:\n]{4,80}:(?=[^\n]*,)/, (lead) => (HOW_MANY.test(lead) || partsOf(lead).filter(isOne).length === 1 ? " " : lead));
   const no = refused.ruled ?? [];
   const isNo = (words: string[]) => no.some((one) => one.join(" ") === words.join(" ")) && !(refused.spared ?? []).some((food) => tokensOf(food.name).join(" ") === words.join(" "));
-  const asked = partsOf(plain).flatMap((part) => things(part).map(({ words, hit }) => ({ words, hit, name: nameIn(part, words), left: extra(part, words) }))).filter(({ words }) => !isNo(words));
+  const asked = partsOf(plain).flatMap((part) => {
+    const all = things(part);
+    const left = extra(part, all.flatMap(({ words }) => words));
+    // The same food twenty times over is named once.
+    const names = new Map<string, string>();
+    return all.map(({ words, hit }) => {
+      const key = words.join(" ");
+      const name = names.get(key) ?? said(key.length < 3 && hit.foods.length === 1 ? hit.foods[0]!.name : nameIn(part, words));
+      names.set(key, name);
+      return { words, hit, name, left };
+    });
+  }).filter(({ words }) => !isNo(words));
   const shows = asked.filter(({ hit }) => hit.foods.some((food) => found.foods.includes(food)));
   if (shows.length === 0) return found;
   const at = (food: Food) => {
@@ -629,9 +640,10 @@ function inTheirOrder(query: string, found: Found): Found {
   };
   const every = shows.length === asked.length && shows.every(({ words, hit, left }) => (hit.kind === "match" || (hit.foods.length === 1 && words.every((word) => tokensOf(hit.foods[0]!.name).includes(word)))) && !left) && found.foods.every((food) => at(food) < shows.length) && !found.others && !found.unsure && !found.unsaid && !found.unlisted;
   // "Chicken breast, no skin-on breast" is one food, said twice.
+  const once = shows.filter(({ words }, i) => shows.findIndex((one) => one.words.join(" ") === words.join(" ")) === i);
   const again = (one: (typeof shows)[number], i: number) =>
-    shows.some((other, j) => j !== i && one.words.every((word) => other.words.includes(word)) && (one.words.length < other.words.length || j < i) && one.hit.foods.every((food) => !found.foods.includes(food) || other.hit.foods.includes(food)));
-  const wanted = shows.filter((one, i) => !again(one, i)).map(({ name, hit }) => ({ name, foods: hit.foods }));
+    once.some((other, j) => j !== i && one.words.every((word) => other.words.includes(word)) && (one.words.length < other.words.length || j < i) && one.hit.foods.every((food) => !found.foods.includes(food) || other.hit.foods.includes(food)));
+  const wanted = once.filter((one, i) => !again(one, i)).map(({ name, hit }) => ({ name, foods: hit.foods }));
   return { ...found, foods: sorted(found.foods), ...(found.all ? { all: sorted(found.all) } : {}), wanted, every };
 }
 /** "10 cs chkn thighs" is "chicken thighs": as we'd write it when it's a name of ours, and as they did when it isn't. */
@@ -648,7 +660,10 @@ function nameIn(part: string, words: string[]): string {
 }
 const SMALL = new Set("no not nope skip without minus hold except yes yep ok okay good fine now later instead just only also too add keep get grab send bring need want take give have do deliver delivery please for from this next until month week today tomorrow asap the my our out of question actually make that it in stock any some tail".split(" "));
 /** Is there more to it than the food, its size and how it's cut? "Salmon sushi", "smoked salmon". */
-const extra = (part: string, words: string[]) => coreOf(fold(part).replace(PACK, "").replace(AMOUNT, " ").trim()).asked.some((word) => !words.includes(word) && !SMALL.has(word) && !ASIDE.has(word) && !SAYS_NOTHING.has(word) && !things(part).some((one) => one.words.includes(word)));
+const extra = (part: string, words: string[]) => {
+  const named = new Set(words);
+  return coreOf(fold(part).replace(PACK, "").replace(AMOUNT, " ").trim()).asked.some((word) => !named.has(word) && !SMALL.has(word) && !ASIDE.has(word) && !SAYS_NOTHING.has(word));
+};
 
 /**
  * The kit's last check: the food's name, its kind, or another one-word name for it is something they said no to.
@@ -1035,7 +1050,7 @@ function saidPlainly(typed: string): string {
     // "~~cod~~ halibut"
     .replace(/~~([^~\n]+)~~[,;]?/g, (say, food: string) => no(say, food))
     // "eggs y bacon y ham n"
-    .replace(/^(?:[^\n]*? [yn]\b[,;.]?){2,}\s*$/gim, (line) => (/ n\b/i.test(line) ? line.replace(/\s*([^,;\n]+?) ([yn])\b[,;.]?/gi, (say, food: string, yes: string) => (areOnes(food) ? (/y/i.test(yes) ? ` ${food};` : no(say, food, " ")) : say)) : line))
+    .replace(/^[^\n]+$/gm, (line) => (/ [yn][,;.]?\s*$/i.test(line) && / n\b/i.test(line) && line.match(/ [yn]\b/gi)!.length > 1 ? line.replace(/\s*([^,;\n]+?) ([yn])\b[,;.]?/gi, (say, food: string, yes: string) => (areOnes(food) ? (/y/i.test(yes) ? ` ${food};` : no(say, food, " ")) : say)) : line))
     // "Chicken (nuggets are a pass)"
     .replace(/ ?\(([a-z][^()\n\d]*?) (?:(?:is|are) )?(?:a )?(?:no|no go|no good|not good|pass|skip|over)\)/gi, (say, food: string) => no(say, food, "; "))
     // "Shrimp no good, need cod", "halibut from now on, cod is over"
@@ -2137,7 +2152,7 @@ const CANT_TELL = "We can’t tell from here. Ask us.";
 /** What the results say above the foods. It counts, and never says what we do or don't have now. */
 export function sayFound({ kind, typed, foods, whole, answer, paper, no, unlisted, others, listedAs, bothWays, closed, brands, pack, out, byName, unsure, unsaid, wanted, every }: Found): { heading: string; line?: string; also?: string } {
   const some = foods.length > 0;
-  const also = [some && paper && PAPER_LINE, some && others && `Also in your question: ${others.join(", ")}.`, some && unsure && `We weren’t sure about ${unsure.length < 4 ? listOf(unsure.map((one) => `“${one}”`)) : "the rest"}.`, some && unsaid && `Our past orders don’t say “${unsaid}”.`].filter(Boolean).join(" ") || undefined;
+  const also = [some && paper && PAPER_LINE, some && others && `Also in your question: ${others.join(", ")}.`, some && unsure && `We weren’t sure about ${unsure.length < 4 ? listOf(unsure.map((one) => `“${one.replace(/^[\s.,;:!?]+/, "")}”`)) : "the rest"}.`, some && unsaid && `Our past orders don’t say “${unsaid}”.`].filter(Boolean).join(" ") || undefined;
   if (closed) return { heading: "We may have read that wrong, so we haven’t guessed." };
   if (answer === "list") return { heading: "Here’s our list from past orders.", line: "Ask what’s in this week." };
   if (answer === "place") return { heading: "Here’s where we are.", also };
@@ -2176,7 +2191,7 @@ export function sayFound({ kind, typed, foods, whole, answer, paper, no, unliste
     return { heading: name ?? `${foods.length} items`, also };
   }
   // The very foods they named, with a size or a question beside them.
-  if (kind === "match" && foods.length < 3) return { heading: ours, line: goes, also };
+  if (kind === "match" && foods.length < 3) return { heading: theirs.length > 1 ? named! : ours, line: goes, also };
   if (named && kind !== "dish") return { heading: named, line: goes, also };
   return { heading: kind === "dish" ? CLOSEST : closest, line: `${goes}${kind === "dish" ? " Possible ingredients from our 2007 to 2014 orders:" : ""}`, also };
 }

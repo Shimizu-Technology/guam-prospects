@@ -2422,7 +2422,8 @@ salmon whole side | closest | Salmon fillets
 p&d shrimp | match | Shrimp
 2 cases p&d shrimp, 1 case eggs | match | Shrimp, Eggs
 bacon x / eggs ok | closest | Eggs, !Sliced bacon
-shrimp x lobster ok | closest | Lobster, !Shrimp, !Breaded shrimp
+# The x could be on either, and that one asks.
+shrimp x lobster ok | need | !Shrimp, !Breaded shrimp
 wings x 3 | match | Chicken wings
 shrimp x large | match | Shrimp
 kids menu nuggets and fries | closest | Chicken nuggets, French fries
