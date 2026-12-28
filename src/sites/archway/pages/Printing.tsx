@@ -17,9 +17,10 @@ export function PrintingPage() {
   const shown = (cut ? `${all.slice(0, LIMIT - 1).join("").replace(/(\S)\s+\S*$/, "$1")}…` : name.trim()) || "Your café";
   const left = LIMIT - all.length;
 
-  // The one they came for goes first.
+  // The one they came for goes first. What their search said no to isn't here.
   const picked = PRINTABLE.find(({ item }) => item === params.get("item"))?.item;
-  const items = [...PRINTABLE].sort((a, b) => Number(b.item === picked) - Number(a.item === picked));
+  const refused = params.get("not")?.split(" ") ?? [];
+  const items = PRINTABLE.filter(({ item }) => !refused.includes(item)).sort((a, b) => Number(b.item === picked) - Number(a.item === picked));
 
   let count = `${LIMIT} characters fit the picture`;
   if (cut) count = "Shortened in the picture only";

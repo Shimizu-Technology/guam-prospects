@@ -6,7 +6,9 @@ import { passing, passLine, plainOnes } from "./asides";
 import { ASKED, askThis, makerId, type Ask } from "./ask";
 import { LAYERS, MACHINE_BRANDS, PARTNERS, PRODUCTS, type LayerId, type Product } from "./data";
 import { EVERYDAY } from "./everyday";
+import { lastCheck, notThese, refuses } from "./last";
 import { comesIn, packed, packsRefused, reworded, type Refused } from "./packs";
+import { PRINTABLE } from "./print";
 import { fold } from "../../kit/search";
 import { closest, isSize, mannerly, SAME, single, slips, table, thing, tidy, unit, visible } from "./words";
 
@@ -68,6 +70,8 @@ export interface Found {
   shown?: Found;
   /** Items they named whose pages only mention what they'd rather not have, as a flavor or a tasting note. Never listed, but each has its own way to ask. */
   described?: [Product, line: string][];
+  /** Each part of the order has had its own last check. A no about one item isn't about the others. */
+  checked?: boolean;
   /** Nothing in it could be read as a word: an emoji, or punctuation. */
   unread?: boolean;
 }
@@ -446,15 +450,17 @@ const FAULT =
 const own = (typed: string): Lead => ({ title: `“${typed}”`, action: "Ask us about this", ask: askThis(typed) });
 
 /** `typed` is the whole search, for the message. The page it goes to carries it along. */
-const along = (to: string, typed: string, { item, hash = "" }: { item?: string; hash?: string } = {}) => `${to}?${new URLSearchParams({ ...(item ? { item } : {}), for: typed })}${hash}`;
+const along = (to: string, typed: string, { item, hash = "", not = [] }: { item?: string; hash?: string; not?: string[] } = {}) => `${to}?${new URLSearchParams({ ...(item ? { item } : {}), ...(not.length > 0 ? { not: not.join(" ") } : {}), for: typed })}${hash}`;
 
 /** A machine that needs something is a question first. A maker's name on its own is the page first. */
 function machineLeads(typed: string, all: string[], needs: boolean): Lead[] {
-  const makers = makersIn(all);
+  // What they said no to isn't a place to go, and its row isn't on the page they go to.
+  const refused = notThese(typed, MACHINE_BRANDS);
+  const makers = makersIn(all).filter((maker) => !refused.includes(maker));
   const pages = (makers.length > 0 ? makers : [undefined]).map((maker): Lead => ({
     title: maker ?? "Machines & service",
     action: maker ? "Quote, service or parts" : "The six makers we sell and service",
-    to: along("/archway/machines", typed, { hash: maker && `#${makerId(maker)}` }),
+    to: along("/archway/machines", typed, { hash: maker && `#${makerId(maker)}`, not: refused.map(makerId) }),
   }));
   return needs ? [own(typed), ...pages] : [...pages, own(typed)];
 }
@@ -473,13 +479,14 @@ function goodsLeads(typed: string, all: string[], partners: string[]): Lead[] {
   // "cup carrier" and "cup lids" aren't cups.
   const last = meant.at(-1);
   const printable = all.some((w) => CUPS.has(w) && (w === last || w !== single(w))) || (all.some((w) => PRINT.has(w)) && all.some((w) => PACKAGING_WORDS.has(w))) || all.includes("packaging") || (all.some((w) => /^(?:bags?|box(?:es)?)$/.test(w)) && all.some((w) => /^(?:paper|kraft|takeout|takeaway|togo|gift|bakery|pastry)$/.test(w)));
+  const refused = PRINTABLE.filter(({ label }) => notThese(typed, [label]).length > 0).map(({ item }): string => item);
   const print: Lead = {
     title: "Cups & printing",
     action: all.some((w) => /^(?:packaging|bags?|box(?:es)?)$/.test(w)) ? "Print your logo on packaging too" : "Print your logo on cups and more",
-    to: along("/archway/printing", typed, { item: PRINTED.find(([names]) => all.some((w) => names.has(w)))?.[1] }),
+    to: along("/archway/printing", typed, { item: PRINTED.find(([names, item]) => !refused.includes(item) && all.some((w) => names.has(w)))?.[1], not: refused }),
   };
   // A partner brand has its own line and its own way to ask.
-  return [...(printable ? [print] : []), ...(partners.length > 0 ? [] : [own(typed)])];
+  return [...(printable && refused.length < PRINTABLE.length ? [print] : []), ...(partners.length > 0 ? [] : [own(typed)])];
 }
 
 /** "to Hawaii", when it isn't somewhere on the list of places above. */
@@ -2016,14 +2023,15 @@ const ATTACHED = new RegExp(`^((?:[^\\d,;.\\n]{0,40}\\s)?${DOSE}(?=\\p{L})([^,;.
 function attached(text: string, typed: string): Found | undefined {
   const [, , item = "", no = "", what = "", more = ""] = ATTACHED.exec(text) ?? [];
   if (!item || ALLERGIC.test(text) || !(BRANDS.some((brand) => fold(brand) === fold(what)) || fold(what) === "puremade" || (things(what) && !FOODS.has(single(fold(what)))))) return undefined;
-  const one = find(`${item} ${no}`, typed);
+  const one = lastCheck(`${item} ${no}`, sought(`${item} ${no}`, typed));
   // "2 taro (no raspberry), 3 syrup": there's no raspberry taro, so it's about the syrup too.
-  const only = find(item, typed).items.length > one.items.length;
-  const rest = find(only ? more : `${more.replace(/[\s.!,;]+$/, "")}, ${no}`, typed);
+  const only = sought(item, typed).items.length > one.items.length;
+  const others = only ? more : `${more.replace(/[\s.!,;]+$/, "")}, ${no}`;
+  const rest = lastCheck(others, sought(others, typed));
   if (one.unsure || rest.unsure || one.items.length === 0 || rest.items.length === 0) return undefined;
   const items = PRODUCTS.filter((p) => one.items.includes(p) || rest.items.includes(p));
   // Said as theirs alone: something of that name may well be in the rest of the order.
-  return { ...one, items, related: [], top: undefined, named: undefined, heading: undefined, relatedTitle: undefined, left: rest.left, none: rest.none, missing: [...(one.missing ?? []), ...(rest.missing ?? [])], notes: [...(only ? [`We read “${no}” as only about the ${item.trim()}.`] : []), ...(one.notes ?? []), ...(rest.notes ?? [])], understood: one.understood && rest.understood, sure: true, careful: one.careful || rest.careful };
+  return { ...one, items, related: [], top: undefined, named: undefined, heading: undefined, relatedTitle: undefined, left: rest.left, none: rest.none, missing: [...(one.missing ?? []), ...(rest.missing ?? [])], notes: [...(only ? [`We read “${no}” as only about the ${item.trim()}.`] : []), ...(one.notes ?? []), ...(rest.notes ?? [])], understood: one.understood && rest.understood, sure: true, careful: one.careful || rest.careful, checked: true };
 }
 const NO_BUTTER = /\b(?:no|not|without|minus|except(?: for)?|hold the|skip the) (?:any |the )?(?:powdered )?peanut ?butters?\b(?! ?(?:cups?|cookies?|crackers?))/gi;
 /** "Frappe powder, no peanut butter": not that powder. It's no allergy, and the rest say nothing either way about peanuts. */
@@ -2031,7 +2039,7 @@ function butter(text: string, typed: string): Found | undefined {
   if (!NO_BUTTER.test(text)) return undefined;
   NO_BUTTER.lastIndex = 0;
   if (ALLERGIC.test(text) || /\bfree\b|\bnuts?\b|\bpeanuts?\b(?! ?butter)|safe\b|contain/i.test(text)) return undefined;
-  const found = find(text.replace(NO_BUTTER, "no PB2"), typed);
+  const found = sought(text.replace(NO_BUTTER, "no PB2"), typed);
   if (found.unsure || found.items.length + found.related.length === 0) return undefined;
   const say = (line: string) => line.replace(/\bPB2\b/gi, "peanut butter");
   return { ...found, left: found.left?.map(say), none: found.none?.map(say), notes: [...(found.notes ?? []).map(say), "If it has to be free of peanuts, ask us to check."] };
@@ -2042,7 +2050,7 @@ const NO_ROBUSTA = /[\s,;(]*\b(?:(?:that|which) )?(?:(?:is|are)(?:n['’]?t| not
 function robusta(text: string, typed: string): Found | undefined {
   const rest = text.replace(NO_ROBUSTA, " ").trim();
   if (rest === text.trim()) return undefined;
-  const found = find(rest || "coffee", typed);
+  const found = sought(rest || "coffee", typed);
   if (found.unsure || found.items.length + found.related.length === 0) return undefined;
   const has = (p: Product) => /robusta/.test(ALSO[p.id] ?? "");
   const [items, related] = [found.items, found.related].map((list) => list.filter((p) => !has(p))) as [Product[], Product[]];
@@ -2052,8 +2060,14 @@ function robusta(text: string, typed: string): Found | undefined {
   return { ...found, items, related, top: found.top && !has(found.top) ? found.top : undefined, left: [...(found.left ?? []), ...(gone.length > 0 ? ["robusta"] : [])], notes: [...(found.notes ?? []), ...(silent ? ["Some of these pages don’t say if there’s robusta. Ask us to check."] : [])] };
 }
 
+/** What the page shows for a search. Nothing gets past the last check, however the rest of this read them. */
+export function find(asked: string): Found {
+  const found = sought(asked);
+  return found.checked ? found : lastCheck(asked, found);
+}
+export { refuses };
 /** `typed` is what the message will say. It's the whole search, even when this is one part of it. */
-export function find(asked: string, typed = asked.trim()): Found {
+function sought(asked: string, typed = asked.trim()): Found {
   // "Thanks, please remove…" is worded the same without the thanks.
   const polite = mannerly(asked);
   const read = reworded(polite, (size) => PRINTED_SIZES.has(size), isOurs);
@@ -2078,7 +2092,7 @@ function looked(asked: string, typed: string): Found {
   }
   const labeled = NOT_LABELED.exec(asked);
   if (labeled && isOurs(asked.replace(NOT_LABELED, " "))) {
-    const found = find(asked.replace(NOT_LABELED, " ").trim(), typed);
+    const found = sought(asked.replace(NOT_LABELED, " ").trim(), typed);
     const theirs = answer("gluten free", "gluten free").items;
     if (!found.unsure && [...found.items, ...found.related].some((p) => theirs.includes(p))) {
       Object.assign(found, { items: found.items.filter((p) => !theirs.includes(p)), related: found.related.filter((p) => !theirs.includes(p)), top: undefined, left: [...(found.left ?? []), "gluten free"] });
@@ -3061,5 +3075,5 @@ export function soFar(typed: string): Product[] {
   if (/(?:^|[^\p{L}])(?:no|not|non|without|w\/o|except|but(?=\s)|minus|skip|hold|never|free of|instead|(?:do|does|did|is|are|was|wo|ca|should)n['’]?t|cannot|allerg\p{L}*|only|just)(?!\p{L})/iu.test(typed) || saysNo(typed.replace(/\S+$/, ""))) return [];
   const words = fold(typed).split(" ").filter(Boolean);
   if (words.length === 0) return [];
-  return WORDS_OF.filter(([, own]) => words.every((word, i) => own.some((w) => (i === words.length - 1 ? w.startsWith(word) : w === word || single(w) === single(word))))).map(([p]) => p);
+  return WORDS_OF.filter(([, own]) => words.every((word, i) => own.some((w) => (i === words.length - 1 ? w.startsWith(word) : w === word || single(w) === single(word))))).map(([p]) => p).filter((p) => !refuses(typed, p));
 }

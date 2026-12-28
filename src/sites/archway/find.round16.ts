@@ -4,6 +4,7 @@ import { find, type Found } from "./find";
 import type { Fail } from "./find.round11";
 import { listed, plain, told } from "./find.round12";
 import { INGREDIENTS, MENTIONS } from "./ingredients";
+import { refuses } from "./last";
 
 /** Round 16: nothing they ruled out is ever a row, what's passed on is said back, and coffee is coffee. Run from find.test.ts. */
 
@@ -239,7 +240,22 @@ const ids = (list: Product[]) => list.map((p) => p.id).sort().join(" ");
 const same = (got: Product[], want: string | number) => (typeof want === "number" ? got.length === want : ids(got) === [...want.split(" ")].sort().join(" "));
 const SYRUPS = ["vanilla", "caramel", "hazelnut", "mango", "strawberry", "banana", "pineapple", "coconut", "chocolate", "cinnamon", "cocoa", "citrus", "coffee", "raspberry", "macadamia", "butterscotch", "bergamot", "black tea"];
 
+/** What the last check takes away by itself, whatever the search made of the words. */
+const LAST: [q: string, gone: string][] = [
+  ["tea, no medium caffeine", "organic-breakfast organic-earl-grey"],
+  ["tea, no low caffeine", "green-tea-tropical organic-spring-jasmine"],
+  ["not the 1 gallon size", "plain-black-pekoe-tea-1-gallon shangri-la-tropical-passion-iced-tea-1-gallon-box-of-20 tropical-green-iced-tea-1-gallon-box-of-50"],
+  ["taro and thai tea, no 5 lb bags", "colombian-supremo decaf-colombian-supremo french-roast-dark-italian"],
+  ["powder, no beans", "lavazza-dek-decaf-espresso lavazza-filtro-classico lavazza-gran-espresso lavazza-super-crema vanilla-bean"],
+  ["taro fresh, never frozen", ""],
+  ["taro, no lids", ""],
+];
+
 export function round16(note: Fail): void {
+  for (const [q, gone] of LAST) {
+    const out = ids(PRODUCTS.filter((p) => refuses(q, p)));
+    if (out !== gone) note(q, `is checked last and loses ${out || "nothing"}, not ${gone || "nothing"}`);
+  }
   const names = PRODUCTS.map((p) => [p, plain(p.name).toLowerCase()] as const);
   for (const [see, ...said] of ROUND_16)
     for (const q of said) {

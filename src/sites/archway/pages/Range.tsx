@@ -28,9 +28,14 @@ const alsoAsk = (missing: string[]) => {
 /** `q` is what they typed, for the message. `closest` when this isn't quite it. */
 function Row({ p, branded, q = "", closest }: { p: Product; branded?: boolean; q?: string; closest?: boolean }) {
   const ask = useAsk();
+  // One more look at what's in the box as they tap, in case the row was from the search before.
+  const open = () => {
+    const now = document.querySelector<HTMLTextAreaElement>("#tbs-q")?.value.trim() ?? q;
+    ask(searching()?.refuses(now, p) ? askThis(now) : askProduct(p, q, closest));
+  };
   return (
     <li>
-      <button type="button" className="tbs-row" onClick={() => ask(askProduct(p, q, closest))}>
+      <button type="button" className="tbs-row" onClick={open}>
         <span className="tbs-row-name">{p.name}</span>
         <span className="tbs-row-pack">
           {(branded || (p.group !== p.brand && p.layer !== "syrup")) && <b>{p.brand}</b>}

@@ -20,6 +20,8 @@ export function MachinesPage() {
   const [params] = useSearchParams();
   const found = ROWS.find((r) => `#${r.id}` === hash)?.id;
   const typed = params.get("for") ?? "";
+  // The makers their search said no to.
+  const refused = params.get("not")?.split(" ") ?? [];
   const [label, setLabel] = useState<Need | undefined>(typed ? undefined : "Quote");
   const need = NEEDS.find((n) => n.label === label);
 
@@ -65,7 +67,7 @@ export function MachinesPage() {
             </ul>
           </div>
           <ul>
-            {ROWS.map((r) => (
+            {ROWS.filter((r) => !refused.includes(r.id)).map((r) => (
               <li key={r.id} id={r.id} data-found={r.id === found || undefined}>
                 <button type="button" onClick={() => ask(askMaker(r.maker, label, typed))}>
                   <strong>{r.name}</strong>
