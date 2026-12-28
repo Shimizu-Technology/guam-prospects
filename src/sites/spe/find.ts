@@ -1,4 +1,5 @@
 import { dietRequest, FOODS, saysNo, signature } from "../../kit/diet";
+import { refusals, ruledOut } from "../../kit/guard";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { FIRST, items, readClauses } from "./clauses";
 import { LISTED as LINES, listed as line, type Listed as Line } from "./listed";
@@ -1626,7 +1627,7 @@ export function search(query: string): Result {
   const typed = query.trim();
   if (!typed) return look(typed);
   try {
-    return wholeMessage(typed);
+    return lastCheck(typed, wholeMessage(typed));
   } catch (error) {
     // Whatever goes wrong in here, the page stays up with their words in the box, and they can send them.
     if ((globalThis as { CHECK_PART?: string }).CHECK_PART !== undefined) throw error;
@@ -1634,11 +1635,48 @@ export function search(query: string): Result {
   }
 }
 
+/** A "no" the kit's net would hang on the wrong word, put where it belongs: list dashes, "if not udon", "natto no, miso yes", and the の in "Marukome no miso". */
+function forGuard(typed: string): string {
+  const lines = typed.split("\n").filter((row) => row.trim());
+  const text = lines.length > 1 && lines.every((row) => /^\s*[-–—•*]\s*\S/.test(row)) ? lines.map((row) => row.replace(/^\s*[-–—•*]\s*/, "")).join("\n") : typed;
+  return text
+    .replace(/\bif (?:not|no)\b/gi, "or")
+    .replace(/(^|[,;.\n]\s*)([a-z][a-z' ]*?) no(?=\s*[,;.\n])/gi, (whole, lead: string, name: string) => (goodsIn(name).length && !refuses(name) ? `${lead}no ${name}` : whole))
+    .replace(/([a-z]+) no (?=[a-z])/gi, (whole, name: string) => (MAKERS.has(squeeze(name)) ? `${name} ` : whole));
+}
+/**
+ * The kit's net, after everything of ours: no card, picture or name that a no in their words covers, one kind at a time.
+ * A card with a wanted kind on it too goes by that one. It reads English only; the Japanese is all above.
+ */
+export function lastCheck(typed: string, result: Result): Result {
+  if (!(result.found.length || result.held?.length)) return result;
+  const said = forGuard(typed);
+  if (!refusals(said).refused.length) return result;
+  const keep = (rows: Found[]) => rows.flatMap((one) => {
+    const own = "line" in one.subject ? one.subject : undefined;
+    const no = (text: string) => ruledOut(said, text);
+    const kinds = (text?: Pair) => (text ? printed(text.en).split(/,|&|\band\b/).map((kind) => kind.trim()).filter(Boolean) : []);
+    const name = own?.bare ? "" : printed(one.line.name.en);
+    const names = [...(own?.as?.split(", ") ?? []), ...(own?.bare ? [] : [name, ...kinds(one.line.name)])];
+    const small = own?.brief ? [] : kinds(one.line.detail).flatMap((kind) => [kind, `${name} ${kind}`]);
+    const drawn = own?.crate ? [] : list(one.line.drawn);
+    if (![...names, ...small].some(no)) return [drawn.some(no) ? { ...one, subject: { ...one.subject, crate: true } as Subject } : one];
+    const denied = turnedDown(withoutHow(typed));
+    const asked = own?.as?.split(", ") ?? cover(mend(tokenize(typed))).filter(({ kind, text }) => kind === "product" && linesOf(text).includes(one.line.id) && !denied.some((other) => sameThing(text, other))).map(({ tokens }) => typed.slice(tokens[0]!.from, tokens.at(-1)!.to));
+    const left = asked.filter((word) => !no(word));
+    if (!left.length) return [];
+    return [{ ...one, subject: { ...one.subject, as: [...new Set(left.map((word) => word.replace(/^[a-z]/, (letter) => letter.toUpperCase())))].join(", "), brief: true, crate: true, ...(own?.bare || [name, ...kinds(one.line.name)].some(no) ? { bare: true } : {}) } as Subject }];
+  });
+  const [found, held] = [keep(result.found), result.held && keep(result.held)];
+  return found.length || held?.length ? { ...result, found, held } : { found: [], other: { topic: "general", text: typed }, no: true, left: true };
+}
+
 /** Words that swap one thing for another. "No rush" and "just checking" don't. */
 const SWAPS =
   /\b(?:only|just(?! (?:check|wonder|ask|curious|look|a (?:quick )?question|to)\w*)|instead|rather|make (?:that|it|them)|change|switch|swap|actually|sorry|not|no(?! (?:rush|hurry|problem|worries|later|preference))|never ?mind|nvm|scratch|forget|cancel|don['’]?t|skip|drop|remove)\b|だけ|のみ|(?:では|じゃ|で)な[くい]|変更|変えて|代わり|やっぱり|やはり|キャンセル|不要|いりません|要りません|なしで|外して/i;
 /** With one line attached, they went on to write that they want another: "make that 2 cases of rice only". */
-export function movedOn(id: GoodsId, text: string): boolean {
+export function movedOn(id: GoodsId, text: string, as?: string): boolean {
+  if ((as?.split(", ") ?? [printed(line(id).name.en)]).every((name) => ruledOut(text, name))) return true;
   if (!SWAPS.test(text)) return false;
   prepare();
   const others = goodsIn(text).filter((word) => !DICTIONARY.get(word)?.hits.some((hit) => hit.id === id));
@@ -1759,6 +1797,14 @@ const NONE_HERE =
 const NONE_HERE_JA =
   /(^|[。！!？?\n]\s*)(?:(?:なぜ|何故|なんで|どうして)\s*([^\s、。？?]{1,12}?)(?:が|は)(?:ない|無い|ありません|ないん|ないの)(?:の|ん)?(?:です)?か?|([^\s、。？?]{1,12}?)(?:が|は)(?:(?:ない|無い)(?:の|ん)(?:です)?か?(?=\s*[？?。]|\s*$)|(?:ない|無い|ありません|ない)の?は(?:なぜ|何故|なんで|どうして)(?:です)?か?|ありませんか))[？?。]*/g;
 
+/** "Soba - 2, udon - 0", そば2、うどん0: a count beside each. The dash isn't a no, and a nought is. */
+function counted(text: string): string {
+  const parts = text.replace(/[\s.。]+$/, "").split(/\s*[,;、\n]\s*/);
+  const read = parts.map((part) => /^(?<name>[^\d,:=–—-]*[^\s\d,:=–—-])\s*(?<mark>[-–—:：=＝x×]?)\s*(?<many>\d+)\s*(?<unit>[a-z]{0,7}|ケース|箱|袋|個|本|枚|パック)$/i.exec(part.normalize("NFKC"))?.groups);
+  if (parts.length < 2 || !read.every((one) => one && goodsIn(one.name!).length > 0 && !refuses(one.name!)) || !read.some((one) => Number(one!.many) === 0 || /[-–—]/.test(one!.mark!))) return text;
+  return read.map((one) => (Number(one!.many) === 0 ? (isJapanese(one!.name!) ? `${one!.name}は今回不要` : `no ${one!.name} this time`) : isJapanese(one!.name!) ? `${one!.name}${one!.many}${one!.unit}` : `${one!.many} ${one!.unit} ${one!.name}`)).join(isJapanese(text) ? "、" : ", ");
+}
+
 /** The parts of an order that aren't about the goods, and a few ways of writing one, put plainly. What is sent is still what they typed. */
 function settled(typed: string): string {
   if (byName(typed)) return typed;
@@ -1813,6 +1859,7 @@ function settled(typed: string): string {
     .replace(/(?<=([a-z]+)) n (?=[a-z]+)/gi, (whole, _word: string, at: number, all: string) => (starts(all.slice(at + whole.length)) && goodsIn(all.slice(0, at).split(/[,;.!\n]/).at(-1)!.split(/\s+/).slice(-2).join(" ")).length ? " and " : whole))
     .replace(/\b(next (week|month)),? not (?:now|today|this \2)\b/gi, "$1")
     .replace(/\s4 (?:da|the|dis|this) (?=[a-z])/gi, " for the ");
+  text = counted(text);
   text = text.replace(/\b86(?:['’]?d)? the (?=[a-z])/gi, "cancel the ");
   // "Hold rice" on an order takes it off. "Hold rice for me" doesn't.
   if (refuses(text) || /^\W*hold\b/i.test(text.replace(HELLO, ""))) text = text.replace(HELLO, "") || text;

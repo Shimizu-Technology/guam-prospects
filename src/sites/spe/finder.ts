@@ -40,6 +40,6 @@ export const useFinder = () =>
     () => finder,
   );
 /** Never before the search has loaded: until then nobody is asked anything. */
-export const movedOn = (id: GoodsId, text: string) => typeof finder === "object" && finder.movedOn(id, text);
+export const movedOn = (id: GoodsId, text: string, as?: string) => typeof finder === "object" && finder.movedOn(id, text, as);
 /** A line picked from a search was picked with the search loaded. Anything else names no fish. */
 export const noFillets = (text?: string) => typeof finder === "object" && finder.noFillets(text);

@@ -135,7 +135,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   /** Their own words, without our question about "these". */
   const theirs = ours >= 0 ? without(text, ours, question.length) : text;
   /** "Make that 2 cases of rice only", with noodles attached. Until they say, the message doesn't name noodles. */
-  const moved = item !== null && !off && !kept && wrote && movedOn(item.id, theirs);
+  const moved = item !== null && !off && !kept && wrote && movedOn(item.id, theirs, "line" in subject ? subject.as : undefined);
   const asked: Subject = byName ? { product } : item && (off || moved) ? { topic: "general", text: text.trim() || " ", offer: item.group } : subject;
   /** Offered under a box that opened with their own words, or empty. */
   const offered = !off && opener !== question ? question : "";
