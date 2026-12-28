@@ -1370,7 +1370,8 @@ function matchedBy(page: Page, query: string, now: OrderClock): Found | null {
 const NOTHING: Found = { rows: [], heading: NO_MATCH, count: 0, close: false, dates: [], notes: [], sizes: [], regular: false, only: false, missing: [] };
 
 /** What a search on this page shows. It names what's on the menu and repeats the bakery's own rules. It never writes an answer. */
-export const find = (page: Page, query: string, now: OrderClock): Found => lastCheck(orElse(() => findAll(page, query, now), () => ({ ...NOTHING, heading: CANT_TELL, only: true })), query);
+export const find = (page: Page, query: string, now: OrderClock): Found => lastCheck(unchecked(page, query, now), query);
+const unchecked = (page: Page, query: string, now: OrderClock): Found => orElse(() => findAll(page, query, now), () => ({ ...NOTHING, heading: CANT_TELL, only: true }));
 
 /** The kind a row is, in the word people use for it. */
 const KIND_PRINTED = /^(?:bread|loaf|roll|bun|donut|cake|pie|cookie|pastry|scone|turnover)$/;
@@ -1387,28 +1388,26 @@ function printedBy(item: Item, named: boolean): string[] {
   const made = topped ? ["Plain", ...topped.split(/,\s*(?:or\s+)?|\s+or\s+/)] : [about];
   return flavors.flatMap((flavor) => made.map((one) => `${said} ${flavor} ${one}`));
 }
-/** "Why is there no 9-grain" asks for it, "no donuts, just glazed" is for the glazed, "if not" offers a second choice, "hold it for me" keeps one aside, and "rye? No." is a no to the rye. The last check reads them the other way round. */
+/** "Why is there no 9-grain" asks for it, "no donuts, just glazed" is for the glazed, and "hold it for me" keeps one aside. The last check reads them the other way round. */
 const asSaid = (typed: string) =>
   typed
     .replace(NEVER_HAVE, "do you have ")
     .replace(ASKED_WHY, "do you have ")
     .replace(JUST_ONE, (all: string, kind: string) => (tokens(kind).every(kindOf) ? "just " : all))
-    .replace(/\bif (?:(?:there['’]?s|there is|you have) )?(?:not|no)\b,?/gi, "or")
-    .replace(/\bhold (?=(?:[^,.;!?]+?)\s+for (?:me|us)\b)/gi, "save ")
-    .replace(/([^,.;!?]+)\?\s*no(?:pe)?\s*[.!]\s*/gi, "no $1. ");
+    .replace(/\bhold (?=(?:[^,.;!?]+?)\s+for (?:me|us)\b)/gi, "save ");
 /** Whether they said no to this item, in every flavor it comes in. Asked last, whatever the search made of the sentence. */
-export function saidNoTo(typed: string, item: Item): boolean {
+export function saidNoTo(typed: string, item: Item, typing = false): boolean {
   const said = asSaid(typed);
   const { wanted } = refusals(said);
   const named = [...refusals(item.name).wanted].every((word) => wanted.has(word));
-  return printedBy(item, named).every((printed) => printsWhatTheyRefused(said, printed));
+  return printedBy(item, named).every((printed) => printsWhatTheyRefused(said, printed, typing));
 }
-export const saidNoToSize = (typed: string, size: string): boolean => printsWhatTheyRefused(asSaid(typed), size);
+export const saidNoToSize = (typed: string, size: string, typing = false): boolean => printsWhatTheyRefused(asSaid(typed), size, typing);
 /** Takes rows away and never adds one. With nothing left, their words go to the bakery. */
-function lastCheck(found: Found, query: string): Found {
-  if ((found.rows.length === 0 && found.sizes.length === 0) || refusals(query).refused.length === 0) return found;
-  const rows = found.rows.filter((item) => !saidNoTo(query, item));
-  const sizes = found.sizes.filter(({ name }) => !saidNoToSize(query, name));
+function lastCheck(found: Found, query: string, typing = false): Found {
+  if ((found.rows.length === 0 && found.sizes.length === 0) || refusals(asSaid(query)).refused.length === 0) return found;
+  const rows = found.rows.filter((item) => !saidNoTo(query, item, typing));
+  const sizes = found.sizes.filter(({ name }) => !saidNoToSize(query, name, typing));
   if (rows.length === found.rows.length) return sizes.length === found.sizes.length ? found : { ...found, sizes };
   if (rows.length === 0) return { ...NOTHING, heading: CANT_TELL, only: true, left: found.left };
   return { ...found, rows, sizes, count: found.count > 0 ? rows.length : 0, heading: found.heading === items(found.rows.length) ? items(rows.length) : found.heading };
@@ -1441,9 +1440,9 @@ function begunIn(page: Page, said: string, names = false): Item[] {
  * The same search while the last word may be half typed. A beginning of a name counts as the name, so nothing on the way to
  * "pan de sal" says there's no such thing. Beside a no, the last word takes away everything it could begin.
  */
-export const reading = (page: Page, query: string, now: OrderClock, typing: boolean): Found => lastCheck(orElse(() => readSoFar(page, query, now, typing), () => find(page, query, now)), query);
+export const reading = (page: Page, query: string, now: OrderClock, typing: boolean): Found => lastCheck(orElse(() => readSoFar(page, query, now, typing), () => unchecked(page, query, now)), query, typing);
 function readSoFar(page: Page, query: string, now: OrderClock, typing: boolean): Found {
-  const found = find(page, query, now);
+  const found = unchecked(page, query, now);
   if (/[\s,.;!?)]$/.test(query)) return found;
   const started = tokens(query);
   const list = (rows: Item[]): Found => ({ ...NOTHING, rows, heading: items(rows.length), count: rows.length, dates: found.held ? [] : found.dates, begun: true });
@@ -1473,7 +1472,7 @@ function readSoFar(page: Page, query: string, now: OrderClock, typing: boolean):
   const near = found.heading === CLOSEST && !finished;
   if (begun.length === 0 || (!found.held && !near && begun.every((item) => found.rows.includes(item)))) return typing && found.missing.length > 0 ? { ...found, missing: [] } : found;
   if (!typing && finished) return found;
-  const before = whole.length > 0 ? null : find(page, pieces.slice(0, -1).join(", "), now);
+  const before = whole.length > 0 ? null : unchecked(page, pieces.slice(0, -1).join(", "), now);
   return list(unique([...(before && !before.held ? before.rows : []), ...begun, ...(found.count > 0 ? found.rows : [])]));
 }
 
