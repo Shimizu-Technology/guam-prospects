@@ -3,7 +3,7 @@ import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { brandName, BREADS, SHEET_FOODS, SHEETS, type Bread, type SheetId } from "./data";
 import { digits, limits, marked, MARKS, plain, printed, read, within, type Measure } from "./measure";
-import { BY_PLACE, changes, details, LATER, MANNERS, NOT_WHO, noneOrdered, orderly, refusedCounts, restOf, roundabout, sameUnit, SIGN_OFF, unpacked, WHO_ASKS, whoAndWhere, yesAndNo } from "./reword";
+import { BY_PLACE, changes, details, LATER, longWay, MANNERS, NOT_WHO, noneOrdered, orderly, refusedCounts, restOf, roundabout, sameUnit, SIGN_OFF, unpacked, WHO_ASKS, whoAndWhere, yesAndNo } from "./reword";
 import { ABOUT_BREAD, ASKING, CUTS, DESCRIBE, FILLER, FLAVORS, FORMS, GOODS, ICED, IMPLIES, KIN, KINDS, BESIDE, LOOKS, MADE_INTO, MAYBE, ON_LECHEF, OTHER_AFTER, OTHER_BEFORE, OTHER_BREADS, OTHER_SALES, PAIRS, REAL, NO_SHEET, ON_FREEZE, ONLY_ON_LECHEF, SAME, SHEET_SAME, SOFT, TALK, TOPPINGS } from "./words";
 
 /**
@@ -1308,8 +1308,39 @@ function noSuchSize(text: string, found: Found): Found {
   return !said || found.need || found.unsure || rows.length === 0 || rows.some((b) => LENGTH.test(`${b.size ?? ""} ${b.pack}`)) ? found : { ...found, matches: [], closest: rows, all: false, clear: false, unsaid: notSaid(["inches"]) };
 }
 
+const mannerless = (typed: string) => typed.replace(TO_WHOM, "").replace(TO_THEM, "$1").replace(POLITE, "");
+/** "No buns, just hot dog buns": the second is one kind of the first, so it's all they want. When both name the same things there's nothing to tell them apart by. */
+function justOneKind(typed: string): Found | undefined {
+  const [, no, yes] = /^\s*(?:no|not) ([^,;.!?\n]+?)\s*[,;.]\s*(?:just|only) (?:the |some )?([^,;.!?\n]+?)[\s.,;!]*$/i.exec(mannerless(typed)) ?? [];
+  if (!no || !yes || NO_WORD.test(yes) || /\b(?:and|or)\b|&/i.test(`${no} ${yes}`)) return undefined;
+  const [refused, wanted] = [readAll(no), readAll(yes)];
+  if (refused.need || wanted.need || wanted.unsure) return undefined;
+  const out = [...refused.matches, ...refused.closest];
+  const nothing: Found = { ...wanted, typed, matches: [], closest: [], all: false, clear: false, missed: [], maybe: [], sheet: undefined, sheets: undefined, need: "order" };
+  // "No hot dog buns, just frankfurter buns"
+  if (wanted.matches.length === 0) return wanted.closest.some((b) => refused.matches.includes(b)) ? nothing : undefined;
+  if (!wanted.matches.every((b) => out.includes(b))) return undefined;
+  // "No loaf, just sliced bread"
+  return refused.matches.every((b) => wanted.matches.includes(b)) ? nothing : { ...wanted, typed, closest: wanted.closest.filter((b) => out.includes(b)) };
+}
+/** Foods that are never in a bread's name, and aren't a diet on their own. Pork can be. */
+const MEATS = /^(?:chicken|poultry|turkey|beef|duck|lamb|shrimp|prawns?|fish|crab|squid|salmon|tuna)$/;
+/** "2 cs bagels, no chicken", "bagels, no milk this week": a no on something else they buy. The bagels stay, as the closest we have. */
+function besideNo(typed: string): Found | undefined {
+  const [, order, food, time] = /^(.*[a-z\d])\s*[,;.]\s*(?:and |but )?no (?:more )?([a-z]+)( (?:for )?(?:this (?:week|time|order|month)|today))?[\s.,;!]*$/is.exec(mannerless(typed)) ?? [];
+  if (!order || !food || ALLERGY.test(typed) || NO_WORD.test(order) || /\b(?:halal|kosher|vegan|vegetarian|free)\b/i.test(typed)) return undefined;
+  const w = single(food.toLowerCase());
+  if (LEAVE_OUT.has(w) || names_(food).length > 0 || !(MEATS.test(w) || (time && KIT_FOODS.has(w)))) return undefined;
+  const rest = readAll(order);
+  if (rest.need || rest.unsure || rest.matches.length + rest.closest.length === 0) return undefined;
+  return { ...rest, typed, matches: [], closest: [...rest.matches, ...rest.closest], all: false, clear: false };
+}
+
 /** The whole search. When a sentence isn't a plain one, it says so instead of guessing, and the page lists nothing until they ask. */
 export function find(typed: string): Found {
+  return justOneKind(typed) ?? besideNo(typed) ?? readAll(typed);
+}
+function readAll(typed: string): Found {
   // Who's writing and where it goes are never part of the order. "Order from Rota" has no amount, and is about the island.
   // "-Joe, thanks" is signed the same as "-Joe".
   const told = typed.replace(POLITE, (manners, at: number) => (at === 0 ? manners : "")).replace(/[\s,;]+$/, "");
@@ -1319,7 +1350,7 @@ export function find(typed: string): Found {
   // The kit takes "ex. hot" for "extra hot".
   const low = body.toLowerCase().replace(/\bex\.? (?=hot ?dog)/g, "except ");
   // "Bagels? Not today. Muffins." reads as "bagels not today".
-  const fixed = spellNo(low.replace(/(?<=[a-z])\s*\?+\s*(?=not (?:today|tonight|this (?:time|week|month|order)) ?(?:$|[,;.!\n]))/g, " "));
+  const fixed = spellNo(longWay(low, onlyGoods, onlyItems).replace(/(?<=[a-z])\s*\?+\s*(?=not (?:today|tonight|this (?:time|week|month|order)) ?(?:$|[,;.!\n]))/g, " "));
   // "All ex. croissants": the kit's own spelling of "except", before that full stop can end a sentence.
   const own = (fixed === body.toLowerCase() ? body : fixed).replace(WHO_ASKS, (all, name?: string) => (!name || (/^\s*\p{Lu}/u.test(typed) && !NOT_WHO.test(name) && isAName(name)) ? "" : all)).replace(CUT, "$1 $2").replace(/,? right(?= ?\?)/gi, "")
     .replace(/^\s*(?:(?:i|we)(?:['’]?(?:m|re)| am| are)? )?not sure (?:if|whether)\b/i, "do you know if")
@@ -1336,7 +1367,7 @@ export function find(typed: string): Found {
   const thaw = said.replace(/\bfrozen (?=(?:[a-z]+ ){0,3}?(?:dough|batter)s?\b)/gi, "");
   // "Croissants, not the frozen dough" is about the dough.
   const colder = !/\b(?:no|not|without|w\/o|minus|except|skip|but)\b[^,;.]*\bfrozen\b/i.test(said);
-  if (thaw !== said && !colder) return { ...find(typed.replace(/\bfrozen /gi, "")), typed };
+  if (thaw !== said && !colder) return { ...readAll(typed.replace(/\bfrozen /gi, "")), typed };
   const described = thaw !== said ? { text: thaw, about: ["frozen"] } : details(said, [...TOPPINGS, ...LOOKS], namesBread);
   // "6 inch hoagies, not 8": there's none here of any size.
   const how = described.about.length === 0 && absent(said) && NO_WORD.test(said) && names_(said.replace(SIZES, " ")).length === 0 ? { text: said.replace(SIZES, " ").trim(), about: SIZES_SAID.test(said) ? ["inches"] : [] } : described;

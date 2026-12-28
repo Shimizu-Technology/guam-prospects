@@ -488,3 +488,35 @@ export function details(text: string, words: Iterable<string>, names: Names): { 
     .replace(new RegExp(`[\\s,;(–—-]+(?:but |and |please |pls )*${NOT_SO} (${run})\\)?(?=\\s*(?:$|[,;.!?\\n]|(?:and|but|please|pls|thanks?|for)\\b))`, "gi"), (all, how: string, at: number, whole: string) => (names(whole.slice(0, at)) ? (keep(how), "") : all));
   return { text: out, about: [...new Set(about)] };
 }
+
+const CASES_OF = "(?:\\d+ ?(?:cs|cases?|boxes|box|packs?|trays?|ea) (?:of )?)?";
+const CLAUSE_START = "(^|[,;.!?\\n]\\s*|\\band )(?:(?:we|i)(?:['’]?(?:re|m|ve)| are| am)? )?";
+const THEN_NEED = "\\s*[,;.]\\s*(?:so |but |and )?(?:just |only )?(?:looking for|need|want|send|get)(?: us| me)? ";
+const RETURNED = new RegExp(`${CLAUSE_START}(?:returning|return|sending back) ${CASES_OF}(?:the |our |my )?(${THING})${THEN_NEED}`, "g");
+const HAD = new RegExp(`${CLAUSE_START}(?:already have|(?:have|got)(?= [^,;.!?\\n]+ already\\b)) (?:the |our |some |enough )?(${THING})(?: already)?${THEN_NEED}`, "g");
+const SCRATCHED = new RegExp(`(^|[,;.\\n]\\s*)${CASES_OF}(${THING})\\s*[,;.]\\s*(?:actually |wait |no )?(?:scratch|cancel|nix|drop|forget|never ?mind|skip|lose) (?:the |that |those )?\\2\\s*[,;.]\\s*(?:and |then )?(?:just |only )?(?:(?:get|send|need|give|want)(?: us| me)? )?(${THING})(?: instead)?(?=\\s*(?:$|[,;.!\\n]))`, "g");
+const ALL_NON = /^(.*[a-z]),? (?:(?:and )?(?:all|both|each)(?: of (?:them|those))?|everything) (?:non[- ]|without |with no |no )([a-z]+)\s*[.!]*$/;
+/** Lowercase text, before the kit reads its "no". Swaps and orders that take the long way round, put as "no A, need B". */
+export function longWay(text: string, goods: Names, listed: Names): string {
+  return text
+    // "Sub in muffins for the bagels"
+    .replace(/\b(?:sub|substitute) in (?=[^,;.!?\n]+ for )/g, "swap in ")
+    // "Swap in blueberry muffins for the chocolate ones"
+    .replace(/\bswap in ([a-z' ]*? ([a-z]+)) for (?:the )?([a-z]+) ones?\b/g, (all, now: string, kind: string, was: string) => (listed(`${was} ${kind}`) ? `swap in ${now} for the ${was} ${kind}` : all))
+    // "Returning 2 cs bagels, need muffins", "already have bagels. looking for muffins"
+    .replace(RETURNED, "$1no $2, need ")
+    .replace(HAD, "$1no $2, need ")
+    // "2 cs bagels, scratch the bagels, get muffins instead"
+    .replace(SCRATCHED, "$1no $2, need $3")
+    // "Muffins and scones all non chocolate"
+    .replace(ALL_NON, (all, what: string, trait: string) => (goods(what) ? `${what}, no ${trait}` : all))
+    // "Last time we got chocolate muffins, this time blueberry" is blueberry muffins.
+    .replace(/^last (?:time|week|month|order) (?:we |i )?(?:got|ordered|had|bought) (?:the )?([a-z' ]+? ([a-z]+))\s*[,;.]\s*(?:so )?this (?:time|week|month|order) (?:we want |we need |just |only )?([a-z]+)\s*[.!]*$/, (all, had: string, kind: string, now: string) => (goods(had) && now !== kind && listed(`${now} ${kind}`) ? `no ${had}, need ${now} ${kind}` : all))
+    // "Bagels please, don't be late", "bagels fresh, never frozen"
+    .replace(/[\s,;.]*\b(?:please |pls )?(?:do not|don['’]?t) be (?:so |too )?late(?: (?:again|this time|this week|today|please|pls))*(?=\s*(?:$|[,;.!\n]))/g, "")
+    .replace(/[\s,;]*\bfresh\s*,?\s*(?:never|not) frozen\b|[\s,;]*\bnever frozen\b/g, " fresh")
+    // "Need sum bagels n muffins 4 da weekend"
+    .replace(/\b(need|want|get|send|gimme) sum (?=[a-z])/g, "$1 some ")
+    .replace(/ (?:4|for|fo) da (?=[a-z])/g, " for the ")
+    .replace(/(?<=[a-z]{2}) n (?=[a-z]{2})/g, " and ");
+}

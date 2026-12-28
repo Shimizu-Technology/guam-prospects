@@ -21,6 +21,7 @@
  * 19. One kind off and another on, now and later, all but one group, and a "no" about something the list doesn't print, over every kind.
  * 20. One thing swapped for another, a yes or no on each item, this week against last week, a "no" about packing, and a bread that isn't here, over every two kinds. `--trios` runs every pair.
  * 21. What they got against what they wanted, a first and a second choice, every flavor against the others of its kind, every item with another brand on it, what only the Le Chef sheet prints, and a line nobody can read. `--trios` runs every pair.
+ * 22. Swaps every way round, questions about something they want, a no on something not listed, and one kind out of a refused one. `--swaps` runs every pair.
  * `IDI_SHEETS=<folder> … --sheets` reads IDI's seven sheets as text (produce.txt, air.txt and so on) and checks that every food word is printed on its sheet, and that the foods we send to Sales are on none.
  * `--part=2/6` does a sixth of it, so a busy Mac can run six at once.
  * `--write` only rewrites the expected results from the current ones; read the diff before keeping it.
@@ -1036,6 +1037,43 @@ let precheck = 0;
     const typed = way(word);
     const f = find(typed);
     if (!f.unsure && !f.need && !f.missed.some((m) => m.toLowerCase().includes(word.split(" ")[0]))) failures["expected results"].push(`“${typed}” never says ${word} (${headline(f)})`);
+  }
+}
+
+/* 22. Swaps, every way round, over items and kinds. A normal run takes every 23rd; `--swaps` runs them all. */
+{
+  const both = (f) => [...f.matches, ...f.closest];
+  const bad = (what, typed, f) => failures[what].push(`“${typed}” → ${headline(f)} ${both(f).map((x) => x.name).slice(0, 6).join("; ")}`);
+  const things = ["bagels", "muffins", "scones", "croissants", "danish", "cookies", "brownies", "donuts", "cheesecake", "hot dog buns", "hamburger buns", "cinnamon rolls", "sliced bread", ...new Set(BREADS.map((b) => b.name.toLowerCase()))].map((n) => ({ n, wanted: find(n).matches, all: both(find(n)) })).filter((x) => x.wanted.length > 0);
+  const WAYS = [
+    (a, b) => `swap ${b} in for the ${a}`, (a, b) => `swap in ${b} for ${a}`, (a, b) => `sub in ${b} for ${a}`, (a, b) => `switch ${b} in for ${a}`, (a, b) => `substitute ${a} with ${b}`, (a, b) => `sub ${a} with ${b}`, (a, b) => `substitute ${b} for ${a}`, (a, b) => `swap ${a} for ${b}`, (a, b) => `replace ${a} with ${b}`,
+    (a, b) => `not ${a} but ${b}`, (a, b) => `2 cs ${a}, scratch the ${a}, get ${b} instead`, (a, b) => `already have ${a}. looking for ${b}`, (a, b) => `${a} is a no this week, 3 cs ${b}`, (a, b) => `returning 2 cs ${a}, need ${b}`, (a, b) => `please swap 2 cs ${b} in for the ${a}, thanks`, (a, b) => `${a}? not today. ${b}`,
+  ];
+  let at = 0;
+  for (const a of things) for (const b of things) {
+    if (a === b || a.all.some((x) => b.all.includes(x))) continue;
+    for (const way of WAYS) {
+      if ((at++ % 23 !== 0 && !process.argv.includes("--swaps")) || !mine()) continue;
+      const typed = way(a.n, b.n);
+      const f = find(typed);
+      if (both(f).some((x) => a.all.includes(x))) bad("ruled out", typed, f);
+      // "Substitute B for A" may go to a person.
+      if (!f.need && !b.wanted.some((x) => both(f).includes(x))) bad("expected results", typed, f);
+    }
+  }
+  for (const { n, wanted } of things) {
+    for (const typed of [`why is there no ${n}`, `how come no ${n}`, `you have no ${n}?`, `you don't have any ${n}?`, `${n} please, don't be late`, `${n} fresh, never frozen`, `2 cs ${n}, no chicken`, `${n}, skip the fries`, `${n}, no milk this week`]) {
+      if (!mine()) continue;
+      const f = find(typed);
+      if (f.need || !wanted.some((x) => both(f).includes(x))) bad("expected results", typed, f);
+    }
+    for (const typed of [`86 list: ${n}`, `86 list: ${n}, squid`, `banned items: ${n}`, `cancelled items: ${n}`, `not this week: ${n}`, `no ${n}, just ${n}`, `halal ${n}, no chicken`]) if (mine() && both(find(typed)).length > 0) bad("ruled out", typed, find(typed));
+  }
+  // One kind of what's refused is all they want.
+  for (const [kind, one] of [["buns", "hot dog buns"], ["buns", "hamburger buns"], ["donuts", "powdered"], ["danish", "apple danish"], ["pastries", "danish"], ["croissants", "butter croissants"], ["cheesecake", "oreo cheesecake"], ["bread", "wheat bread"]]) {
+    const typed = `no ${kind}, just ${one}`;
+    const f = find(typed);
+    if (f.matches.length === 0 || f.without?.length || both(f).some((x) => !both(find(one)).includes(x))) bad("expected results", typed, f);
   }
 }
 

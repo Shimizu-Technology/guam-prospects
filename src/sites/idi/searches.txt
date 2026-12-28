@@ -3303,3 +3303,58 @@ dont send croissant dough, we have plenty. butter croissants 2 cs |  |  | can’
 Butter croissant? Not today. Plain bagel | Plain bagel |  |
 scones? not this week. croissants | *croissants | *croissant doughs |
 muffins? not this week, bagels please | *bagels |  |
+# Swaps, and a no beside an order
+2 cs bagels, 3 cs muffins, no chicken |  | Plain bagel; Everything bagel … 10 |
+2 cs hot dog n hamburger buns | *buns |  |
+2 cs scones, returning 1 cs bagels, need muffins | Chocolate scone; Blueberry scone; Chocolate muffin; Banana nut muffin; Blueberry muffin | *batters |
+bagels no everything one | Plain bagel; Blueberry bagel |  |
+bagels, muffins and scones all non chocolate | Plain bagel; Everything bagel; Blueberry bagel; Banana nut muffin; Blueberry muffin; Blueberry scone | Cappuccino muffin batter; Blueberry muffin batter; Banana nut muffin batter |
+bagels, muffins and scones, everything non blueberry | Plain bagel; Everything bagel; Chocolate muffin; Banana nut muffin; Chocolate scone | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
+bagels, no butter this week |  |  | can’t tell
+bagels, no fish |  | *bagels |
+bread, no wheat | Sandwich ciabatta square; Classic white round top loaf; Hot dog buns; Hamburger buns; Butterbread loaf |  |
+bread, no whole wheat | Sandwich ciabatta square; Classic white round top loaf; Hot dog buns; Hamburger buns; Butterbread loaf |  |
+butter croissants, no milk today |  |  | can’t tell
+can i return bagels? need muffins |  | Plain bagel; Everything bagel … 10 | asks first
+croissants, no 72 count | *croissants | Croissant dough sheet |
+croissants, no cheese this week | Almond filled croissant; Chocolate bar croissant; Butter croissant; Rectangle chocolate fudge croissant | Croissant dough sheet |
+do you have bagels already, need muffins |  | Plain bagel; Everything bagel … 10 | asks first
+don't be late |  |  |
+donut n scones | Powdered mini donuts; Frosted mini donuts; Crunch mini donuts; Chocolate scone; Blueberry scone |  |
+fish allergy, bagels, no fish |  |  | can’t tell
+halal bagels, no chicken |  |  | can’t tell
+last time we got chocolate muffins, this time blueberry | Blueberry muffin | Blueberry muffin batter |
+last time we got chocolate muffins, this time scones | *scones |  |
+last week we got plain bagels, this week everything | Everything bagel |  |
+muffins and scones (no blueberry) | Chocolate muffin; Banana nut muffin; Chocolate scone | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
+muffins and scones both without blueberry | Chocolate muffin; Banana nut muffin; Chocolate scone | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
+muffins, no eggs |  |  | can’t tell
+muffins, no nuts this week |  |  | can’t tell
+need sum bagels n muffins 4 da weekend | Plain bagel; Everything bagel; Blueberry bagel; Chocolate muffin; Banana nut muffin; Blueberry muffin | *batters |
+never frozen |  |  |
+no bagels, just muffins | *muffins | *batters |
+no bread, just hoagie roll |  |  | can’t tell
+no bread, just sliced bread |  |  | can’t tell
+no brownies, just brownie squares |  |  | can’t tell
+no buns, just hot dog buns | Hot dog buns |  |
+no croissants, just butter croissants | Butter croissant |  |
+no croissants, just croissant dough | *croissant doughs |  |
+no danish, just apple danish | Apple danish |  |
+no donuts, just doughnuts |  |  | can’t tell
+no donuts, just glazed |  |  | can’t tell
+no dough, just croissants | *croissants |  |
+no hamburger buns, just burger buns |  |  | can’t tell
+no hot dog buns, just frankfurter buns |  |  | can’t tell
+no hot dog buns, just hotdog buns |  |  | can’t tell
+no loaf, just sliced bread |  |  | can’t tell
+no muffins, just blueberry |  |  | can’t tell
+no new york cheesecake, just ny cheesecake |  |  | can’t tell
+no pastries, just danish | Apple danish; Bear claw danish |  |
+no rolls, just cinnamon rolls | Large cinnamon roll |  |
+no scones, just scones |  |  | can’t tell
+sub in blueberry muffins for the chocolate ones | Blueberry muffin | Blueberry muffin batter |
+substitute wonder with natures own | Honey wheat loaf; Butterbread loaf |  |
+swap in almond croissants for the butter ones please | Almond filled croissant |  |
+swap natures own in for wonder | Honey wheat loaf; Butterbread loaf |  |
+swap white bread for wheat | Honey wheat loaf |  |
+we are returning bagels |  | *bagels | asks first
