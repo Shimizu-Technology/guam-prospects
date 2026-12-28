@@ -1989,7 +1989,7 @@ test("“We left out” is only ever said of something they named, and never of 
   for (const typed of everything) {
     const answer = answerTo(typed, true);
     for (const each of [answer, answer.guess]) for (const { id } of each?.out ?? []) {
-      const words = plain(PUBLISHED_ITEMS.find((one) => one.id === id).short).split(" ").concat(id.split("-"), "original", "regular", "can", ...(id.startsWith("arizona") ? ["drink", "juice", "tall"] : []));
+      const words = plain(PUBLISHED_ITEMS.find((one) => one.id === id).short).split(" ").concat(id.split("-"), "original", "regular", "can", ...(id.startsWith("arizona") ? ["drink", "juice", "tall", "bottle"] : []));
       if (each.items.some((shown) => shown.id === id) || !movedOn(typed, id)) wrong.push(`${typed}: ${id}`);
       else if (!requestIn(typed).tokens.some((token) => token.refused && (token.amount || token.words.some((word) => words.includes(word) || words.includes(word.replace(/s$/, "")))))) wrong.push(`${typed}: ${id} isn't in it`);
     }
@@ -2213,4 +2213,47 @@ test("a no to a kind of the cleaner we don't show changes nothing", () => {
   for (const base of ["clorox", "bleach 121 oz", "toilet bowl cleaner"]) for (const no of [", not splashless", " not the splashless", ", not the pine one"]) assert.deepEqual([answerTo(base + no, true).kind, shownFor(base + no)], [answerTo(base, true).kind, shownFor(base)], base + no);
   assert.equal(sentence(wordsFor(answerTo("bleach 121 oz not the small one", true))), sentence(wordsFor(answerTo("bleach 121 oz", true))));
   for (const typed of ["clorox, no bleach", "clorox, not scented", "clorox not working", "clorox, no lemon", "clorox, no peanuts", "treet, not the peanut one", "treet, not turkey", "treet, no pork"]) assert.deepEqual(shownFor(typed), [], typed);
+});
+
+/** A is the one they turn down, put off or swap, and B the one they want. Commas are left out every other time. */
+const PLAIN_ORDERS = [
+  "A next month, B now", "B now, A next month", "A later, B now", "B, A later", "B 5 cs, A not till friday", "2 cs B today, 2 cs A next week",
+  "everything on the last order minus A, plus 2 cs B", "same as last time minus A, plus B", "swap A for B", "switch from A to B", "replace the A with 2 cs B", "B instead of A", "instead of A, B", "instead of A can we get B",
+  "0 A, 2 cs B", "2 cs B, 0 A", "B 2, A 0", "zero A, 3 B", "the B can stay, cancel the A", "keep the B, the A can go", "the A can go, keep the B", "B stays, A goes", "the A can wait, send the B",
+  "no A, B instead", "A is too expensive, B instead", "get rid of the A, add B", "A(no) B(yes)", "A: no B: yes", "A=no B=yes", "A no B yes", "B yes A no", "minus A: 2 cs B", "we never use A. what B do you have",
+];
+const armourCans = [ID.treet, ID.premium, ID.potted, ID.vienna, ID.chicken, ID.stew];
+const EVERY_NAME = { ...BY_NAME, premium: [ID.premium], armour: armourCans, drinks: BY_NAME.arizona, "canned goods": armourCans };
+delete EVERY_NAME.bleach;
+const everyPair = Object.entries(EVERY_NAME).flatMap(([a, ofA]) => Object.entries(EVERY_NAME).filter(([, ofB]) => !ofA.some((id) => ofB.includes(id))).map(([b, ofB]) => [a, b, ofA, ofB]));
+
+test("when every word is one we know, what the no is put to comes off, the rest is shown, and it says what was left out", () => {
+  const wrong = [];
+  for (const [i, [a, b, ofA, ofB]] of everyPair.entries()) for (const [j, way] of PLAIN_ORDERS.entries()) {
+    if ((i + j) % 7) continue;
+    const typed = (i % 2 || a === "premium" || b === "premium" ? way : way.replace(", ", " ")).replace(/\b[AB]\b/g, (letter) => (letter === "A" ? a : b));
+    const answer = answerTo(typed, true);
+    const shown = (answer.items ?? []).map(({ id }) => id);
+    if ([...shown].sort().join() !== [...ofB].sort().join()) wrong.push(`${typed}: ${shown}`);
+    else if (!ofA.every((id) => answer.out?.some((one) => one.id === id)) || !/We left out/.test(sentence(wordsFor(answer)))) wrong.push(`${typed}: ${a} goes unsaid`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
+
+test("everything but one, any of a brand but one, and what they'd like left off the order itself", () => {
+  const wrong = [];
+  const check = (typed, wanted) => { if ([...shownFor(typed)].sort().join() !== [...wanted].sort().join()) wrong.push(`${typed}: ${shownFor(typed)}`); };
+  const all = PUBLISHED_ITEMS.map(({ id }) => id);
+  for (const [name, of] of Object.entries(EVERY_NAME)) {
+    for (const way of ["everything except A", "everything but the A", "all of it except A", "A can go, everything else stays"]) check(way.replace(/\bA\b/, name), all.filter((id) => !of.includes(id)));
+    for (const group of ["arizona", "armour", "drinks", "vienna"]) if (of.length < EVERY_NAME[group].length && of.every((id) => EVERY_NAME[group].includes(id))) for (const way of ["G any flavor but A", "any G but the A", "every G except A"]) check(way.replace("G", group).replace(/\bA\b/, name), EVERY_NAME[group].filter((id) => !of.includes(id)));
+  }
+  // "Premium" by itself is a can only beside another from Armour, so it's left out of these.
+  for (const [i, [a, b, ofA, ofB]] of everyPair.filter((pair) => !pair.includes("premium")).entries()) for (const [j, thing] of ["bags", "lids", "straws", "napkins", "labels"].entries()) if ((i + j) % 5 === 0) for (const way of ["A and B, no X", "no X, A and B", "2 cs A, 3 cs B without X"]) check(way.replace(/\b[ABX]\b/g, (letter) => ({ A: a, B: b, X: thing })[letter]), [...ofA, ...ofB]);
+  for (const [name, of] of Object.entries(EVERY_NAME)) if (name !== "premium") for (const way of ["2 cs A. Invoice to Joe's Diner", "3 cs A. Call Mike.", "2 cs A before Friday", "need A for fiesta this weekend"]) check(way.replace(/\bA\b/, name), of);
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
+
+test("a no that could be put to two things, or to what's in the can, is still left to a person", () => {
+  for (const typed of ["no treet and stew", "no treet, stew or vienna", "treet, vienna and mango can go", "don't swap treet for stew", "you sent stew instead of treet", "vienna, no chicken", "no mango:", "everything but pork", "no soy, everything but treet", "canned food for my dog", "juice for a baby", "drinks, no sugar", "clorox no bleach", "treet can go"]) assert.deepEqual(shownFor(typed), [], typed);
 });
