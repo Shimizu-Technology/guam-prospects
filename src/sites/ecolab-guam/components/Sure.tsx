@@ -8,7 +8,7 @@ import type { AskAbout } from "../questions";
  */
 export function Sure({ ask, children }: { ask: AskAbout; children: ReactNode }) {
   const [at, setAt] = useState<{ form: HTMLFormElement; actions: Element; name: string } | null>(null);
-  const reads = useRef<((item: string, text: string) => boolean) | null>(null);
+  const reads = useRef<((item: string, text: string, name: string) => boolean) | null>(null);
   const kept = useRef<string | null>(null);
   const words = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -25,7 +25,7 @@ export function Sure({ ask, children }: { ask: AskAbout; children: ReactNode }) 
     const actions = form.querySelector(".kit-actions");
     const text = boxOf(form);
     const theirs = ask.suggest ? text.replace(ask.suggest, " ") : text;
-    if (!ask.item || !actions || !form.querySelector(".kit-remove") || text === kept.current || !reads.current?.(ask.item, theirs)) return;
+    if (!ask.item || !actions || !form.querySelector(".kit-remove") || text === kept.current || !reads.current?.(ask.item, theirs, ask.about[0]![1])) return;
     e.preventDefault();
     e.stopPropagation();
     setAt({ form, actions, name: ask.about[0]![1] });

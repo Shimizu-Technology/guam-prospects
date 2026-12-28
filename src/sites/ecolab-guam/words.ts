@@ -40,7 +40,7 @@ export const WORDS: Record<string, Words> = {
   },
   "hand-dishwashing": {
     is: [
-      "hand dishwashing", "dishwashing", "dish soap", "dish detergent", "dishwashing soap", "dishwashing liquid", "dishwashing detergent", "hand dish soap", "hand dish detergent", "manual dishwashing", "dish liquid", "pot", "pan", "pots and pans", "delimer", "descaler", "lime", "lime remover", "lime scale", "scale remover", "lime scale remover", "calcium", "calcium remover", "hard water", "hard water stain", "hard water scale", "crust",
+      "hand dishwashing", "dishwashing", "dish soap", "dish detergent", "dishwashing soap", "dishwashing liquid", "dishwashing detergent", "hand dish soap", "hand dish detergent", "manual dishwashing", "dish liquid", "pot", "pan", "pots and pans", "bar sink detergent", "bar sink soap", "delimer", "descaler", "lime", "lime remover", "lime scale", "scale remover", "lime scale remover", "calcium", "calcium remover", "hard water", "hard water stain", "hard water scale", "crust",
       "pantastic", "lime a way", "solid lime a way", "dip it", "dip it xp", "solid silver power", "silver power", "scout", "presoak", "dish", "sink soap", "sink detergent", "3 compartment sink soap", "3 compartment sink detergent",
       "dish machine scale", "dish machine lime", "dish machine delimer", "dish machine descaler", "dish machine buildup", "buildup",
     ],
@@ -71,7 +71,7 @@ export const WORDS: Record<string, Words> = {
     also: ["cleaner", "bowl cleaner"],
   },
   "bar-glass": {
-    is: ["liquid detergent", "liquid bar glass detergent", "liquid bar detergent", "bar detergent", "bar glass detergent", "bar glass", "bar glass cleaner", "bar glass soap", "glass detergent", "glassware", "glassware detergent", "glass soap", "glass", "beer glass", "beer glass cleaner", "cloudy glass", "cloudy wine glass", "bar", "glasswasher detergent", "glasswasher soap"],
+    is: ["liquid detergent", "liquid bar glass detergent", "liquid bar detergent", "bar detergent", "bar glass detergent", "bar glass", "bar glass cleaner", "bar glass soap", "bar sink detergent", "bar sink soap", "glass detergent", "glassware", "glassware detergent", "glass soap", "glass", "beer glass", "beer glass cleaner", "cloudy glass", "cloudy wine glass", "bar", "glasswasher detergent", "glasswasher soap"],
     also: ["detergent", "low foam"],
   },
   "bar-mat": {

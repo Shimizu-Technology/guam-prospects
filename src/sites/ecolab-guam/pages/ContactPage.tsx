@@ -7,7 +7,7 @@ export function ContactPage() {
   const ask = useAsk();
   return (
     <div className="eg-contact">
-      <Branch as="h1" />
+      <Branch />
       <section className="eg-write">
         <div className="eg-places-head">
           <h2>Rather write it down?</h2>

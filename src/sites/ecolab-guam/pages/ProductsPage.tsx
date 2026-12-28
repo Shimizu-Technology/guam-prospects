@@ -56,7 +56,7 @@ function Row({ p, typed, inside = [], closest, hint, wide }: { p: Product; typed
                 <span className="eg-reg">{m}</span>
               </Fragment>
             ))}
-            {p.models && "."}
+            {p.models && p.models.length > 0 && "."}
             {p.reg && <span className="eg-reg eg-quiet">{p.reg}</span>}
           </p>
         )}
@@ -201,7 +201,7 @@ function Never({ hurt, could = false, asked = "" }: { hurt?: Route[]; could?: bo
   return (
     <section className="eg-never" aria-label="Chemical safety" data-open={open ? "" : undefined}>
       <p>
-        <b>Never mix chemicals. Use water only.</b>
+        <b>Never mix chemicals. Mix only with water.</b>
       </p>
       <div className="eg-never-bar">
         <a href="tel:911">Call 911</a>
@@ -317,8 +317,9 @@ function heading({ rows, strips, understood, exact, needs, unread, all, chlorine
 /** "Dish detergent, not for machine." */
 const FOR_MACHINES = PRODUCTS.filter((p) => p.pad === "dish-machine").map((p) => p.id);
 /** The part of a no that the page can't answer, and a product that's both what they want and what they don't. */
-function cantTell({ cant, both, softener }: Found): string {
+function cantTell({ cant, both, softener, skin }: Found): string {
   return [
+    skin && "We left out surface and dish products. Ask Harmon what to use on skin.",
     softener && "These laundry programs include fabric softener. Ask us for one without.",
     both.length > 0 && `We list one product for both: ${new Intl.ListFormat("en").format(both.map((p) => p.name))}.`,
     cant.length > 0 && `We can’t tell the “${cant.join("” or “")}” part from here. Ask us.`,
@@ -330,9 +331,11 @@ function leftOut(found: Found): string {
   const { notHere } = found;
   return [ruledOut(found), notHere.length > 0 && `We don’t list ${notHere.join(" or ")}.`].filter(Boolean).join(" ");
 }
-function ruledOut({ refused, chlorine, needs }: Found): string {
+function ruledOut({ refused, chlorine, needs, leftNames }: Found): string {
   if (chlorine) return "SMARTPOWER™’s sanitizer is chlorine too. Ask Harmon what else your machine can use.";
-  const names = [...PRODUCTS.filter((p) => refused.has(p.id) && !(p.id === "filtration" && needs.includes("repair"))).map((p) => p.name), ...(refused.has("strips") ? ["Test strips"] : [])];
+  // "No Scout": that name, and not the whole row it's in.
+  const inside = (p: Product) => [...(p.names ?? []), ...(p.models ?? [])].some((name) => leftNames.includes(name));
+  const names = [...leftNames, ...PRODUCTS.filter((p) => refused.has(p.id) && !inside(p) && !(p.id === "filtration" && needs.includes("repair"))).map((p) => p.name), ...(refused.has("strips") ? ["Test strips"] : [])];
   // "No water at the dish machine" is a fault, not a no to a filter.
   if (names.length === 0) return "";
   if (names.length > 3 && FOR_MACHINES.every((id) => refused.has(id)) && names.length === FOR_MACHINES.length) return "We left out everything for dish machines.";

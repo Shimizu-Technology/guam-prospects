@@ -68,7 +68,7 @@ const REMAKE = "Prepare fresh sanitizer at 200\u00a0ppm.";
 export const LOG_IT = "Log the number your kit shows.";
 /** Why 150 is a stop here, though the label has directions for it. */
 export const RANGE_USED =
-  "The label allows 150 only for E.\u00a0coli and Staph, in water up to 400\u00a0ppm hardness. This page uses 200 to 400, which also covers Listeria, Salmonella and E.\u00a0coli\u00a0O157:H7."; // f11 f16
+  "The label allows 150 only for E.\u00a0coli and Staph. This page uses 200 to 400, which also covers Listeria, Salmonella and E.\u00a0coli\u00a0O157:H7."; // f11 f16
 /** Before the third sink. */
 export const FIRST = ["Remove food.", "Wash with detergent.", "Rinse with drinking water.", "Then sanitize."]; // f16
 export const HARDNESS = "For water up to 500 ppm hardness."; // f16
@@ -147,7 +147,7 @@ export const FIRST_AID: Record<Route, { from: string; short: string; first: stri
   },
   swallowed: {
     from: "Swallowed",
-    short: "Don’t induce vomiting unless a poison control center or doctor tells you to.",
+    short: "Call a poison control center or doctor for treatment advice. Don’t induce vomiting unless they tell you to.",
     first: "Call right away. Don’t induce vomiting unless a poison control center or doctor tells you to.",
     then: "That’s from the Ultra San™ and Oasis™ 146 labels. They also say to have the person sip a glass of water if they can swallow, and to give nothing by mouth to someone who is unconscious.",
   },
@@ -328,7 +328,7 @@ export const PRODUCTS: Product[] = [
     pad: "dish-machine",
     name: "Dish machines",
     inAsk: "dish machines",
-    what: "Low-temp and high-temp, in single-rack, double-rack, conveyor and undercounter types. Ask Harmon about leasing and staff training on Guam. Models include", // f8 f9
+    what: "Low-temp and high-temp models. Single-rack, double-rack, conveyor and undercounter types. Ask Harmon about leasing and staff training on Guam. Models include", // f8 f9
     models: ["ELT", "EHT", "ES-2000", "ES-2000HT", "ES 4000", "SMARTPOWER TSC", "Omega 5", "U-HT", "U-LT", "EC-LW"],
   },
   {

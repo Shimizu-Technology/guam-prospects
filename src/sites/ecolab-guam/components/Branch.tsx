@@ -1,4 +1,5 @@
-import { BRANCH } from "../data";
+import { Link } from "react-router";
+import { BASE, BRANCH } from "../data";
 import { GuamArt } from "./PadArt";
 
 /** The two phone lines, told apart. */
@@ -17,15 +18,30 @@ function PhoneLines() {
   );
 }
 
+/** At the foot of the home page: where they are, the number, and the way to the rest. */
+export const FindUs = () => (
+  <section className="eg-find-us">
+    <h2>
+      {BRANCH.street}, <span>{BRANCH.area}</span>
+    </h2>
+    <a className="eg-find-us-phone" href={BRANCH.phoneHref}>
+      {BRANCH.phone}
+    </a>
+    <Link className="eg-link" to={`${BASE}/contact`}>
+      Contact and mailing address
+    </Link>
+  </section>
+);
+
 /** The address, and the two lines printed on a strip. */
-export function Branch({ as: Heading = "h2" }: { as?: "h1" | "h2" }) {
+export function Branch() {
   return (
     <section className="eg-office">
-      <Heading>
+      <h1>
         {BRANCH.street},
         <br />
         {BRANCH.area}
-      </Heading>
+      </h1>
       <p className="eg-mail">Mail: {BRANCH.mail}</p>
       <div className="eg-office-strip">
         <span className="eg-stop-pad">

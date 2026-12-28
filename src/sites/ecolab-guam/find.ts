@@ -3,8 +3,8 @@ import { splitOrder } from "../../kit/order.ts";
 import { partsToShow, unsureWords } from "../../kit/plain.ts";
 import { PRODUCTS, SHARED_CODE, type Product } from "./data.ts";
 import { aboutPaid, brokenRow, byHand, eachNumber, FOR_THE_OFFICE, highTemp, needs, type Need } from "./needs.ts";
-import { about as couldMean, FINE, ruledOut, tidy } from "./ruled-out.ts";
-import { couldBe, danger, reading, type Route } from "./safety.ts";
+import { about as couldMean, FINE, namesLeft, namesOut, ruledOut, tidy } from "./ruled-out.ts";
+import { couldBe, danger, inTheWash, reading, type Route } from "./safety.ts";
 import { hasSize, sameSize, withoutSize } from "./sizes.ts";
 import { corrected, LONG_NAMES, plain, single, spell, tokens, BURNED_ON } from "./spelling.ts";
 import { FIRST_NAMES } from "../../kit/diet.ts";
@@ -205,6 +205,8 @@ function search(read: Part[], text: string): string[] {
     const named = r.words.spans.some((s) => (s.rows.get("ultra-san") ?? 0) >= 20);
     // Their labels say nothing about laundry.
     if (!named && /\b(?:laundry|linens?|bed ?sheets?|bath towels?)\b/.test(said)) if (r.groups.some((g) => [...g.keys()].some((id) => byId(id)?.pad === "laundry"))) for (const g of r.groups) for (const id of g.keys()) if (OFF_SKIN.has(id) || byId(id)?.pad === "dish-machine") g.delete(id);
+    // "Bar sink detergent" isn't a sanitizer.
+    if (!named && /\b(?:detergent|dish soap)\b/.test(said) && !/\b(?:sanitizer|bleach\w*|chlorin\w*|clorox|quats?|quaternary|disinfect\w*|destainer|oasis|surface)\b/.test(said)) for (const g of r.groups) for (const id of OFF_SKIN) g.delete(id);
     if (!named && (byHand(said) || highTemp(said) || /\bsilver(?! ?fish)/.test(said))) for (const g of r.groups) if (g.size > 1 || !/\b(?:bleach|chlorine|clorox)\b/.test(said)) for (const id of BY_HAND_OUT) g.delete(id);
   }
   // "Sanitizer, quat only": the one kind they want narrows the rest of the request, whatever the punctuation.
@@ -292,6 +294,10 @@ export interface Found {
   none: string[];
   /** "Everything except laundry": every other row is here. */
   others: boolean;
+  /** It's for hands or skin, so nothing for a counter or a dish is here. */
+  skin: boolean;
+  /** Names inside a row that they said no to: "Scout", on a row that's still here or that went for it. */
+  leftNames: string[];
   /** They said no softener, and the laundry programs have it. */
   softener: boolean;
   /** The names inside a row that the words were about, by the row's id. */
@@ -366,6 +372,20 @@ const ADVICE = new Set<Need>(["silver", "heat", "counter", "sink"]);
 /** "Bleach, 10 cases": how many, after it. */
 const BY_TEN = /\b\d{1,3}\s*(?:x\b|cases?|cs|box(?:es)?|pails?|bottles?|jugs?|packs?)\b/i;
 const ANSWERED_FIRST = new Set<Need>(["jobs", "hours", "address", "contact"]);
+/** What they want clean is hands or skin, theirs or somebody's. Not "gentle on hands", "by hand" or "hand dishwashing". */
+const BODY = String.raw`(?:skin|hands?|fingers?|fingernails|nails|arms?|forearms?|faces?|necks?|legs?|feet|body|hair)`;
+const ON_SKIN = [
+  new RegExp(String.raw`\b(?:off|from|out of|under|wash|washing|clean|cleans|cleaning|scrub|scrubbing|degrease|degreasing) (?:of )?(?:(?:the|my|our|your|his|her|their|your|cooks?|chefs?|workers?|staff|employees?|mechanics?|someones|peoples?|dirty|greasy|oily|sticky) )*${BODY}\b(?! (?:soaps?|sanitizer|towels?|care|dish\w*|wash\w*|wip\w*|dryers?|lotion|held|tools?|rails?))`),
+  new RegExp(String.raw`\b(?:hands?|skin|face|body) (?:cleaners?|cleansers?|degreasers?|scrubs?|cleaning)\b`),
+  new RegExp(String.raw`\b(?:dirty|greasy|oily|sticky|stained|grimy) (?:${BODY})\b(?! (?:tools?|rails?|dryers?))`),
+  new RegExp(String.raw`\b(?:cleaners?|degreasers?|remover|something|anything|soap|products?|wash) (?:\w+ ){0,3}(?:for|on) (?:(?:the|my|our|your|his|her|their|cooks?|chefs?|workers?|staff|employees?|mechanics?|dirty|greasy|oily) )*(?:skin|hands?|face|body)\b(?! (?:soaps?|sanitizer|towels?|care|dish\w*|wash\w*|wip\w*|dryers?|lotion|held|tools?|rails?))`),
+];
+const onSkin = (text: string) => {
+  const said = text.replace(/\b(?:gentle|safe|soft|good|easy|kind|ok|okay|mild|harsh|rough|tough|hard|bad) (?:enough )?(?:on|for|to) (?:\w+ )?(?:hands?|skin)\b|\b(?:by|on|off|second) hand\b|\bhand (?:dish\w*|wash\w* (?:dishes|pots|pans|glass\w*))\b|\b(?:sensitive|dry) (?:skin|hands)\b|\bhand ?prints?\b/g, " ");
+  return ON_SKIN.some((words) => words.test(said));
+};
+/** For counters, floors, machines, dishes and laundry. */
+const CLEANS_THINGS = new Set(["ultra-san", "oasis-146", "sink-surface", "orange-force", "stainless", "floor-care", "restrooms", "smartpower", "solid-power-xl", "solid-brilliance", "hand-dishwashing", "dishmachines", "bar-glass", "aquanomic", "biocare", "stainblaster", "dry-wipe", "blue-towel"]);
 const OFF_SKIN = new Set(["ultra-san", "oasis-146", "sink-surface"]);
 
 /* ---------- When it may have been read wrong ---------- */
@@ -587,12 +607,12 @@ export function find(query: string): Found | null {
   if (!asked) return null;
 
   const need = needs(asked);
-  if (need.length === 0 && BROWSING.test(plain(asked))) return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), cant: [], notHere: [], both: [], none: [], others: false, softener: false, inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: true };
+  if (need.length === 0 && BROWSING.test(plain(asked))) return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), cant: [], notHere: [], both: [], none: [], others: false, softener: false, skin: false, leftNames: [], inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: true };
   const { ids: refused, packs: without, only, outs, unproven, rest: wish, unread: no, cant: said, notHere, both, others } = ruledOut(asked);
   const cant = [...said];
   if (others && !no && need.length === 0) {
     const rows = PRODUCTS.filter((p) => !refused.has(p.id)).map((p) => partsOnly(leftOf(p, refused, without, only), outs, asked));
-    return { asked, maybe: [], maybeStrips: false, rows, strips: false, unsure: [], needs: [], routes: [], without, refused, cant: [], notHere, both: [], none: [], others: true, softener: false, inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: false };
+    return { asked, maybe: [], maybeStrips: false, rows, strips: false, unsure: [], needs: [], routes: [], without, refused, cant: [], notHere, both: [], none: [], others: true, softener: false, skin: false, leftNames: namesOut(outs).names, inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: false };
   }
   // "We use a Hobart, which rinse aid fits": the machine is where it goes.
   const items = parts(wish);
@@ -611,6 +631,7 @@ export function find(query: string): Found | null {
   let also: string[] = [];
   let lost: string[] = [];
   let found = false;
+  let stain = false;
   if (unread || need.some((n) => n === "hurt" || n === "spill" || n === "mix" || n === "emergency")) rows = [];
   else if (need.includes("repair")) rows = [...(brokenRow(text) ? [byId(brokenRow(text)!)] : []), ...named];
   else if (need.includes("silver")) rows = [byId("hand-dishwashing"), ...named];
@@ -647,6 +668,12 @@ export function find(query: string): Found | null {
       const typing = start.length >= 4 && start === asked.replace(/[\s#-]/g, "");
       rows = PRODUCTS.filter((p) => p.packs?.some((k) => (typing ? k.code && digits(k.code).startsWith(start) : hasSize(asked, k.size))));
       if (typing && rows.length > 0) unknown = [];
+      // "Got wine on my shirt": what's here for a stain.
+      if (rows.length === 0 && unknown.length === 0 && refused.size === 0 && inTheWash(asked)) {
+        rows = [byId("stainblaster")];
+        lost = [];
+        stain = true;
+      }
     } else also = lost;
   }
   if (need.includes("ranges") && !/\b(?:strips?|paper|kit)\b/.test(text)) strips = false;
@@ -657,14 +684,20 @@ export function find(query: string): Found | null {
   const hands = byHand(refused.size > 0 || cant.length > 0 ? reading(wish) : text) && read.length === 1 && !named.some(low);
   // Their labels say to keep them off skin, so they're no answer to what's for skin.
   const forSkin = /\b(?:on|for|to) (?:the |my |our |your )?(?:skin|hands?)\b(?! (?:soaps?|sanitizer|towels?|care|dish\w*|wash\w*|wip\w*|dryers?|lotion|held))/.test(text) && !/\bany (?:\w+ ){1,5}on hand\b/.test(text);
-  if (forSkin && found && /\bsanitizer\b/.test(text)) rows.push(byId("hand-care"));
+  // "Get grease off my skin", "hand cleaner": what cleans a counter is no answer to it.
+  const skin = !unread && need.length === 0 && onSkin(text);
+  // "Degreaser and hand cleaner": two things, and the first isn't for hands.
+  const besides = skin && read.length > 1 && !onSkin(text.replace(new RegExp(ON_SKIN[1]!.source, "g"), " ")) ? search(read.filter((r) => !onSkin(reading(r.part)) && /\b(?:degreasers?|cleaners?|polish|detergents?|sanitizers?|towels?|wipes?|soap)\b/i.test(r.part)), "") : [];
+  if ((skin || (forSkin && /\bsanitizer\b/.test(text))) && found) rows.push(byId("hand-care"));
+  if (skin) also = [];
   const before = rows;
-  rows = [...new Set(rows)].filter((p) => !refused.has(p.id) && !(low(p) && (hot || hands || need.includes("silver"))) && !(forSkin && OFF_SKIN.has(p.id)));
+  rows = [...new Set(rows)].filter((p) => !refused.has(p.id) && !(low(p) && (hot || hands || need.includes("silver"))) && !(forSkin && OFF_SKIN.has(p.id)) && !(skin && CLEANS_THINGS.has(p.id) && !named.includes(p) && !besides.includes(p.id)));
   // A size only decides the order. It never picks a pack.
   const fits = (p: Product) => Number(!!p.packs?.some((k) => hasSize(asked, k.size)));
   rows.sort((a, b) => fits(b) - fits(a));
   // "64 ounce bottles only": a row that comes in it, when there is one.
-  const comes = (p: Product) => !!p.packs?.some((k) => only.some((size) => sameSize(size, k.size) || (k.also && sameSize(size, k.also))));
+  const comes = (p: Product) => !!p.packs?.some((k) => only.some((size) => sameSize(size, k.size) || (GALLONS.test(size) && /\bgal\b/.test(k.size)) || (k.also && sameSize(size, k.also))));
+  if (/\b(?:gallons?|gals?)\s+(?:jugs?\s+|size\s+)?only\b|\b(?:only|just)\s+(?:the\s+|in\s+)?(?:gallons?|gals?)\b/i.test(wish) && !/\d\s*(?:gallons?|gals?)\b/i.test(wish)) only.push("gallons");
   if (only.length > 0 && rows.some(comes)) rows = rows.filter((p) => comes(p) || !p.packs);
   if (refused.has("strips")) strips = false;
   // "Towels, not blue": there's only the blue one, and the dry wipes are what comes closest.
@@ -686,10 +719,12 @@ export function find(query: string): Found | null {
   const understood = found && need.length === 0 && refused.size === 0 && without.size === 0 && wish === tidy(asked) && unknown.length === 0 && also.length === 0 && read.length > 0 && read.every((r) => allSaid(r, rows, strips));
   // "Does Ultra San give off fumes?" has the first aid open above it, and the row is what it's about.
   const asks = couldBe(asked) && /^(?:does|do|is|are|can|will|how|what|whats)\b/.test(text);
-  const unsure = (rows.length > 0 || strips) && !unread ? doubts(asks ? wish.replace(/\bgiv(?:e|es|ing) off\b/gi, " ") : wish, need.includes("repair")).filter((w) => !asks || !sounds(plain(w))) : [];
+  const unsure = (rows.length > 0 || strips) && !unread && !stain ? doubts(asks ? wish.replace(/\bgiv(?:e|es|ing) off\b/gi, " ") : wish, need.includes("repair")).filter((w) => !asks || !sounds(plain(w))) : [];
   also = [...new Set([...also.map(goods), ...(unread ? [] : unproven)])].filter(Boolean);
   // The last look at everything, just before it's drawn: nothing they said no to is on a row, in a pack or beside one.
-  const kept = (list: Product[]) => list.filter((p) => !refused.has(p.id)).map((p) => partsOnly(leftOf(p, refused, without, only), outs, asked));
+  const inRow = wantedParts(wish, asked, cant, outs);
+  const inner = namesOut(outs);
+  const kept = (list: Product[]) => list.filter((p) => !refused.has(p.id) && inRow.fits(p)).map((p) => partsOnly(leftOf(p, refused, without, only, wish), [...outs, ...inRow.out(p)], asked));
   // "Liquid detergent, no solid": SMARTPOWER is both, so what is only liquid comes first.
   if (outs.some((o) => /^(?:solid|liquid)$/.test(o))) rows.sort((a, b) => Number(a.id === "smartpower") - Number(b.id === "smartpower"));
   rows = kept(rows);
@@ -701,7 +736,7 @@ export function find(query: string): Found | null {
     if (says.length > 0) inside.set(p.id, says);
   }
   const held = unsure.length > 0 || (unread && !nothingLeft && need.length === 0) ? plainMatches(wish, unsure) : [];
-  return { asked, maybe: kept(held.filter((id) => id !== "strips").map(byId)), maybeStrips: held.includes("strips") && !refused.has("strips"), rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, refused, chlorine, cant: rows.length > 0 ? cant : [], notHere, both: rows.filter((p) => both.has(p.id)), none, others: false, softener, inside, exact, shared: shared && SHARED_CODE.items.every((i) => rows.some((p) => p.id === i.id)), unknown: unread ? [] : unknown, also, unread: none.length === 0 && (unread || nothingLeft), understood: understood && unsure.length === 0, all: false };
+  return { asked, maybe: kept(held.filter((id) => id !== "strips").map(byId)), maybeStrips: held.includes("strips") && !refused.has("strips"), rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, refused, chlorine, cant: rows.length > 0 ? cant : [], notHere, both: rows.filter((p) => both.has(p.id)), none, others: false, softener, skin: skin && rows.some((p) => p.id === "hand-care"), leftNames: inner.names, inside, exact, shared: shared && SHARED_CODE.items.every((i) => rows.some((p) => p.id === i.id)), unknown: unread ? [] : unknown, also, unread: none.length === 0 && (unread || nothingLeft), understood: understood && unsure.length === 0, all: false };
 }
 
 const listed = (items: string[]) => new Intl.ListFormat("en-GB").format(items);
@@ -710,7 +745,7 @@ const start = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
 const IN_PARTS: Record<string, { parts: [says: string, out: RegExp][]; say: (left: string[]) => Partial<Product> }> = {
   "hand-care": {
     parts: [["hand soap", /\bsoap\b/], ["foam hand sanitizer", /\b(?:sanitizer|gel|foam)\b/], ["touch-free dispensers", /\bdispens/]],
-    say: (left) => ({ what: `${start(listed(left))}.` }),
+    say: (left) => (left.length === 1 ? { name: start(left[0]!), inAsk: left[0]!, what: undefined } : { what: `${start(listed(left))}.` }),
   },
   smartpower: {
     parts: [["detergents", /\b(?:detergent|soap)\b/], ["presoaks", /\bpresoak\b/], ["rinse additives", /\brinse (?:additive|aid|agent)\b/], ["solid sanitizers", /\bsanitizer\b/]],
@@ -742,7 +777,9 @@ const IN_PARTS: Record<string, { parts: [says: string, out: RegExp][]; say: (lef
     say: (left) => {
       const temps = left.filter((says) => says.endsWith("temp"));
       const types = left.filter((says) => !says.endsWith("temp"));
-      return { what: `${start(listed(temps.length > 0 ? temps : types))}${temps.length > 0 && types.length > 0 ? `, in ${listed(types)} types` : ""}. Ask Harmon which models are on Guam.`, models: [] };
+      // The sources give the temperatures and the types, and not which goes with which.
+      const about = [temps.length === 1 ? `${start(temps[0]!)} models.` : "", types.length > 0 && types.length < 4 ? `${start(listed(types))} types.` : ""].filter(Boolean).join(" ");
+      return { what: `${about || "Dish machines."} Ask Harmon which ${temps.length === 1 ? `${temps[0]} ` : ""}models are available on Guam.`, models: [] };
     },
   },
   "pest-elimination": {
@@ -750,6 +787,48 @@ const IN_PARTS: Record<string, { parts: [says: string, out: RegExp][]; say: (lef
     say: (left) => ({ what: `Food Protect, Hotel Protect and Ecolab Pest Intelligence, for ${listed(left)}. Ask whether they run on Guam.` }),
   },
 };
+/** How each part is asked for, where that isn't how it's turned down. */
+const ASKED_AS: Record<string, RegExp> = {
+  "single-rack": /\bsingle rack\b/,
+  "double-rack": /\bdouble rack\b/,
+  "foam hand sanitizer": /\bhand sanitizer\b|\bsanitizer foam\b/,
+  "large and small flies": /\b(?:\w*fly|flies|langaw)\b/,
+  mats: /\bmat(?:ting)?\b(?! strip)/,
+  strips: /\bstrip\b/,
+  wipes: /\b(?:wipe|refill)\b(?! canister)/,
+  canisters: /\bcanister\b/,
+  supplies: /\bsupplie?s?\b/,
+  "hand soap": /\bsoap\b(?! dispens)/,
+};
+const ONLY_THAT = /\b(?:only|just|strictly|solely|exclusively|nothing (?:but|except))\b/i;
+/** "Low temp dish machines only": what they'd take is read against what's inside each row, not only its name. */
+function wantedParts(wish: string, asked: string, cant: string[], outs: string[]) {
+  const said = tokens(wish.replace(/-/g, " ")).join(" ");
+  const strict = ONLY_THAT.test(asked);
+  const form = strict && !/\bsolid\b.*\bliquid\b|\bliquid\b.*\bsolid\b/.test(said) ? /\b(?:solid|liquid)\b(?! (?:power|brilliance|lime|silver))/.exec(said)?.[0] : undefined;
+  const other = form === "solid" ? "liquid" : "solid";
+  const machines = strict && /\bdish machine$|\b(?:dish )?machine only\b/.test(said.replace(/\b(?:please|pl|for|in|on) .*$/, "").trim()) && !/\b(?:sanitizer|detergent|soap|chemical|rinse|presoak|delimer|cleaner|dispenser)\b/.test(said);
+  const noFoam = cant.some((o) => /\bfoam/.test(o)) && /\bsoap\b/.test(said);
+  return {
+    fits: (p: Product) => {
+      const printed = `${p.name} ${p.what ?? ""}`.toLowerCase();
+      if (form && printed.includes(other) && !printed.includes(form)) return false;
+      return !(machines && p.id !== "dishmachines" && IN_PARTS.dishmachines);
+    },
+    /** Words that take the rest of the row out. */
+    out: (p: Product): string[] => {
+      const more = noFoam && p.id === "hand-care" && !outs.includes("foam hand sanitizer") ? ["foam hand sanitizer"] : [];
+      if (!strict) return more;
+      if (form && (p.id === "aquanomic" || p.id === "smartpower" || (p.id === "hand-dishwashing" && other === "solid"))) return [...more, other];
+      const parts = IN_PARTS[p.id]?.parts ?? [];
+      const groups = p.id === "dishmachines" ? [parts.slice(0, 2), parts.slice(2)] : [parts];
+      return [...more, ...groups.flatMap((group) => {
+        const wanted = group.filter(([says, words]) => (ASKED_AS[says] ?? words).test(said) && !outs.some((o) => words.test(o)));
+        return wanted.length > 0 && wanted.length < group.length ? group.filter((part) => !wanted.includes(part)).map(([says]) => `\uE000${says}`) : [];
+      })];
+    },
+  };
+}
 const NOT_PAID = /\b(?:no|not|without|don['’]?t (?:need|want)|do not (?:need|want)|skip)\s+(?:(?:to|a|an|any|the|staff)\s+)*(leas|rent|training)/gi;
 function partsOnly(row: Product, outs: string[], asked: string): Product {
   const p = lessOf(row, outs);
@@ -759,7 +838,22 @@ function partsOnly(row: Product, outs: string[], asked: string): Product {
   const about = lease ? "leasing" : "staff training";
   return lease && training ? p : { ...p, what: p.what!.replace(" Ask Harmon about leasing and staff training on Guam.", lease || training ? ` Ask Harmon about ${about} on Guam.` : "") };
 }
-function lessOf(p: Product, outs: string[]): Product {
+/** Without the names they said no to: "dish machines except ES-2000". */
+function unnamed(p: Product, outs: string[]): Product {
+  const all = [...(p.names ?? []), ...(p.models ?? [])];
+  const left = namesLeft(p, outs);
+  if (!p.inAsk || p.id === "pest-elimination" || left.size === all.length || left.size === 0) return p;
+  if (p.models) return { ...p, models: p.models.filter((name) => left.has(name)) };
+  const names = p.names!.filter((name) => left.has(name));
+  const kinds = ["detergents", names.some((n) => /^Dip/.test(n)) ? "presoaks" : "", names.some((n) => /Lime/.test(n)) ? "delimers" : ""].filter(Boolean);
+  return { ...p, what: `${start(listed(kinds))}: ${listed(names)}.`, names };
+}
+function lessOf(row: Product, outs: string[]): Product {
+  const p = unnamed(row, outs);
+  if (p.id === "hand-dishwashing" && p !== row && outs.some((o) => /^solid$/.test(o))) return { ...p, what: p.what!.replace(/: .*$/, `: ${listed(p.names!.filter((n) => !/^Solid/.test(n)))}.`), names: p.names!.filter((n) => !/^Solid/.test(n)) };
+  return lessParts(p, outs);
+}
+function lessParts(p: Product, outs: string[]): Product {
   const no = (words: RegExp) => outs.some((o) => words.test(o));
   if (no(/\bsanitizer$/) && p.id === "blue-towel") return { ...p, what: p.what!.replace(" and works well with sanitizer", "").replace("use, rinses", "use and rinses") };
   if (no(/\bsanitizer$/) && p.id === "dry-wipe") return lessOf({ ...p, what: p.what!.replace("cleaner, sanitizer or", "cleaner or") }, outs.filter((o) => !/\bsanitizer$/.test(o)));
@@ -769,14 +863,20 @@ function lessOf(p: Product, outs: string[]): Product {
   // SMARTPOWER is solid and liquid, and nothing says which of its products are which.
   const solid = outs.some((o) => /\bsolid$/.test(o));
   if (p.id === "smartpower" && (solid || outs.some((o) => /\bliquid$/.test(o)))) return { ...p, what: `Dishwashing program with ${solid ? "liquid" : "solid"} products. Ask Harmon which ones.` };
-  const left = row.parts.flatMap(([says, out]) => (outs.some((o) => out.test(o)) ? [] : [says]));
+  const left = row.parts.flatMap(([says, out]) => (outs.some((o) => (o.startsWith("\uE000") ? o.slice(1) === says : out.test(o))) ? [] : [says]));
   return left.length === row.parts.length || left.length === 0 ? p : { ...p, ...row.say(left) };
 }
 
+/** "Gallons only", with no number. */
+const GALLONS = /^gal(?:lon)?s?$/i;
 /** A row with only the packs they'd take, and what to say about them. A pack they said no to isn't named. */
-function leftOf(p: Product, refused: Set<string>, without: Set<string>, only: string[]): Product {
+function leftOf(p: Product, refused: Set<string>, without: Set<string>, only: string[], wish = ""): Product {
   if (!p.packs) return p;
-  const wants = (size?: string) => !!size && only.some((o) => sameSize(o, size));
+  // "Not 6 x 64 oz, need 2 x 64 oz": one code, printed for both. The size they turned down goes, and the other keeps the code.
+  const whole = (size?: string) => !!size && withoutSize(wish, size) !== wish;
+  const twin = without.size > 0 ? p.packs.find((k) => k.also && without.has(k.code!) && (whole(k.size) || whole(k.also))) : undefined;
+  const pick = twin && (whole(twin.size) ? twin.size : twin.also);
+  const wants = (size?: string) => !!size && (twin ? size === pick : only.some((o) => sameSize(o, size) || (GALLONS.test(o) && /\bgal\b/.test(size))));
   const some = p.packs.some((k) => wants(k.size) || wants(k.also));
   let note: string | undefined;
   const packs = p.packs.flatMap((k) => {

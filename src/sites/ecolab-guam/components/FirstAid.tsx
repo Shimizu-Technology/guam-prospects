@@ -24,7 +24,7 @@ export const FirstAid = ({ from, all }: { from: string; /** Sink & Surface is in
         ))}
       </dl>
       <p>
-        Then call a poison control center or doctor for treatment advice. <a href={EMERGENCY.href}>{EMERGENCY.line}</a> is the
+        For eyes and skin, call one too. <a href={EMERGENCY.href}>{EMERGENCY.line}</a> is the
         labels’ emergency medical information line. In an emergency, call <a href="tel:911">911</a>.
       </p>
     </div>

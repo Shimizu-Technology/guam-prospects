@@ -89,6 +89,7 @@ const SPELLINGS: [RegExp, string][] = [
   [/\bkill(?:s|ing)? (?:the |my |our |all |all the |some )?(?=(?:cock)?roach|ants?\b|flies\b|fly\b|rats?\b|mice\b|bugs?\b|bed ?bugs?\b|termites?\b|insects?\b|pests?\b)/g, ""],
   [/\bmult(?:i|y)? ?(surface|purpose|quat)\b/g, "multi $1"],
   [/\blangaws?\b/g, "langaw"],
+  [/\bquat(?:s|ernary)? ammonia\b/g, "quaternary ammonium"],
 ];
 
 /** Lowercase letters and numbers. "2.5" keeps its point and everything else is a space. */
@@ -127,7 +128,7 @@ const WRITTEN = new Set(
 /** Names in two words that get typed as one, or slipped on in the shorter half. */
 const PAIRS = new Map([["ultrasan", "ultra san"], ["smartpower", "smartpower"], ["solidpower", "solid power"], ["stainblaster", "stainblaster"], ["limeaway", "lime a way"], ["orangeforce", "orange force"], ["biocare", "biocare"]]);
 /** A real word that is nearly always a slip here. */
-const SLIPS = new Map([["sliver", "silver"], ["sliverware", "silverware"], ["blu", "blue"], ["oases", "oasis"]]);
+const SLIPS = new Map([["sliver", "silver"], ["sliverware", "silverware"], ["blu", "blue"], ["oases", "oasis"], ["wala", "wala"]]);
 
 /** Letters added, dropped, changed or swapped to turn one word into the other. */
 export function slips(a: string, b: string): number {

@@ -51,7 +51,7 @@ async function close(page) {
   await page.locator(".kit-panel").waitFor({ state: "detached" });
 }
 /** The whole box, in the labels' own terms, with the CDC's line apart. The bar shows, and the rest is a tap away. */
-const BAR = "Never mix chemicals. Use water only.";
+const BAR = "Never mix chemicals. Mix only with water.";
 const SHORT_BAR = `${BAR} Call 911 1-800-328-0026 First aid steps`;
 const STEPS =
   "From the Ultra San™, Oasis™ 146 and Sink & Surface labels: Eyes Hold the eye open. Rinse slowly and gently with water for 15 to 20 minutes. Take out contact lenses after the first 5, then keep rinsing. Skin or clothes Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20 minutes. Swallowed (Ultra San™, Oasis™ 146) Don’t induce vomiting unless a poison control center or doctor tells you to. Then call a poison control center or doctor for treatment advice. 1-800-328-0026 is the labels’ emergency medical information line. In an emergency, call 911. Breathed in Get to fresh air. That’s the CDC’s advice for chlorine gas, not from these labels.";

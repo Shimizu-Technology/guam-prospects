@@ -110,7 +110,7 @@ export function RangesPage() {
 
           <section className="eg-warn">
             <p>
-              <b>Never mix chemicals. Use water only.</b>
+              <b>Never mix chemicals. Mix only with water.</b>
             </p>
             <FirstAid from="Ultra San™ and Oasis™ 146" />
           </section>

@@ -1049,6 +1049,14 @@
     padding-block: 18px;
   }
 }
+/* "Below our target" stays on one line in the narrowest band there is. */
+@media (min-width: 1000px) and (max-width: 1239px) {
+  .eg-word {
+    font-size: clamp(16.5px, 1.68vw, 19px);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+}
 @media (min-width: 1240px) {
   .eg-chart {
     --strip: clamp(330px, 24vw, 440px);
@@ -1484,59 +1492,61 @@
   position: relative;
   display: grid;
   gap: 40px;
-  padding: 64px var(--edge) calc(33vw + 26px);
+  padding: 64px var(--edge) calc(41vw + 32px);
 }
-/* The three sinks, along the bottom of the wall. The sheet hangs over them. */
+/* The three sinks, along the bottom of the wall and as wide as it is. The sheet hangs over them. */
 .eg-sinks {
   position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  padding: 9px 9px 11px;
+  background: linear-gradient(#dbe3e6, #b9c6cc);
+  box-shadow:
+    inset 0 2px 0 #fdfcf9,
+    0 -1px 0 rgb(20 10 40 / 0.3);
+}
+.eg-basin {
+  position: relative;
+}
+.eg-basin .eg-stop-pad {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 170 / 140;
+}
+.eg-basin-wall {
+  fill: color-mix(in srgb, var(--pad) 72%, #140a28);
+}
+/* What stands over a basin: 100 of its 240 is above the counter. */
+.eg-basin-over {
+  position: absolute;
   bottom: 0;
-  left: 50%;
-  width: min(100%, 860px);
-  overflow: visible;
-  transform: translateX(-50%);
+  left: 0;
+  width: 100%;
+  aspect-ratio: 170 / 240;
+  filter: drop-shadow(0 1px 1.5px rgb(20 10 40 / 0.35));
 }
-.eg-sinks-cut {
-  filter: drop-shadow(0 1px 0.5px rgb(20 10 40 / 0.4)) drop-shadow(0 3px 4px rgb(20 10 40 / 0.32));
-}
-.eg-sinks-plate {
-  fill: var(--paper);
-}
-/* The pads' cut edge: a sliver of paper showing round it, and a dark line just inside. */
-.eg-sinks-lip {
+.eg-tap path {
   fill: none;
-  stroke: var(--paper);
-  stroke-width: 7;
+  stroke: #7d9099;
   stroke-linejoin: round;
 }
-.eg-sinks-edge {
-  fill: none;
-  stroke: rgb(20 10 40 / 0.34);
-  stroke-width: 2;
-}
-.eg-sinks-line {
-  fill: none;
-  stroke-width: 4;
-}
-.eg-sinks-wire {
-  fill: none;
-  stroke: #c3ced3;
-  stroke-width: 3;
+.eg-tap .eg-tap-shine {
+  stroke: #dfe7ea;
   stroke-linecap: round;
 }
-.eg-sinks-tap {
-  fill: none;
-  stroke: #8698a1;
-  stroke-width: 13;
-  stroke-linecap: round;
+.eg-tap .eg-tap-foot {
+  fill: #7d9099;
+  stroke: none;
 }
-.eg-sinks-tap + path {
-  fill: #8698a1;
-}
-.eg-sinks-shine {
+.eg-water {
   fill: none;
-  stroke: rgb(255 255 255 / 0.5);
-  stroke-width: 2.5;
-  stroke-linecap: round;
+  stroke: #c4dce7;
+  stroke-width: 6;
+}
+.eg-dipped {
+  fill: var(--paper);
 }
 .eg-sheet-small {
   justify-self: center;
@@ -1591,7 +1601,17 @@
     grid-template-columns: 1fr 1fr;
     align-items: center;
     gap: 72px;
-    padding-block: 96px 330px;
+    padding-block: 96px calc(29.4vw + 24px);
+  }
+  .eg-sinks {
+    gap: 16px;
+    padding: 14px 16px 18px;
+  }
+  .eg-basin .eg-stop-pad {
+    aspect-ratio: 240 / 140;
+  }
+  .eg-basin-over {
+    aspect-ratio: 1;
   }
   .eg-tape-text {
     align-self: start;
@@ -2548,6 +2568,47 @@
 .eg-lines div + div a {
   color: var(--ink);
   font-size: 1.7rem;
+}
+/* The foot of the home page: the address, the number and a link. */
+.eg-find-us {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 34px var(--edge) 38px;
+  background: var(--blue);
+  color: #ffffff;
+}
+.eg-find-us h2 {
+  font-size: clamp(1.6rem, 6.4vw, 2.4rem);
+}
+.eg-find-us h2 span {
+  display: inline-block;
+}
+.eg-find-us-phone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: inherit;
+  font: 600 clamp(1.9rem, 8vw, 3rem) / 1.1 var(--d-font-display);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.eg-find-us .eg-link {
+  color: inherit;
+}
+@media (min-width: 860px) {
+  .eg-find-us {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 6px 64px;
+    padding-block: 44px 48px;
+  }
+  .eg-find-us .eg-link {
+    grid-column: 2;
+  }
+  .eg-find-us h2 {
+    grid-row: span 2;
+  }
 }
 .eg-office {
   padding: 34px 0 44px;

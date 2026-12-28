@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router";
-import { Branch } from "../components/Branch";
+import { FindUs } from "../components/Branch";
 import { PadStrip } from "../components/PadStrip";
 import { StripChart, TestSwitch } from "../components/StripChart";
 import { Sinks, TapedSheet, TileWall } from "../components/WallSheet";
@@ -89,7 +89,7 @@ export function HomePage() {
         <Sinks />
       </TileWall>
 
-      <Branch />
+      <FindUs />
     </>
   );
 }
