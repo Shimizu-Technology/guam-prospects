@@ -2,7 +2,7 @@
 import { Link } from "react-router";
 import { Spot } from "../art/art";
 import type { Product } from "../data";
-import { CANT_TELL, firstOf, headline, MISREAD, NOT_LISTED, sideOf, sideOfItem, UNSORTED, WE_SUPPLY, type Found } from "../find";
+import { CANT_TELL, deliveryLine, firstOf, headline, MISREAD, NOT_LISTED, sideOf, sideOfItem, UNSORTED, WE_SUPPLY, type Found } from "../find";
 import { aboutPlace, GUAM, ISLANDS, SAIPAN, SLUG, tel, whole, type Island, type Office as OfficeAddress } from "../places";
 import { useAsk, useKeep } from "../useAsk";
 import { Office, Rows } from "./Rows";
@@ -22,32 +22,52 @@ function Address({ office }: { office: OfficeAddress }) {
 }
 
 /** The rows, each company's under its own name when both are here. The CO2 is for the fountain, so it sits with Coca-Cola. */
-function Grouped({ items, close }: { items: Product[]; close: Product[] }) {
+function Grouped({ items: all, close: closest, parts }: { items: Product[]; close: Product[]; parts: Product[][] }) {
   const half = (p: Product) => (sideOfItem(p) === "foremost" ? "Foremost" : "Coca-Cola");
-  const halves = [...new Set([...items, ...close].map(half))];
+  const halves = [...new Set([...all, ...closest].map(half))];
   const Also = halves.length > 1 ? "h3" : "h2";
-  return halves.map((name) => {
+  // "10 cases Coke and 5 cases whole milk": the best match for each comes first, so the milk isn't ten rows down.
+  const main = all.length > 0 ? all : closest;
+  const firsts = halves.length > 1 && parts.length > 1 ? [...new Set(parts.map((rows) => rows.find((p) => main.includes(p))))].filter((p) => p !== undefined) : [];
+  const best = firsts.length > 1 && firsts.length < all.length + closest.length ? firsts : [];
+  const items = all.filter((p) => !best.includes(p));
+  const close = closest.filter((p) => !best.includes(p));
+  const top = best.length > 0 && (
+    <section key="best" className="hits-half">
+      <h2>First match for each</h2>
+      <Rows items={best} thumbs />
+    </section>
+  );
+  const rest = halves.filter((name) => [...items, ...close].some((p) => half(p) === name)).map((name) => {
     const own = items.filter((p) => half(p) === name);
     const near = close.filter((p) => half(p) === name);
     return (
       <section key={name} className="hits-half">
-        {halves.length > 1 && <h2>{name}</h2>}
+        {halves.length > 1 && <h2>{best.length > 0 ? `More from ${name}` : name}</h2>}
         {own.length > 0 && <Rows items={own} thumbs />}
         {near.length > 0 && (
           <>
-            {items.length > 0 && <Also className="hits-also">Ask us about these</Also>}
+            {all.length > 0 && <Also className="hits-also">Ask us about these</Also>}
             <Rows items={near} thumbs />
           </>
         )}
       </section>
     );
   });
+  return (
+    <>
+      {top}
+      {rest}
+    </>
+  );
 }
 
 export function Results({ found: f, typed, place, onAll, onShow }: { found: Found; typed: string; place?: Island; onAll: () => void; onShow: () => void }) {
   const ask = useAsk();
   const cow = useKeep()(`/${SLUG}/chamoorita`);
   const { parts, missing } = f.held ?? f;
+  // A place picked earlier counts as given.
+  const say = f.delivery ? deliveryLine(typed, place?.name) : f.say;
   const several = parts.length + missing.length > 1 || typed.includes("\n");
   const askThis = (
     <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
@@ -60,6 +80,7 @@ export function Results({ found: f, typed, place, onAll, onShow }: { found: Foun
     return (
       <div className="none">
         <h2>{headline(f)}</h2>
+        {say && <p>{say}</p>}
         <p>{one ? aboutPlace(one) : f.places.length === ISLANDS.length ? "We supply ten places. Pick yours to ask about ordering." : `We supply ${f.places.length === 2 ? "both" : "all"} of these. Pick one, or ask about ${f.places.length === 2 ? "both" : "all of them"} at once.`}</p>
         {one ? (
           <>
@@ -101,7 +122,7 @@ export function Results({ found: f, typed, place, onAll, onShow }: { found: Foun
     return (
       <div className="none">
         <h2>{headline(f)}</h2>
-        {f.say && f.say !== CANT_TELL && f.say !== UNSORTED && f.say !== MISREAD && <p>{NOT_LISTED.test(f.say) ? WE_SUPPLY : f.say.replace(`${headline(f)} `, "")}</p>}
+        {say && say !== CANT_TELL && say !== UNSORTED && say !== MISREAD && <p>{NOT_LISTED.test(say) ? WE_SUPPLY : say.replace(`${headline(f)} `, "")}</p>}
         {(f.say === MISREAD || (f.kind === "none" && !f.say && f.gone.length === 0)) && <p>Try one product name, or ask us with your exact words.</p>}
         {f.cow ? (
           <p>
@@ -134,12 +155,12 @@ export function Results({ found: f, typed, place, onAll, onShow }: { found: Foun
     <div className="hits">
       {(f.sister || (f.say && f.say !== CANT_TELL && f.say !== UNSORTED)) && (
         <p className="hits-say">
-          {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {f.say !== CANT_TELL && f.say !== UNSORTED && f.say}
+          {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {f.say !== CANT_TELL && f.say !== UNSORTED && say}
         </p>
       )}
       {f.missing.length > 0 && <p className="hits-say">Also in your question: {f.missing.join(", ")}.</p>}
       {(onlyClose || several) && <div className="btns">{askThis}</div>}
-      <Grouped items={f.items} close={f.close} />
+      <Grouped items={f.items} close={f.close} parts={f.parts} />
       {[...f.items, ...f.close].some(ordered) && <p>{SUPPLIED}</p>}
       {!onlyClose && !several && (
         <p>

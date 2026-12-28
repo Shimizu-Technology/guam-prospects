@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { islandFor, type Island } from "./places";
+import { islandFor, type Island, type Side } from "./places";
 
 /** The place picked on an inquiry, kept for the visit. It wins over the one in the address. An empty one means they cleared it. */
 let picked: string | null = null;
@@ -61,6 +61,8 @@ export interface Settled {
   heard: Island[];
   /** The words the company was worked out from. */
   read: string;
+  /** The company they picked with a tap. It stays, whatever they write after. */
+  chosen?: Side;
 }
 export const decisions = new Map<string, Settled>();
 

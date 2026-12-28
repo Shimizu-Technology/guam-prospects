@@ -111,6 +111,11 @@ function Lead() {
   );
 }
 
+/** On a small phone the filters are one row that scrolls sideways, and the chosen one is brought into it. */
+function showChosen(row: HTMLElement) {
+  const chosen = row.querySelector<HTMLElement>("[aria-pressed='true']");
+  if (chosen) row.scrollLeft = chosen.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2;
+}
 const HALVES = [
   { side: "foremost", id: "foremost", title: "Foremost" },
   { side: "coke", id: "coca-cola", title: "Coca-Cola" },
@@ -179,6 +184,8 @@ export function ProductsPage() {
     };
   }, []);
 
+  useEffect(() => document.querySelectorAll<HTMLElement>(".chips").forEach(showChosen), [show, typed]);
+
   // Changing the search or filter from halfway down starts the new list at its top.
   const last = useRef(`${typed}|${show}`);
   useEffect(() => {
@@ -213,7 +220,7 @@ export function ProductsPage() {
     <div className="products" data-searching={typed ? "" : undefined}>
       <div className="find">
         <h1>What we supply</h1>
-        <p>Find a product, tap it, and ask us about it.</p>
+        <p>Tap a product to ask.</p>
       </div>
       <div ref={start} />
       <div ref={bar} className={dark ? "bar on-dark" : "bar"} data-dark={dark ? "" : undefined}>

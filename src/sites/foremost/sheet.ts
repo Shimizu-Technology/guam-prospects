@@ -50,6 +50,8 @@ function plainQuestion(p: Product): string {
   return "What does a case cost, and how many come in it?";
 }
 
+/** "We don't list whole milk in a half gallon. Ask about that size." */
+const OTHER_SIZE = / Ask about that size\.$/;
 /** Their words are the question, always. With none, it's the plain one. */
 const boxWith = (typed: string, ours: string) => (typed ? { question: typed, suggest: ours } : { question: ours, suggest: ours, ours: true });
 
@@ -78,13 +80,16 @@ export function sheetFor(what: string, typed = ""): Sheet | null {
   // "10 cases Dasani to Dededo" is Dasani. Only another size, flavor or brand makes it the closest one.
   const found = typed ? searchProducts(typed) : undefined;
   const near = found?.close.includes(product) && !found.exact?.includes(product);
+  // "1/2 gallon whole milk", and there's none in that size: the line has the item without a size of its own, and what we do list stands under it.
+  const [, bare = name, own = ""] = (near && OTHER_SIZE.test(found?.say ?? "") && /^(.*?),? ((?:gallon pack|quart)|[\d.]+ (?:m?L|oz))$/.exec(name)) || [];
+  const otherSize = near && OTHER_SIZE.test(found?.say ?? "");
   return {
     title: product.id === "dispensers" ? "Ask about dispensers and displays" : `Ask about ${name}`,
     about: [
-      [near ? "Closest item listed" : "Product", name],
+      [near ? "Closest item listed" : "Product", bare],
       ["Type", typeOf(product)],
       ...(product.flavors ? ([["Flavors", product.flavors]] as [string, string][]) : []),
-      ...(product.pack && (!product.unsized || product.says) ? ([[product.says ?? "Size", product.pack]] as [string, string][]) : []),
+      ...(product.pack && (!product.unsized || product.says) ? ([[otherSize ? "Size we list" : (product.says ?? "Size"), own ? `${own.slice(0, 1).toUpperCase()}${own.slice(1)}, ${product.pack.replace(/^[A-Z]/, (c) => c.toLowerCase())}` : product.pack]] as [string, string][]) : []),
     ],
     product,
     side: sideFor(product, typed),

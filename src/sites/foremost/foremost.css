@@ -616,6 +616,11 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px var(--pad) 10px; }
   .chips button { flex: none; min-height: 44px; padding: 9px 16px 7px; border: 0; border-radius: 24px 18px 25px 17px / 20px 26px 18px 24px; background: var(--shade); font-weight: 700; }
   .chips button[aria-pressed="true"] { background: var(--spot); color: #fff; }
+  /* Three rows of filters would push the first product off a small phone, so there it's one row that scrolls. */
+  @media (max-width: 389px) {
+    .chips { position: relative; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+  }
   /* Over the Coca-Cola half, the bar takes its black. */
   .bar[data-dark] { border-color: #34363b; background: var(--spot); color: #fff; }
   .bar[data-dark] .find-box > svg, .bar[data-dark] .find-box button { color: var(--spot); }
@@ -634,6 +639,17 @@
   .grp h3 { display: grid; justify-self: start; font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.25rem); line-height: 1; }
   @media (max-width: 359px) { .grp h3 { font-size: 1.35rem; } }
   .grp-also { margin: 26px 0 14px; }
+  /* The first product stands on the first screen of a small phone too. */
+  @media (max-width: 389px) {
+    .find { padding-top: 12px; }
+    .find h1 { font-size: clamp(1.9rem, 9.8vw, 2.3rem); white-space: nowrap; }
+    .find p { margin-top: 4px; }
+    .products .bar { padding-top: 8px; }
+    .side-head { padding: 10px 0 4px; }
+    .chips { padding-block: 8px 6px; }
+    .grp { padding-top: 6px; }
+    .grp-head { gap: 6px; margin-bottom: 8px; }
+  }
   .shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
   .shelf button { display: grid; justify-items: start; gap: 2px; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
   .shelf-art { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 160px; margin-bottom: 10px; }

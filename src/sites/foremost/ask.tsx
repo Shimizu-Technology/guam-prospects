@@ -77,7 +77,9 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const [kept, setKept] = useState(() => keptOn.has(request));
   const doubted = item !== undefined && !kept && leavesOut(item, theirs(words, ours.get(request) ?? (inquiry.ours ? 0 : -1), inquiry.suggest?.length ?? 0));
   const about = off ? [] : inquiry.about;
-  const side = inquiry.product || about.length === 0 ? sideFor(item, settled.read) : inquiry.side;
+  // Once the item is off, the company follows the words that are left, until they pick one.
+  const left = off && sideOf(searchProducts(words)) ? words : settled.read;
+  const side = settled.chosen ?? (inquiry.product || about.length === 0 ? sideFor(item, left) : inquiry.side);
   const several = settled.heard.length > 1 ? names(settled.heard) : undefined;
   const contacts = contactsFor(place ?? (several ? settled.heard : undefined), side);
   const offices = contacts.length > 1 ? `${whole(WHO[side])}, ${contacts.map((c) => c.office).join(" or ")}` : whole(contacts[0]?.label ?? "");
@@ -93,7 +95,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const other = whole(WHO[side === "coke" ? "foremost" : "coke"]);
   // One question at a time: first whether the item stays.
   const forOther = !doubted && words !== settled.read && wanted !== side && (inquiry.product || about.length === 0) && (item || sideOf(now));
-  if (forOther) offers.push([wanted === "both" ? `Include ${other} in this preview` : `Address this to ${whole(WHO[wanted])} only`, { read: words }]);
+  if (forOther) offers.push([wanted === "both" ? `Include ${other} in this preview` : `Address this to ${whole(WHO[wanted])} only`, { read: words, chosen: wanted }]);
 
   // Our plain question says "this", so it's only offered with the item it's about.
   const suggest = off ? undefined : inquiry.suggest;
@@ -111,7 +113,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
     if (next) keptOn.delete(request);
     else keptOn.add(request);
     setKept(!next);
-    let left = text;
+    let rest = text;
     if (next) {
       takenOff.add(request);
       // Ours leaves with the item, wherever it sits. The buyer's own words never do, even when they're the same.
@@ -122,18 +124,19 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
         // The space they left between their own paragraphs stays, on whichever side of the item it was.
         const lines = Math.max(...[/\s*$/.exec(head), /^\s*/.exec(tail)].map((s) => (s?.[0] ?? "").split("\n").length - 1));
         const gap = !head.trim() || !tail.trim() ? "" : "\n".repeat(lines) || " ";
-        left = head.trimEnd() + gap + tail.trimStart();
-        cut.set(request, { before: text, after: left, start: at });
-        write(left, -1);
+        rest = head.trimEnd() + gap + tail.trimStart();
+        cut.set(request, { before: text, after: rest, start: at });
+        write(rest, -1);
       }
       keepDraft(request);
     } else {
       putBack(request);
-      left = drafts.get(request) ?? inquiry.question;
-      setText(left);
+      rest = drafts.get(request) ?? inquiry.question;
+      setText(rest);
     }
-    // They changed what it's about, so the company is worked out again.
-    decide({ read: left });
+    // They changed what it's about, so the company is worked out again. One they picked stays, if it sells the item they put back.
+    const own = sideFor(inquiry.product, "");
+    decide({ read: rest, chosen: next || settled.chosen === "both" || settled.chosen === own ? settled.chosen : undefined });
     // The button they tapped is gone, so the next thing to do is the box.
     if (preview) shown.current?.focus({ preventScroll: true });
     else box.current?.focus();
@@ -184,7 +187,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
                 type="button"
                 className="kit-suggest"
                 onClick={() => {
-                  decide({ read: words });
+                  decide({ read: words, chosen: wanted });
                   shown.current?.focus({ preventScroll: true });
                 }}
               >
