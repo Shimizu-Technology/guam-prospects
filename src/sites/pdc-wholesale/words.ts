@@ -1,3 +1,4 @@
+import { FOODS as ALLERGY_FOODS } from "../../kit/diet";
 import { fold } from "../../kit/search";
 
 /** The words of this trade, on this island. What each means is checked against the catalog by tools/try-searches.mjs. */
@@ -241,16 +242,53 @@ export const NOT_LISTED =
 /** Said about food here and on no listing: how it's cut or cooked, and brands buyers ask for by habit. None of these can turn a sentence into a "no". */
 export const KITCHEN = ("eye presliced slider sliders shabu scoop scoops scooping precut vine napa liquid frying julienne dice custom kadon estufao eskabeche kbbq unfrozen heinz hellmanns kraft hunts dole delmonte bestfoods").split(" ");
 
+/** Foods by name that aren't on the list, by what they could be in. A cucumber is in no candy bar, and an anchovy may be in a dressing. */
+const ELSEWHERE = {
+  fish: "salmon squid octopus shrimp snapper cod haddock halibut sardines anchovies herring trout catfish bass sole eel caviar pasteles bagoong tuyo tinapa bangus pusit tahong balut",
+  meat: "bacon pepperoni salami prosciutto bologna longanisa tocino chorizo spam jerky veal venison goat mutton rabbit quail goose",
+  starch: "pasta noodles spaghetti macaroni penne lasagna couscous quinoa barley beans lentils chickpeas edamame",
+  vegetable: "breadfruit lemmai wintermelon sprouts artichoke okra turnip rutabaga endives cucumber cucumbers sitaw ampalaya kangkong malunggay",
+  goods: "napkins towels tissue plates cups lids straws forks spoons knives containers trays foil wrap gloves soap bleach detergent sponge broom bucket candles",
+  pantry:
+    "oats oatmeal cereal granola flour yeast starch syrup molasses vinegar oil shortening lard margarine ghee tofu tempeh miso kimchi seaweed nori wasabi curry cumin paprika oregano nutmeg cloves " +
+    "cardamom saffron sesame mustard relish pickles olives capers salsa guacamole hummus tahini gravy broth stock soup crackers pretzels popcorn nuts cashews walnuts pecans pistachios raisins " +
+    "dates figs prunes apricots cranberries plums nectarines plantain durian jackfruit soursop guava frito wiener puree guldens beer wine vodka whiskey sake soju tequila cider lager liquor soda " +
+    "sprite fanta gatorade powerade tea matcha cocoa peking burrito taco pizza sandwich waffle pancake muffin donut doughnut croissant pretzel brownie pie pudding custard jelly jam patis",
+};
+export type Elsewhere = keyof typeof ELSEWHERE;
+const SHORE = /^(?:salmon|squid|octopus|calamari|clam|mussel|scallop|crawfish|anchovy|tuna|crab|lobster|oyster|prawn|shrimp)$/;
+const ELSEWHERE_WORDS = new Map((Object.keys(ELSEWHERE) as Elsewhere[]).flatMap((kind) => ELSEWHERE[kind].split(" ").map((word) => [stem(word), kind] as const)));
+/** What kind of food a word is, when nothing here has the name. */
+export const elsewhere = (word: string): Elsewhere | undefined => (SHORE.test(word.replace(/s$/, "")) ? "fish" : ELSEWHERE_WORDS.get(stem(word)) ?? (VARIETIES.includes(word) ? "vegetable" : undefined));
+/** One letter off, or two in a long word: "rasins" is raisins and "cucmbers" is cucumbers. In four letters, only one left out or two swapped: "core" isn't corn. */
+const near = (a: string, b: string): boolean => {
+  if (a[0] !== b[0] || Math.abs(a.length - b.length) > 2) return false;
+  let [before, row] = [[] as number[], Array.from({ length: b.length + 1 }, (_, i) => i)];
+  for (let i = 1; i <= a.length; i += 1) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      const swap = i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? (before[j - 2] ?? 9) + 1 : 99;
+      next.push(Math.min((row[j] ?? 9) + 1, (next[j - 1] ?? 9) + 1, (row[j - 1] ?? 9) + (a[i - 1] === b[j - 1] ? 0 : 1), swap));
+    }
+    [before, row] = [row, next];
+  }
+  if (a.length < 5 && a.length >= b.length && [...a].sort().join("") !== [...b].sort().join("")) return false;
+  return (row[b.length] ?? 9) <= (Math.min(a.length, b.length) >= 8 ? 2 : 1);
+};
+const EDIBLE = [...new Set([...ALLERGY_FOODS, ...(Object.keys(ELSEWHERE) as Elsewhere[]).filter((kind) => kind !== "goods").flatMap((kind) => ELSEWHERE[kind].split(" "))])].filter((word) => word.length >= 4);
+/** The food a word is plainly a slip for, or nothing. Only for a word nobody knows. */
+export function foodSlip(typed: string): string {
+  const one = typed.replace(/(?<!s)s$/, "");
+  if (EDIBLE.includes(typed) || EDIBLE.includes(one)) return typed;
+  if (typed.length < 4) return "";
+  const food = EDIBLE.find((name) => near(typed, name)) ?? (one.length >= 4 ? EDIBLE.find((name) => near(one, name.replace(/(?<!s)s$/, ""))) : undefined) ?? "";
+  return food && one !== typed && !food.endsWith("s") ? `${food}s` : food;
+}
 /** Known words, so never read as a slip for something listed. */
 export const REAL_WORDS = new Set(
-  ("salmon squid octopus shrimp snapper cod haddock halibut sardines anchovies herring trout catfish bass sole eel caviar pasta noodles spaghetti macaroni penne lasagna couscous quinoa barley oats oatmeal cereal granola flour yeast starch syrup molasses " +
-    "vinegar oil shortening lard margarine ghee tofu tempeh miso kimchi seaweed nori wasabi curry cumin paprika oregano nutmeg cloves cardamom saffron sesame mustard relish pickles olives capers salsa guacamole hummus tahini gravy broth stock soup " +
-    "crackers pretzels popcorn nuts cashews walnuts pecans pistachios raisins dates figs prunes apricots cranberries plums nectarines plantain breadfruit lemmai durian jackfruit soursop guava wintermelon frito wiener puree guldens " +
-    "beer wine vodka whiskey sake soju tequila cider lager liquor soda sprite fanta gatorade powerade tea matcha cocoa napkins towels tissue plates cups lids straws forks spoons knives containers trays foil wrap gloves soap bleach detergent sponge broom bucket candles " +
-    "bacon pepperoni salami prosciutto bologna longanisa tocino chorizo spam jerky veal venison goat mutton rabbit quail goose peking burrito taco pizza sandwich waffle pancake muffin donut doughnut croissant pretzel brownie pie pudding custard jelly jam " +
-    "beans lentils chickpeas edamame sprouts artichoke okra turnip rutabaga endives cucumber cucumbers pasteles bagoong patis sitaw ampalaya kangkong malunggay tuyo tinapa bangus pusit tahong balut " +
+  (`${Object.values(ELSEWHERE).join(" ")} ` +
     // Everyday English a letter or two from something here: "minutes" isn't "mints"
-    "what could check sports while plan better below popular done minutes apply levels late forms strong bring century protein battery external block heard minister shirt processes produced signed expert theme " +
+    "bitter dated close what could check sports while plan better below popular done minutes apply levels late forms strong bring century protein battery external block heard minister shirt processes produced signed expert theme " +
     "portable theatre maintain battle bytes remain colors firms montana winner romance bits editing strange plane brings giant mining producer blind chairs burning passing serves cloudy maria sealed fred billy roles " +
     "shoot shore moments strap proceed tales mistake steering mins neutral ultimately bearing brad violent drunk starring tongue chains pitch mounting mario lover strain radius clouds absent spirits float monetary " +
     "butler fired chances reduces burton cheers monaco minus slides lindsay smell luis favors sewing munich dealt boating louise accent pockets sally whale radios mines groove blake tiles mambo blond wiley bored " +

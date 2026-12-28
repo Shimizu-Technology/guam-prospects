@@ -131,3 +131,39 @@ export function thenPlease(text: string): [number, number] | undefined {
   const comma = THEN_PLEASE.exec(text)?.[1];
   return comma ? [text.indexOf(comma), text.indexOf(comma) + comma.length] : undefined;
 }
+
+/* ---- "2 cs iceberg, no cucumbers" ---- */
+
+const A_FOOD = "(?!(?:and|or|nor|no|not|the|any|need|send|want|just|only|please|pls)\\b)[a-z][a-z'\u2019-]*(?: (?!(?:and|or|nor|no|not|but|please|pls|thanks?|today|this|at|either|though|tho|on|in|for|with|we|i|need|send|want|just|only)\\b)[a-z][a-z'\u2019-]*){0,2}";
+/** A no and what it names, up to where the next thing starts. */
+export const NO_THING = new RegExp(
+  `(?:^|[\\s,;(.]+)(?:(?:and|but|with|please|pls|just) )*(?:(?:i|we) )?(?:no(?: more)?|not|without|w\\/o|minus|except(?: for)?|skip|hold|omit|cancel|drop|leave (?:out|off)|(?:do not|don['\u2019]?t) (?:want|need|send|add|include)(?: me| us)?)(?: (?:any|the|those))? (${A_FOOD}(?:(?:,? (?:or|nor|and) | ?[&/] ?)(?:no |any |the )*${A_FOOD}){0,4})(?: (?:please|pls|thanks?|today|this (?:time|week)|either|at all|though|tho))*\\)?(?=\\s*(?:$|[,.;:!\\n)]|(?:and |plus )?(?:\\d|(?:just|only|need|send) )))`,
+  "gi",
+);
+export const eachOf = (names: string) => names.split(/,? (?:or|nor|and) | ?[&/] ?/i).map((name) => name.replace(/^(?:(?:no|any|the) )+/i, "").trim()).filter(Boolean);
+
+const FORM = "(?:canned|smoked|dried|roasted|pickled|marinated|breaded|cooked|precooked|powdered|shredded|sliced|grated|crushed|fermented|toasted|grilled|baked|steamed|boiled|crumbled|cubed|chopped|diced|minced)";
+/** "Cheddar, not shredded", "no pre-shredded please": how it shouldn't come. */
+export const NOT_FORM = new RegExp(`[\\s,(]+(?:(?:and|but|just|that['\u2019]?s|that is|which is|it) )*(?:not|no|never|nothing|isn['\u2019]?t|(?:do not|don['\u2019]?t) (?:want|need|send)(?: it| me)?)(?: (?:the|any|that|already|be))*[ -](?:pre[- ]?)?(${FORM})(?:(?: or | nor )(?:pre[- ]?)?(${FORM}))?(?: (?:kind|ones?|type|stuff|version))?(?: (?:please|pls|thanks?))*\\)?(?=\\s*(?:$|[,.;!\\n]))`, "gi");
+/** "Unshredded cheddar", "not shredded cheddar". */
+export const UNFORMED = new RegExp(`\\b(?:un|non[- ]?|not (?:pre[- ]?)?)(${FORM}) (?=[a-z]{3})`, "gi");
+/** An item that says how it does come. */
+export const SAYS_FORM = /\b(?:chunks?|blocks?|sliced?|string|whole|diced|iws|shredded|grated)\b/i;
+
+/** "Oxtail(no) tripe(yes)", "oxtail: no tripe: yes", "oxtail no tripe yes 2 cs": every name has its own yes or no. */
+export function yesAndNo(text: string): { wanted: string; names: string[]; sure: boolean } | undefined {
+  const said = text.replace(/^\W*(?:(?:hi|hello|hey|ok|so)\b\W*)+/i, "");
+  const one = /\s*([a-z][a-z0-9'\u2019&/ -]*?)\s*(?:[:=(?-]+\s*|\s)\(?(yes|yep|yeah|yup|y|ok|okay|no|nope|nah|n)(?![a-z])\)?((?:[ ,x-]+\d+ ?(?:cs|cases?|lbs?|boxes|box|bags?)?(?![a-z\d]))?)(?: (?:please|pls|thanks?))*\s*(?:[,;.\n/]+|(?=\s)|$)/iy;
+  const wanted: string[] = [];
+  const names: string[] = [];
+  let at = 0;
+  while (at < said.length) {
+    one.lastIndex = at;
+    const [all = "", name = "", answer = "", amount = ""] = one.exec(said) ?? [];
+    if (!all || !/[a-z]{3}/i.test(name) || /\b(?:no|not|yes|need|want|send|is|are|we|i|you|if|do|does|can)\b/i.test(name)) return undefined;
+    if (/^n/i.test(answer)) names.push(name.trim());
+    else wanted.push(`${amount.replace(/^[\s,x-]+/, "")} ${name.trim()}`.trim());
+    at += all.length;
+  }
+  return wanted.length > 0 && names.length > 0 ? { wanted: wanted.join(", "), names, sure: true } : undefined;
+}
