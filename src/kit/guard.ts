@@ -108,7 +108,7 @@ const clean = (text: string) =>
       .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
       .replace(/(^|[\s(,;:])[-\u2212\u2013](?=[a-z]{3})/g, "$1no ")
       // "X lager, only stout"
-      .replace(/(^|[,;.!?] ?)x (?=[a-z]{3})(?!(?:large|small|case|pack|each|ray)[a-z]*\b)/g, "$1no ")
+      .replace(/(^|[,;.!?(] ?)x (?=[a-z]{3})(?!(?:large|small|case|pack|each|ray)[a-z]*\b)/g, "$1no ")
       // "Whole milk (low fat x)"
       .replace(/(?<=\([^()]*[a-z]{3}) x(?= ?\))/g, " no")
       // "Chips x doritos". "2 x taro", "2 cases x taro" and "x4" are amounts.
