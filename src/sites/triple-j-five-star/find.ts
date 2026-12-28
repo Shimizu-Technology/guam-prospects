@@ -1019,6 +1019,31 @@ const WRONG_NUMBER = /\b(?:sorry|my bad|oops)?[\s,]*(?:about the |for the |that 
 const NOBODY = /\b(?:nobody|no one|no-one|none of (?:us|them|my customers|our customers|our guests))(?: (?:here|there|at (?:our|my) (?:place|restaurant|shop|store)|in (?:my|our) (?:family|house|kitchen)))? (?:really |ever |even )?(?:eats?|orders?|likes?|wants?|buys?|touches) (?:the |any )?(?=\p{L})/giu;
 /** "No tomahawk, thx - Joann": who it's from, on the end, which the "no" before it doesn't cover. */
 const SIGNED = /[\s,;.!–—-]+(?:(?:thx|thanks|thank you|ty|tks|cheers|regards|best)\b[\s,;.!–—-]*)+(?:\p{Lu}[\p{L}’'.]+(?: (?:\p{Lu}[\p{L}’'.]+|(?:from|at|@) .{2,30}))?)?\s*$|\s+[-–—]\s*\p{Lu}[\p{L}’'.]+(?: \p{Lu}[\p{L}’'.]+)?\s*$/u;
+const NAME = "((?:the |our |my )?\\p{L}[\\p{L}’®-]*(?: [\\p{L}’®-]+){0,3}?)";
+const FROM = "(?<=^|[.,;!?\\n]\\s*|\\b(?:and|but|so|hi|hey|hello|please|pls|ok|okay|yo|adai|morning|afternoon|evening|thanks|thank you|tnx|thx|sorry) )";
+const TO = "(?=\\s*(?:[.,;!?\\n]|$))";
+/** "Brisket's a no this week", "tri tip not today", "tenderloin x1 (skip strip)", "we have plenty of ribeye": each turns down one name and nothing beside it. */
+const ONE_OUT = [
+  new RegExp(`${FROM}(?:(?:hi|hey|hello|please|pls|ok|okay|yo|adai|morning|afternoon|evening|thanks|thank you|tnx|thx|sorry)[ ,!]+)*${NAME}(?:(?:[’']s| is| are) (?:a )?(?:hard |definite |firm |big |total )?no(?: (?:this|for|right|at|today|tonight) ?[^.,;!?\\n]*)?| no (?:this|for|right|at) [^.,;!?\\n]*|(?:[’']s| is| are)? not (?:(?:needed|necessary|required|wanted)(?: (?:any ?more|this time|this week|today|right now|now|yet|(?:until|til|till) [^.,;!?\\n]*))?|today|now|yet|tonight|any ?more|for (?:now|today|us|me)|right now|just yet|at (?:the|this) (?:moment|time)|this (?:time|week|month|order|round)|(?:until|til|till) [^.,;!?\\n]*)|(?:[’']s| is| are)? (?:later(?: on)?|(?:some )?other time|another time|(?:maybe )?next time))${TO}`, "giu"),
+  new RegExp(`${FROM}(?:we|i)(?:[’']ve)?(?: still| already)? (?:have|got) (?:plenty|enough|lots|loads|tons)(?: of)? ${NAME}(?: (?:already|right now|for now|this week|left|still))?${TO}`, "giu"),
+  /\s*\(\s*(?:skip|no|hold|without|minus|not) ([^()]{2,40}?)\s*\)/giu,
+];
+function oneOut(said: string): string {
+  const out: string[] = [];
+  let left = said;
+  for (const way of ONE_OUT)
+    left = left.replace(way, (all: string, what: string) => {
+      // "Tri tip later, short rib now" is listed as something for another day.
+      if (/\b(?:later|time)\b/i.test(all) && putOff(plain(said)).length > 0) return all;
+      const list = pieces(what);
+      if (!list.some(NAMED) || !list.every((p) => NAMED(p) || JOINS(p) || is("and")(p) || /^(?:and|or|nor|the|our|my|any)$/.test(p.words.join(" ")))) return all;
+      out.push(what.trim());
+      return "";
+    });
+  if (out.length === 0) return said;
+  left = left.replace(/^[\s.,;!]+|[\s.,;]+$/g, "").replace(/([.,;!?])(?:\s*[.,;])+/g, "$1");
+  return [left, ...out.map((what) => `no ${what}`)].filter(Boolean).join(". ");
+}
 /** Ways of putting it that mean something shorter, said that way so the rest reads it. */
 function tidy(said: string): string {
   // Nobody's word is a hundred letters long, and reading one is slow.
@@ -1029,7 +1054,7 @@ function tidy(said: string): string {
   if (/\bout\s*[,;.&]?\s*(?:and |but )?(?:the )?[\p{L}’-]+(?: [\p{L}’-]+)? (?:is |are |r )?in\s*(?:[.,;!\n]|$)|\bin\s*[,;.&]?\s*(?:and |but )?(?:the )?[\p{L}’-]+(?: [\p{L}’-]+)? (?:is |are |r )?out\s*(?:[.,;!\n]|$)/iu.test(text)) text = text.replace(/ \b(?:(?:is|are|r) )?(in|out)\b(?=\s*(?:[.,;!\n]|$|and\b|but\b))/giu, (_, way: string) => (/in/i.test(way) ? ": yes" : ": no"));
   return text
     .replace(/\s+(?:--+|[–—])\s*(?=(?:(?:absolutely|definitely|but|and|please|pls) )*(?:no|not|without|skip)\b)/giu, ", ")
-    .replace(/(?<=^|[.,;!?\n]\s*|\b(?:and|but|so|please|pls|just|actually|let[’']?s|now|you can|u can) )forget (?:about )?(?=(?:(?:the|that|those|my|our|any) )?\p{L})/giu, "skip ")
+    .replace(/(?<=^|[.,;!?\n]\s*|\b(?:and|but|so|hi|hey|hello|ok|thanks|please|pls|just|actually|let[’']?s|now|you can|u can) )forget (?:about )?(?=(?:(?:the|that|those|my|our|any) )?\p{L})/giu, "skip ")
     .replace(SIGNED, (name: string) => (pieces(name).every((p) => !THING(p) || is("unknown")(p)) ? "" : name))
     .replace(/\b((?:instead of|rather than|not|no|skip|without) (?:the|my|our)) (?:usual|regular) (?=\p{L})/giu, "$1 ")
     .replace(/(?<=\p{L}),? (?:tho|though)(?=\s*(?:[,.;!?\n]|$))/giu, "")
@@ -1039,12 +1064,11 @@ function tidy(said: string): string {
     .replace(NOBODY, "no ")
     .replace(/\b(no \p{L}[\p{L}’ -]{2,30}?) (?:anymore|any more|any longer)(?=\s*(?:[.,;!?\n]|$))/giu, "$1")
     // "No Tyson - 2 cs brisket": the dash is where the order starts.
-    .replace(/^(\s*(?:no|skip|without|minus|hold the) (?:[\p{L}’' ]|(?<=\p{L})-(?=\p{L})){2,40}?) [-–—] (?=\d)/iu, "$1, ")
+    .replace(/^(\s*(?:(?:hi|hey|hello|please|pls|ok|okay|yo|adai|morning|afternoon|evening|thanks|thank you|tnx|thx|sorry)[ ,!]+)*(?:no|skip|without|minus|hold the) (?:[\p{L}’' ]|(?<=\p{L})-(?=\p{L})){2,40}?) [-–—] (?=\d)/iu, "$1, ")
     .replace(/\b(?:we|i)(?:[’']ve| have)? (?:stopped|quit|are done|[’']re done) (?:using|buying|ordering|carrying|selling|serving|doing|getting) (?=\p{L})/giu, "no ")
-    .replace(/(?<=^|[.,;!?\n]\s*|\b(?:and|but|we[’']?re|we are|i[’']?m) )not (?:doing|ordering|buying|getting|using|carrying|selling|serving) (\p{L}[\p{L}’ -]{2,30}?) (?:anymore|any more|this time|this week|today|right now)\b/giu, "no $1")
-    .replace(/(?<=^|[.,;!?\n]\s*)((?:the )?\p{L}[\p{L}’ -]{2,30}?) (?:(?:is|are) )?not (?:needed|necessary|required|wanted)(?: (?:anymore|this time|this week|today|right now))?(?=\s*(?:[.,;!?\n]|$))/giu, "no $1")
+    .replace(/(?<=^|[.,;!?\n]\s*|\b(?:and|but|we[’']?re|we are|i[’']?m|hi|hey|hello|please|pls|ok|okay|yo|adai|morning|afternoon|evening|thanks|thank you|tnx|thx|sorry) )not (?:doing|ordering|buying|getting|using|carrying|selling|serving) (\p{L}[\p{L}’ -]{2,30}?) (?:anymore|any more|this time|this week|today|right now)\b/giu, "no $1")
     .replace(/\bhold off on (?=\p{L})/giu, "skip ")
-    .replace(/(?<=^|[.,;!?\n]\s*|\b(?:and|but|so) )(?:we|i) (?:don[’']?t|do not|no longer) (?:carry|sell|use|serve|stock|eat|do) (\p{L}[\p{L}’ -]{2,30}?)(?= ?(?:[.,;!?\n]|$))(?! ?yet)/giu, "no $1")
+    .replace(/(?<=^|[.,;!?\n]\s*|\b(?:and|but|so|hi|hey|hello|please|pls|ok|okay|yo|adai|morning|afternoon|evening|thanks|thank you|tnx|thx|sorry) )(?:we|i) (?:don[’']?t|do not|no longer) (?:carry|sell|use|serve|stock|eat|do) (\p{L}[\p{L}’ -]{2,30}?)(?= ?(?:[.,;!?\n]|$))(?! ?yet)/giu, "no $1")
     .replace(/\b(?:cut|take|remove|drop) (?:the )?(\p{L}[\p{L}’ -]{2,30}?) (?:from|off|out of|off of) (?:my|our|the|that) (?:last |previous |standing |usual )?(?:order|list|ticket|invoice)\b/giu, "no $1")
     .replace(/^\s*except(?: for)? ([^,.;!?\n]{3,30}?),? (?:i|we)(?:[’']?ll)? (?:need|want|take) ((?:every|all|any)(?: of)?(?: the| your)? (?:cuts?|brands?|steaks?))\b/iu, "$2 except $1")
     .replace(/\b(?:please |pls )?(?:ignore|disregard|forget|scratch) (?:my|the|that|our) (?:last|previous|other|earlier|first) (?:text|message|msg|email|one|order|list)\b[\s,.;:!-]*/giu, "")
@@ -1054,6 +1078,7 @@ function tidy(said: string): string {
     .replace(/\b(?:sorry,? )?i[’']?m new (?:here|to this|at this)\b[\s,.;:!-]*/giu, "")
     .replace(/\b(?:i |we )?meant (?:to (?:say|type|put) )?(?=\d)/giu, "")
     .replace(/(\b\d+ (?:cs|cases?|boxe?s?) (?:of )?\p{L}[\p{L}’ -]{2,28}?),? not \d+(?: (?:cs|cases?|boxe?s?))?(?=\s*(?:[.,;!?\n]|$))/giu, "$1")
+    .replace(/\b(?:so |very )?sorry (?:to|for) (?:bug|bother|bugging|bothering|keep|trouble|pester)(?:ing)? (?:you|u)(?: guys)?(?: (?:again|so late|so early|this late|today|tonight))*(?=\s*(?:[-–—.,;:!?\n]|$|but\b))[\s,.;:!-]*|\bmy bad (?:for|about|on) (?:the |my |this )?(?:delay|late(?:ness)?|wait|mix ?up|confusion|short notice)\b[\w ]*?(?=\s*(?:[-–—.,;:!?\n]|$))[\s,.;:!-]*/giu, "")
     .replace(WRONG_NUMBER, "")
     .replace(HANDOVER, (note: string, at: number, all: string) => (!names(note) && names(all.slice(0, at) + all.slice(at + note.length)) ? "" : note));
 }
@@ -1072,7 +1097,7 @@ interface Aside {
  * so it's set aside and the rest is read on its own. Only when the whole sentence had no answer, and never for what someone can't eat.
  */
 function setAside(said: string): Aside {
-  let text = tidy(said)
+  let text = oneOut(tidy(said))
     .replace(/(?<![\p{L}])(?:x|[’'])?cept(?= )/giu, "except")
     .replace(/\bnot (?:the )?(?:ones?|kinds?|stuff) (?:from|by|made by) (?=\S)/gi, "not ")
     .replace(/\b(?:not|no) (?:the )?(?:ones?|kinds?) (?:with (?:the |a |any )?bones?(?: in)?|on the bone)(?![\p{L}])/giu, "boneless")

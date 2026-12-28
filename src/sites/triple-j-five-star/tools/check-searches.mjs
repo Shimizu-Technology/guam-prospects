@@ -703,6 +703,14 @@ for (const [one, two] of pairsOf(PLAIN).filter((_, i) => i % 3 === 0 || process.
   const [a, b] = [called(one), called(two)];
   for (const query of [`minus ${a}: 2 cs ${b}`, `w/o ${a}: ${b} 2`, `no ${a} - 2 cs ${b}`, `not doing ${a} anymore, need ${b}`, `nobody here eats ${a}, 2 cs ${b}`, `2 cs ${b}, forget about the ${a}`, `we stopped buying ${a}, send ${b}`, `${a} is out, ${b} is in`, `2 cs ${b}, no ${a}, thx - Joann`]) wants("left out first", query, two, one);
 }
+/* "Tri-tip not today" turns down the tri-tip, wherever it stands and however politely. */
+for (const [one, two] of pairsOf(PLAIN).filter((_, i) => i % 4 === 0 || process.env.FULL)) {
+  if (!together([one, two])) continue;
+  const [a, b] = [called(one), called(two)];
+  for (const [i, no] of [`${a} not today`, `${a} not yet`, `${a}'s a no this week`, `${a} is a no`, `${a} not until next month`, `${a} some other time`, `we have plenty of ${a}`, `${a} not needed`, `${a} not right now`].entries())
+    for (const query of [`2 cs ${b}, ${no}`, `hi ${no}, 2 cs ${b}`, `${no}. 2 cs ${b} thanks`].slice(i % 3, (i % 3) + (process.env.FULL ? 3 : 1))) wants("not today", query, two, one);
+  wants("not today", `${b} x1 (skip ${a}), thanks`, two, one);
+}
 /* Raw is the cut itself, with no cooked dish beside it. */
 for (const cut of CUTS)
   for (const query of [`raw ${called(cut)} only`, `${called(cut)} raw only`, `uncooked ${called(cut)} only`, `raw ${called(cut)}`, `${called(cut)}, uncooked`]) {

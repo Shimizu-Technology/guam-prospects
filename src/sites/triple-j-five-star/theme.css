@@ -1659,7 +1659,10 @@
   /* On the smallest phones the pan matters more than the tops of the hats. */
   @media (max-width: 379px) and (max-height: 640px) {
     .fs-opening .fs-stage {
-      --words: 206px;
+      --words: 210px;
+    }
+    .fs-opening h1 {
+      font-size: 2rem;
     }
     .fs-opening .fs-photo {
       object-position: 20% 100%;

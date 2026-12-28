@@ -1143,7 +1143,7 @@ nada Tyson | none; unclear no
 we no like Tyson | none; for sales; left out tyson
 not feeling the ribeye today | none; for sales; left out ribeye
 please leave Kraft out of it | none; for sales; left out kraft
-brisket is not for us | none; unclear no
+brisket is not for us | none; for sales; left out brisket
 anything Hormel is a problem for my guests | none; unclear no
 rather not get Tyson | none; unclear no
 we'd prefer if it wasn't Tyson | none; unclear no
@@ -1519,7 +1519,7 @@ jalapeño tocino | ~ pampangas
 Dreyer’s 🎂 party | ~ dreyers
 ribeye x | none; unclear no
 steak, bar ribeye | none; unclear no
-ribeye next time | none; unclear no
+ribeye next time | none; for sales; left out ribeye
 boycotting tyson, chicken please | none; unclear no
 steak, donot send ribeye | none; unclear no
 chicken, tyson is garbage | asks first; none
@@ -2121,7 +2121,7 @@ Good afternoon, could someone tell me what sizes the tenderloin comes in? | ~ te
 yo whats good, need wings for the superbowl party lol | ~ tyson
 Hello, my chef wants to try your tomahawk before we put it on the menu | ~ tomahawk
 quick one: do u guys have short ribs for galbi | ~ short-rib
-sorry to bug you but how much is a case of Simplot fries | asks first; none
+sorry to bug you but how much is a case of Simplot fries | ~ simplot
 we got a wedding for 200 people on the 14th, thinking prime rib | ~ rib-roast
 can you help me figure out how much brisket for 60 people | ~ brisket
 hi good morning po, may tocino ba kayo | ~ pampangas
@@ -3507,3 +3507,101 @@ no eggs, 2 cs patties | none; can't tell
 no eggs please, need tri tip | none; can't tell
 no dairy, 2 cs patties | none; can't tell
 no dairy please, need tri tip | none; can't tell
+brisket's a no this week, tenderloin 2 cs | ~ tenderloin
+brisket's a no, tenderloin 2 cs | ~ tenderloin
+brisket is a no this week, tenderloin 2 cs | ~ tenderloin
+brisket is a no. tenderloin 2 cs | ~ tenderloin
+brisket is a hard no, ribeye 2 cs | ~ ribeye
+tri tip not today | none; for sales; left out tri-tip
+short rib yes please. tri tip not today | ~ short-rib
+tri tip not today, short rib 2 cs | ~ short-rib
+short rib 2 cs, tri tip not this week | ~ short-rib
+short rib 2 cs, tri tip not now | ~ short-rib
+short rib 2 cs, tri tip not yet | ~ short-rib
+short rib 2 cs, tri tip not tonight | ~ short-rib
+short rib 2 cs, tri tip not this time | ~ short-rib
+short rib 2 cs, tri tip not for now | ~ short-rib
+short rib 2 cs, tri tip not right now | ~ short-rib
+short rib 2 cs, tri tip not anymore | ~ short-rib
+short rib 2 cs, tri tip not until next month | ~ short-rib
+short rib 2 cs. not tri tip today | ~ short-rib
+short rib 2 cs, tri tip maybe not | none; unclear no
+short rib 2 cs, tri tip never | none; unclear no
+short rib 2 cs, tri tip never again | none; unclear no
+short rib 2 cs, tri tip no longer | none; unclear no
+short rib 2 cs, tri tip not so much | none; unclear no
+short rib 2 cs, tri tip not really | none; unclear no
+short rib 2 cs, tri tip not at all | none; unclear no
+short rib 2 cs, tri tip not for us | ~ short-rib
+short rib 2 cs, tri tip no need | none; unclear no
+short rib 2 cs, tri tip no thank you | ~ short-rib
+short rib 2 cs, tri tip nvm | asks first; ~ short-rib
+short rib 2 cs, tri tip nevermind | asks first; ~ short-rib
+short rib 2 cs, tri tip cancelled | none; unclear no
+short rib 2 cs, tri tip later | ~ short-rib
+short rib 2 cs, tri tip next time | ~ short-rib
+short rib 2 cs, tri tip next week | = short-rib tri-tip
+short rib 2 cs, tri tip some other time | ~ short-rib
+short rib 2 cs, tri tip we're good | asks first; ~ short-rib
+short rib 2 cs, tri tip we have enough | none; unclear no
+short rib 2 cs, tri tip is fine for now | asks first; ~ short-rib
+short rib 2 cs, tri tip don't bother | none; unclear no
+short rib 2 cs, tri tip don't need | none; unclear no
+short rib 2 cs, tri tip we don't need | ~ short-rib
+short rib 2 cs, tri tip can go | asks first; ~ short-rib
+short rib 2 cs, tri tip leave it | asks first; ~ short-rib
+short rib 2 cs, tri tip hold | asks first; ~ short-rib
+short rib 2 cs, tri tip on hold | asks first; ~ short-rib
+short rib 2 cs, tri tip skip | ~ short-rib
+short rib 2 cs, tri tip x | none; unclear no
+short rib 2 cs, tri tip 0 | none; unclear no
+short rib 2 cs, tri tip zero | asks first; ~ short-rib
+short rib 2 cs, tri tip none this week | none; unclear no
+short rib 2 cs, tri tip nah not today | none; unclear no
+tenderloin x1 (skip strip), brisket x3 | ~ tenderloin brisket
+tenderloin x1 (no strip), brisket x3 | ~ tenderloin brisket
+2 cs tenderloin (not the strip), 3 cs brisket | ~ tenderloin brisket
+2 cs tenderloin (hold the strip) and 3 cs brisket | ~ tenderloin brisket
+4 cs patties & 1 cs strip, we have plenty of ribeye | ~ patties strip
+we have plenty of ribeye, need 2 cs strip | ~ strip
+sorry to bug you again, 2 cs brisket for tomorrow | = brisket
+sorry to bother you, 2 cs brisket | = brisket
+My bad for the delay. 3 cs patties | = patties
+no problem, brisket 2 cs | ~ brisket
+brisket is a no brainer, 2 cs | none; can't tell
+brisket not today but friday | asks first; none
+brisket is a no, ribeye is a yes | ~ ribeye
+brisket no, ribeye yes | ~ ribeye
+brisket's a no and so is the ribeye | none; unclear no
+no brisket today | none; for sales; left out brisket
+is brisket a no | none; for sales; left out brisket
+why is the brisket not here yet | none; unclear no
+brisket not here yet | none; unclear no
+do you have brisket later | ~ brisket
+brisket later today | ~ brisket
+5 cs brisket, not today, friday | ~ brisket
+5 cs brisket. not now, next week | none; unclear no
+tyson not kraft | ~ tyson
+strip loin (no bone) | ~ strip; bones
+ribeye (not frozen) | ~ ribeye rib-roast tomahawk; fresh or frozen
+brisket (no kraft or tyson) | ~ brisket
+we have plenty of ribeye | none; for sales; left out ribeye
+we have enough | none; unclear no
+2 cs tri tip 1 cs brisket, nix the ribeye | = tri-tip brisket
+hormel n kraft pls, tyson nah | = hormel kraft
+pls dont pack any tomahawk, just t-bone 3 cs | ~ t-bone
+swap out the strip for tenderloin 2 cs | ~ tenderloin
+I only want brisket. Last time you sent ribeye | ~ brisket
+brisket minus the fat cap, 2 cs | ~ brisket; trim
+last order had tomahawk by mistake, just 3 cs ribeye please | ~ ribeye
+yes to simplot, no to pauls, yes to dreyers | ~ simplot dreyers
+2 cs t-bone, not interested in the tomahawk | ~ t-bone
+take ribeye off, add 2 cs strip | ~ strip
+can you leave the tri tip out of tomorrow's delivery? rest is fine | none; for sales; left out tri-tip; see office
+from the desk of Chef Lani: 1 cs tomahawk, 2 cs ribeye | asks first; ~ ribeye rib-roast
+2 cs strip loin. Deliver to back door, Pay-Less Dededo. Ty! | ~ strip; also Pay-Less; on Guam; see office
+2 cs saags 1 cs nathans. Mahalo, Kimo | ~ saags nathans
+Received: 3 cs fries | none; unclear no
+fries 115 not 140 | none; unclear no
+need everything minus the usual brisket | none; unclear no
+brisket 12 not 15 lb | ~ brisket; can't tell 12 not 15 lb
