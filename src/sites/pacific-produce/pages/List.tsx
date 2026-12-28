@@ -113,6 +113,9 @@ const notListed = (names: string[]) => `Not on this list: ${names.join(", ")}. A
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** "Pork" in the middle of a sentence is "pork". Portuguese sausage and Pullman ham keep their capitals. */
+const inSentence = (name: string) => name.toLowerCase().replace(/^p(?=ullman|ortuguese)/, "P");
+
 /** "Vegetable oil, 5 gallon" says its size. "Fruit snacks, assorted" needs it added. */
 const sized = (it: Item) => `${it.name.toLowerCase()}${it.pack && !/\d/.test(it.name) ? ` (${it.pack.replace(/\.$/, "")})` : ""}`;
 
@@ -146,10 +149,10 @@ function alsoAsked({ unlisted = [], asked = [], held = [], lost = [], unsaid = [
     asked.length > 0 && `${capital(inWords(asked))}: ask what’s in ${them(asked)}.`,
     lost.length > 0 && `You also asked for ${inWords(lost)}. Ask Pacific Produce about ${them(lost)}.`,
     unsaid.length > 0 && `The records don’t say “${unsaid.join("” or “")}” either way. Ask Pacific Produce about that.`,
-    leftOut.length > 0 && `We left out ${inWords(leftOut)}.`,
+    leftOut.length > 0 && `We left out ${inWords(leftOut.map(inSentence))}.`,
     // The one thing they turned down that the page does name: which size it took "the big one" to be.
     bySize.length > 0 && `Left out: ${inWords(bySize.map((it) => sized(it)))}.`,
-    held.length > 0 && `Left off to be safe: ${inWords([...new Set(held.map((it) => it.name.replace(/, .*$/, "").toLowerCase().replace(/^p(?=ullman|ortuguese)/, "P")))])}.`,
+    held.length > 0 && `Left off to be safe: ${inWords([...new Set(held.map((it) => inSentence(it.name.replace(/, .*$/, ""))))])}.`,
     // Only when it's so: nothing left on the page is called that, and one of the rows could have it inside.
     without.length > 0 && `We left out ${inWords(without)}.${mixed ? " Ask Pacific Produce what’s in the rest." : ""}`,
     ways.length > 0 && `Left out: ${inWords(ways)}.`,

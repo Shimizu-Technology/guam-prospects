@@ -2090,3 +2090,5 @@ turkey, only whole, 4 cs = foods | whole-turkey-16-to-20-lb
 vegetable oil 1 gallon, make that 5 gallon = foods | vegetable-oil-5-gallon
 vegetables, no onions, peppers and celery = foods | broccoli green-cabbage red-cabbage carrots cauliflower cucumbers green-lettuce iceberg-lettuce romaine-lettuce potatoes tomatoes broccoli-florets-frozen carrots-frozen cut-green-beans-frozen peas-frozen whole-kernel-corn-frozen mini-corn-on-the-cob
 no bacon, just limes = none |
+beef, no canned cuts = foods | beef-patties beef-stew-meat-2-inch-cubes beef-top-round
+ham, no canned ham = need |

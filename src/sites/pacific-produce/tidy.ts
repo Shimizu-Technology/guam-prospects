@@ -23,6 +23,10 @@ const REWRITES: [RegExp, string][] = [
   // "2 cs carrots, no frozen, 3 cs celery": the frozen goes with the carrots. "Ground turkey, no whole, 2 cs" is two cases of the turkey.
   [new RegExp(`(\\d+ ?(?:cs|cases?|bx|boxe?s?|bags?|lbs?) (?:of )?[\\p{L}][\\p{L} ]{2,30}), (no|not) (${WHICH})(?=\\s*(?:$|[,;.\\n]))`, "giu"), "$1 $2 $3"],
   [/(?<=\p{L}{3}[^;\n]*\b(?:no|not|without) \p{L}[^,;\n]*), *\d+ ?(?:cs|cases?|bx|boxe?s?)\s*$/iu, ""],
+  // "Ham, no canned ham"
+  [new RegExp(`(^|[\\n;.]\\s*)([\\p{L}]{3,}), (no|not|without) (?:the |any )?(${WHICH}) \\2\\b`, "giu"), "$1$2, $3 $4 ones"],
+  // "Beef, no canned cuts": the canned ones.
+  [new RegExp(`\\b(no|not|without) (?:the |any )?(${WHICH}) cuts\\b`, "gi"), "$1 $2 ones"],
   // "Is there no more taro?" asks for it.
   [/^\W*(?:(?:hi|hello|hey|sorry)\W+)*(?:(?:is|are) there |(?:do )?(?:you|u)(?: guys)?(?: don['’]?t)? have |you got |got )?(?:no|any) ?more (?:of )?(?:the |those )?([^,;.\n?]+?)(?: left| in stock| available)?\s*\?+\W*$/iu, "$1"],
   // "Wings without breading and a case of fries"
