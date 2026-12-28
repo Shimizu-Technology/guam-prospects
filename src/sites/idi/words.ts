@@ -174,11 +174,11 @@ export const OTHER_BREADS = list(
 );
 
 /** The ones printed on IDI's Le Chef sheet. The rest are on neither bread sheet. */
-export const ON_LECHEF = list("hoagie tresleches mousse");
+export const ON_LECHEF = list("hoagie tresleches mousse sourdough");
 /** The same for a kind that is on this page: a flavor or a size of it that only the sheet prints. */
 export const ONLY_ON_LECHEF: [flavor: RegExp, kind: RegExp][] = [
   [/\bjalape(?:n|ñ)os?\b/, /\bbagels?\b/],
-  [/\b(?:strawberr(?:y|ies)|spinach|kale)\b/, /\bcroissants?\b/],
+  [/\b(?:strawberr(?:y|ies)|spinach|kale|mini(?! ?mar(?:t|ket)s?\b))\b/, /\bcroissants?\b/],
   [/\b(?:mini(?! ?mar(?:t|ket)s?\b)|bran)\b/, /\bmuffins?\b/],
   [/\b(?:mini(?! ?mar(?:t|ket)s?\b)|raspberr(?:y|ies)|apricots?|assort\w*)\b/, /\bdanish(?:es)?\b/],
   [/\bwhite (?:choc|cookie|maca?d)|\bmaca?d[ae]mias?\b/, /\bcookies?\b/],
