@@ -287,7 +287,7 @@ function attached(typed: string, words: Words, { thing }: Spelling): string {
       // "Dinner forks, the regal ones", "aprons, black if possible", "bags, 33 gal black I think".
       const which = WHICH_ONES.exec(plain);
       const telling = (which?.[1] ?? which?.[2])?.replace(/^(?:all |preferably |ideally |hopefully |maybe )/i, "");
-      if (telling && (alone || /^the /i.test(plain)) && !/\b(?:no|not|non|without|or|and|any|other|same|only|both)\b/i.test(telling) && telling.toLowerCase().split(/[^a-z\d.″"#]+/).every((word) => !word || /\d/.test(word) || /^(?:oz|gal|inch|in|size)$/.test(word) || words.tells(word) || words.names(word))) {
+      if (telling && !/\b(?:no|not|out|off|gone|cancel|skip|drop|hold|without|except|instead|never|\w+n['’]?t)\b/i.test(out[last]!) && (alone || /^the /i.test(plain)) && !/\b(?:no|not|non|without|or|and|any|other|same|only|both)\b/i.test(telling) && telling.toLowerCase().split(/[^a-z\d.″"#]+/).every((word) => !word || /\d/.test(word) || /^(?:oz|gal|inch|in|size)$/.test(word) || words.tells(word) || words.names(word))) {
         out[last] += ` ${telling}${end}`;
         continue;
       }

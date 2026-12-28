@@ -1,0 +1,68 @@
+/** One thing in place of another: "swap the napkins for gloves", "no knives, forks instead", "napkins(no) gloves(yes)". */
+import type { Words } from "./heard";
+
+const THING = "(?:(?:the|our|my|your|those|these|some|any) )?((?:\\d+ (?:cs|cases?|bx|boxes|packs?)? ?(?:of )?)?[a-z\\d][a-z\\d'’″\" .-]{2,34}?)";
+const END = "(?= ?(?:$|[,.;!?\\n]))";
+const POLITE = "(?:(?:please|pls|plz|hi|hello|hey|ok|okay|so|and|but|we|i|you|can|could|would|like|want|need|to|just|lets|let's|let’s|us|me|actually) )*";
+const START = `(?<=^|[,.;!?\\n] ?)${POLITE}`;
+const AFTER = "(?: (?:instead|please|pls|plz|thanks|thank you|this time|from now on|now|on (?:the|my|our) order|for (?:us|me)))*";
+/** What goes, and what comes in its place, by where each stands in the pattern. */
+const TRADES: [RegExp, "gone first" | "gone last"][] = [
+  [new RegExp(`${START}(?:swap|replace|switch|trade|change|exchange|sub|substitute) (?:out )?(?:from )?${THING} (?:for|with|to|into) ${THING}${AFTER}${END}`, "gi"), "gone first"],
+  [new RegExp(`${START}(?:instead of|rather than|in place of) ${THING}(?:,| can (?:we|i|you) (?:get|have|do|send)| (?:send|get|give) us) ?(?:can (?:we|i) (?:get|have) |(?:send|get|give)(?: us)? |we(?:'d|’d)? (?:want|need|like|take) )?${THING}${AFTER}${END}`, "gi"), "gone first"],
+  [new RegExp(`${START}${THING} (?:instead of|rather than|in place of) ${THING}${AFTER}${END}`, "gi"), "gone last"],
+  [new RegExp(`${START}(?:no|no more|skip|not|never mind|forget|enough|without) ${THING}[,;.]? ?(?:but |just |only |send |get |give us |we(?:'ll|’ll) take |need |want )*${THING} instead(?: (?:please|pls|thanks))?${END}`, "gi"), "gone first"],
+  [new RegExp(`${START}${THING} (?:(?:is|are|was|were|got|getting) )?(?:(?:way|a bit|just|getting|really|so|always) )*(?:too |so )(?:expensive|pricey|costly|high|much|small|big|flimsy|weak|thin|thick|slow|heavy)[,;.]? ?(?:so |but |and |just |send |get |give us |we(?:'ll|’ll) take |need |want |let's do |lets do )*${THING} instead(?: (?:please|pls|thanks))?${END}`, "gi"), "gone first"],
+  [new RegExp(`${START}(?:get rid of|take off|take out|remove|pull|ditch|lose|delete) ${THING}(?:,| and|;|\\.)? ?(?:then |and |just )*(?:add|send|put in|get) ${THING}${AFTER}${END}`, "gi"), "gone first"],
+  [new RegExp(`${START}${THING} out[,;]? (?:and )?${THING} in${END}`, "gi"), "gone first"],
+  [new RegExp(`${START}(?:we |i )?(?:never|don['’]?t(?: ever)?|do not) (?:use|need|buy|want|like|serve) ${THING}[,;.] ?(?:so |but )?(?:what|which) ${THING} (?:do|have) you (?:have|got|carry|sell)\\??`, "gi"), "gone first"],
+];
+/** Telling them not to, or saying what came last time. */
+const NOT_A_TRADE = /\b(?:don['’]?t|do not|never|not to|won['’]?t|sent|got|gave|received|came|delivered|shipped|why|wrong|brought|if)\b/i;
+/** "Napkins: no gloves: yes", "napkins(no) gloves(yes)", "napkins no, gloves yes". */
+const MARKED = /([a-z\d][a-z\d'’″" .-]{2,34}?)\s*(?:[:=]\s*(no|yes)\b|\(\s*(no|yes)\s*\)|[ ](no|yes)(?=\s*(?:[,;.]|$|\s)))[\s,;.]*/gi;
+
+function marked(text: string, words: Words): string | undefined {
+  if (!/\byes\b/i.test(text) || !/\bno\b/i.test(text)) return undefined;
+  const all: { said: string; yes: boolean }[] = [];
+  const rest = text.replace(MARKED, (_, said: string, a?: string, b?: string, c?: string) => {
+    all.push({ said: said.trim(), yes: /yes/i.test((a ?? b ?? c)!) });
+    return "";
+  });
+  if (/[a-z\d]/i.test(rest) || all.length < 2 || all.some(({ said }) => !words.names(said) || /\b(?:no|not|yes|or)\b/i.test(said))) return undefined;
+  const no = all.filter(({ yes }) => !yes).map(({ said }) => said);
+  const yes = all.filter((one) => one.yes).map(({ said }) => said);
+  return no.length && yes.length ? `${yes.join(", ")}. ${no.map((one) => `No ${one}`).join(". ")}` : undefined;
+}
+
+/** "No labels", "no substitutes": how to pack it, and nothing to look for. */
+const PACKING = /[\s,;.–—-]+(?:(?:and|but) )?no (?:labels?|stickers?|ice|receipts?|invoices?|substitut(?:es?|ions?)|subs|alternatives?|replacements?|exceptions?|rush|hurry)(?: (?:please|pls|thanks))?(?=\s*(?:$|[,.;!?\n]))|^no (?:labels?|stickers?|ice|receipts?|substitut(?:es?|ions?)|alternatives?),\s*/gi;
+/** "We don't have pizza cutters on the order, just forks": a no to something this list never had, before what they want. */
+const NOT_OURS = /^((?:hi|hello|please|pls)[ ,]+)?no ([a-z][a-z -]{2,24}?)[,;]? (?:just|only) (?=[a-z\d])/i;
+
+/** The same order with the thing that goes told apart from the thing that comes: "gloves. No napkins". */
+export function traded(typed: string, words: Words): string {
+  const both = marked(typed, words);
+  if (both) return both;
+  let text = typed.replace(PACKING, "").replace(NOT_OURS, (all, _hi, thing: string) => (words.names(thing) || thing.split(/[ -]/).some((word) => words.tells(word) || words.kind(word)) ? all : "need "));
+  // "W/o napkins: gloves 2, aprons 3".
+  text = text.replace(/^(?:w\/o|without|minus|no|less|skip) ([a-z][a-z -]{2,30}?) ?: ?(?=[a-z\d])([^\n]+)$/i, (all, gone: string, rest: string) => (words.names(gone) && words.names(rest) && !/\b(?:no|not)\b|w\/o/i.test(rest) && !/\bor\b/.test(gone) && gone.split(" ").some((word) => words.kind(word.toLowerCase())) ? `${rest.replace(/[\s.!]+$/, "")}. No ${gone}` : all));
+  // "Dome lids, no foam cups": the cups they don't want have no say in which lids.
+  const cups = /[\s,;.–—-]+(?:(?:and|but) )?no (?:(?:foam|styrofoam|paper|plastic|clear|hot|cold) )*cups?(?=\s*(?:$|[,.;!?\n]))/i;
+  for (const [pattern, order] of TRADES)
+    text = text.replace(pattern, (all: string, one: string, two: string, at: number) => {
+      const before = text.slice(0, at).split(/[.;!?\n]/).at(-1)!;
+      const [gone, comes] = order === "gone first" ? [one, two] : [two, one];
+      const plain = (said: string) => said.replace(/^(?:(?:the|our|my|your|those|these|some|any|just|send|need|want|get|add|us|me) )+/i, "").trim();
+      const goes = words.names(gone) || gone.replace(/ ones?$/i, "").split(" ").every((word) => words.tells(word.toLowerCase()));
+      // "Swap the 12 oz cups for 16 oz": the 16 oz are cups too.
+      const kind = gone.toLowerCase().split(/[^a-z]+/).filter(words.kind).at(-1);
+      const sized = kind && /^(?:the )?[\d.]+ ?(?:oz|in|inch|gal|["″])(?: ones?)?$/i.test(comes.trim()) ? `${comes.trim().replace(/ ones?$/i, "")} ${kind}` : comes;
+      if (NOT_A_TRADE.test(before) || NOT_A_TRADE.test(comes) || (NOT_A_TRADE.test(all) && !/^(?:we |i )?(?:never|do)/i.test(all.trim()) && order === "gone last") || /\b(?:no|not|or)\b/i.test(gone) || !goes || !words.names(sized)) return all;
+      // "Napkins too small, dinner napkins instead": the new ones are napkins too.
+      const said = (text: string) => text.toLowerCase().split(/[^a-z\d]+/).filter(Boolean);
+      if (said(plain(gone)).every((word) => said(plain(sized)).includes(word))) return plain(sized);
+      return `${plain(sized)}. No ${plain(gone).replace(/ ones?$/i, "").replace(/^\d+ (?:(?:cs|cases?|bx|boxes|packs?) (?:of )?|(?!(?:oz|in|inch|gal|x|ply|mm|comp\w*)\b))/i, "")}`;
+    });
+  return text.replace(cups, (all, at: number) => (/\blids?\b/i.test(text.slice(0, at)) && !/\b(?:cups?|with|for)\b/i.test(text.slice(0, at)) ? "" : all));
+}

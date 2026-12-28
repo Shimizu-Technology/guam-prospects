@@ -4,6 +4,7 @@
  */
 import { signature } from "../../kit/diet";
 import { withoutHeading } from "../../kit/order";
+import { traded } from "./trades";
 
 /** What the list knows. */
 export interface Words {
@@ -20,6 +21,10 @@ export interface Words {
 }
 const wordsOf = (text: string) => text.toLowerCase().split(/[^a-z]+/).filter(Boolean);
 
+/** "I'm a private chef, need 2 trash bags", "Circle K Tamuning, dome lids 2 cs". */
+const WHO_FOR = /^(?:(?:hi|hello|hey|hafa adai)[ ,!.]+)?(?:(?:i['’]?m|i am|we['’]?re|we are) (?:a|an|the) (?:[a-z]+ ){1,4}?(?=(?:and |so )?(?:i |we )?(?:need|want|looking|order)\b)|(?:circle k|k-?mart|cost-?u-?less|pay-?less|abc stores?|7[- ]?(?:11|eleven)|foremost|mobil|shell)(?: (?:tamuning|tumon|dededo|yigo|maite|mangilao|agana|hagatna|hagåtña|sinajana|barrigada|agat|yona|harmon|oka|micronesia mall))?(?: here)?[\s,:–—-]+)/i;
+/** "2 cs forks, call before delivery - ask for Joe", "text me when ready". */
+const CALL_FIRST = /[\s,;.–—-]+(?:and |then )?(?:please |pls )?(?:call|text|ring|phone|buzz)(?: (?:me|us|the (?:kitchen|office|front desk|store|manager)))?(?: (?:first|when (?:ready|it['’]?s ready|you(?:['’]re| are)? (?:here|outside|arrive|there)|done)|before (?:delivery|you (?:come|deliver)|delivering|coming|drop(?:ping)?(?: off)?)|on arrival))(?:[\s,;.–—-]+(?:and )?ask for [a-z]+)?(?=\s*(?:$|[,.;!?\n]))/gi;
 const SHORT: [RegExp, string][] = [
   // "A few napkins" and "a few cases of napkins" are napkins.
   [/\b(?:(?:a )?few|a couple(?: of)?|several) (?:cases?|cs|boxes|packs?|cartons?|rolls?) of (?=[a-z]{3,})/gi, ""],
@@ -84,7 +89,8 @@ export interface Heard {
 /** The search in plain words. Anything it takes out names nothing on the list, and what's sent is always as typed. */
 export function heard(typed: string, words: Words): Heard {
   let text = SHORT.reduce((all, [short, long]) => all.replace(short, long), typed).replace(/\b(do|did|can|will) do you have\b/gi, "do you have");
-  text = text.replace(/\b(?:replacement|spare|backup) (?=[a-z])|(?<=[a-z]) replacements?(?=\s*(?:$|[,.;!?\n]))(?<!\b(?:need|want|get|order|some|the|for|a|few|buy) replacements?)/gi, "");
+  text = traded(text.replace(CALL_FIRST, "").replace(WHO_FOR, (all) => (all.length < text.length ? "" : all)), words);
+  text = text.replace(/\b(?:replacement|spare|backup) (?=[a-z])(?!(?:me|us|you|the|them|it|no|any)\b)|(?<=[a-z]) replacements?(?=\s*(?:$|[,.;!?\n]))(?<!\b(?:need|want|get|order|some|the|for|a|few|buy) replacements?)/gi, "");
   const story = STORY.reduce((all, [ask, plainly]) => all.replace(ask, plainly), text);
   // "The wine glasses broke", "two mugs got stolen".
   const gone = story.replace(new RegExp(`(?<=[a-z]) (?:(?:all|just|both|have|has|had|are|were|got|get|keep|keeps) )*(?:${LOST}|breaking|went missing|walked off|disappeared|disappearing|died|quit working|stopped working)(?=\\s*(?:$|[,.;!?\\n]|so\\b|and\\b|last\\b|yesterday\\b|at\\b|on\\b|during\\b))`, "gi"), (all, at: number) => (words.kind(wordsOf(story.slice(0, at)).at(-1) ?? "") && !/\b(?:no|not|never|without)\b/i.test(story.slice(0, at)) ? "" : all));

@@ -42,24 +42,24 @@ for (const [query, says] of [
   ["I need 9x9 box no foam thanks", "9 × 9 boxes, no foam: 3 items"],
   ["hi can i get cups without foam please", "Cups, no foam: 32 items"],
   ["napkins, no forks or knives", "Napkins, no forks or knives: 7 items"],
-  ["napkins no beverage or dispenser", "Napkins, no beverage or dispensers: 3 items"],
-  ["napkins no dispenser or beverage", "Napkins, no dispensers or beverage: 3 items"],
+  ["napkins no beverage or dispenser", "Napkins, no beverage napkins or dispensers: 3 items"],
+  ["napkins no dispenser or beverage", "Napkins, no beverage napkins or dispensers: 3 items"],
   ["no plastic to go boxes", "To-go boxes, no plastic: 6 items"],
-  ["Gloves no large", "Gloves, no large: 4 items"],
+  ["Gloves no large", "Gloves, no large gloves: 4 items"],
   ["knives not from china", "Knives, not made in China: 4 items"],
   ["Non-biodegradable 33 gal bags", "33 gal bags, none listed as biodegradable: 2 items"],
   ["glasses under 10 oz", "Glasses under 10 oz: 16 items"],
   ["no more than 8 oz paper cups", "Paper cups up to 8 oz: 4 items"],
   ["trash bags no black or clear", "Trash bags, not black or clear: 11 items"],
-  ["steak knives no wooden handle", "Steak knives, no wooden handle: 1 item"],
-  ["clear cups not 12 oz", "Clear cups, no 12 oz: 9 items"],
+  ["steak knives no wooden handle", "Steak knives, no wooden handles: 1 item"],
+  ["clear cups not 12 oz", "Clear cups, no 12 oz cups: 9 items"],
   ["straws no wrapped", "Straws, no wrap: 1 item"],
   ["16 oz cold cups, no lids, no straws", "16 oz cold cups, no lids or straws: 1 item"],
   ["Foam? Pass. paper cups", "Paper cups, no foam: 12 items"],
   ["Latex-free gloves", "Gloves, no latex: 4 items"],
   ["gloves latex-free", "Gloves, no latex: 4 items"],
   ["powder-free gloves", "3 items"],
-  ["lids without straw hole", "Lids, no hole: 3 items"],
+  ["lids without straw hole", "Lids, no holes: 3 items"],
   ["foil no el dorado", "Foil, no El Dorado: 2 items"],
   ["scouring pads no scotch-brite", "Scouring pads, no Scotch-Brite: 5 items"],
   ["napkins without white", "The list doesn't say what color these are. Ask Evertrade."],
@@ -83,8 +83,12 @@ function headed(query) {
   if (/\b(?:i|we|you|it|its|us|me|my|our|need|needs|want|please|pls|thanks|thank|hi|hey|just|the|a|of|for|with|your|some|any)\b/i.test(title)) fail(query, `a stray word in "${title}"`);
   if (/^\W|,\s*,|\s,|,\s*$|,\S|  /.test(title)) fail(query, `a stray mark in "${title}"`);
   const words = title.toLowerCase().match(/[a-z]{2,}/g) ?? [];
-  const long = words.filter((word) => word.length > 3 && !/^(?:item|items|from|under|over|listed)$/.test(word));
-  if (new Set(long).size < long.length) fail(query, `a word twice in "${title}"`);
+  // "Knives, no steak knives" names the knives again on purpose, once in each half.
+  const twice = title.toLowerCase().split(", ").some((half) => {
+    const long = (half.match(/[a-z]{4,}/g) ?? []).filter((word) => !/^(?:item|items|from|under|over|listed)$/.test(word));
+    return new Set(long).size < long.length;
+  });
+  if (twice) fail(query, `a word twice in "${title}"`);
   const typed = query.toLowerCase();
   for (const word of words) {
     const stem = word.replace(/(?:ives|ies|es|s)$/, "").slice(0, 5);
