@@ -813,6 +813,8 @@ function lastLook(items: Item[], query: string, found: Found): Found {
 
 /** What's in the catalog for this, best first. When the sentence isn't a plain search or order, nothing is, until they ask to see it. */
 export const findItems = (items: Item[], query: string): Found => lastCheck(query, searched(items, query));
+/** The same while they're still typing: "romaine no" may be on its way to another word. */
+const findSoFar = (items: Item[], query: string): Found => lastCheck(query, searched(items, query), true);
 /**
  * All that a row prints about itself: its name, brand, pack and kind. A shelf of two kinds ("Gum and mints") doesn't say which one
  * it is, and the note under a row is how to order it.
@@ -824,13 +826,13 @@ function printedOn(item: Item): string {
 /** "Juicy Drop" is a candy, and nothing to drop. */
 const juicy = (text: string) => text.replace(/\bjuicy drop\b/gi, "juicydrop");
 /** Does this row print something these words say no to? */
-export const refusesRow = (text: string, item: Item) => printsRefused(juicy(text), juicy(printedOn(item)));
+export const refusesRow = (text: string, item: Item, typing = false) => printsRefused(juicy(text), juicy(printedOn(item)), typing);
 /** The shared last check, after everything here: a row that prints what they said no to never shows, whichever list it's in. */
-function lastCheck(query: string, found: Found): Found {
+function lastCheck(query: string, found: Found, typing = false): Found {
   if (refusals(juicy(query)).refused.length === 0) return found;
   const seen = new Map<Item, boolean>();
   const stays = (item: Item) => {
-    const known = seen.get(item) ?? !refusesRow(query, item);
+    const known = seen.get(item) ?? !refusesRow(query, item, typing);
     seen.set(item, known);
     return known;
   };
@@ -839,7 +841,7 @@ function lastCheck(query: string, found: Found): Found {
     const lines = one.lines?.map((line) => ({ ...line, list: line.list.filter(stays), near: near(line.near) })).filter((line, i) => some(line) || !some(one.lines?.[i] ?? line));
     const next = { ...one, list: one.list.filter(stays), near: near(one.near), sure: one.sure?.filter(stays), lines, doubt: one.doubt && check(one.doubt) };
     if ([...seen.values()].every(Boolean)) return one;
-    const cut = one.cut?.filter(({ name }) => !printsRefused(juicy(query), name));
+    const cut = one.cut?.filter(({ name }) => !printsRefused(juicy(query), name, typing));
     // Nothing is left of it, so a person reads their words.
     return some(one) && !some(next) ? { request: one.request, ...NOTHING, unsure: true } : { ...next, cut: cut?.length ? cut : undefined };
   };
@@ -847,7 +849,7 @@ function lastCheck(query: string, found: Found): Found {
 }
 /** While a word is being typed, every item with a word that starts that way is listed too, so nothing they're on the way to comes and goes. */
 export function whileTyping(items: Item[], query: string): Found {
-  const found = findItems(items, query);
+  const found = findSoFar(items, query);
   const typed = folded(query).split(" ").filter(Boolean);
   const last = typed.pop() ?? "";
   if (!last || /[^a-z\d&'\u2019./ -]/i.test(query) || /\s$/.test(query) || saysNo(query) || refusals(juicy(query)).refused.length > 0 || (found.request.topic && typed.length > 0) || found.browse || (found.lines?.length ?? 0) > 0) return found;

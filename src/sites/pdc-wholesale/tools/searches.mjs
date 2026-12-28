@@ -136,7 +136,7 @@ export const KEPT = [
   ["pork no bone", /Boneless/, { never: /Bone.?In/i }], ["pork butt without bone", /Boneless/], ["pork no ribs", /Pork/, { never: /Ribs/ }], ["pork butt not menudo", /Pork Butt/, { never: /Menudo/ }], ["chicken no skin", /Skinless/], ["chicken no breast", /Chicken/, { never: /Breast/ }], ["beef no ground", /Beef/, { never: /Ground/ }],
   ["beef no ribs", /Beef/, { never: /Ribs/ }], ["beef no tripe", /Beef/, { never: /Tripe/ }], ["beef without oxtail", /Beef/, { never: /Oxtail/ }], ["fish no mackerel", /Tuna/, { never: /Mackerel/ }], ["lapu lapu no brown", /Red Seniorita/, { never: /Brown/ }], ["strawberry no driscolls", /Strawberr/, { never: /^Driscolls/ }], ["cheese no cheddar", /Lucerne/, { never: /Cheddar/ }], ["drinks no coffee", /C2O/, { never: /Coffee/ }],
   // A "no" that rules nothing out
-  ["5 cases eggs, no substitutions", /Eggs/, { also: null }], ["pork no fat", /Belly/, { over: true, cut: /Meat/ }], ["if you don't have ribeye, send striploin", /Ribeye/, {}], ["do you not have pork belly", /Pork Belly/], ["no more beef, need 5 cases", "unsure"], ["eggs not sure how many", /Eggs/], ["free range eggs", diet(/Eggs/)],
+  ["5 cases eggs, no substitutions", /Eggs/, { also: null }], ["pork no fat", /Belly/, { over: true, cut: /Meat/ }], ["if you don't have ribeye, send striploin", /Ribeye/, {}], ["do you not have pork belly", /Pork Belly/], ["no more beef, need 5 cases", /Beef/], ["eggs not sure how many", /Eggs/], ["free range eggs", diet(/Eggs/)],
   // Not a plain search: nothing is listed until they ask to see it. Written before any of them was tried.
   ["nobody touched the oxtail last time", "unsure"], ["the ribeye is getting returned", "doubt"], ["our chef walked away from brisket", "doubt"], ["romaine keeps rotting on us", "doubt"],
   ["eggs went bad, lets revisit in march", "doubt"], ["the owner put his foot down on spareribs", "doubt"], ["pork belly didn't move at all", "unsure"], ["please yank the tilapia from my standing order", "doubt"],
@@ -360,7 +360,7 @@ export const KEPT = [
   ["last week 2 cs red onions, this week yellow", /Onion Yellow/, { never: /Red/ }], ["romaine, skip the fries", /Romaine/, { going: /Nothing we list has “fries”/ }], ["2 cs romaine. 3 cs eggs. leave out the fries", undefined, { going: /fries/ }],
   ["romaine, cancel the order", "unsure"], ["iceberg please, don't be late", /Iceberg/], ["romaine fresh, never frozen", /Romaine/],
   ["need sum romaine n eggs 4 da weekend", undefined, { several: true }], ["not sure but romaine maybe", "doubt"],
-  // The last check holds "no more beef, need 5 cases" and "no lettuce, just romaine" for a person.
+  // The last check holds "no lettuce, just romaine" for a person.
   // What it comes in, and a size written three ways
   ["ice cream, no coffee", /Ice Cream|Baskin|Bar/, { never: /Jamocha/ }], ["omit the cilantro from my order: limes, cilantro, garlic", "unsure"], ["pork no fat", /Pork/, { never: /Ruffle Fat/ }], ["juicy drop pops", /Juicy Drop Pops/],
   ["drinks no cans", /./, { going: /Ask us how this comes packed/ }], ["2\u00bd lb wings", /2.5 lb/], ["2 1/2 lb wings", /2.5 lb/], ["any drinks that aren't caffeinated?", "unsure"], ["drinks, not caffeinated", "unsure"],
