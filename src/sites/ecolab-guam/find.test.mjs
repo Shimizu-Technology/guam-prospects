@@ -2513,3 +2513,44 @@ test("the last check takes away what they said no to, and nothing else", () => {
   assert.equal(search.find("no ultra san, he drank bleach").needs[0], "hurt");
   assert.ok(search.movedOn("orange-force", "no orange force please", "Orange Force (Oasis™ 137)"));
 });
+
+test("somebody ill after the cleaning, or from the smell, is an emergency", () => {
+  const ill = ["is vomiting", "is puking", "is throwing up", "threw up", "passed out", "is dizzy", "cant breathe", "eyes are watering", "has watery eyes", "has a headache from the smell", "feels sick"];
+  for (const how of ill) for (const when of ["after cleaning", "after cleaning the kitchen", "from the fumes", "since we mopped"]) assert.equal(danger(`someone ${how} ${when}`)?.need, "hurt", `${how} ${when}`);
+  for (const typed of ["throwing up after cleaning", "headache from the smell after cleaning", "vomiting after cleaning the bathroom", "my cook is puking after mopping"]) assert.equal(danger(typed)?.need, "hurt", typed);
+});
+
+test("an order by mistake isn't an accident, and anything that touched somebody still is", () => {
+  for (const typed of ["we ordered degreaser by mistake, wanted hand soap", "got degreaser by mistake, need to return it", "they sent us orange force by mistake", "returning the ultra san we got by mistake", "you delivered bleach by mistake, we ordered quat", "bought oasis 146 by mistake"]) {
+    assert.equal(danger(typed), undefined, typed);
+    assert.ok(!couldBe(typed) && !couldBeAnything(typed), typed);
+  }
+  for (const typed of ["drank it by mistake", "he drank bleach by mistake", "got bleach on my hand by mistake", "got bleach in the quat by mistake", "got quat in the bleach bucket by mistake, need to return it", "we ordered bleach by mistake and he drank it", "we ordered bleach by mistake and got it in the quat", "the driver delivered sanitizer into the bleach tank by mistake", "our supplier sent bleach by mistake and the cook got dizzy"]) assert.equal(danger(typed)?.need, "hurt", typed);
+  for (const typed of ["used bleach by mistake", "sprayed degreaser by mistake"]) assert.ok(couldBe(typed), typed);
+});
+
+test("a no covers what an item is, and never asks for something else", () => {
+  for (const [typed, ...rows] of [
+    ["degreaser can wait, hand soap 5 cs friday", "hand-care"],
+    ["dish detergent and hand soap please, degreaser we still got tons", "hand-dishwashing", "hand-care"],
+    ["degreaser and hand soap, no glass cleaner", "orange-force", "hand-care"],
+    ["hand soap except degreaser or any other glass cleaner", "hand-care"],
+    ["dish detergent no degreaser or anything with glass cleaner", "hand-dishwashing"],
+    ["degreaser no, hand soap", "hand-care"],
+    ["dont cancel the hand soap", "hand-care"],
+    ["last guy sent degreaser, we need hand soap not that", "hand-care"],
+    ["hand soap for the wedding, none of that degreaser", "hand-care"],
+    ["we ordered degreaser by mistake, wanted hand soap", "hand-care"],
+    ["hand soap, no fewer than six per pack", "hand-care"],
+    ["need hand soap by Dec 30", "hand-care"],
+  ]) assert.deepEqual(rowsOf(search.find(typed)), rows, typed);
+  // It's shown as the closest: no row says how many come in a pack.
+  assert.deepEqual(search.find("hand soap, no fewer than six per pack").also, ["six per pack"]);
+  for (const typed of ["no degreaser and glass cleaner", "no degreaser or hand soap", "no glass cleaner"]) {
+    const found = search.find(typed);
+    assert.deepEqual([rowsOf(found), found.maybe, found.unread], [[], [], true], typed);
+  }
+  // Every item goes by its kind, printed or not, even if the search had listed it.
+  const none = { ...find("no xyz"), rows: PRODUCTS, both: [], refused: new Set() };
+  for (const [kind, id] of [["degreaser", "orange-force"], ["bleach", "ultra-san"], ["dish soap", "hand-dishwashing"], ["floor cleaner", "floor-care"], ["rinse aid", "solid-brilliance"], ["laundry soap", "biocare"], ["rags", "blue-towel"], ["water filter", "filtration"], ["pest control", "pest-elimination"], ["toilet cleaner", "restrooms"]]) assert.ok(!search.lastCheck(`${kind} can wait`, none).rows.some((p) => p.id === id), kind);
+});

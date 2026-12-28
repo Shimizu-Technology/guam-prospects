@@ -289,6 +289,8 @@ function hurt(text: string, left: string, kinds: Set<Kind>): Route[] | undefined
     // "Delimer in the ice machine, guests already had drinks."
     (chem && matches(left, String.raw`; (?:\w+ ){0,3}(?:in|into|on|onto) (?:the |some |our |a )?(?:ice|food|drinks?|soup|coffee|tea|juice|pitchers?|salad|water jug|cooler)\b`) && /\b(?:already|served|had|ate|drank|guests?|customers?|people)\b/.test(left) && !SHOPPING.test(left.replace(/\bhave\b/g, " "))) ||
     matches(left, String.raw`\b(?:in|into) (?:my|his|her|their|(?:the |my |our |a )?${PERSON}s) (?:${EYES} (?:and|or) )?mouth\b`) ||
+    // "Drank it by mistake", with nobody and nothing named.
+    (BY_MISTAKE.test(left) && matches(left, String.raw`\b(?:drank|drunk|ate|sipped|licked|tasted) (?:it|some|this|that|them)\b`)) ||
     matches(left, String.raw`\b(?:swallow\w*|ingest\w*)\b`, String.raw`\b${PERSON} (?:\w+ ){0,2}(?:drank|ate|licked|chewed|swallowed|sipped) (?:something|some stuff|stuff|what was|whatever)\b`, String.raw`\b(?:i|we|he|she|they|you|${PERSON}) (?:\w+ ){0,2}taste (?:the |like |some )?;`) ||
     (chem &&
       (matches(left, String.raw`\b${swallowed}\b(?! (?:like|at|here|there|outside|inside|lunch|dinner|breakfast|brunch|all day|together)\b)`, String.raw`\b(?:drinks?|drinking|eats?|eating) (?:from )?${W(3)};`, String.raw`\bserve[ds]? ${W(3)};(?! (?:on|to|for)\b)(?= |$).*(?:instead|by|to) `) ||

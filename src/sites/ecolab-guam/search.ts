@@ -64,7 +64,7 @@ const KINDS: Record<string, string[]> = {
   aquanomic: ["laundry detergent", "laundry soap"],
   biocare: ["laundry detergent", "laundry soap"],
   stainblaster: ["laundry stain remover"],
-  "hand-care": ["hand soap"],
+  // Hand care prints its own: "hand sanitizer without the soap" is still this row.
   "pest-elimination": ["pest control"],
 };
 /** The row without anything on it that they said no to, or nothing when that's the row itself. */
