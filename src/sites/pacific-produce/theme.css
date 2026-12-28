@@ -2012,3 +2012,61 @@
     }
   }
 }
+
+/*
+ * An open Ask sheet is what gets printed. On paper a fixed panel repeats on every page of what's behind it, so the page
+ * steps aside and the sheet lies flat: the concept notice, the message once, and the phone number.
+ */
+@media print {
+  html:has(.ask-root),
+  body:has(.ask-root) {
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body:has(.ask-root) [data-site="pacific-produce"]:not(.ask-root) {
+    min-height: 0;
+    background: none;
+    & > :not(.kit-notice) {
+      display: none;
+    }
+    & > .kit-notice {
+      background: none;
+      color: var(--ink);
+    }
+  }
+  [data-site="pacific-produce"].ask-root {
+    min-height: 0;
+    background: none;
+    & .kit-backdrop {
+      position: static;
+      display: block;
+      padding: 0;
+      background: none;
+    }
+    & .kit-panel {
+      display: block;
+      max-width: none;
+      max-height: none;
+      background: none;
+      animation: none;
+    }
+    & .kit-panel-body {
+      overflow: visible;
+      padding-bottom: 0;
+    }
+    & .kit-actions {
+      display: block;
+    }
+    & .kit-close,
+    & button {
+      display: none;
+    }
+    & a.kit-button {
+      display: inline;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--ink);
+    }
+  }
+}

@@ -51,7 +51,7 @@ const isBigCan = (it: Item) => /10 lb\. size can/.test(it.pack ?? "");
 /** Said once: under the search box for the whole list, or under the rows a search found. */
 function NoSize({ items }: { items: Item[] }) {
   if (items.every((it) => it.pack)) return null;
-  return <p className="no-size">{items.length === 1 ? "Ask for the pack size." : "Where no size shows, ask. Some records were unclear."}</p>;
+  return <p className="no-size">{items.length === 1 ? "Ask for the pack size." : "Some records omit pack sizes or give conflicting numbers. Ask Pacific Produce to confirm."}</p>;
 }
 
 function GroupRows({ group, whole, from = ITEMS, typed }: { group: Group; whole: boolean; from?: Item[]; typed?: string }) {
