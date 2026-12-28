@@ -35,13 +35,13 @@ function GroupPicture({ id }: { id: GroupId }) {
 }
 
 /** In a search, each bread's message carries what was typed. */
-function Rows({ items, typed, closest, open }: { items: Bread[]; typed?: string; closest?: boolean; open?: (ask: Ask) => void }) {
+function Rows({ items, typed, closest, open, old }: { items: Bread[]; typed?: string; closest?: boolean; open?: (ask: Ask) => void; old?: boolean }) {
   const ask = useAsk();
   return (
-    <ul className="ab-rows">
+    <ul className="ab-rows" data-old={old || undefined}>
       {items.map((b) => (
         <li key={b.name}>
-          <button type="button" onClick={() => (open ?? ask)(askAbout(b, typed, closest))} aria-label={`Ask about ${b.name}, ${b.pack}`}>
+          <button type="button" disabled={old} onClick={() => (open ?? ask)(askAbout(b, typed, closest))} aria-label={`Ask about ${b.name}, ${b.pack}`}>
             {/* "4-pack" stays on one line. */}
             <strong>{b.name.replace("-", "-\u2060")}</strong>
             <span>{packLine(b)}</span>
@@ -203,17 +203,17 @@ export function BreadPage() {
       window.clearTimeout(later);
     };
   }, [find, wanted]);
-  const { found, unsure } = useMemo(() => {
-    if (!words || !find) return { found: null, unsure: false };
+  const { found, unsure, old } = useMemo(() => {
+    if (!words || !find) return { found: null, unsure: false, old: false };
     const now = find(words);
-    if (!now.unsure) return { found: now, unsure: false };
+    if (!now.unsure) return { found: now, unsure: false, old: false };
     if (byLetter && paused !== words && /[\p{L}]$/u.test(box.words)) {
-      // Until then it keeps the answer to the words before it, which was already on the page.
+      // Until then the old rows only keep their place. They can't be seen or tapped, because the new words may refuse them.
       const before = words.replace(/\s*\S+$/u, "");
       const then = before ? find(before) : null;
-      if (then && !then.unsure) return { found: then, unsure: false };
+      if (then && !then.unsure) return { found: then, unsure: false, old: true };
     }
-    return { found: now, unsure: true };
+    return { found: now, unsure: true, old: false };
   }, [words, paused, byLetter, box.words, find]);
 
   return (
@@ -269,11 +269,12 @@ export function BreadPage() {
         ))}
       </div>
 
-      <div className="ab-wrap ab-count" role="status" data-unsure={unsure || undefined} data-head={found?.line.startsWith("Without") || undefined}>
+      <div className="ab-wrap ab-count" role="status" data-unsure={unsure || undefined} data-head={(!old && found?.line.startsWith("Without")) || undefined}>
+        {old && <p>Looking…</p>}
         {words && !find && <p>{missing ? "The search didn’t load. Ask us, or choose a kind above." : "Looking…"}</p>}
-        {found && <p>{found.line}</p>}
-        {found?.rest && <p className="ab-rest">{found.rest}</p>}
-        {found?.note && found.note !== found.line && <p>{found.note}</p>}
+        {found && !old && <p>{found.line}</p>}
+        {!old && found?.rest && <p className="ab-rest">{found.rest}</p>}
+        {!old && found?.note && found.note !== found.line && <p>{found.note}</p>}
       </div>
       {!words && !show && <Shelves />}
       {!words && !show && NOTE}
@@ -293,9 +294,9 @@ export function BreadPage() {
               or call <a href={BUSINESS.tel}>{BUSINESS.phone}</a>
             </span>
           </p>
-          {found && found.breads.length > 0 && <Rows items={found.breads} typed={words} open={openAsk} />}
-          {found && found.breads.length > 0 && found.near.length > 0 && <h2>Not the same, but close</h2>}
-          {found && found.near.length > 0 && <Rows items={found.near} closest typed={words} open={openAsk} />}
+          {found && found.breads.length > 0 && <Rows items={found.breads} typed={words} open={openAsk} old={old} />}
+          {found && found.breads.length > 0 && found.near.length > 0 && <h2 data-old={old || undefined}>Not the same, but close</h2>}
+          {found && found.near.length > 0 && <Rows items={found.near} closest typed={words} open={openAsk} old={old} />}
           <p className="ab-diet">{DIET}</p>
           <button type="button" className="ab-more ab-every" onClick={showAll}>
             Show all {BREADS.length} items

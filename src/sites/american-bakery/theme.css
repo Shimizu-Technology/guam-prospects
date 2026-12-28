@@ -797,6 +797,9 @@
   & figure:not(:has(img)) .ab-photo-note {
     display: none;
   }
+  & .ab-found [data-old] {
+    visibility: hidden;
+  }
   & .ab-rows li {
     border-bottom: 1px solid var(--k-line);
   }

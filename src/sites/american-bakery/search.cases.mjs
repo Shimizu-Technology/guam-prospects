@@ -819,6 +819,43 @@ for (const [a, isA] of PAIRED) {
   }
 }
 
+/* 10z. "No wheat, white instead", "wheat(no) white(yes)", "white next week, wheat now", over every pair, and a no about bags is about the bags. */
+{
+  const wheatOnes = (b) => /wheat|roman/i.test(b.name), plainWhite = (b) => /^Pullman(?:, Regular)?$/.test(b.name);
+  const isIt = (is) => (typeof is === "function" ? is : (b) => is.test(b.name));
+  const swaps = [...PAIRED, ["wheat", wheatOnes], ["white", plainWhite]];
+  const later = ["next week", "next month", "later"], now = ["now", "for now", "today"];
+  let turn = 0;
+  const next = (ways) => ways[(turn += 1) % ways.length];
+  for (const [a, isA] of swaps) for (const [b, isB] of swaps) {
+    // The page treats Roman Meal as a wheat bread, the Pullman is the white one, and "no wheat, cream cheese" may be about an allergy.
+    if (a === b || (a === "wheat" && b === "roman meal") || (a === "wheat" && b === "cream cheese rolls") || (/^(?:white|pullman)$/.test(a) && /^(?:white|pullman)$/.test(b))) continue;
+    turn += 1;
+    const typed = [
+      `no ${a}, ${b} instead`, `no ${a}, ${b} instead please`, `no ${a}, 5 ${b} instead`, `no ${a}, 10 packs ${b} instead please`,
+      `${a}(no) ${b}(yes)`, `${b} (yes), ${a} (no)`, `${a}: no ${b}: yes`, `${a} no ${b} yes`,
+      ...later.flatMap((l) => now.map((n) => next([`${a} ${l}, ${b} ${n}`, `${b} ${n}, ${a} ${l}`, `${b} ${n} and ${a} ${l}`, `need ${b} ${n}, ${a} ${l} please`]))),
+    ];
+    for (const t of typed) {
+      typedAll.push(t);
+      none(t, (x) => isIt(isA)(x) && !(a === "white" && /wheat/i.test(x.name)), "They turned it down:");
+      check(t, anyRow(find(t)).some(isIt(isB)), "Leaves out the one they want:");
+    }
+    for (const no of [next(["no bags", "no boxes", "no labels", "no lids"]), next(["no napkins", "no twist ties", "no plastic bags", "no trays please"])]) {
+      const plain = `${a} and ${b}`, t = `${plain}, ${no}`;
+      typedAll.push(t);
+      check(t, names(anyRow(find(t))) === names(anyRow(find(plain))) && find(t).line === find(plain).line, "A no about packing changes nothing:");
+    }
+  }
+  for (const [a, isA] of [["raisin bread", /raisin loaf/i], ["raisin loaf", /raisin loaf/i], ["sourdough", /sourdough/i], ["wheat bread", /wheat/i]]) for (const t of [`${a} not sliced`, `${a}, not sliced please`]) {
+    typedAll.push(t);
+    check(t, !find(t).breads.length && find(t).near.some((x) => isA.test(x.name)) && find(t).note?.startsWith("We can’t tell the “not sliced” part from here."), "The closest, and what we can't tell:");
+  }
+  for (const t of ["raisin roll not sliced", "raisin rolls, not sliced"]) { typedAll.push(t); none(t, (x) => x.name === "Raisin Roll", "It's listed as sliced:"); }
+  for (const t of ["pullman not sliced", "texas toast, not sliced", "japanese pullman not sliced"]) { typedAll.push(t); check(t, anyRow(find(t)).length > 0 && anyRow(find(t)).every((x) => /not sliced/.test(x.pack)), "The uncut one:"); }
+  for (const t of ["bread w/ seeds", "bread with seeds", "seeded bread", "rolls with seeds"]) { typedAll.push(t); check(t, anyRow(find(t))[0]?.name === "Hamburger Buns with Seeds", "The one named with seeds first:"); }
+}
+
 /* 10u. A complaint nobody taught the search. What it's about never stands in the list beside the rest of the order. */
 const COMPLAINTS = ["is overkill", "are too soft for us", "was a flop", "cost too much", "went stale", "sat on the shelf", "got sent back", "need not apply", "didn't sell", "won't work", "we have plenty of", "make people mad", "can stay there"];
 const ABOUT = [["wheat", (b) => /wheat/i.test(b.name)], ["king size", (b) => /king/i.test(b.name)], ["the japanese ones", (b) => /japanese/i.test(b.name)], ["taro", (b) => /taro/i.test(b.name)], ["brioche", (b) => /brioche/i.test(b.name)], ["the uncut one", (b) => /uncut/i.test(b.name)], ["raisin", (b) => /raisin/i.test(b.name)], ["the 28 oz", (b) => /28 oz/.test(b.pack)], ["the ones with seeds", (b) => /seeds/i.test(b.name)], ["the spanish one", (b) => /spanish/i.test(b.name)]];
