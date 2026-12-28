@@ -27,6 +27,8 @@ export interface Found {
   breads: Bread[];
   /** Part of what was typed describes these. */
   near: Bread[];
+  /** "Pita, no focaccia, croutons and taro rolls" can be read two ways, so the page asks. `yes` and `no` are the order, said each way. */
+  either?: { what: string; yes: string; no: string };
 }
 
 const named = (...names: string[]) => names.map(bread);
@@ -2266,7 +2268,8 @@ const OWN_NO = new RegExp(`^\\s*${UP_TO},? (?:no|without|not) (wheat|white|seeds
 /** Everything a row prints. */
 const printed = (b: Bread) => `${b.name}, ${b.pack}`;
 /** What the last check reads. "No 12 pcs" is a no to "12 to a pack" and to "sliced in 12 pieces". */
-const refusal = (typed: string) => {
+const refusal = (asked: string) => {
+  const after = afterNo(saidPlainly(asked)), typed = after?.sure ? `${after.start}, ${after.items[0]}, no ${after.not}` : saidPlainly(asked);
   const said = [...new Set([saidFirst(typed), saidFirst(typed, PIECES_TOO)])];
   return (b: Bread) => said.some((text) => ruledOut(text, printed(b)));
 };
@@ -2282,7 +2285,70 @@ const lastCheck = (typed: string, found: Found): Found => {
   return { ...found, line, breads, near };
 };
 /** A search the page can stand behind. A piece that isn't clear is named beside the breads that are, and one that could be about any of them holds everything back. */
-export const find = (asked: string): Found => lastCheck(noRuns(asked), withoutUnlisted(noRuns(asked)));
+export const find = (asked: string): Found => {
+  const typed = saidPlainly(noRuns(asked)), after = afterNo(typed);
+  if (!after) return lastCheck(typed, withoutUnlisted(typed));
+  const { start, not, items, sure } = after;
+  if (sure) {
+    const found = find(`${start}, ${items[0]}, no ${not}`);
+    return { ...found, line: found.line.replace(/^\d+ items?$/, (n) => `${n}, leaving out ${not.replace(/ (?:for now|today|this (?:week|time|order))$/i, "")}`) };
+  }
+  // What they may not want isn't shown until they say.
+  const no = `${start}, ${[not, ...items].map((w) => `no ${w}`).join(", ")}`, found = find(no);
+  if (found.unsure || !(found.breads.length || found.near.length)) return lastCheck(typed, withoutUnlisted(typed));
+  return { ...found, line: found.line.replace(/,? leaving out.*/, ""), either: { what: items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : items[0]!, yes: `${start}, ${items.join(", ")}, no ${not}`, no } };
+};
+
+/* ---------- Orders in shorthand, reasons, and a bare name after a "no" ---------- */
+
+/** "Milc" and "porck" are the foods they sound like, so a no to one is as careful as a no to the other. */
+const foodMeant = (w: string) => {
+  const one = w.toLowerCase();
+  if (one.length < 4 || NUMBER_WORDS.includes(one) || [one, single(one)].some((x) => VOCABULARY.includes(x) || FOODS.has(x) || OTHER.has(x) || DESCRIBING.has(x) || EVERYDAY.has(x))) return w;
+  return [...FOODS].find((v) => v.length > 2 && !v.includes(" ") && ((v.length > 3 && oneSlip(one, v)) || oneSlip(one, `${v}s`))) ?? w;
+};
+const A_NO = "(?:no|not|without|skip|minus|hold|stop|cancel|drop)(?: the| any)?";
+const NOT_ABOUT_FOOD = (reason: string) => !FOR_HEALTH.test(foldWell(reason)) && !/\b(?:eat|have|safe|religio\w*|fast(?:ing)?|lent|pregnan\w*|vegan|vegetarian)\b/i.test(reason);
+/** A bread of ours, or of another bakery's. */
+const aBread = (what: string) => isOurs(what) || new RegExp(`^(?:${ELSEWHERE_BAKED})(?: (?:rolls?|buns?|breads?|loa(?:f|ves)))?$`, "i").test(what.trim());
+/** Why they don't want it isn't part of the order. A reason about someone's health stays. */
+const IN_SHORT: Rules = [
+  [/(?<![\p{L}\p{N}])(no|without) (\p{L}{4,})(?![\p{L}'’-])/giu, (_: string, no: string, w: string) => `${no} ${foodMeant(w)}`],
+  // "No taro, our customers hate it", "no brioche because it goes stale"
+  [new RegExp(`(?<![\\p{L}\\p{N}])(${A_NO}) ([^,;.!?()\\n]+?)(\\s*[,;.(-]*\\s*(?:(?:because|cuz|coz|cause|since) [^,;.!?()\\n]+|(?:(?:our|my|the|most) )?(?:(?:customers?|guests?|people|kids?|everyone|everybody|staff|boss|chef|they|we|i) (?:(?:just|really|all) )*(?:hates?|(?:don['’]?t|doesn['’]?t|do not|does not|never|won['’]?t) (?:\\p{L}+ )?(?:like|want|buy|order|sell|touch)s?)|(?:nobody|no ?one) (?:(?:here|ever|really) )*(?:buys?|likes?|wants?|orders?|touches)) (?:it|them|that|those|these))\\)?)(?=\\s*(?:[,;.!?\\n]|$))`, "giu"), (all: string, no: string, not: string, why: string) => (aBread(not) && NOT_ABOUT_FOOD(why) ? `${no} ${not} ; ` : all)],
+  // "Taro x, pan de sal 2 cs"
+  [/^\s*([^,;.!?()\n]+?) x\s*[,;\n]\s*(?=[^]*\p{L})/iu, (all: string, not: string) => (isBread(not) ? `no ${not} ; ` : all)],
+  // "Rolls !taro"
+  [/(?<=^|[\s,(])!(?=\p{L}{3})/gu, "no "],
+  // "Cut the taro, 3 cs pan de sal"
+  [/^\s*cut (?:out )?(?:the |all the )?([^,;.!?()\n]+?)\s*[,;.\n]\s*(?=(?:(?:and|just|only|need|send) )*\d+ [^]*\p{L})/iu, (all: string, not: string, at: number, whole: string) => (isBread(not) && !/\b(?:into|in|thick|thin)\b/i.test(not) && namesBread(whole.slice(at + all.length)) ? `no ${not} ; ` : all)],
+  // "No need taro, pan de sal lang"
+  [/(?<![\p{L}\p{N}])no need (?:of |ng |na )?([^,;.!?()\n]+?)\s*[,;.\n]\s*(?=[^]*\p{L})/giu, (all: string, not: string) => (isBread(not) ? `no ${not} ; ` : all)],
+  // "Is there no more taro?" asks for it.
+  [/^\s*(?:is there|are there|do you have|you have|you got|u have)(?: really)? no more (?:of the |of your )?([^,;.!?()\n]+?)(?: left| today| now)?\s*\?*\s*$/iu, (all: string, what: string) => (isBread(what) ? `do you have ${what}` : all)],
+];
+const saidPlainly = (text: string) => saidFirst(text, IN_SHORT);
+
+/** A word that may only say which kind: "rolls, no taro, raisin". */
+const JUST_WHICH = /^(?:wheat|white|whole ?wheat|king|sweet|raisin|taro|cinnamon|butter|japanese|spanish|pumpkin|apple|custard|seeded|plain)$/i;
+/** "Pan de leche, large" is one name. */
+const ITS_SIZE = /^(?:large|small|regular|half(?: loaf)?|uncut(?: loaf)?|\d+[ -]?pack|sliced|(?:un)?cut|half)$/i;
+const AFTER_NO = /^([^;.!?\n]*\p{L}[^;.!?\n]*?)\s*,\s*(?:(?:and|but) )?(?:no|not|without|skip|minus|hold the) (?:the |any )?([^,;.!?\n]+?)\s*,\s*([^;.!?\n]+?)(?:,? (?:please|pls|thanks|thank you))*[\s.!?]*$/iu;
+/**
+ * What comes after a no and a comma. One bread by itself is wanted: "pita, no focaccia, croutons". A list, or a word that
+ * only says which kind, may go either way: "pita, no focaccia, croutons and taro rolls", "rolls, no taro, raisin".
+ */
+function afterNo(typed: string): { start: string; not: string; items: string[]; sure: boolean } | null {
+  const [, start, not, end] = AFTER_NO.exec(typed) ?? [];
+  if (!start || !not || !end || /\d(?! ?-?(?:oz|inch|pack))|\b(?:also|plus|just|only|need|want|send|get|give|but|or|nor|instead|for|by|on|is|are|with)\b/i.test(end)) return null;
+  const no = new RegExp(`(?<![\\p{L}\\p{N}])(?:${NO})(?![\\p{L}\\p{N}])`, "iu");
+  if (no.test(start) || no.test(end) || /\b(?:and|or|nor)\b/i.test(not) || !isBread(not) || !namesBread(start)) return null;
+  const items = end.split(/\s*,\s*(?:(?:and|&) )?|\s+(?:and|&)\s+|\s*\+\s*/i).map((w) => w.trim()).filter(Boolean);
+  if (!items.length || items.some((w) => !isBread(w) || ITS_SIZE.test(w))) return null;
+  // "Buns, no king, brioche" and "bread, no wheat, sourdough" say which. Beside a pita they're a bread of their own.
+  const which = JUST_WHICH.test(items[0]!) || (/^(?:brioche|sourdough)$/i.test(items[0]!) && /\b(?:buns?|breads?|loa(?:f|ves))\b/i.test(start));
+  return { start, not, items, sure: items.length === 1 && !which };
+}
 
 /* ---------- Breads they name that aren't on the list ---------- */
 
@@ -2431,7 +2497,7 @@ function otherSize(text: string, from: Bread): boolean {
  * the first still belongs, and their words stay as they are either way.
  */
 export function movedOn(asked: string, from: Bread): boolean {
-  const text = noRuns(asked);
+  const text = saidPlainly(noRuns(asked));
   if (look(text).out.has(from) || turnsAway(saidFirst(text), from.name.replace(/ (?:bread|loaf)$/i, ""), printed(from))) return true;
   if (refuses(text, from) || otherSize(text, from)) return true;
   // "Can I get pita instead" is still the pita they tapped.

@@ -6,7 +6,7 @@ import { Drawing } from "../art/Drawing";
 import { paintBags, paintFocaccia, paintSliced } from "../art/scenes";
 import { askAbout, askSearch, useAsk, type Ask } from "../ask";
 import { BREADS, BUSINESS, GROUPS, packLine, type Bread, type GroupId } from "../data";
-import { loadSearch, ready, refuses, soFar, type Find } from "../find";
+import { loadSearch, ready, refuses, soFar, type Find, type Found } from "../find";
 import site from "../site.json";
 
 const FIRST = 3;
@@ -99,6 +99,15 @@ function Shelves() {
   ));
 }
 
+/** A search, narrowed to one kind. */
+function ofKind(found: Found, show: GroupId): Found {
+  const breads = found.breads.filter((b) => b.group === show), near = found.near.filter((b) => b.group === show);
+  if (!(found.breads.length || found.near.length)) return found;
+  const count = `${breads.length} ${breads.length === 1 ? "item" : "items"}`;
+  const line = breads.length || near.length ? found.line.replace(/^\d+ items?/, count) : `None of these are under ${GROUPS.find((g) => g.id === show)!.short}. Tap All to see them.`;
+  return { ...found, breads, near, line };
+}
+
 export function BreadPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
@@ -138,7 +147,8 @@ export function BreadPage() {
   }
   const write = (words: string) => {
     stopWaiting();
-    set({ q: words });
+    // A kind they chose for this search stays chosen while they change its words.
+    set({ q: words, show: query ? show : undefined });
     setBox({ words, address: words });
   };
   const type = (words: string, how: string | undefined) => {
@@ -159,8 +169,16 @@ export function BreadPage() {
   };
   const choose = (show: GroupId) => {
     stopWaiting();
-    set({ show });
-    setBox({ words: "", address: "" });
+    // Beside a search, a kind narrows it. What they turned down stays away until they clear it.
+    const words = box.words.trim() ? box.words : "";
+    set({ q: words, show });
+    setBox({ words, address: words });
+  };
+  const everyKind = () => {
+    if (!box.words.trim()) return showAll();
+    stopWaiting();
+    set({ q: box.words });
+    setBox({ words: box.words, address: box.words });
   };
   const showAll = () => {
     stopWaiting();
@@ -210,7 +228,7 @@ export function BreadPage() {
       window.clearTimeout(later);
     };
   }, [find, wanted]);
-  const { found, unsure, old } = useMemo(() => {
+  const { found: anyKind, unsure, old } = useMemo(() => {
     if (!words || !find) return { found: null, unsure: false, old: false };
     const now = typing ? soFar(words, find) : find(words);
     if (now) return { found: now, unsure: !!now.unsure, old: false };
@@ -219,6 +237,7 @@ export function BreadPage() {
     const then = before ? find(before) : null;
     return { found: then && !then.unsure ? then : null, unsure: false, old: true };
   }, [words, typing, find]);
+  const found = useMemo(() => (anyKind && show ? ofKind(anyKind, show) : anyKind), [anyKind, show]);
 
   return (
     <div className="ab-range" data-searching={words !== "" || undefined}>
@@ -264,7 +283,7 @@ export function BreadPage() {
         </div>
       </div>
       <div className="ab-wrap ab-chips" role="group" aria-label="Kinds of bread">
-        <button type="button" aria-pressed={!show} onClick={showAll}>
+        <button type="button" aria-pressed={!show} onClick={everyKind}>
           All
         </button>
         {GROUPS.map((g) => (
@@ -278,6 +297,18 @@ export function BreadPage() {
         {old && <p>Looking…</p>}
         {words && !find && <p>{missing ? "The search didn’t load. Ask us, or choose a kind above." : "Looking…"}</p>}
         {found && !old && <p>{found.line}</p>}
+        {!old && found?.either && (
+          <div className="ab-either">
+            <p>
+              Do you want {found.either.what}, or no {found.either.what}?
+            </p>
+            {([["We want", found.either.yes], ["Leave out", found.either.no]] as const).map(([label, order]) => (
+              <button key={label} type="button" className="ab-more" onClick={() => (setTyping(false), write(order))}>
+                {label} {found.either!.what}
+              </button>
+            ))}
+          </div>
+        )}
         {!old && found?.rest && <p className="ab-rest">{found.rest}</p>}
         {!old && found?.note && found.note !== found.line && <p>{found.note}</p>}
       </div>
@@ -304,7 +335,7 @@ export function BreadPage() {
           {found && found.near.length > 0 && <Rows items={found.near} closest typed={words} open={openAsk} old={old} />}
           <p className="ab-diet">{DIET}</p>
           <button type="button" className="ab-more ab-every" onClick={showAll}>
-            Show all {BREADS.length} items
+            Clear the search and show all {BREADS.length}
           </button>
         </div>
       )}

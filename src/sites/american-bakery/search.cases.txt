@@ -6797,15 +6797,13 @@ We may have read that wrong, so we haven’t guessed.
 = Texas Toast, Uncut Loaf | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pita Bread
 
 » buns, no king, brioche
-7 items for part of your order
-Also in your question: brioche.
+7 items
 = Hamburger Buns | Hamburger Buns with Seeds | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Pan de Leche Bun | Stick Bun
 
 » hamburger buns, no seeds, pullman
 These come closest. Your question goes as you typed it.
 If this is for an allergy, ask us: this list doesn’t show ingredients.
-Also in your question: pullman.
-~ Hamburger Buns | Wheat Hamburger Buns
+~ Hamburger Buns | Wheat Hamburger Buns | Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
 
 » no pita, brioche
 We may have read that wrong, so we haven’t guessed.
@@ -8676,9 +8674,8 @@ We may have read that wrong, so we haven’t guessed.
 We may have read that wrong, so we haven’t guessed.
 
 » buns, no brioche for now, pita
-9 items for part of your order
-Also in your question: pita.
-= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+10 items, leaving out brioche
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pita Bread
 
 » not today
 We may have read that wrong, so we haven’t guessed.
@@ -8712,7 +8709,6 @@ Also in your question: sliced.
 » 10 pita, no taro, wheat
 Without “wheat” in the name
 If this is for an allergy, ask us: this list doesn’t show ingredients.
-Also in your question: wheat.
 = Pita Bread
 
 » we're out of pita and brioche. what else do you have
@@ -11163,14 +11159,12 @@ Also in your question: pita.
 = Pumpkin Pie | Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
 
 » pies, no pie crust, pullman
-2 items for part of your order
-Also in your question: pullman.
-= Pumpkin Pie | Custard Pie
+10 items, leaving out pie crust
+= Pumpkin Pie | Custard Pie | Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
 
 » pies, no crust, pullman
-2 items for part of your order
-Also in your question: pullman.
-= Pumpkin Pie | Custard Pie
+These come closest. Your question goes as you typed it.
+~ Pumpkin Pie | Custard Pie | Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
 
 » no pie crust, just pumpkin
 1 item

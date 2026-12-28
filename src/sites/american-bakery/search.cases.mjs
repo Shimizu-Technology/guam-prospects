@@ -1091,6 +1091,22 @@ for (const [a, isA] of PAIRED) {
   for (const typed of ["raisin roll no 12 pieces", "rolls no 12 pcs"]) none(typed, (b) => /12 pieces/.test(b.pack), "Turned down 12 pieces:");
 }
 
+/* 10zi. One bread by itself after a "no" and a comma is wanted. A list there, or only a kind, can be read two ways: the page asks, and shows none of it until they say. */
+{
+  const rows = (text) => anyRow(find(text)).map((b) => b.name).sort().join(" | ");
+  for (const [text, same] of [["pita, no focaccia, croutons", "pita and croutons"], ["wheat bread, no pita, focaccia", "wheat bread and focaccia"], ["no taro, our customers hate it, 5 pan de sal", "pan de sal"], ["no brioche because it goes stale, hamburger buns", "hamburger buns"], ["taro x, pan de sal 2 cs", "pan de sal"], ["cut the taro, 3 cs pan de sal", "pan de sal"], ["no need taro, pan de sal lang", "pan de sal"], ["is there no more taro?", "taro rolls"]]) {
+    typedAll.push(text);
+    check(text, rows(text) === rows(same) && !find(text).either, `The same breads as “${same}”:`);
+  }
+  for (const [text, held, list] of [["pita, no focaccia, croutons and taro rolls", /^(?:Focaccia|Croutons|Taro)/, "croutons and taro rolls"], ["buns, no brioche, king", /Brioche|King/, "king"], ["rolls, no taro, raisin", /Taro|Raisin/, "raisin"]]) {
+    const { either } = find(text);
+    typedAll.push(text);
+    none(text, (b) => held.test(b.name), "Shown before they said:");
+    check(text, either?.what === list && !find(either.yes).either && !find(either.no).either && rows(either.no) === rows(text) && rows(either.yes) !== rows(text), "It asks once, and either answer settles it:");
+  }
+  for (const text of ["rolls no milc", "rolls no porck", "rolls no egss", "no wheat because my son is sick, pita"]) check(text, !anyRow(find(text)).length && /^We can’t tell/.test(find(text).line), "As careful as the word it means:");
+}
+
 /* 10u. A complaint nobody taught the search. What it's about never stands in the list beside the rest of the order. */
 const COMPLAINTS = ["is overkill", "are too soft for us", "was a flop", "cost too much", "went stale", "sat on the shelf", "got sent back", "need not apply", "didn't sell", "won't work", "we have plenty of", "make people mad", "can stay there"];
 const ABOUT = [["wheat", (b) => /wheat/i.test(b.name)], ["king size", (b) => /king/i.test(b.name)], ["the japanese ones", (b) => /japanese/i.test(b.name)], ["taro", (b) => /taro/i.test(b.name)], ["brioche", (b) => /brioche/i.test(b.name)], ["the uncut one", (b) => /uncut/i.test(b.name)], ["raisin", (b) => /raisin/i.test(b.name)], ["the 28 oz", (b) => /28 oz/.test(b.pack)], ["the ones with seeds", (b) => /seeds/i.test(b.name)], ["the spanish one", (b) => /spanish/i.test(b.name)]];

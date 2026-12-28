@@ -737,6 +737,14 @@
     letter-spacing: -0.01em;
     text-wrap: balance;
   }
+  & .ab-either {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+  }
+  & .ab-either p {
+    flex-basis: 100%;
+  }
   /* "Without “wheat” in the name" says what the rows are. */
   & .ab-count[data-head] p:first-child {
     color: var(--bark);
