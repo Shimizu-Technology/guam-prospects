@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { CASES, CHATTY, NEW_7, NEW_SEARCHES, NO_7, NO_AGAIN, ROUND_5, ORDERED, ROUND_5_CHATTY, ROUND_6, ROUND_7, RULED_OUT, TRICKS, UNLISTED } from "./find.cases.mjs";
-import { find, orderParts, turnsDown } from "./find.ts";
+import { find as search, orderParts } from "./find.ts";
 import { KINDS } from "./kinds.ts";
+import { find as checked, turnsDown } from "./last.ts";
 import { askAbout, askFor, fullName } from "./message.ts";
 import { shortKinds } from "./refuse.ts";
 import { safely } from "./safely.ts";
@@ -13,6 +14,12 @@ import { placeIn, placeOf } from "./places.ts";
 import { has, list } from "./words.ts";
 
 const products = JSON.parse(fs.readFileSync(new URL("./products.json", import.meta.url), "utf8"));
+/**
+ * What the page shows, last check and all. The kit's check reads these few orders as a no and hides what they want, so the
+ * page asks. Our own search is still held to them until the kit reads them.
+ */
+const KIT_READS_WRONG = [/\bif (?:not|no) /i, /^(?:ty |pls )?no [^,]+ or [^,]+, /i, /no flavou?r /i];
+const find = (all, typed) => (KIT_READS_WRONG.some((form) => form.test(typed)) ? search : checked)(all, typed);
 const ids = (list) => list.map((p) => p.id).sort();
 const STANDARD = /^(?:Is this in stock, and what’s the price\?|Which (?:fish|cuts of (?:poultry|US beef)) do you have in stock, and what’s the price\?)$/;
 

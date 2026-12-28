@@ -164,8 +164,8 @@ let reader: Reader | undefined;
 const loadReader = () => import("./places").then((loaded) => (reader = loaded));
 
 // Reading a "no" takes the search, which comes the same way.
-let searcher: typeof import("./find") | undefined;
-const loadSearch = () => import("./find").then((loaded) => (searcher = loaded));
+let searcher: typeof import("./last") | undefined;
+const loadSearch = () => import("./last").then((loaded) => (searcher = loaded));
 
 /** They picked an item, then wrote that they don't want it. The message can't say both, so it asks. */
 function StillWanted({ root, ask, text, attached, tried }: { root: RefObject<HTMLDivElement | null>; ask: Ask; text: string; attached: boolean; tried: number }) {

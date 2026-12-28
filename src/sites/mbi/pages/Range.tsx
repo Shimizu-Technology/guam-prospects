@@ -1,7 +1,8 @@
 import { useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
-import type { find as Find, Found, Service } from "../find";
+import type { Found, Service } from "../find";
+import type { find as Find } from "../last";
 import type { placeIn as PlaceIn } from "../places";
 import { ADDRESS, CNMI, CNMI_MAIL, GUAM, HOURS, KINDS, PRODUCTS, type Product } from "../hours";
 import { askAbout, askFor, kindsOf, pack, type Ask } from "../message";
@@ -31,7 +32,7 @@ function Row({ product: p, found, ask }: { product: Product; found?: Found; ask:
 let finder: typeof Find | undefined;
 let reader: typeof PlaceIn | undefined;
 const loadFinder = () =>
-  Promise.all([import("../find"), import("../places")]).then(([{ find }, { placeIn }]) => {
+  Promise.all([import("../last"), import("../places")]).then(([{ find }, { placeIn }]) => {
     reader = placeIn;
     finder = safely(find);
     return finder;
@@ -364,6 +365,7 @@ export function RangePage() {
                 if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
                 e.preventDefault();
                 save();
+                setRested(typed);
                 if (!typed) return;
                 // On a phone the keyboard goes away, so the results are what's left on screen.
                 if (window.matchMedia("(pointer: coarse)").matches) box.current?.blur();
@@ -420,7 +422,7 @@ export function RangePage() {
               Ask us
             </button>
           )}
-          {found && found.missing.length > 0 && (
+          {found && rested === typed && found.missing.length > 0 && (
             <div className="mbi-also">
               <p>Also in your question: {found.missing.join(", ")}.</p>
               {!askFirst && (
