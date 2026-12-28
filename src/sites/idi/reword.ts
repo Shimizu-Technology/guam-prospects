@@ -425,7 +425,7 @@ const ofThem = (text: string, names: Names) => text.replace(ONES, (all, before: 
   return kind && !names(flavor) && !/\d|[,;.]/.test(before) && !/\b(?:no|not|without|except)\b/i.test(`${before} ${thing} ${flavor}`) ? `need ${flavor} ${kind}` : all;
 });
 /** "Get rid of everything except the bagels" is only the bagels. */
-const ONLY_THESE = /^\s*(?:please |pls |can (?:you|we) )?(?:get rid of|cancel|remove|drop|skip|nix|scratch|take off|cut) (?:everything|all of it|it all|all)(?: else)? (?:except|but)(?: for)? /i;
+export const ONLY_THESE = /^\s*(?:please |pls |can (?:you|we) )?(?:get rid of|cancel|remove|drop|skip|nix|scratch|take off|cut) (?:everything|all of it|it all|all)(?: else)? (?:except|but)(?: for)? /i;
 const SMILE = "(?:[:;]['’]?-?[)(DPp3]|\\p{Extended_Pictographic}|\\u200d|\\ufe0f|\\p{Emoji_Modifier})";
 /** "Thanks", "hi" and a smile at the very end. */
 export const SIGN_OFF = new RegExp(`(?:[\\s,;.!]*(?:\\b(?:${MANNERS}|hi|hello|hey)\\b|${SMILE}))*[\\s,.!]*$`, "iu");
@@ -499,6 +499,8 @@ const ALL_NON = /^(.*[a-z]),? (?:(?:and )?(?:all|both|each)(?: of (?:them|those)
 /** Lowercase text, before the kit reads its "no". Swaps and orders that take the long way round, put as "no A, need B". */
 export function longWay(text: string, goods: Names, listed: Names): string {
   return text
+    // "Can the croissants, send scones"
+    .replace(/(^|[,;.!\n]\s*)can the ([a-z' ]+?)(?=\s*(?:$|[,;.!\n]))/g, (all, before: string, what: string) => (goods(what) ? `${before}no ${what}` : all))
     // "Sub in muffins for the bagels"
     .replace(/\b(?:sub|substitute) in (?=[^,;.!?\n]+ for )/g, "swap in ")
     // "Swap in blueberry muffins for the chocolate ones"

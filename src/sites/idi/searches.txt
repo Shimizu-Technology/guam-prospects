@@ -1556,7 +1556,7 @@ no quote for friday, 3 cs bagels | *bagels |  |
 switch vendors with bread and buns | *buns |  |
 croissants 16/20, no 12 x 1 lb |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
 croissants 16/20, no 12 × 1 lb |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
-croissants, no 12 lb | *croissants | *croissant doughs |
+croissants, no 12 lb | Almond filled croissant; Chocolate bar croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | *croissant doughs |
 muffins, no 12 x 1 lb | *muffins | *batters |
 muffin batter, no 2 x 10 lb |  | *muffins |
 bagels no 24 packs | *bagels |  |
@@ -1980,7 +1980,7 @@ croissants, no butter croissants, and brownies | Almond filled croissant; Chocol
 got enough butter croissants, send almond | Almond filled croissant |  |
 almond croissants yes butter croissants no | Almond filled croissant |  |
 muffins, blueberry is a no tnx | Chocolate muffin; Banana nut muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
-croissants, no 12 lb, hi | *croissants | *croissant doughs |
+croissants, no 12 lb, hi | Almond filled croissant; Chocolate bar croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | *croissant doughs |
 we're good on muffins, need scones, nothing raw | *scones |  |
 croissants, allergic to butter |  |  | can’t tell
 cookies, zilch peanut butter | Chocolate chip cookie; Cinnamon oat raisin cookie | Oreo cookie cheesecake |
@@ -2605,7 +2605,7 @@ which bagels are 4 oz | Everything bagel |  |
 frosted donuts 12 pack | Frosted mini donuts |  |
 no muffins, need muffin batter | *batters |  |
 hold the muffins, double the muffin batter | *batters |  |
-cancel the chocolate muffins, keep the muffin batter | *batters |  |
+cancel the chocolate muffins, keep the muffin batter | Cappuccino muffin batter; Blueberry muffin batter; Banana nut muffin batter |  |
 cancel the chocolate muffins, keep the muffins | Banana nut muffin; Blueberry muffin | Cappuccino muffin batter; Blueberry muffin batter; Banana nut muffin batter |
 im good on croissants, send croissant dough | *croissant doughs |  |
 muffin batter, no muffins | *batters |  |
@@ -2623,7 +2623,7 @@ we're good with croissants, hold the muffins |  |  | can’t tell
 croissants loaded with almonds, add scones |  | Almond filled croissant; Chocolate scone; Blueberry scone | asks first
 add scones to my order and cancel bagels | *scones |  |
 don't cancel the bagels, add scones |  |  | can’t tell
-hold the bagels for me, send scones | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
+hold the bagels for me, send scones | *scones |  |
 hold 2 cs bagels, send 3 cs scones |  | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone | asks first
 can you drop 5 cs bagels tomorrow, add 2 cs scones |  | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |
 is everything but the bagels in stock? | Sandwich ciabatta square; Classic white round top loaf … 44 |  |

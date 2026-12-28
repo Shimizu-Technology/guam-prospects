@@ -3,6 +3,7 @@ import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { brandName, BREADS, SHEET_FOODS, SHEETS, type Bread, type SheetId } from "./data";
 import { digits, limits, marked, MARKS, plain, printed, read, within, type Measure } from "./measure";
+import { refusedRow as saidNo } from "./lastCheck";
 import { BY_PLACE, changes, details, LATER, longWay, MANNERS, NOT_WHO, noneOrdered, orderly, refusedCounts, restOf, roundabout, sameUnit, SIGN_OFF, unpacked, WHO_ASKS, whoAndWhere, yesAndNo } from "./reword";
 import { ABOUT_BREAD, ASKING, CUTS, DESCRIBE, FILLER, FLAVORS, FORMS, GOODS, ICED, IMPLIES, KIN, KINDS, BESIDE, LOOKS, MADE_INTO, MAYBE, ON_LECHEF, OTHER_AFTER, OTHER_BEFORE, OTHER_BREADS, OTHER_SALES, PAIRS, REAL, NO_SHEET, ON_FREEZE, ONLY_ON_LECHEF, SAME, SHEET_SAME, SOFT, TALK, TOPPINGS } from "./words";
 
@@ -1353,8 +1354,8 @@ const leavesOut = (typed: string) => NO_WORD.test(typed) || saysNo(typed, NAMES)
 const listing = (typed: string, matches: Bread[]): Found => ({ typed, matches, all: false, clear: true, several: false, closest: [], byName: false, maybe: [], need: false, missed: [] });
 const answered = (f: Found) => !f.need && !f.unsure && !f.other && !f.absent && !f.unlisted && !f.unsaid && !f.notHere && (f.matches.length + f.closest.length > 0 || f.sheet !== undefined || f.sheets !== undefined || f.browse === true || f.help !== undefined);
 /** What to show while they're still typing. Null is neither rows nor a "we couldn't": the page waits. A "no" never gets a guess. */
-export function midway(typed: string, found: Found = find(typed)): Found | null {
-  if (leavesOut(typed)) return answered(found) ? found : null;
+function partwayThrough(typed: string, found: Found): Found | null {
+  if (leavesOut(typed) || found.need === "leave") return answered(found) ? found : null;
   const begun = begins(typed);
   if (answered(found)) {
     // "Everything" is also the start of a bagel.
@@ -1384,11 +1385,39 @@ function unpackedIn(found: Found): Found {
   if (matches.length + closest.length === 0) return { ...found, matches, closest, all: false, clear: false, missed: [], maybe: [], need: "order" };
   return { ...found, matches, closest, all: false, clear: matches.length > 0, without: [...(found.without ?? []), said] };
 }
+/** Whether they said no to something this row prints. The group isn't passed: "Bread and buns" is over every loaf. */
+const refusedRow = (typed: string, b: Bread) => saidNo(typed, [b.brand, b.name, b.size, b.pack].filter(Boolean).join(" "));
+/** The kit's last check, over every row and sheet about to show. It only takes away. With nothing left, their own words go to Sales. */
+function lastly(found: Found): Found {
+  const stays = (b: Bread) => !refusedRow(found.typed, b);
+  const sheetStays = (id: SheetId) => !saidNo(found.typed, SHEETS.find((s) => s.id === id)?.name ?? "");
+  const [matches, closest] = [found.matches.filter(stays), found.closest.filter(stays)];
+  const sheet = found.sheet && sheetStays(found.sheet) ? found.sheet : undefined;
+  const sheets = found.sheets?.filter(sheetStays);
+  const offer = found.offer && lastly({ ...found.offer, typed: found.typed });
+  const checked = { ...found, matches, closest, sheet, sheets: sheets?.length ? sheets : undefined, offer: offer && offer.matches.length + offer.closest.length > 0 ? offer : undefined };
+  const before = found.matches.length + found.closest.length + (found.sheet ? 1 : 0) + (found.sheets?.length ?? 0);
+  const after = matches.length + closest.length + (sheet ? 1 : 0) + (sheets?.length ?? 0);
+  if (after === before) return checked;
+  if (after === 0 && !found.need && !found.unsure) return { ...checked, all: false, clear: false, several: false, missed: [], maybe: [], need: "order" };
+  return { ...checked, all: false, clear: found.clear && matches.length > 0 };
+}
 export function find(typed: string): Found {
-  const found = unpackedIn(justOneKind(typed) ?? besideNo(typed) ?? readAll(typed));
+  // "No donuts, just powdered": the powdered ones are donuts, so the check reads only what they do want.
+  const one = justOneKind(typed);
+  if (one) return { ...lastly({ ...one, typed: typed.replace(/^.*?[,;.]\s*(?=(?:just|only)\b)/is, "") }), typed };
+  return lastly(search_(typed));
+}
+/** What to show while they're still typing, after the same last check. */
+export function midway(typed: string, found: Found = find(typed)): Found | null {
+  const partway = partwayThrough(typed, found);
+  return partway && lastly(partway);
+}
+function search_(typed: string): Found {
+  const found = unpackedIn(besideNo(typed) ?? readAll(typed));
   // "Blueberry bag" is halfway to a bagel. "Ham" alone is ham.
   const another = found.other !== undefined && !/\w\s+\w/.test(typed.trim());
-  if (found.need === "diet" || answered(found) || another || found.absent || found.unlisted || found.unsaid || found.notHere || leavesOut(typed)) return found;
+  if (found.need === "diet" || found.need === "leave" || answered(found) || another || found.absent || found.unlisted || found.unsaid || found.notHere || leavesOut(typed)) return found;
   const begun = begins(typed);
   return begun.length > 0 ? listing(typed, begun) : found;
 }
@@ -1577,6 +1606,7 @@ export function namesAnother(typed: string, tapped: string): boolean {
     const sheet = SHEETS.find((s) => s.name === tapped);
     return sheet !== undefined && asked.length > 0 && !asked.includes(sheet.id);
   }
+  if (refusedRow(typed, bread)) return true;
   if (!found.unsure && (found.matches.includes(bread) || found.closest.includes(bread))) return false;
   const { no, yes } = sides(sentences(clarify(typed)));
   const goods = (part: Token[]) => part.some((t) => t.means.some((m) => food(m) && !/^(?:pack|sheet)$/.test(m)));
