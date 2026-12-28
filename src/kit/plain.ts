@@ -342,6 +342,11 @@ const DOUBT = /\b(?:subtract\w*|deduct\w*|delet\w*|eliminat\w*|withh[eo]ld\w*|ba
 function lastTime(parts: readonly string[]): readonly string[] {
   const PAST = /^\W*(?:(?:so|but|and|we|i) )*last (?:time|week|month|order|delivery|year)\b(?!['\u2019]?s)|(?<!\b(?:like|as|from|since|than|the|our|my|your) )\blast (?:time|week|month|order|delivery|year)(?: (?:so|and|but|then))?\W*$/i;
   const NOW = /\bthis (?:time|week|month|order|delivery|year|round)\b/i;
+  // "got taro, wanted pita", "you sent taro, we ordered pita"
+  const GOT = /^\W*(?:(?:hi|hello|hey|so|but|and|we|i|you|u|they|guys|just)[\s,]+)*(?:got|received|sent(?: us| me)?|delivered) (?:(?:the|some|a|\d+|cs|cases?) )*\p{L}[^?]*$/iu;
+  const WANTED = /^\W*(?:(?:but|and|we|i|had|actually) )*(?:wanted|ordered|asked for) (?=[\p{L}\d])/iu;
+  const got = parts.filter((part) => GOT.test(part) && !WANTED.test(part));
+  if (got.length && parts.some((part) => WANTED.test(part))) return got;
   const past = parts.filter((part) => PAST.test(part) && !NOW.test(part));
   if (!past.length || !parts.some((part) => NOW.test(part) && !PAST.test(part))) return [];
   return parts.some((part) => /\b(?:same|again|repeat|more|another|usual)\b/i.test(part)) ? parts : past;
@@ -467,7 +472,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     else if (sideOfSwap(part) !== part) refusing = false;
     // "do not include X with my Y", "last time X, this time Y"
     else if (matched(part) && /^\W*with (?:my|our|this) /i.test(part) && /\b(?:don['\u2019]?t|do not) (?:include|send|put|add|bring) [^,.;!?\n]*$/i.test(parts[at - 1] ?? "")) refusing = false;
-    else if (past.length && past.length < parts.length && /\bthis (?:time|week|month|order|delivery|year|round)\b/i.test(part) && !past.includes(part)) refusing = false;
+    else if (past.length && past.length < parts.length && /\bthis (?:time|week|month|order|delivery|year|round)\b|^\W*(?:(?:but|and|we|i|had|actually) )*(?:wanted|ordered|asked for) /i.test(part) && !past.includes(part)) refusing = false;
     else if (/^\W*(?:(?:so|but|and|please|pls) )?instead of [^,.;!?\n]*$/i.test(parts[at - 1] ?? "") && at === 1 && parts.length === 2) refusing = false;
     if (packing(part)) {
       refusing = true;
