@@ -1,0 +1,49 @@
+{
+  "held": true,
+  "routes": [
+    "",
+    "list",
+    "origins",
+    "contact"
+  ],
+  "slug": "pacific-produce",
+  "businessName": "Pacific Produce",
+  "shortName": "Pacific Produce",
+  "structure": "cafeteria-tray",
+  "loadBackground": "#243b4b",
+  "theme": {
+    "slab": "#243b4b",
+    "ink": "#10222e",
+    "blue": "#0b4f7d",
+    "steel": "#c3c9d1",
+    "cool": "#e3e9ec",
+    "paper": "#f7f8f7"
+  },
+  "preloadFonts": [
+    "special-gothic-latin-standard-normal"
+  ],
+  "imagery": {
+    "hero": {
+      "image": "desktop-tray",
+      "mobileImage": "phone-tray",
+      "splitAt": 900,
+      "sizes": "100vw",
+      "mobileSizes": "100vw",
+      "alt": "A drawn steel cafeteria tray seen from above, with photos of real food in its compartments"
+    }
+  },
+  "signatureMoment": {
+    "heading": "One tray, one supplier",
+    "story": "The card names the food that’s picked and asks Pacific Produce about it. Pick another compartment and the card follows, or show a second food in the same one. With reduced motion the change is instant."
+  },
+  "system": [
+    {
+      "name": "Compartments",
+      "use": "Every list, filter and contact detail sits in a pressed compartment: meat and fish, vegetables, fruit, pasta and oatmeal, canned goods, pantry. The container for each origin gets a tray too."
+    },
+    {
+      "name": "Cans",
+      "use": "Big kitchen cans, 10 lb. size, seen from above with photos of what’s inside."
+    }
+  ]
+}
