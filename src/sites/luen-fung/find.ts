@@ -99,6 +99,8 @@ export interface OrderPart {
   missed?: string[];
   gone?: Gone;
   cant?: "skin" | "bones";
+  /** "All non breaded" was said of this too, and its lines don't print that. */
+  untold?: string;
 }
 
 /* ---------------------------------------------------------------- the search, taken apart */
@@ -2304,7 +2306,23 @@ const TO_PLACE = /[\s,.;]+(?:please )?(?:deliver(?:ed)?|delivery|drop(?:ped)? of
 const TO_STREET = /[\s,.;]+(?:to|at) \d{1,5}[a-z]? (?:[a-z.]+ ){0,4}(?:(?:dr|drive|st|street|rd|road|ave|avenue|blvd|way|ln|lane)\b|(?:route|rte|hwy|highway|marine corps) \d{1,3}\b)[^;\n?\d]*$/i;
 const TO_ADDRESS = /[\s,.;]*\b(?:(?:please|pls|can you|and) )*(?:deliver(?:ed)?|delivery|drop(?:ped)?(?: (?:it|them|this))?(?: off)?|send (?:it|them|this)|ship(?:ped)?(?: (?:it|them|this))?|bring (?:it|them|this)) (?:to|at) \d{1,5}[a-z]? [a-z][^,;\n?]*(?:, ?[a-z]+)?[\s.!]*$/i;
 /** "Mosa's - 4 cs napkins", "P.O. 4471 - 12 bx forks": who's asking, or the number they file it under, is no part of the order. */
-function withoutWho(typed: string, pages: Book): string {
+const SOME_SIZES = "\\d{1,3}(?:\\.\\d+)?(?:(?:\\s*,\\s*|\\s+)\\d{1,3}(?:\\.\\d+)?)*\\s*,?\\s*(?:and|or|&)\\s*\\d{1,3}(?:\\.\\d+)?";
+const ONE_UNIT = "(?:oz|ounces?|z|inch(?:es)?|in|lbs?|pounds?|gal|gallons?|ct|count)";
+const NO_SIZES = new RegExp(`(?<=\\b(?:no|not|without) (?:the )?)(?<sizes>${SOME_SIZES})[ -]?(?<unit>${ONE_UNIT})\\b`, "gi");
+const SIZES_THING = new RegExp(`(?<=^|[,;\\n]\\s*|\\b(?:need|want|send|get|have|sell|please|pls|cs|cases?|of|for)\\s+)(?<sizes>${SOME_SIZES})[ -]?(?<unit>${ONE_UNIT}) (?<thing>[a-z][a-z' -]*?)(?=\\s*(?:$|[,;.!?\\n]))`, "gi");
+const THING_SIZES = new RegExp(`(?<=^|[,;\\n]\\s*)(?<thing>[a-z][a-z' -]*?) (?<sizes>${SOME_SIZES})[ -]?(?<unit>${ONE_UNIT})(?=\\s*(?:$|[,;.!?\\n]))`, "gi");
+/** "8 12 and 16 oz foam cups" is three sizes of one thing. */
+function eachSize(typed: string): string {
+  const sizes = (text = "") => text.match(/\d+(?:\.\d+)?/g) ?? [];
+  const each = (all: string, ...rest: unknown[]) => {
+    const { sizes: some, unit, thing = "" } = rest.at(-1) as Record<string, string | undefined>;
+    return /\b(?:and|or|no|not|non|without|except)\b/i.test(thing) ? all : sizes(some).map((n) => `${n} ${unit} ${thing}`).join(", ");
+  };
+  return typed.replace(NO_SIZES, (...all: unknown[]) => { const { sizes: some, unit } = all.at(-1) as Record<string, string | undefined>; return sizes(some).map((n) => `${n} ${unit}`).join(" or "); }).replace(SIZES_THING, each).replace(THING_SIZES, each);
+}
+function withoutWho(said: string, pages: Book): string {
+  const each = overAll(said, pages);
+  const typed = eachSize(each ? (BODY_PART.test(each.no) ? each.items.map((item) => `${item} ${each.no}`).join(", ") : `${each.items.join(", ")}, ${each.no}`) : said.replace(/\bunwrapped straws?\b/gi, "straws no wrap"));
   // "-Joe", "(Joe @ Proa)" and "deliver to 123 Marine Corps Dr" are who it's from and where it goes.
   const signed = signature(typed);
   const left = (signed ? typed.slice(0, -signed.length) : typed).replace(TO_ADDRESS, "").replace(TO_STREET, "").replace(NOTE_AT_END, "").replace(/^\W*(?:(?:hi|hey|hello|please|pls)\b\W*)*circle k\b(?: (?:in |at )?(?:tamuning|tumon|dededo|yigo|mangilao|hag[aå]t[nñ]a|agana|barrigada|harmon|agat|santa rita|sinajana|yona|mongmong|maite|piti|chalan pago))?[\s:,–—-]*(?=[a-z\d])/i, "").replace(/\bany (?:flavou?rs?|kinds?|types?|ones?|sorts?) (?:but|except)\b/gi, "except").replace(/\b(?:(?:we|i) )?(?:don['’]?t|do not) have an? (?:supplier|vendor|source) for(?= )/gi, "need").replace(/^((?!.*\ball of it\b)[^,;.\n]*[a-z] )'?cept(?= [a-z])/i, "$1except").replace(/\b(?:(?:we|i) )?(?:(?:could|can|will|[a-z]*['’]ll) )?(?:live|go|do|manage|down to) (?:without|no) (?=[a-z])/gi, "no ");
@@ -2400,12 +2418,21 @@ function noAtTheEnd(asked: string, pages: Book): TheirNo | { want: string; out?:
   if (sorry?.no && sorry.yes && single(sorry.yes) && single(sorry.no) && !saysNo(sorry.yes) && !saysNo(sorry.no) && !mayHurt(sorry.no)) return inWords([sorry.yes], thingsNamed(sorry.no, pages) ?? [], []);
   // "I'm good on chicken thighs, just the noodles", "noodles, chicken thighs not till friday": it's about when, never what they can't eat.
   const off = (asked.match(/^\W*(?:(?:hi|hey|hello)\W+)?(?:(?:i|we)(?:['’]?(?:m|re)| am| are) )?(?:all |still )?(?:good|set|fine|ok|okay|stocked) (?:on|for) (?<no>[^,.;!?\n\d]+?)\s*[,.;]\s*(?:(?:just|only|we|i|so|but|need|send) )+(?:the )?(?<yes>[^,.;!?\n]+?)[\s.!]*$/i)
+    // "Shrimp not today, 2 cs squid", "forks is a no this week, napkins 2 cs".
+    ?? asked.match(/^\W*(?<no>[^,.;!?\n\d]+?) (?:(?:is|are) )?(?:a )?(?:no|not|off|out) (?:for )?(?:today|tonight|this (?:time|week|month|order))\s*[,.;]\s*(?:(?:just|only|but|need|send) )*(?<yes>[^,.;!?\n]+?)[\s.!]*$/i)
     ?? asked.match(/^\W*(?<yes>[^,.;!?\n]+?)\s*[,.;]\s*(?<no>[^,.;!?\n\d]+?) not (?:till?|until|before) [a-z][^,.;!?\n]*[\s.!]*$/i)
     ?? asked.match(/^\W*(?<no>[^,.;!?\n\d]+?) (?:next (?:month|week|time|order)|later|tomorrow|another (?:day|time))\s*[,.;]\s*(?:(?:just|only|need|send) )*(?<yes>[^,.;!?\n]+?) (?:now|today|for now|right now)[\s.!]*$/i))?.groups;
   if (off?.no && off.yes && single(off.yes) && single(off.no) && !saysNo(off.yes) && !saysNo(off.no)) return { ...inWords([off.yes], thingsNamed(off.no, pages) ?? [], []), ...(mayHurt(off.no) || mayHurt(off.yes) ? { back: true as const } : {}) };
   // "Last time forks, this time napkins", "the customers don't like forks, send napkins": the order is the second.
   const was2 = OLD_AND_NEW.map((said) => asked.match(said)?.groups).find((said) => said?.no && said.yes);
   if (was2?.no && was2.yes && single(was2.no) && single(was2.yes) && !saysNo(was2.yes) && !saysNo(was2.no)) return { ...inWords([was2.yes], thingsNamed(was2.no, pages) ?? [], []), ...(mayHurt(was2.no) || mayHurt(was2.yes) ? { back: true as const } : {}) };
+  // "Wontons - 2, siu mai - 0, spring rolls - 3": none of the one with a nought.
+  const counted = asked.split(/\s*[,;\n]\s*/).map((piece) => piece.match(/^\W*(?<thing>[a-z][a-z' ]*?)\s*[-–—:]\s*(?<n>\d{1,3})[\s.!]*$/i)?.groups);
+  if (counted.length > 1 && counted.every((piece) => piece?.thing && !saysNo(piece.thing)) && counted.some((piece) => Number(piece?.n) === 0) && counted.some((piece) => Number(piece?.n) > 0)) {
+    const rows = counted.map((piece) => ({ none: Number(piece?.n) === 0, said: Number(piece?.n) === 0 ? (piece?.thing ?? "") : `${piece?.n} ${piece?.thing}`, lines: findOnce(pages.every, piece?.thing ?? "").lines }));
+    const [none, some] = [true, false].map((no) => rows.filter((row) => row.none === no)) as [typeof rows, typeof rows];
+    if (rows.every((row) => row.lines.length > 0) && !none.some((row) => row.lines.some((l) => some.some((other) => other.lines.includes(l))))) return { want: some.map((row) => row.said).join(", "), out: none.map((row) => row.said).join(", ") };
+  }
   // "Cancel the forks keep the napkins", "hold the forks, double the napkins".
   const swap = asked.match(SWAPS)?.groups;
   if (swap?.no && swap.yes && !/\b(?:until|till?|for|from|about|following)\b/i.test(swap.no) && single(swap.no) && single(swap.yes) && !saysNo(swap.yes)) return { ...inWords([swap.yes], [swap.no], []), ...(mayHurt(swap.no) ? { back: true as const } : {}) };
@@ -2505,9 +2532,35 @@ export function findWanted(all: Line[], typed: string): Found {
   const pages = bookOf(all);
   const asked = byName(all, pages, typed.trim().replace(/\s+/g, " ")) ? typed : withoutWho(typed, pages);
   const { found, not } = findTheirs(all, asked, pages);
-  const read = plainMatch(all, neverMissed(noBeatsYes(found, asked, not, pages)), asked);
+  const read = notPrinted(all, plainMatch(all, ourWay(neverMissed(noBeatsYes(found, asked, not, pages)), asked), asked), overAll(typed, pages));
   // "Not dinner napkins" was our way of putting "other than dinner napkins".
   return read.leftOut.some((text) => /^not /.test(text) && !typed.includes(text)) ? { ...read, leftOut: read.leftOut.map((text) => (typed.includes(text) ? text : text.replace(/^not /, ""))) } : read;
+}
+/** "Shrimp, squid and scallops all non breaded": the no at the end is about every one of them. */
+const OVER_ALL = /^(?<list>[^.;!?\n]+?),?\s+(?:(?:all(?: of (?:it|them))?|both|each|every ?(?:thing|one))\s+(?:of (?:it|them)\s+)?(?<no>non|no|not|without|w\/o|minus)[ -](?<trait>[a-z][a-z '-]*?)|(?:(?:all|both|every ?thing)\s+)?\((?:(?:all|both|every ?thing) )?(?<no2>non|no|not|without|w\/o)[ -](?<trait2>[a-z][a-z '-]*?)\))[\s.!]*$/i;
+const BODY_PART = /\b(?:bones?|skins?|shells?|heads?|tails?)\b/i;
+function overAll(typed: string, pages: Book): { items: string[]; no: string } | null {
+  const said = typed.replace(/(?:[\s,.!]*\b(?:please|pls|plz|thanks?(?: you)?|thx|ty)\b)+[\s.!]*$/i, "").match(OVER_ALL)?.groups;
+  if (!said?.list || saysNo(said.list)) return null;
+  const items = said.list.split(/\s*,\s*(?:(?:and|&) )?|\s+(?:and|&)\s+/i).map((item) => item.trim()).filter(Boolean);
+  if (items.length < 2 || !items.some((item) => (thingsNamed(item, pages) ?? []).length === 1) || !items.every((item) => /^(?:\d{1,3} )?[a-z][a-z' -]*$/i.test(item))) return null;
+  return { items, no: `${said.no ?? said.no2} ${said.trait ?? said.trait2}` };
+}
+/** A row that isn't printed as breaded isn't known to be without it. Foam and paper are printed where it matters. */
+function notPrinted(all: Line[], found: Found, over: ReturnType<typeof overAll>): Found {
+  if (!over || found.kind !== "order" || found.parts.length !== over.items.length || BODY_PART.test(over.no)) return found;
+  const made = new RegExp(`\\b${MATERIAL}\\b`, "i").test(over.no);
+  return { ...found, parts: found.parts.map((p, i) => (p.lines.length > 0 && (!made || p.lines.length >= findOnce(all, over.items[i] ?? "").lines.length) ? { ...p, untold: over.no } : p)) };
+}
+/** The list prints these its own way: NO WRAP and PLASTIC WRAP straws, and pans that are FULL or 1/2. */
+function ourWay(found: Found, asked: string): Found {
+  const off: RegExp[] = [];
+  if (/\bstraws?\b/i.test(asked) && /\bwrap(?:ped)?\b|\bunwrapped\b/i.test(asked)) off.push(/\b(?:(?:no|not|non|without)[ -](?:[a-z]+ )?wrap|unwrapped)/i.test(asked) ? /STRAW.*PLASTIC WRAP/ : /STRAW.*NO WRAP|^MUSHROOM/);
+  if (/\bpans?\b/i.test(asked)) {
+    if (/\b(?:no|not|without)\b[^,.;\n]*\bhalf\b/i.test(asked)) off.push(/\bPAN\b.*(?:\b1\/2 (?:SIZE|SMALL)|\bHALF\b)/);
+    if (/\b(?:no|not|without)\b[^,.;\n]*\bfull\b/i.test(asked)) off.push(/\bPAN FULL\b/);
+  }
+  return off.length > 0 ? lessLines(found, (l) => off.some((is) => is.test(l.description))) : found;
 }
 /** "We don't see rice on our list" is never said over rows that print it. */
 function neverMissed(found: Found): Found {

@@ -41,7 +41,8 @@ export const unclearSays = (phrase: string, of: number) => `We couldn’t narrow
 export const unlistedSays = (brands: string[]) => `We don’t see ${brands.length < 2 ? brands.join("") : `${brands.slice(0, -1).join(", ")} or ${brands.at(-1)}`} on our list.`;
 
 /** What a part of an order that isn't just a count of lines says under its heading. */
-export function partSays({ kind, lines, missed, gone, cant }: OrderPart): string {
+export function partSays({ kind, lines, missed, gone, cant, untold }: OrderPart): string {
+  if (untold && lines.length > 0 && !missed && !gone && !cant) return `${kind === "closest" ? "These come closest." : `${items(lines.length)}.`} Our list doesn’t say “${untold}” for ${lines.length === 1 ? "it" : "them"}.`;
   if (cant) return `${cantSays(cant)} It goes with your question.`;
   if (gone) return goneSays(gone);
   if (missed) return missedSays(missed);
