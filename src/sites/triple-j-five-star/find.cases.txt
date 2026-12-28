@@ -2101,7 +2101,7 @@ Kraft? hard no. Simplot fries yes | ~ simplot
 wouldn't touch the Saag's, but Nathan's is great | asks first; none
 burgers are covered, still need strip loin | asks first; ~ strip
 got a bad batch of Pauls last month so California Sunshine it is | none; can help; see office
-ribeye > strip loin, so ribeye | ~ ribeye rib-roast strip tomahawk
+ribeye > strip loin, so ribeye | ~ ribeye rib-roast tomahawk
 remove brisket from my last request, everything else stands | none; can't tell
 no thank you on the short rib, yes on the tri-tip | ~ tri-tip
 Hormel bacon but lose the spam | none; unclear no
@@ -2728,7 +2728,7 @@ brisket no. ribeye yes | ~ ribeye
 brisket please cancel, ribeye 2 cs | none; unclear no
 brisket remove, tri tip 2 cs | = tri-tip
 brisket skip. tri tip 2 cs | ~ tri-tip
-brisket x, ribeye 2 cs | none; unclear no
+brisket x, ribeye 2 cs | ~ ribeye
 brisket, cancel tri tip | = brisket
 brisket, cancel. ribeye 2 cs | = ribeye
 brisket, ribeye, cancel. tri tip | = tri-tip
@@ -2781,7 +2781,7 @@ strip loin wasn't a hit, t-bone 2 cs | none; unclear no
 strip loin, scratch it. t-bone 2 cs | none; unclear no
 t-bone nobody wanted, ribeye 2 cs please | none; unclear no
 tenderloin was returned twice, brisket 2 cs please | none; can help; see office
-tenderloin x, ribeye 2 cs, brisket 1 cs | none; unclear no
+tenderloin x, ribeye 2 cs, brisket 1 cs | ~ ribeye brisket
 tomahawk isn't moving for us anymore, strip loin 2 cs | ~ strip
 tomahawk's too much for us, tenderloin 1 cs | asks first; ~ tenderloin
 tri tip please! brisket: no | ~ tri-tip
@@ -3553,7 +3553,7 @@ short rib 2 cs, tri tip leave it | asks first; ~ short-rib
 short rib 2 cs, tri tip hold | asks first; ~ short-rib
 short rib 2 cs, tri tip on hold | asks first; ~ short-rib
 short rib 2 cs, tri tip skip | ~ short-rib
-short rib 2 cs, tri tip x | none; unclear no
+short rib 2 cs, tri tip x | ~ short-rib
 short rib 2 cs, tri tip 0 | none; unclear no
 short rib 2 cs, tri tip zero | asks first; ~ short-rib
 short rib 2 cs, tri tip none this week | none; unclear no
@@ -4220,7 +4220,7 @@ ribeye no brisket 5 cs short ribs | ~ ribeye short-rib
 ribeye no brisket also short ribs | ~ ribeye short-rib
 ribeye no brisket and no tomahawk also wings | ~ ribeye tyson
 ribeye no brisket and wings | none; can't tell
-ribeye no brisket or wings | none; can't tell
+ribeye no brisket or wings | ~ ribeye; left wings; no episodes
 ribeye no brisket plus wings | ~ ribeye tyson
 ribeye no brisket, also tomahawk | ~ ribeye tomahawk
 ribeye no brisket, also wings | ~ ribeye tyson
@@ -4503,8 +4503,8 @@ brisket, no tenderloin or ribeye, tri tip | ~ brisket tri-tip
 brisket, no tenderloin, ribeye, or tri tip | ~ brisket
 no brisket, ribeye, or tri tip | none; for sales; left out brisket ribeye tri-tip
 tomahawk no ribeye | none; for sales; left out ribeye
-steak, no ribeye, tomahawk | ~ strip t-bone tenderloin; browsing
-beef, no brisket, ribeye | ~ tenderloin patties strip tri-tip t-bone short-rib cab
+steak, no ribeye, tomahawk | ~ strip t-bone tenderloin; also tomahawk; browsing
+beef, no brisket, ribeye | ~ ribeye cab
 milk, no kraft, brisket | ~ brisket pauls california-sunshine
 brisket no bacon ≠ hormel | none; can't tell
 briskeet | = brisket
@@ -4566,7 +4566,186 @@ nobody buys brisket, need ribeye | ~ ribeye
 brisket not selling | none; for sales; left out brisket
 tyson isn't selling well, 2 cs kraft | ~ kraft
 constructor needs brisket | ~ brisket
-!brisket, 2 cs ribeye | none; unclear no
+!brisket, 2 cs ribeye | ~ ribeye
 ribeye, no brisket + 2 cs forks | ~ ribeye
 cut the romaine, 2 cs brisket | none; unclear no
 brisket, no hot dogs 10 pc | none; can't tell
+# The shared last check: reasons, crosses, joined lists after a no, "only", and what a next amount starts.
+hot dogs only | ~ nathans
+only tyson | ~ tyson
+steak only | ~ ribeye strip t-bone tomahawk tenderloin
+raw steaks only | ~ ribeye strip t-bone tomahawk tenderloin; raw only
+bacon only | ~ hormel
+spam only, no bacon | none; can't tell
+milk in cartons only | ~ pauls california-sunshine
+cuts only | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib; browsing
+brands only | ~ cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+bone-in only | ~ t-bone tomahawk
+boneless only ribeye | ~ ribeye; bones
+frozen only brisket | ~ brisket
+fresh only | none
+brisket, no hoagie rolls | ~ brisket; left hoagie rolls; no episodes
+nuggets without breading and a case of fries | ~ tyson simplot; can't tell without breading; no episodes
+brisket with no garlic and a case of fries | ~ brisket; also fries; left garlic; no episodes
+2 cs brisket without bone and 1 cs ribeye | ~ brisket ribeye rib-roast; bones
+brisket, no porck | ~ brisket; left pork; no episodes
+no hoagie rolls | none; unclear no
+no hot dog buns | none; can't tell
+ribeye, please call | ~ ribeye rib-roast tomahawk
+2 cs brisket, please call me | = brisket
+hasOwnProperty | none
+valueOf brisket | asks first; ~ brisket
+brisket, no ribeye, t-bone | ~ brisket t-bone
+brisket, no ribeye, tri tip and fries | ~ brisket; wants or not: tri tip and fries
+brisket, no ribeye, tri tip and t-bone | ~ brisket; wants or not: tri tip and t-bone
+steak, no tomahawk, bone-in | ~ t-bone ribeye; browsing
+tyson, no hormel, kraft and simplot | ~ tyson; wants or not: kraft and simplot
+brisket, no ribeye, 2 cs tri tip | ~ brisket tri-tip
+brisket, no ribeye, also tri tip | ~ brisket tri-tip
+brisket, no ribeye, plus tri tip | ~ brisket tri-tip
+no ribeye, our customers hate it | none; for sales; left out ribeye
+brisket, no ribeye, our customers hate it | ~ brisket
+2 cs brisket, no ribeye because it's too fatty | ~ brisket
+2 cs brisket, no tyson because of the recall | ~ brisket
+2 cs brisket, no ribeye, it costs too much | ~ brisket
+2 cs brisket, no tyson, we have plenty | ~ brisket
+make that 3 cs brisket, we have plenty of ribeye | ~ brisket
+no brisket because of the price, 2 cs ribeye | ~ ribeye
+2 cs brisket, no chicken, the kids won't eat it | ~ brisket; left chicken; no episodes
+2 cs brisket, no pork, our guests don't like it | ~ brisket; left pork; no episodes
+brisket, no ribeye, chef said so | ~ brisket
+just two cases brisket | ~ brisket
+two cases of ribeye only | ~ ribeye
+ribeye x, brisket 2 cs | ~ brisket
+cut the ribeye, 3 cs brisket | ~ brisket
+tyson !hormel | ~ tyson
+brands !tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+steak !ribeye | ~ strip t-bone tenderloin; browsing
+no need ribeye, brisket lang | ~ brisket
+brisket lang | ~ brisket
+is there no more brisket? | = brisket
+no more brisket? | none; for sales; left out brisket
+wala na bang brisket? | = brisket
+steak no bone | ~ ribeye strip tenderloin; bones
+beef no frozen | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab; fresh or frozen
+steak, no frozen | ~ ribeye strip t-bone tomahawk tenderloin; fresh or frozen
+short rib no bone | ~ short-rib; bones
+brisket no fat | ~ brisket; trim
+hot dogs no beef | none; can't tell
+steak no kalbi | ~ ribeye strip t-bone tomahawk tenderloin; browsing; without Strip loin, kalbi style, Tri-tip kalbi
+strip loin no kalbi | ~ strip; without Strip loin, kalbi style
+short rib no kalbi | ~ short-rib; without Strip loin, kalbi style, Tri-tip kalbi
+everything but ribeye | ~ tenderloin brisket patties strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+all brands but tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+brisket, no ribeye, also tri tip and fries | ~ brisket tri-tip simplot
+brisket, no ribeye, no tri tip and no fries | ~ brisket; left fries; no episodes
+2 cs brisket, no ribeye, tri tip, t-bone and fries | ~ brisket; wants or not: tri tip, t-bone, and fries
+2 cs brisket, no ribeye, no tri tip and no t-bone and no fries | ~ brisket; left fries; no episodes
+2 cs brisket, no ribeye, also tri tip, t-bone and fries | ~ brisket tri-tip t-bone simplot
+brisket, no hoagie rolls, hot dogs and fries | ~ brisket; left hoagie rolls; no episodes; wants or not: hot dogs and fries
+brisket, no hoagie rolls, no hot dogs and no fries | ~ brisket; left hoagie rolls, hot dogs, fries; no episodes
+tyson, no hormel, also kraft and simplot | ~ tyson kraft simplot
+tyson, no hormel, no kraft and no simplot | ~ tyson
+brisket, no ribeye, 2 cs tri tip and fries | ~ brisket tri-tip simplot
+brisket, no ribeye, tri tip and 2 cs fries | ~ brisket tri-tip simplot
+brisket, no ribeye this time, tri tip and fries | ~ brisket tri-tip simplot
+brisket, no tenderloin, ribeye, and tri tip | ~ brisket; wants or not: ribeye and tri tip
+brisket, no chicken, pork and lamb | ~ brisket; left chicken; no episodes; wants or not: pork and lamb
+brisket, no fish, shrimp and crab | ~ brisket; left fish; no episodes; wants or not: shrimp and crab
+steak, no ribeye, tomahawk and t-bone | ~ t-bone strip tenderloin; also tomahawk
+hot dogs, no pork, beef and chicken | none; can't tell
+brisket, no kraft, mac and cheese | ~ brisket; also mac and cheese
+no ribeye, brisket and tri tip | none; for sales; left out ribeye brisket tri-tip
+ribeye, no brisket, oxtail and lamb | ~ ribeye; wants or not: oxtail and lamb
+hot dogs 8 pack only | ~ nathans
+hot dogs eight pack only | ~ nathans
+brisket, no milk, our kids are allergic to it | none; can't tell
+brisket, no pork because our guests are muslim | none; can't tell
+no brisket, we have enough, 2 cs ribeye | ~ ribeye
+ribeye, no tyson bc it's too salty | ~ ribeye rib-roast tomahawk
+ribeye, no spam since nobody likes it | ~ ribeye rib-roast tomahawk; left spam; no episodes
+3 cs ribeye, no tri tip because it didn't sell, 1 cs brisket | ~ ribeye brisket
+3 cs ribeye, no hot dogs, my boss said no | ~ ribeye rib-roast tomahawk; left hotdogs; no episodes
+2 cs ribeye, no fries as the fryer is broken | none; can help; see office
+brisket, no ribeye, tri tip or fries | ~ brisket; left fries; no episodes
+brisket, no ribeye, no tri tip, no fries | ~ brisket; left fries; no episodes
+brisket, no ribeye, skip the tri tip, skip the fries | ~ brisket; left fries; no episodes
+brisket, no ribeye. no tri tip. no fries | ~ brisket; left fries; no episodes
+brisket. no ribeye. no tri tip. no fries | ~ brisket; left fries; no episodes
+brisket, no fries | ~ brisket; left fries; no episodes
+brisket, no fries, no ribeye | ~ brisket; left fries; no episodes
+brisket, no fries, no tyson | ~ brisket; left fries; no episodes
+brisket, no tyson, no ribeye | ~ brisket
+brisket, no chicken, no pork, no lamb | ~ brisket; left chicken, pork, lamb; no episodes
+brisket, no chicken, pork or lamb | ~ brisket; left chicken, pork, lamb; no episodes
+brisket, no chicken, no pork | ~ brisket; left chicken, pork; no episodes
+brisket, no hoagie rolls, hot dogs or fries | ~ brisket; left hoagie rolls, hot dogs, fries; no episodes
+brisket, no tenderloin, ribeye or tri tip | ~ brisket
+brisket, no tenderloin, no ribeye, no tri tip | ~ brisket
+brisket, no tenderloin, no ribeye and no tri tip | ~ brisket
+ribeye, no brisket, no oxtail, no lamb | ~ ribeye; left oxtail, lamb; no episodes
+ribeye, no brisket, no oxtail | ~ ribeye; left oxtail; no episodes
+brisket, no ribeye, tri tip, t-bone or fries | ~ brisket; left fries; no episodes
+2 cs brisket, no turkey, ham or spam | ~ brisket; left turkey, ham, spam; no episodes
+2 cs brisket, no hot dogs or fries | ~ brisket; left hotdogs, fries; no episodes
+tyson, no pork or lamb | none; can't tell
+tyson, no lamb, goat or ribeye | ~ tyson; left lamb, goat; no episodes
+2 cs ribeye, no lamb, spam or milk | ~ ribeye rib-roast tomahawk; left lamb, spam, milk; no episodes
+kraft, no hoagie rolls or buns | ~ kraft; left hoagie rolls, buns; no episodes
+brisket no hot dogs no fries | ~ brisket; left hotdogs, fries; no episodes
+brisket, no hot dogs, and no fries please | ~ brisket; left hotdogs, fries; no episodes
+2 cs tomahawk, no ribeye because it's too small, 3 cs brisket | ~ brisket; also tomahawk
+brisket, no tri tip, the guests hated it, t-bone | ~ brisket t-bone
+3 cs kraft, no milk, we still have some, 2 cs brisket | none; can't tell
+no spam, we have plenty. need 2 cs ribeye | ~ ribeye rib-roast tomahawk; left spam; no episodes
+2 cs hot dogs, no pork, our guests won't eat it | none; can't tell
+hot dogs, no beef because of the price | none; can't tell
+ribeye, no brisket, it's too tough | ~ ribeye
+ribeye, brisket x | ~ ribeye
+ribeye ✗, brisket | ~ brisket
+kraft x 2, tyson x 3 | = kraft tyson
+kraft x2, brisket x 1 | ~ kraft brisket
+ribeye x 10 lb, brisket | = ribeye rib-roast brisket + tomahawk
+!tyson | none; for sales; left out tyson
+!brisket | none; for sales; left out brisket
+I need brisket! | = brisket
+hello!brisket | = brisket
+ribeye!! | = ribeye rib-roast + tomahawk
+are there no more hot dogs? | ~ nathans
+is there no pork in the hot dogs? | none; can't tell
+is there no brisket? | = brisket
+steak lang | ~ ribeye strip t-bone tomahawk tenderloin
+walang pork, brisket lang | ~ brisket; no episodes
+brisket, no wine and 2 cs fries | none; can't tell
+2 cs fries without salt and a case of brisket | ~ brisket simplot; no episodes
+brisket without the kalbi and 1 case of tyson | ~ tyson brisket; without Strip loin, kalbi style, Tri-tip kalbi
+brisket, no hoagie rolls, also hot dogs and fries | ~ brisket nathans simplot; left hoagie rolls; no episodes
+brisket, no hoagie rolls, plus hot dogs and fries | ~ brisket nathans simplot; left hoagie rolls; no episodes
+brisket, no hoagie rolls, no hot dogs, no fries | ~ brisket; left hoagie rolls, hot dogs, fries; no episodes
+brisket, no hoagie rolls, tri tip and fries | ~ brisket; left hoagie rolls; no episodes; wants or not: tri tip and fries
+beef no roast | ~ tenderloin brisket tomahawk patties ribeye strip tri-tip t-bone short-rib cab; without Holiday tenderloin, Beef Wellington, Grilled tomahawk, Two-bone tomahawk, T-bone over live fire
+beef no roasts | ~ tenderloin brisket tomahawk patties ribeye strip tri-tip t-bone short-rib cab; without Holiday tenderloin, Beef Wellington, Grilled tomahawk, Two-bone tomahawk, T-bone over live fire
+beef, no steaks | none; can't tell
+steaks, no roast | ~ ribeye strip t-bone tomahawk tenderloin; browsing; without Holiday tenderloin, Beef Wellington, Grilled tomahawk, Two-bone tomahawk, T-bone over live fire
+beef no tip | none; unclear no
+beef, no loin | ~ brisket tomahawk patties ribeye rib-roast tri-tip t-bone short-rib cab
+beef, no beef patties | ~ tenderloin brisket tomahawk ribeye rib-roast strip tri-tip t-bone short-rib cab
+beef no patties | ~ tenderloin brisket tomahawk ribeye rib-roast strip tri-tip t-bone short-rib cab
+beef, no ribs | ~ tenderloin brisket patties strip tri-tip t-bone cab
+brands no ice cream | none; unclear no
+brands no water | none; can't tell
+brands no milk | none; can't tell
+brands no beef | none; can't tell
+brands no foods | none; unclear no
+brands no family | none; unclear no
+beef no ribeye roast | ~ tenderloin brisket tomahawk patties ribeye strip tri-tip t-bone short-rib cab
+steaks, no ribeye roast | ~ ribeye strip t-bone tomahawk tenderloin; browsing
+beef, no rib roast | ~ tenderloin brisket tomahawk patties ribeye strip tri-tip t-bone short-rib cab
+cuts, no roast | ~ tenderloin brisket tomahawk patties ribeye strip tri-tip t-bone short-rib; browsing; without Holiday tenderloin, Beef Wellington, Grilled tomahawk, Two-bone tomahawk, T-bone over live fire
+brands except ice cream | none; unclear no
+brands except water | none; can't tell
+all brands except hot dogs | none; unclear no
+all brands no hot dogs | none; can't tell
+brisket, no lamb, shrimp or milk | none; can't tell
+brisket, no lamb, soy or nuts | none; can't tell
+tyson, no peanuts or lamb | none; can't tell

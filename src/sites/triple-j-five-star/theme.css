@@ -1083,6 +1083,22 @@
   .fs-say .fs-link {
     margin-block: -4px;
   }
+  /* The one thing we have to ask back, so it's as plain as the lines around it. */
+  .fs-either {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 28px;
+    margin-bottom: 14px;
+  }
+  .fs-either p {
+    flex-basis: 100%;
+    max-width: 52ch;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .fs-say .fs-either .fs-link {
+    margin-block: 0;
+  }
   .fs-pick {
     margin-bottom: 12px;
   }

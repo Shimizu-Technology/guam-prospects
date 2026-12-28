@@ -187,19 +187,19 @@ function Waiting({ query, says }: { query: string; says: string }) {
   );
 }
 
-function Results({ query, find, ...shown }: { query: string; find: Find; anyway: boolean; onAnyway: () => void }) {
+function Results({ query, find, ...shown }: { query: string; find: Find; anyway: boolean; onAnyway: () => void; onPick: (next: string) => void }) {
   const found = useMemo(() => find(query), [find, query]);
   return found ? <Answer found={found} {...shown} /> : <Waiting query={query} says={STUCK} />;
 }
 
-function Answer({ found, anyway, onAnyway }: { found: Found; anyway: boolean; onAnyway: () => void }) {
+function Answer({ found, anyway, onAnyway, onPick }: { found: Found; anyway: boolean; onAnyway: () => void; onPick: (next: string) => void }) {
   const ask = useAsk();
   const top = useRef<HTMLHeadingElement>(null);
   // The button they pressed is gone, so the keyboard goes to what it opened.
   useEffect(() => {
     if (anyway) top.current?.focus();
   }, [anyway]);
-  const { typed, named, closest, whole, order, left, also, missing, start, see, browse } = found;
+  const { typed, named, closest, whole, order, left, also, missing, start, see, browse, either } = found;
   const alone = found.cooking || found.bare;
   const asides = notes(found);
   // Two dishes or more, and nothing left to show for the cut, reads better as one line than as four names.
@@ -280,6 +280,19 @@ function Answer({ found, anyway, onAnyway }: { found: Found; anyway: boolean; on
         {named.length === 0 && !browse && asides.length === 0 && <p className="fs-diet">{AS_TYPED}</p>}
         {gone.length > 0 && <p className="fs-diet">{showing ?? `Left out, as you asked: ${gone.join(", ")}`}</p>}
         {also.length > 0 && <p className="fs-diet">Also in your question: {also.join(", ")}</p>}
+        {either && (
+          <div className="fs-either">
+            <p>
+              Do you want {either.what}, or no {either.what}?
+            </p>
+            <button type="button" className="fs-link" onClick={() => onPick(either.yes)}>
+              Yes, include them
+            </button>
+            <button type="button" className="fs-link" onClick={() => onPick(either.no)}>
+              No, leave them out
+            </button>
+          </div>
+        )}
         {order ? null : asides.length > 0 ? (
           <button type="button" className="fs-btn" onClick={() => ask(askFor(typed))}>
             {ASK}
@@ -402,7 +415,13 @@ export function CutsPage() {
       <div ref={list} className="fs-list">
         {query ? (
           reader ? (
-            <Results query={query} find={reader.find} anyway={anyway} onAnyway={() => setAnyway(true)} />
+            <Results query={query} find={reader.find} anyway={anyway} onAnyway={() => setAnyway(true)}
+              // Their answer goes in the box, where they can read it. The two buttons are gone, so the heading takes the keyboard.
+              onPick={(next) => {
+                search(next);
+                setAnyway(true);
+              }}
+            />
           ) : (
             <Waiting query={query} says={failed ? NOT_HERE : "Searching…"} />
           )

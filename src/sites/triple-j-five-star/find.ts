@@ -1111,6 +1111,21 @@ const oneKind = (all: string, kind: string, one: string) => {
 };
 /** "Steaks bar ribeye" leaves the ribeye out. "Our snack bar needs hot dogs" and "ice cream bar" are something else. */
 const BAR = /(?<![\p{L}-])(?<!(?:^|[^\p{L}])(?:the|an?|our|my|your|this|that|at|for|sports?|snack|salad|coffee|juice|sushi|poke|raw|wine|tiki|pool|beach|hotel|lobby|dive|karaoke|cocktail|candy|chocolate|granola|protein|energy|open|full|mini|taco|burger|breakfast|dessert|oyster|smoothie|tapas|cream) )bar (?=(?:the |any )?(\p{L}[^,.;!?\n]*))/giu;
+const AFTER_NO = "(?<=(?:^|[\\s,;.])(?:no|not|without|skip|minus|hold|leave out) (?:the |any |more )*[\\p{L}’' -]{2,40})";
+const PEOPLE = "(?:our|my|the|these|those) (?:customers?|guests?|kids?|children|clients?|diners?|regulars|family|staff|boss|chefs?|people|wife|husband|crew|students|owner|manager)";
+const NEVER_DO = "(?:do(?:es)?n[’']?t|do(?:es)? not|won[’']?t|will not|didn[’']?t|never)";
+/** Why they don't want it: "because of the price", "our customers hate it", "we have plenty". It isn't part of the order. */
+const WHY_NOT = new RegExp(
+  `${AFTER_NO}[\\s,;–—-]+(?:and )?((?:because|cause|cuz|coz|bc|since|due to|on account of|as (?=the |our |my |it |they |we )) ?[^,.;!?\\n]+|(?:because |cause |cuz |coz |bc |since |as )?(?:${PEOPLE} (?:(?:really|just|all) )*(?:(?:hates?|hated|dislikes?|said (?:so|no))|${NEVER_DO} (?:really |even )?(?:likes?|eat|want|order|buy|touch|finish))(?: (?:it|them|that|those|this))?(?: (?:any ?more|at all|much|very much))?|(?:we|i)(?: still| already|[’']ve)* (?:have|got) (?:plenty|enough|some|lots|a lot|tons|too (?:much|many)|extra)(?: of (?:it|them|that|those))?(?: (?:left|here|already|now|still|in the freezer))*|(?:it|they|that|those)(?:[’']s|[’']re| is| are)? (?:(?:too|so|very|way too|just too) \\p{L}+|costs? (?:too|so) much|${NEVER_DO} (?:sell|move)(?: (?:well|here))?)))(?=\\s*(?:[,.;!\\n]|$))`,
+  "giu",
+);
+/** "Ribeye x, brisket 2 cs": a cross after a name takes it off. */
+const CROSSED = /(?<=^|[,;\n]\s*)(\p{L}[\p{L}’'-]*(?: \p{L}[\p{L}’'-]*){0,2}) [x✗✘❌]\s*(?=[,;\n]|$)[,;]?/giu;
+/** "Without garlic and a case of fries": the next amount starts the next thing. */
+const NO_AND_A = /\b((?:with )?no|without|skip|minus) (\p{L}[\p{L}’'-]*(?: \p{L}[\p{L}’'-]*)?),? (?:and |plus )(?=(?:an?|one|two|three|four|five|six|ten|\d+) (?:cs|cases?|box(?:es)?|bags?|packs?)\b)/giu;
+const ONE_THING = "\\p{L}[\\p{L}’'-]*(?: (?!(?:or|nor|and|no|not|just|only|for|this|please|pls|but|plus|also)\\b)\\p{L}[\\p{L}’'-]*){0,2}";
+/** "No chicken, pork or lamb", "no ribeye, no fries": every one of them is out, whether or not it's listed here. */
+const NO_LIST = new RegExp(`(?<=\\p{L}[\\s,]*[, ])(?:no|without|skip|minus) (?:the |any )?(${ONE_THING}(?:(?:,? (?:or|nor|and)(?: no)? |, ?(?:no )?)${ONE_THING})+)(?=\\s*(?:[.;!?\\n]|$|,? (?:please|pls|thanks?)\\b))`, "giu");
 const MID_NO = /\s*,\s*(?:but )?(no|not|without|skip|minus) (?:the |any )?(\p{L}[\p{L}’'-]*(?: \p{L}[\p{L}’'-]*){0,2})\s*,\s*(?!(?:or|nor|no|not|and|either|also|neither|just|only|plus|thanks?|thx|ty|salamat|please|pls|from|for|by|on|to|at|in|with)\b)(?=[\p{L}\d])/giu;
 /** "No porck" is no pork. Only after a no, where a slip would change what we may show. */
 const NO_FOOD = /\b((?:no|not|non|without|w\/o|skip|hold|minus|avoid|allergic to|don[’']?t (?:want|eat|need)) (?:the |any |more )?)([a-z]{4,12})(?![\p{L}’'-])/giu;
@@ -1158,14 +1173,35 @@ function tidy(said: string): string {
     // "Para" is "for", in Spanish and in Tagalog.
     .replace(/(?<![\p{L}])para(?: sa| el| la| los| las)? (?=\p{L}|\d)/giu, "for ")
     .replace(/(?<=\b(?:for|on|by|this) )(sabado|s[áa]bado|sabalu|viernes|biyernes|betnes|domingo|damenggo|lunes|martes|miyerkules|miercoles|miércoles|huwebes|jueves)(?![\p{L}])/giu, (day: string) => (/^s/i.test(day) ? "Saturday" : /^(?:v|b)/i.test(day) ? "Friday" : /^d/i.test(day) ? "Sunday" : /^l/i.test(day) ? "Monday" : /^mar/i.test(day) ? "Tuesday" : /^mi/i.test(day) ? "Wednesday" : "Thursday"))
+    .replace(NO_LIST, (all: string, list: string) => {
+      const each = list.split(/,? (?:or|nor|and)(?: no)? |, ?(?:no )?/i);
+      // With an "or", or a "no" of its own each, there's one way to read it.
+      const nos = (list.match(/(?:,|\b(?:or|nor|and)) ?no /gi) ?? []).length;
+      if (!(/\b(?:or|nor)\b/i.test(list) || nos === each.length - 1)) return all;
+      const known = each.every((w) => pieces(w).some(THING) || w.split(" ").some((word) => FOODS.has(single(word.toLowerCase()))));
+      const rows = each.filter((w) => pieces(w).every(NAMED));
+      const foods = each.filter((w) => !rows.includes(w));
+      if (!known || foods.length === 0 || (nos === each.length - 1 && NEVER_ORDERED.test(fold(list)))) return all;
+      return [rows, foods].filter((part) => part.length > 0).map((part) => `no ${part.join(" or ")}`).join(". ");
+    })
     // "Short rib, T-bone, no tri tip, fries": in the middle of a list, a no covers its own item.
     .replace(MID_NO, (all: string, no: string, what: string, at: number, whole: string) => {
       const [front, next] = [whole.slice(0, at), whole.slice(at + all.length)];
       const [before, out] = [pieces(front).filter(THING), pieces(what).filter(THING)];
-      const own = before.length > 0 && before.every((p) => is("cut", "dish", "brand", "cab", "kind")(p) && !out.some((q) => is("brand")(q) && is("kind")(p) && leads(p).includes(leads(q)[0] as string)));
+      const own = before.length > 0 && before.every((p) => is("cut", "dish", "brand", "cab", "kind", "steak", "beef", "roast")(p) && !out.some((q) => is("brand")(q) && is("kind")(p) && leads(p).includes(leads(q)[0] as string)));
       const on = pieces(next.split(/[,.;!?\n]/)[0] as string).filter(THING);
       return own && !refuses(front) && out.length > 0 && out.every((p) => is("cut", "dish", "brand", "cab", "kind", "other", "animal")(p)) && on.length > 0 && on.every((p) => is("cut", "dish", "brand", "cab", "kind", "other", "animal")(p)) && !/\b(?:or|nor)\b/i.test(next) ? `, ${no} ${what}. ` : all;
     })
+    .replace(WHY_NOT, (all: string, why: string) => (names(why) || /\b(?:out|low|allerg\w*|alerg\w*|diet\w*|halaa?l|kosher|haram|vegan|vegetarian|celiac|muslim|jewish|religio\w*|lent|keto)\b/i.test(why) ? all : "."))
+    .replace(CROSSED, (all: string, what: string, _at: number, whole: string) => (pieces(what).length > 0 && pieces(what).every((p) => NAMED(p) || is("kind")(p)) && names(whole.replace(all, " ")) ? `no ${what}. ` : all))
+    .replace(/(?<=^|[\s,;])!(?=\p{L})/gu, "no ")
+    // One row is a roast by name.
+    .replace(/^(\s*(?:all |the |any )*(?:raw )?(?:beef|steaks?|(?:beef )?cuts?),? (?:no|not|without|minus|except|but no)) (?:the |any )?roasts?(?=\s*(?:$|[.!]|,? (?:please|pls|thanks?)\b))/iu, "$1 ribeye roast")
+    .replace(NO_AND_A, (_all: string, no: string, what: string) => `${/^with no$/i.test(no) ? "no" : no} ${what}. `)
+    .replace(/(?<=\p{L}) lang(?: po| muna)?(?=\s*(?:[.,;!?\n]|$))/giu, " only")
+    // "Is there no more brisket?" asks for brisket.
+    .replace(/^(\s*(?:(?:hi|hey|hello)[ ,!]+)*)(?:(?:is|are) there no (?:more )?|wala na(?:ng)? ba(?:ng)? (?:kayong )?)(?=\p{L}(?:(?! in(?:side)? )[^?\n])*\?)/iu, "$1do you have ")
+    .replace(/^\s*(?:just |only )(?:the )?(cuts|brands)\s*$|^\s*(?:the )?(cuts|brands) only\s*$/i, "$1$2")
     .replace(NO_FOOD, (all: string, no: string, word: string) => (KNOWN.has(word.toLowerCase()) || isFood(word.toLowerCase()) || pieces(word).some((p) => !is("unknown", "kind")(p)) ? all : `${no}${REFUSABLE.find((food) => slips(word.toLowerCase(), food) === 1 || sound(word.toLowerCase()) === sound(food)) ?? word}`))
     // "Cut the ribeye thick" is how they want it. "Cut the brisket" is a no.
     .replace(CUT_HOW, (all: string, what: string) => (pieces(what).every(NAMED) ? `${what} cut` : all))
@@ -1725,6 +1761,8 @@ export interface Found {
   start: boolean;
   /** A question for the office, and the page that says something about it. */
   see?: "office" | "supply";
+  /** "Brisket, no ribeye, tri-tip and fries": the last two may be wanted or not. Each answer is their search, said plainly. */
+  either?: { what: string; yes: string; no: string };
 }
 
 /** "Ribeye, no substitutions" */
@@ -1845,7 +1883,31 @@ const sorry = (said: string) => said.replace(/^(?:(?:hi|hello|hey)[\s,!.]+)?sorr
 const unkind = (said: string) => sorry(said.replace(KIND_FRONT, "")).replace(KIND_END, "").replace(/[\s,]+$/, "").trim() || said;
 
 /** The last check on what's about to be drawn: nothing they ruled out, whatever put it there. The rows, the count, the pictures and "Show what we matched" all come from here, and the picked item reads the same list. */
-export function find(said: string): Found {
+/** After a no, one more thing is what they want. Two joined by "and" can be read both ways. */
+const EITHER = /^([^\n]*\S)\s*,\s*(?:but )?((?:no|not|without|skip|minus) (?:the |any )?(\p{L}[\p{L}’'-]*(?: \p{L}[\p{L}’'-]*){0,2}))\s*,\s*(?!(?:or|nor|no|not|and|either|also|neither|just|only|plus|thanks?|thx|ty|salamat|please|pls|from|for|by|on|to|at|in|with|need|want|send|get|we|i)\b)(\p{L}[^.;!?\n]*? and [^,.;!?\n]+?)\s*[.!]*\s*$/iu;
+function twoWays(said: string): Found | undefined {
+  const [, before = "", refusal = "", out = "", tail = ""] = EITHER.exec(said) ?? [];
+  const food = (words: string) => pieces(words).some(THING) && pieces(words).every((p) => is("cut", "dish", "brand", "cab", "kind", "other", "animal")(p));
+  const each = tail.split(/\s*,\s*(?:and )?| and /i);
+  if (!tail || refuses(before) || !names(before) || !(food(out) || pieces(out).some(is("other", "kind", "animal"))) || !each.every(food)) return undefined;
+  const front = `${before}, ${refusal}`;
+  const shown = (text: string) => {
+    const found = findOne(text);
+    return found.asksFirst ? [] : [...found.named, ...found.closest].map((i) => i.id);
+  };
+  const theirs = each.flatMap((w) => pieces(w).flatMap(leads));
+  const now = shown(front);
+  if (now.length === 0 || theirs.some((id) => now.includes(id))) return undefined;
+  const yes = [`${front}, also ${tail}`, `${front}, plus ${tail}`].find((text) => theirs.length === 0 || theirs.some((id) => shown(text).includes(id)));
+  const no = [`${front}, ${each.map((w) => `no ${w}`).join(", ")}`].find((text) => shown(text).length > 0 && !theirs.some((id) => shown(text).includes(id)));
+  if (!yes || !no) return undefined;
+  const known = findOne(front);
+  return { ...known, typed: { ...known.typed, raw: said.trim() }, order: true, whole: false, either: { what: and.format(each), yes, no } };
+}
+
+/** Until they say which, the two they joined aren't listed, and nothing they said is lost. */
+export const find = (said: string): Found => twoWays(said) ?? findOne(said);
+function findOne(said: string): Found {
   const first = answer(said);
   const typed = checked(first.typed, said, first.cooking || first.bare ? [] : first.start ? CUTS : [...first.named, ...first.closest]);
   const may = allowed(typed);

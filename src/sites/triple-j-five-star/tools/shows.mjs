@@ -23,6 +23,7 @@ export const shows = (a) =>
     a.noBeef && "no beef",
     a.allCab && "all angus",
     a.island && `on ${a.island}`,
+    a.either && `wants or not: ${a.either.what}`,
     a.see && `see ${a.see}`,
   ]
     .filter(Boolean)
