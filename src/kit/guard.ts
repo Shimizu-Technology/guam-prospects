@@ -28,7 +28,7 @@ const PLAIN = new Set(
 
 /** Plurals the endings below get wrong. A cookie isn't cooked and a brownie isn't brown. "Not from Korea" is also about a Korean one; china, chile, turkey and danish are things to buy, so they're left out. */
 const ONE: Record<string, string> = Object.fromEntries("knives knife,loaves loaf,halves half,shelves shelf,leaves leaf,calves calf,hooves hoof,geese goose,buses bus,gases gas,lenses lens,octopuses octopus,teeth tooth,mice mouse,cookies cookie,cookie cookie,brownies brownie,brownie brownie,smoothies smoothie,smoothie smoothie,japanese japan,korean korea,thai thailand,polish poland,vietnamese vietnam,taiwanese taiwan,filipino philippine,filipina philippine,philippines philippine,mexican mexico,italian italy,spanish spain,german germany,brazilian brazil,indonesian indonesia,malaysian malaysia,australian australia,canadian canada,indian india".split(",").map((pair) => pair.split(" ")));
-const stem = (word: string) => ending(ONE[word] ?? word.replace(/(?<=[a-z]{3}[tdgk])oes$/, "o").replace(/(?<=[a-z]{2})ies?$/, "y").replace(/(?<=[a-z]{2}ch)es?$/, ""));
+const stem = (word: string) => ending((Object.hasOwn(ONE, word) ? ONE[word] : undefined) ?? word.replace(/(?<=[a-z]{3}[tdgk])oes$/, "o").replace(/(?<=[a-z]{2})ies?$/, "y").replace(/(?<=[a-z]{2}ch)es?$/, ""));
 const ending = (w: string) =>
   w.startsWith("caffein") ? "caffeine" : /^\d+s$/.test(w) ? w.slice(0, -1) : /^\d/.test(w) || w.length < 4 ? w : w.replace(/(?<=[a-z]{2})ies$/, "y").replace(/(?<=(?:ch|sh|ss|x|z))es$/, "").replace(/(?<=[a-z]{2}[^su])s$/, "").replace(/(?<=[a-z]{3}(?:t|c|k|p|d|g|z|n|l|r))(?:ed|y)$/, "");
 
