@@ -107,7 +107,7 @@ function fold(text: string): string[] {
     // "no pig", "pig free", "we don't eat swine": pork. "pigs feet" reads the same in a printed name, so it still matches.
     .replace(/\b(?:pigs?|swine|hogs?)\b/g, "pork")
     // "pork-less"
-    .replace(/([a-z]{3,})-less\b/g, "$1less")
+    .replace(/([a-z]{3})-less\b/g, "$1less")
     .replace(/\bg\.\s?f\b\.?/g, "gf")
     .replace(/['’‘`´]/g, "")
     .replace(FALLBACK, "if short ")
