@@ -136,8 +136,8 @@ export function afterNo(text: string, search: Search): { text: string; asks?: Un
       // The kit already takes it for refused, or it isn't a thing at all.
       if (ruledOut(text, said) || things.some((name) => name.split(/\s+/).length > 5) || !found.every((one) => plain(one) && (rowsOf(one).length > 0 || one.known))) break;
       run.push({ part: next, things, found });
-      // "Not on the pizza, lasagna please": the please goes with what they want.
-      sure ||= said !== typed || (first && /\b(?:please|pls|plz)\b/i.test(at(next)));
+      // "Not on the pizza, lasagna please": the please goes with what they want. "No lasagna, party size and shake please" is one long no.
+      sure ||= said !== typed || (first && things.length === 1 && !/^and\s/i.test(said) && /\b(?:please|pls|plz)\b/i.test(at(next)));
       tied ||= things.length > 1 || (run.length > 1 && /^and\s/i.test(said));
       if (its) break;
     }
