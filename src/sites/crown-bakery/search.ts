@@ -106,11 +106,24 @@ const A_SIZE = `(?:\\d{1,2}\\s*(?:x|×|by)\\s*\\d{1,2}|\\d{1,2}[\\s-]*(?:in(?:ch
 const NO_SIZE = new RegExp(`\\b(?:no|not|without)\\s+(?:an?\\s+|the\\s+)?${A_SIZE}(?:\\s*(?:,|\\bor\\b|\\band\\b)\\s*${A_SIZE}(?=\\s*(?:$|[,;.!?)])))*(?=\\s*(?:$|[,;.!?)]|(?:for|on|by|this|next|please|pls|thanks?|today|tomorrow)\\b))(?![^;.!?)]*\\b(?:or|nor)\\b)`, "gi");
 /** French rolls come by the inch, so there the size is the item. */
 const withoutSizes = (text: string) => (BY_THE_INCH.test(text) ? text : text.replace(NO_SIZE, " ")).replace(/^\s*[,;.]\s*/, "");
+/** "Rye(no) challah(yes)", "rye: no, challah: yes" and "rye no challah yes" are a list with an answer after each name. */
+const ANSWERED = /\s*([^()=:,;.!?]+?)\s*(?::|=|\(|\s)\s*(yes|yep|yeah|no|nope)\b\s*\)?\s*(?:[,;.]|and\b|but\b)?/giuy;
+function answered(text: string): string {
+  if (!/\b(?:yes|yep|yeah)\b/i.test(text) || !/\bno(?:pe)?\b/i.test(text)) return text;
+  const said = [...text.matchAll(ANSWERED)];
+  const end = said.reduce((sum, [all]) => sum + all.length, 0);
+  learn();
+  if (said.length < 2 || !/^\s*(?:please|pls|thanks?|thank you)?[\s.!]*$/i.test(text.slice(end)) || !said.every(([, name]) => onlyNames(name!.replace(AMOUNTS, "")))) return text;
+  const those = (yes: boolean) => said.filter(([, , answer]) => /^y/i.test(answer!) === yes).map(([, name]) => name!);
+  return `${those(true).join(", ")}${those(false).map((name) => `, no ${name}`).join("")}`;
+}
 /** "Between 20 and 30" is 20 to 30, and "half and half" is one donut box, before anything is split at the "and". */
 export const joined = (text: string) =>
-  withoutSizes(figures(unsigned(text).replace(/\s*\n+\s*/g, "\n").trim().replace(/(?<![,;.!?])\n/g, ", ")))
+  withoutSizes(figures(answered(unsigned(text)).replace(/\s*\n+\s*/g, "\n").trim().replace(/(?<![,;.!?])\n/g, ", ")))
     // "Challah, if not hoagies" is two things they'd take.
     .replace(/,?\s*\bif not\b,?\s+(?:then )?(?=(\p{L}+))/giu, (all: string, next: string) => (learn(), foodWords.has(singular(next.toLowerCase())) || kindOf(next.toLowerCase()) ? " or " : all))
+    // How to pack it. A box is also the Half-Half dozen, and a twist tie isn't a Twist Donut.
+    .replace(/\s*[,;]?\s*\b(?:(?:and|but)\s+)?(?:no|without|skip the)\s+(?:(?:boxes|box|bags?|twist(?:ie|y)?[ -]ties|ice(?! cream))(?:\s*(?:,|or|and|\/)\s*(?=boxe?s?\b|bags?\b|twist|ice\b))?)+\b(?:\s+(?:please|pls|needed))?/gi, " ")
     .replace(/\bno (?:problems?|worries|biggie|pressure|stress|big deal)\b/gi, " ")
     // Beside a plus, a dash takes away: "glazed + maple - ube".
     .replace(/(?<=\+[^+,.;|]*\s)[-–—]\s+([^+,.;!?|]+?)(?=\s*(?:$|[,.;!?|]|\s[-–—]\s))/giu, (all: string, name: string) => (learn(), onlyNames(name) ? `minus ${name}` : all))
@@ -124,7 +137,7 @@ export const joined = (text: string) =>
     .replace(/\b((?:all|every|any)\s+(?:(?:of\s+)?(?:the|your)\s+)?(?:breads?|loaves|rolls?|buns?|donuts?|doughnuts?|cakes?|pies?|cookies?|pastries))\s+but\s+(?:the\s+)?([^,.;!?]+?)(?:\s+ones?)?(?=\s*(?:$|[,.;!?]))/giu, (all: string, kind: string, name: string) => (learn(), onlyNames(name) ? `${kind} except ${name}` : all))
     // "Whole wheat only: hamburger buns, hot dog buns" says it once for the whole list, and so does "no chocolate: maple, glazed".
     .replace(/^\s*([^:,.;!?]+?)\s+only\s*:\s*(.+)$/isu, (all: string, kind: string, list: string) => (learn(), onlyNames(kind) && !tokens(kind).every(kindOf) ? list.split(/\s*(?:,|;|\band\b)\s*/i).filter(Boolean).map((one) => `${kind} ${one}`).join(", ") : all))
-    .replace(/^\s*no\s+([^:,.;!?]+?)\s*:\s*(.+?)[\s.]*$/isu, (all: string, food: string, list: string) => (learn(), onlyNames(food) ? `${list}, not ${food}` : all))
+    .replace(/^\s*(?:no|not|minus|without|w\/o|w\/out|except|skip|hold)\s+(?:the )?([^:,.;!?]+?)\s*:\s*(.+?)[\s.]*$/isu, (all: string, food: string, list: string) => (learn(), onlyNames(food) ? `${list}, not ${food}` : all))
     .replace(/\b(?:swap(?: out)?|switch|replace|trade)\s+(?:the |my |our )?([^,.;!?]+?)\s+(?:for|with|to)\s+(?=\p{L}|\d)/giu, (all: string, name: string) => (learn(), onlyNames(name) ? `no ${name}; ` : all))
     .replace(/^make (?:that|it)\s+(?=\d|an?\b|half\b)/i, "")
     .replace(/\b((?:can|could|will|would) you|please|pls)((?: please| pls)?) drop(?: off)?\s+(?=(?:(?:us|me)\s+)?(?:\d|an?\s|some\s))(?=[^.;]*\b(?:today|tonight|tomorrow|tmrw?|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?|by|to|at|here|this week|next week)\b)(?![^.;]*\b(?:from|off)\b)/gi, "$1$2 send ")
@@ -135,6 +148,7 @@ export const joined = (text: string) =>
     // When their own place opens isn't a pickup day, and who's writing isn't an item.
     .replace(new RegExp(`${OPENING.source}[\\s.,;!]*`, OPENING.flags), " ")
     .replace(/\b((?:[Tt]hanks?|[Tt]hank you|THANKS|[Tt]hx|[Tt]y|[Tt]ysm|[Ss]alamat)\b[\s.!,]*)(?:[-–—~]\s*)?((?:\p{Lu}[\p{L}.'’]*\s*){1,3})$/u, (all: string, thanks: string, name: string) => (learn(), tokens(name).some((word) => kindOf(word) || foodWords.has(singular(word))) ? all : thanks))
+    .replace(/[\s,;–—-]*\b(?:[Aa]sk|ASK) for (\p{Lu}\p{L}+)[\s.!]*$/u, (all: string, name: string) => (learn(), kindOf(name.toLowerCase()) || foodWords.has(singular(name.toLowerCase())) ? all : ""))
     .replace(/\bw(?:eat|heet|heta|haet)\b/gi, "wheat")
     .replace(/\b(?:bred|braed|breab)\b/gi, "bread")
     .replace(/\bhalf[\s-]*glazed?\b\s*(?:,|and|&|\+|\/)?\s*(?:the other )?half[\s-]*choc(?:olate|o)?\b|\bhalf[\s-]*choc(?:olate|o)?\b\s*(?:,|and|&|\+|\/)?\s*(?:the other )?half[\s-]*glazed?\b/gi, "half-half")
@@ -635,7 +649,7 @@ const TURNED_DOWN = new RegExp(
     "\\b(?:keep|stay|steer)\\b[^,;.]*\\b(?:away|clear)\\b",
     "\\b(?:list|menu|lot|anything|everything) bar (?=[a-z])",
     "\\bleave\\b[^,;.]*\\b(?:at the (?:shop|store|bakery)|behind|there|home)\\b",
-    "[a-z]-less\\b",
+    "(?<!\\bpay)-less\\b",
     "\\b(?:say|saying|bid|kiss) (?:good ?bye|farewell|bye)\\b",
     "\\b(?:kill|(?:in|to) the hospital|swell|swells|swollen|itch\\w*|rash|hives|puke|vomit|throws? up|epi ?pen)\\b",
   ].join("|"),
@@ -650,7 +664,7 @@ const BY_THE_INCH = /\b(?:french|rolls?|breads?|hoagies?)\b/i;
 const NO_INCH = /\b(?:(?:any(?:thing)?|everything|all) but|no|not|without|except(?: for)?|skip|minus)\s+(?:the\s+)?((?:\d{1,2}[\s-]*(?:in(?:ch(?:es)?)?\b|"|”)?\s*(?:,\s*(?:or|and|nor)\b|,|\/|\b(?:or|and|nor)\b)\s*)*\d{1,2}[\s-]*(?:in(?:ch(?:es)?)?\b|"|”))(?:\s*(?:ones?|rolls?)\b)?/gi;
 /** Said after the names, these turn them down. In brackets it's only the one it stands beside. */
 const AFTER =
-  /(?:\s*\((?:skip|no|none|cancel|out|no need|not (?:needed|now|this time))(?: (?:it|this|that|one))?\)|(?:['’]s|\s+(is|are|was|were))\s+(?:both\s+|all\s+)?(?:off (?:the|our|my) (?:list|table|menu|order)|(?:an?\s+)?(?:hard |big |definite )?no(?:[\s-]?go(?:es|s)?|s)?(?: from (?:me|us))?|out|not for us|(?:a )?(?:hard )?pass|too much|the ones? (?:that )?(?:i|we) (?:don['’]?t|do not) (?:want|need|like))|\s*[-–—,(]\s*(?:(?:that|it)['’]?s |which is )?the ones? (?:that )?(?:i|we) (?:don['’]?t|do not) (?:want|need|like)\)?|\s+(?:i|we) (?:don['’]?t|do not) (?:want|need)|\s+(?:has|have|had|needs?|gotta|got) to go|\s+(is|are|was|were)(?:n['’]?t| not) (?:what (?:i|we) (?:want|wanted|need|needed)|selling|moving)|\s+(?:didn['’]?t|did not|doesn['’]?t|don['’]?t|do not|does not) sell(?: (?:well|here|at all|last (?:time|week)))?|\s*[,;]\s*(?:so\s+)?(?:(?:please )?(?:don['’]?t|do not) (?:send|bring|include|want|need)|none of|no more of|skip) (?:those|that|them|it)|\s+(?:was|were)\s+[^,.;!?]{2,40}?,?\s+so (?:please )?(?:skip|no|leave out|none of|don['’]?t send|don['’]?t bring) (?:it|them|that|those)|\s+(?:we|i) (?:already )?(?:got|have|had|bought)(?: (?:it|them|those))?(?: (?:from|at) (?:somewhere|someplace|someone) else| covered| already)(?: already)?|\s+can wait(?: (?:un)?till?(?: \w+){1,3})?|\s+(?:didn['’]?t|did not) (?:go(?: over)?(?: (?:well|fast))?|move|get eaten)|\s+(?:nobody|no one) (?:ate|eats|likes?|liked|wants?|wanted|touched)(?: it| them)?|\s+(?:got|were|was|came) (?:returned|back)|\s*[?,:]\s*(?:(?:hard|gonna|i['’]?ll|we['’]?ll)\s+)?(?:pass|nope|nah|not today(?!\s*[,;.]?\s*(?:(?:but|maybe|for|on|this|next)\s+)*(?:tom+or+ow|tmrw?|tmw|mon|tues?|wed|thu|fri|sat|sun|week))|no thanks?|no thank you)|\s*\?\s*no|\s+(?:no(?!\s*\.?\s*\d)|nope|nah))(?:\s+(?:for (?:us|me)|here|now|today|this time|last time|please|pls|thanks))*(?=\s*(?:$|[,.;!)]|[-–—]\s|\b(?:and|but|so)\b))/giu;
+  /(?:\s*\((?:skip|no|none|cancel|out|no need|not (?:needed|now|this time))(?: (?:it|this|that|one))?\)|(?:['’]s|\s+(is|are|was|were))\s+(?:both\s+|all\s+)?(?:off (?:the|our|my) (?:list|table|menu|order)|(?:an?\s+)?(?:hard |big |definite )?no(?:[\s-]?go(?:es|s)?|s)?(?: from (?:me|us))?|out|not for us|(?:a )?(?:hard )?pass|(?:way )?too (?:much|expensive|pricey)|the ones? (?:that )?(?:i|we) (?:don['’]?t|do not) (?:want|need|like))|\s*[-–—,(]\s*(?:(?:that|it)['’]?s |which is )?the ones? (?:that )?(?:i|we) (?:don['’]?t|do not) (?:want|need|like)\)?|\s+(?:i|we) (?:don['’]?t|do not) (?:want|need)|\s+(?:has|have|had|needs?|gotta|got) to go|\s+(is|are|was|were)(?:n['’]?t| not) (?:what (?:i|we) (?:want|wanted|need|needed)|selling|moving)|\s+(?:didn['’]?t|did not|doesn['’]?t|don['’]?t|do not|does not) sell(?: (?:well|here|at all|last (?:time|week)))?|\s*[,;]\s*(?:so\s+)?(?:(?:please )?(?:don['’]?t|do not) (?:send|bring|include|want|need)|none of|no more of|skip) (?:those|that|them|it)|\s+(?:was|were)\s+[^,.;!?]{2,40}?,?\s+so (?:please )?(?:skip|no|leave out|none of|don['’]?t send|don['’]?t bring) (?:it|them|that|those)|\s+(?:we|i) (?:already )?(?:got|have|had|bought)(?: (?:it|them|those))?(?: (?:from|at) (?:somewhere|someplace|someone) else| covered| already)(?: already)?|\s+can wait(?: (?:un)?till?(?: \w+){1,3})?|\s+(?:didn['’]?t|did not) (?:go(?: over)?(?: (?:well|fast))?|move|get eaten)|\s+(?:nobody|no one) (?:ate|eats|likes?|liked|wants?|wanted|touched)(?: it| them)?|\s+(?:got|were|was|came) (?:returned|back)|\s*[?,:]\s*(?:(?:hard|gonna|i['’]?ll|we['’]?ll)\s+)?(?:pass|nope|nah|not today(?!\s*[,;.]?\s*(?:(?:but|maybe|for|on|this|next)\s+)*(?:tom+or+ow|tmrw?|tmw|mon|tues?|wed|thu|fri|sat|sun|week))|no thanks?|no thank you)|\s*\?\s*no|\s+(?:no(?!\s*\.?\s*\d)|nope|nah))(?:\s+(?:for (?:us|me)|here|now|today|this time|last time|please|pls|thanks))*(?=\s*(?:$|[,.;!)]|[-–—]\s|\b(?:and|but|so)\b))/giu;
 const JOINT = /(\s*,\s*(?:(?:and|or|&|n)\s+)?|\s+(?:and|or|n|nor)\s+|\s*[&+/]\s*)/i;
 const LEADING = /^\s*(?:(?:but|and|so|sorry|also|the|your|those|any|both)\s+)+/i;
 const solidName = (name: string) => tokens(name).map(singular).join("");
@@ -699,7 +713,7 @@ function turnedDownAfter(typed: string): { out: string[]; keep: string; unsure: 
 }
 /** Said before the names, these turn them down. A bare "no" or "not" may be about a food, so it's read here only when the same thing is named beside it. */
 const BEFORE =
-  /(?:^|(?<=[,.;!?)]\s*)|\b(?:but|and|so|then|actually|please|pls)\s+)(?:(?:no thanks (?:on|to)|not a (?:big |huge )?fan of|(?:we['’]?re|we are|i['’]?m|i am) (?:loaded|good|set|stocked|overstocked) (?:up )?(?:with|on|for)|(?:(?:i|we|he|she|they|everyone|everybody|(?:the|my|our) \p{L}+)(?: here)?(?:['’]?(?:re|m|s|ve)| are| am| is| have| has)?\s+(?:(?:so|all|kinda|really|just)\s+)*(?:over|done with|sick of|tired of|bored of|hates?|dislikes?|can['’]?t stand|not feeling|had enough(?: of)?|(?:still )?(?:have|got) (?:plenty|enough|lots|tons)(?: of)?|(?:don['’]?t|doesn['’]?t|do not|does not) care for))|(?:had )?enough(?: of)?|not feeling|no need for|(?:hard |gonna |i['’]?ll |we['’]?ll )?pass on|hard no on|(?:please |pls )?forget(?: about)?|ditch|scrap|lose|86|scratch|drop|skip|cancel|remove|nix|hold|take off|leave (?:off|out))|(no|not|without|minus))\s+([^,.;!?()]+?)(?:\s+(?:off|from) (?:my|our|the) (?:list|order))?(?:\s+(?:please|pls|thanks|for now|today|this (?:time|round)(?: around)?|again|anymore|stuff))*(?=\s*(?:$|[,.;!?)]|[-–—]\s|\b(?:so|but|(?:and )?(?:just|only|send|add|give|bring|keep|double))\b))/giu;
+  /(?:^|(?<=[,.;!?)]\s*)|\b(?:but|and|so|then|actually|please|pls)\s+)(?:(?:no thanks (?:on|to)|not a (?:big |huge )?fan of|(?:we['’]?re|we are|i['’]?m|i am) (?:loaded|good|set|stocked|overstocked) (?:up )?(?:with|on|for)|(?:(?:i|we|he|she|they|everyone|everybody|(?:the|my|our) \p{L}+)(?: here)?(?:['’]?(?:re|m|s|ve)| are| am| is| have| has)?\s+(?:(?:so|all|kinda|really|just)\s+)*(?:over|done with|sick of|tired of|bored of|never (?:use|order|buy)|hates?|dislikes?|can['’]?t stand|not feeling|had enough(?: of)?|(?:still )?(?:have|got) (?:plenty|enough|lots|tons)(?: of)?|(?:don['’]?t|doesn['’]?t|do not|does not) care for))|(?:had )?enough(?: of)?|not feeling|no need for|(?:hard |gonna |i['’]?ll |we['’]?ll )?pass on|hard no on|(?:please |pls )?forget(?: about)?|(?:get|getting) rid of|never (?:use|order|buy)|ditch|scrap|lose|86|scratch|drop|skip|cancel|remove|nix|hold|take off|leave (?:off|out))|(no|not|without|minus))\s+([^,.;!?()]+?)(?:\s+(?:off|from) (?:my|our|the) (?:list|order))?(?:\s+(?:please|pls|thanks|for now|today|this (?:time|round)(?: around)?|again|anymore|stuff))*(?=\s*(?:$|[,.;!?)]|[-–—]\s|\b(?:so|but|(?:and )?(?:just|only|send|add|give|bring|keep|double))\b))/giu;
 const PIECES = new RegExp(`${JOINT.source.slice(0, -1)}|[.;!?]+\\s+)`, "i");
 const AMOUNTS = /^\s*(?:(?:\d+(?![\s-]*grain)|an?|one|two|three|four|five|six|half a|a few|some)\s+)?(?:(?:x|dz|doz|dozens?|cases?|box(?:es)?|packs?|loaf|loaves|pcs?|pieces?|trays?)\s+)?(?:of\s+)?/i;
 /** A printed name with a number in it, held as one plain word while the amounts are read: "rye 3 9-grain 1", "2 half-half dozen". */
@@ -1283,8 +1297,11 @@ function findAll(page: Page, query: string, now: OrderClock): Found {
   // The size they don't want is in their question, and not on the list.
   const found = any.count > 0 && withoutSizes(figures(query)) !== figures(query) ? { ...any, heading: CLOSEST, count: 0 } : any;
   // One last look before anything is drawn.
-  const rows = refused.size > 0 ? found.rows.filter((item) => !refused.has(item)) : found.rows;
-  const clean = out.length > 0 ? { ...found, rows, count: rows.length < found.rows.length ? 0 : found.count, notes: found.notes.filter((line) => /^(?:The menu (?:has|names|doesn’t mention “)|Ask the bakery about )/.test(line) || !mentions(line, out)), missing: found.missing.filter((part) => !mentions(part, out)) } : found;
+  const allowed = refused.size > 0 ? found.rows.filter((item) => !refused.has(item)) : found.rows;
+  // "2 dozen rye, no substitutes": the rye, and nothing near it.
+  const exact = NO_SUBS.test(typed) ? allowed.filter((item) => askedFor(page, out.length > 0 ? keep : typed).has(item)) : [];
+  const rows = exact.length > 0 ? exact : allowed;
+  const clean = out.length > 0 ? { ...found, rows, count: rows.length < found.rows.length ? 0 : found.count, notes: found.notes.filter((line) => /^(?:The menu (?:has|names|doesn’t mention “)|Ask the bakery about )/.test(line) || !mentions(line, out)), missing: found.missing.filter((part) => !mentions(part, out)) } : { ...found, rows, count: rows.length < found.rows.length ? 0 : found.count };
   // Everything they ask for by name is listed, said to be left out, or named here.
   if (rows.length > 0 && !clean.only) {
     const lines = [clean.heading, ...clean.notes, ...clean.missing].join(" ").toLowerCase();
@@ -1309,6 +1326,7 @@ function findAll(page: Page, query: string, now: OrderClock): Found {
   if (rows.length > 0) return { ...clean, held: true, dates: datesApart(page, typed, now, refused, false).dates };
   return clean;
 }
+const NO_SUBS = /\bno (?:subs|substitut\w*|alternatives?|replacements?)\b/i;
 const NOBODY: ReadonlySet<Item> = new Set();
 /** A name exactly as it's printed. */
 const isPrinted = (page: Page, typed: string) => !/\p{Extended_Pictographic}/u.test(typed) && pages[page].items.some((item) => fold(item.full) === fold(typed) || fold(item.name) === fold(typed));
@@ -1446,7 +1464,7 @@ function search(page: Page, query: string, now: OrderClock, hidden: ReadonlySet<
 }
 
 /** Any of these may be an allergy, a diet or a question about what's in something, and then nothing is listed. */
-const HARD = /\b(?:free(?! (?:delivery|pick ?up))|cannot(?! stand| wait| decide)|can['’]?t(?! stand| wait| decide)|allerg\w*|react\w*|intoleran\w*|sensitiv\w*|doctor|sick(?! of)|safe|diet\w*|vegans?|never|avoid\w*|contain\w*)\b/i;
+const HARD = /\b(?:free(?! (?:delivery|pick ?up))|cannot(?! stand| wait| decide)|can['’]?t(?! stand| wait| decide)|allerg\w*|react\w*|intoleran\w*|sensitiv\w*|doctor|sick(?! of)|safe|diet\w*|vegans?|never(?! (?:use|order|buy)\b)|avoid\w*|contain\w*)\b/i;
 /** Foods people leave out for their health or their faith, whatever the menu prints. As the whole name of an item they're only that item. */
 const HEALTH = /^(?:milk|dairy|butter|cheese|cream|egg|soy|wheat|gluten|flour|yeast|lard|pork|ham|bacon|meat|beef|chicken|fish|alcohol|liquor|rum|gelatin|sesame|oil|shortening|salt|sodium|fat|honey|syrup|caffeine|nut|walnut|pecan|pistachio|almond|peanut|dye|color|preservative|additive|malt|corn|starch|whey|casein|lactose|carb|grain|spice)s?$/i;
 /** Sugar is a diet in these words. In any others, on the donuts page, it's the Sugar donut. */

@@ -1853,3 +1853,22 @@ test("sugar the donut, what the menu never says, and an item on another page", (
     assert.ok(find(other, typed, now).rows.some((one) => one.name === name), typed);
   }
 });
+
+test("swaps, a yes or no after each name, how to pack it, and a note after the order", () => {
+  const NAMES = { breads: ["Rye", "9-Grain", "French Rolls 4\""], donuts: ["Maple", "Half-Half dozen", "Twist Donuts"], cakes: ["Carrot Cake", "Tiramisu", "Eclairs"] };
+  const swaps = ["no A, B instead", "swap A for B", "replace A with B", "B instead of A", "instead of A, B", "instead of A can we get B", "A is too expensive, B instead", "get rid of the A, add B", "A(no) B(yes)", "A: no B: yes", "A=no B=yes", "A no B yes", "minus A: 2 dozen B", "w/o A: B 2", "A next week, B now", "we never use A. what K do you have, B?"];
+  const both = ["A and B, no bags", "A and B, no boxes", "A and B, no candles", "A and B, no napkins", "A and B, no labels", "A and B, no twist ties", "no lumpia just A and B", "need K for fiesta this weekend: A, B"];
+  const notes = ["2 dozen A. Invoice to Joe's Diner", "3 A. Call Mike.", "2 A before Friday", "2 dz A, call before delivery - ask for Joe", "im a private chef need 2 A", "A deliver to Pay-Less Maite"];
+  for (const [page, names] of Object.entries(NAMES)) for (const a of names) for (const b of names) {
+    if (a === b) continue;
+    const fill = (text) => text.replace(/\b[ABK]\b/g, (one) => (one === "K" ? page : (one === "A" ? a : b).toLowerCase()));
+    for (const text of swaps) {
+      const { rows, button } = shownOr(page, fill(text));
+      assert.ok(rows.includes(b) && !rows.includes(a) && !button.includes(a), `${fill(text)}: ${rows}`);
+    }
+    for (const text of both) assert.ok([a, b].every((name) => shownOr(page, fill(text)).rows.includes(name)), fill(text));
+    for (const text of notes) assert.ok(shownOr(page, fill(text)).rows.includes(a), fill(text));
+    for (const no of ["no substitutes", "no alternatives"]) assert.deepEqual([...new Set(shownOr(page, `2 dz ${a.toLowerCase()}, ${no}`).rows)], [a]);
+    for (const text of ["don't swap A for B", "you sent B instead of A"]) assert.deepEqual(shownOr(page, fill(text)).rows, [], fill(text));
+  }
+});
