@@ -1791,6 +1791,9 @@ function cleaned(typed: string, read: Result): Result {
     const [now] = forThem(one, asked, false, denied);
     if (!now || !("line" in now.subject)) return [];
     const made = now.subject;
+    // だし昆布 is 昆布 too, so a description that lists 昆布 goes.
+    const listed = printed(one.line.detail?.ja ?? "").split(/[・、。]|など/).filter((item) => item.length > 1);
+    if (denied.some((no) => listed.some((item) => no.includes(item)))) Object.assign(made, { brief: true });
     return [{ ...now, subject: { ...own, ...made, as: own.as ?? made.as, ...(own.bare || made.bare ? { bare: true } : {}), ...(own.brief || made.brief ? { brief: true } : {}), ...(own.crate || made.crate ? { crate: true } : {}) } as Subject }].map((row) => ("as" in row.subject && row.subject.as === undefined ? { ...row, subject: Object.fromEntries(Object.entries(row.subject).filter(([, value]) => value !== undefined)) as Subject } : row));
   });
   return { ...read, found: clean(read.found), held: read.held && clean(read.held) };
