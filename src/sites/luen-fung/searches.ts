@@ -1940,7 +1940,16 @@ export const ITS_OWN: [typed: string, firsts: (RegExp | null)[], never?: RegExp]
   ["10 forks no napkins 5 rice", [/FORK/, /^RICE/], /NAPKIN/],
   ...["napkins no, forks", "dont cancel the forks", "forks no napkins 28 oz", "forks no napkins 6 pack", "i dont want napkins, what about forks", "send forks, NOT the napkins ones, those are too big", "instead of napkins what forks do you recommend", "forks fresh, please dont be late", "forks, no fewer than six per pack", "forks except napkins or any other chicken wings", "we ordered napkins by mistake, wanted forks", "why is there no forks", "you have no forks?"].map((said): [string, RegExp[], RegExp] => [said, [/FORK/], /NAPKIN|WING/]),
   ["rice no napkins or anything with chicken wings", [/^RICE/], /NAPKIN|WING/],
+  // The same with names of two words, and with things that aren't on the list at all.
+  ...([["jasmine rice", /^RICE JASMINE/, "paper cups", /CUP/], ["napkins", /NAPKIN/, "steak knives", /KNIFE|BEEF/], ["pork belly", /^PORK BELL/, "trash bags", /TRASH/], ["paper towels", /TOWEL/, "pork belly", /PORK/], ["jasmine rice", /^RICE JASMINE/, "frozen pizza", /PIZZA/], ["trash bags", /TRASH/, "ice cream", /\bICE\b/]] as const).flatMap(([a, yes, b, no]) => [
+    ...["we ordered B by mistake, wanted A", "last guy sent B, we need A not that", "A no B 28 oz", "A no B 6 pack", "i dont want B, what about A", "send A, NOT the B ones, those are too big", "instead of B what A do you recommend", "B no, A", "A (x B)"].map((said): [string, RegExp[], RegExp] => [said.replace("A", a).replace("B", b), [yes], no]),
+    [`${a} no ${b}, also forks`, [yes, /FORK/], no] as [string, RegExp[], RegExp],
+    [`10 ${a} no ${b} 5 forks`, [yes, /FORK/], no] as [string, RegExp[], RegExp],
+  ]),
+  // What may be in it, or on it.
+  ...["jasmine rice no food coloring", "corned beef hash no potato chips", "spring rolls no pork belly", "jasmine rice no fish balls", "we ordered squid by mistake, wanted jasmine rice", "jasmine rice no crab 28 oz", "jasmine rice no shrimp no paper cups"].map((said): [string, null[]] => [said, [null]]),
   // A no to shellfish may be what makes them ill, so a person reads it.
+  ["last guy sent shrimp, we need jasmine rice not that", [null, null]],
   ...["squid no, shrimp", "forks no shrimp 28 oz", "instead of crab what forks do you recommend", "rice no napkins or anything with shrimp", "we ordered shrimp by mistake, wanted forks"].map((said): [string, null[]] => [said, [null]]),
   ["straws no wrap and napkins no cocktail", [/STRAW/, /NAPKIN/], /COCKTAIL|FLEXIBLE WRAP/],
   ["cancel the shrimp keep the squid", [/SQUID/], /SHRIMP/],

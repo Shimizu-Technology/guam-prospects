@@ -2379,9 +2379,17 @@ const NO_AFTER = /^\W*(?<no>[a-z][a-z ]*?) no\s*,\s*(?<yes>[a-z][a-z ]*?)[\s.!]*
 const PLEASE_NOT = /^(?<yes>[^,.;!?()\n]+?),? but (?:please|pls) (?:do not|don['’]?t) (?:include|add|send) (?:any |the )?(?<no>[^,.;!?()\n\d]+?)[\s.!]*$/i;
 /** "10 forks no napkins 5 rice": the next amount starts the next item. */
 const NO_BETWEEN = new RegExp(`^\\W*(?<first>\\d{1,3} [a-z][a-z ]*?),? no (?<not>[a-z][a-z ]*?) (?<then>\\d{1,3} (?!(?:${PER}|cs|cases?)\\W*$)[a-z][a-z ]*?)[\\s.!]*$`, "i");
+/** "Rice no cups, also napkins", and "cups no, rice, napkins". "Rice no cups and napkins" may be a no to both, so it isn't one. */
+const NO_THEN = /^\W*(?<one>(?:\d{1,3} )?[a-z][a-z ]*?) no (?<none>[a-z][a-z ]*?)(?<more>(?:\s*[,;]\s*|\s+(?=(?:also|plus) ))[^.!?\n]+?)[\s.!]*$/i;
+const NONE_THEN = /^\W*(?<none>[a-z][a-z ]*?) no\s*(?<more>[,;][^.!?\n]+?)[\s.!]*$/i;
+const MORE_ITEMS = /\s*[,;]\s*(?:(?:and|also|plus) )*|(?:^|\s+)(?:and |also |plus )+/i;
 function asNo(typed: string, pages: Book): string {
   const { first, not, then } = typed.match(NO_BETWEEN)?.groups ?? {};
   if (first && not && then && [first, not, then].every((name) => !saysNo(name) && (thingsNamed(name, pages) ?? []).length === 1)) return `${first}, ${then}, no ${not}`;
+  // "Jasmine rice no paper cups, also napkins": whether or not the list has the cups, the no ends where the next item starts.
+  const { one, none, more } = (typed.match(NO_THEN) ?? typed.match(NONE_THEN))?.groups ?? {};
+  const items = [one ?? "", ...(more ?? "").split(MORE_ITEMS)].map((item) => item.trim()).filter(Boolean);
+  if (none && items.length > 1 && !mayHurt(none) && !INGREDIENT.test(single(none.toLowerCase())) && [none, ...items].every((name) => !saysNo(name) && (thingsNamed(name, pages) ?? []).length === 1)) return `${items.join(", ")}, no ${none}`;
   const { yes, no } = [NO_ROOM, CROSSED, PLEASE_NOT, NO_AFTER].map((said) => typed.match(said)?.groups).find((said) => said) ?? {};
   return yes && no && !saysNo(yes) && !saysNo(no) && [yes, no].every((name) => (thingsNamed(name, pages) ?? []).length === 1) ? `${yes}, no ${no}` : typed;
 }
@@ -2581,6 +2589,8 @@ function noBeatsYes(first: Found, asked: string, not: string[], pages: Book): Fo
   });
   return gone.length > 0 ? { ...less, leftOut: [...less.leftOut, ...gone.map((name) => { const at = lower.indexOf(name); return at < 0 ? name : asked.slice(at, at + name.length); })] } : less;
 }
+/** "Don't substitute napkins with forks" is how to fill an order, and nothing to list. */
+const NO_SWAP = /\b(?:don['’]?t|do not|never|no|not|without) (?:\w+ )?(?:sub(?:bing|s)?|substitut\w*|swap\w*|replac\w*|switch\w*|exchang\w*|trad(?:e|ing)|chang(?:e|ing))\b/i;
 /** Words around one wanted thing that change nothing about it. Any other word, and a person reads the message. */
 const SAYS_NOTHING = new Set("what which about do does did can could would will have has had got get need want wanted send bring order ordered recommend suggest is are be there so just only then instead too large small big dont".split(" "));
 /**
@@ -2595,25 +2605,78 @@ function saidPlainly(typed: string, pages: Book): { text: string; loosely: boole
   // "No fewer than six per pack" is a limit the list may not settle, so what's shown is only the closest.
   const least = typed.replace(/[\s,]*\b(?:no|not) (?:fewer|less) than (?:\d+|one|two|three|four|five|six|eight|ten|twelve|a dozen) (?:per|to a|in a|each|a) ?(?:pack|case|box|bag)?[\s.!]*$/i, "");
   if (least !== typed) return one(least) && !saysNo(least) ? { text: least, loosely: true } : null;
-  if (ABOUT_THEM.test(typed.toLowerCase())) return null;
-  const read = typed
-    .replace(/\b(instead of [a-z][a-z ]*?),? (?=(?:what|which) )/i, "$1, ")
-    .replace(/^\W*(?:(?:we|i) )?(?:ordered|got|bought) ([a-z][a-z ]*?) by (?:mistake|accident)\b/i, "no $1");
-  const { refused, wanted } = refusals(read);
+  if (ABOUT_THEM.test(typed.toLowerCase()) || NO_SWAP.test(typed)) return null;
+  const { refused, wanted } = refusals(typed);
   if (refused.length === 0) return null;
-  /** The buyer's own spelling of it. */
-  const inFull = (stems: string[]) => typed.match(new RegExp(`\\b${stems.map((w) => `${w.replace(/[^a-z0-9]/g, "")}[a-z]*`).join("\\W+")}`, "i"))?.[0];
-  const noes = refused.map(inFull);
+  const noes = refused.map((stems) => inFull(typed, stems));
   if (!noes.every((no) => no && one(no) && !mayHurt(no) && !INGREDIENT.test(single(no.toLowerCase())) && lookUp(pages.every, pages, no, false)?.exact)) return null;
   const rest = [...wanted].filter((w) => !SAYS_NOTHING.has(w));
-  const yes = inFull(rest.filter((w) => !/^\d/.test(w)));
+  const yes = inFull(typed, rest.filter((w) => !/^\d/.test(w)));
   if (!yes || !one(yes) || !lookUp(pages.every, pages, yes, false)?.exact) return null;
   const sizes = [...typed.matchAll(new RegExp(`\\b\\d+(?:\\.\\d+)?[ -]?(?:${PER})\\b`, "gi"))].map(([size]) => size);
   if (sizes.length > 1 || rest.filter((w) => /^\d/.test(w)).length !== sizes.length) return null;
   return { text: `${[yes, ...sizes].join(" ")} no ${noes.join(" or ")}`, loosely: false };
 }
+/** The buyer's own spelling of what the kit read. */
+const inFull = (typed: string, stems: string[]) => typed.match(new RegExp(`\\b${stems.map((w) => `${w.replace(/[^a-z0-9]/g, "")}[a-z]*`).join("\\W+")}`, "i"))?.[0];
+/** Things to eat with or off, and to clean up with. A no to one is never about what's in the food, or what it's packed in. */
+const TABLEWARE = new RegExp(`[a-z]\\W+(?:cups?|plates?|spoons?|forks?|sporks?|knife|knives|napkins?|towels?|cutlery|utensils?|straws?|gloves?|aprons?|toothpicks?|chopsticks?|placemats?|tablecloths?)$|^(?:${MATERIAL}) (?:bowls?|trays?|lids?|containers?)$`, "i");
+/** A dish or a snack of its own, whether or not it's on the list. */
+const DISH = /[a-z]\W+(?:pizzas?|burgers?|burritos?|sandwich(?:es)?|fries|chips|crackers|cookies|donuts?|dogs|bread|cakes?|pies?)$/i;
+/** What's in food as much as beside it. A no to one may be about the food, so a person reads it. */
+const IN_FOOD = /\b(?:sauce|oil|powder|paste|seasoning|mix|seeds?|nuts?|juice|syrup|added|free|colou?rs?|colou?ring|flavou?rs?|flavou?ring)$/i;
+/** These always go to a person: a wrong guess could make someone ill. */
+const ALWAYS_ASK = /^(?:fish|seafood|shellfish|shrimp|prawn|crab|lobster|clam|oyster|mussel|scallop|squid|octopus|calamari|crawfish|egg|nut|peanut|almond|cashew|walnut|pecan|sesame|wheat|gluten|soy|soya|tofu)s?$/;
+const NOT_EATEN = /^(?:PAPER|PLASTIC|FOAM|TOILET|TRASH|CAN LINER|BLEACH|FOIL|CLEAR|DINNER NAPKIN|DISPENSER NAPKIN|CUP|LID|STRAW|TISSUE|BATHROOM|HAND TOWEL|KITCHEN|BAMBOO SKEWER)/;
+/** Listed, and nothing like anything else on the list. */
+const STANDS_IN = ["aluminum foil", "toilet paper", "oven cleaner"];
+/**
+ * "Jasmine rice no paper cups 28 oz": there are no paper cups on the list, so the search has nothing to tell where the no
+ * ends, and "steak knives" looks like a steak. A listed thing stands in for them, every way of saying no reads as it does
+ * for that, and their own words go back in the answer. It's the same for a whole food that's nothing to do with what they
+ * want: "paper towels, no pork belly". `fits` says whether that's so of what the search found.
+ */
+function standIn(typed: string, pages: Book): { text: string; back: (said: string) => string; fits: (l: Line) => boolean } | null {
+  if (!/[a-z] [a-z]/i.test(typed) || typed.length > 600 || ABOUT_THEM.test(typed.toLowerCase()) || NO_SWAP.test(typed)) return null;
+  const { refused, wanted } = refusals(typed);
+  let text = typed;
+  const put: [string, string][] = [];
+  const theirs = new Set<Line>();
+  let plain = /./;
+  for (const stems of refused) {
+    const no = inFull(typed, stems);
+    if (!no || !/[a-z] [a-z]/i.test(no) || stems.some((w) => ALWAYS_ASK.test(w) || isSafety(w)) || wanted.has(stems.at(-1) ?? "")) continue;
+    const its = lookUp(pages.every, pages, no, false);
+    if (TABLEWARE.test(no)) {
+      if (its?.exact || mayHurt(no)) continue;
+    } else {
+      if (IN_FOOD.test(no) || !(its?.exact || DISH.test(no))) continue;
+      if (its?.exact) for (const l of [...its.found, ...its.close]) theirs.add(l);
+      if (mayHurt(no)) plain = NOT_EATEN;
+      else if (plain !== NOT_EATEN) plain = PLAINLY_ITSELF;
+    }
+    const other = STANDS_IN.find((name) => !put.some(([, used]) => used === name) && !name.split(" ").some((w) => typed.toLowerCase().includes(w)));
+    if (!other) return null;
+    text = text.replace(no, other);
+    put.push([no, other]);
+  }
+  return put.length > 0 ? { text, back: (said) => put.reduce((s, [no, other]) => s.replace(new RegExp(other, "gi"), no), said), fits: (l) => !theirs.has(l) && (plain.test(l.description) || NOT_EATEN.test(l.description)) } : null;
+}
 /** What they asked for. The page puts it through `asTyped`, whose last step is the check on what they said no to. */
 export function findWanted(all: Line[], typed: string): Found {
+  const other = standIn(typed, bookOf(all));
+  const found = other && wantedIn(all, other.text);
+  if (!found || found.guess || cameToNothing(found) || ![...found.lines, ...found.close, ...found.parts.flatMap((p) => p.lines)].every(other.fits)) return wantedIn(all, typed);
+  const { back } = other;
+  return {
+    ...found,
+    leftOut: found.leftOut.map(back),
+    missed: found.missed?.map(back),
+    unclear: found.unclear && back(found.unclear),
+    parts: found.parts.map((p) => ({ ...p, typed: back(p.typed), name: back(p.name), missed: p.missed?.map(back) })),
+  };
+}
+function wantedIn(all: Line[], typed: string): Found {
   const found = readWanted(all, typed);
   if (found.guess || !cameToNothing(found) || found.facts.length > 0) return found;
   const plain = saidPlainly(typed.trim().replace(/\s+/g, " "), bookOf(all));
