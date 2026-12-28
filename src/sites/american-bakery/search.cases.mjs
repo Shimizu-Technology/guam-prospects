@@ -1046,6 +1046,30 @@ for (const [a, isA] of PAIRED) {
   for (const [text, want] of [["2 dz pita scratch that 3 dz hamburger buns", "hamburger buns"], ["2 cs pita, scratch that, 3 cs focaccia", "focaccia"]]) { count += 1; if (shown(text) !== shown(want)) wrong.push(`${text}: ${shown(text)}`); }
 }
 
+/* 10zg. Seven everyday orders that turn a bread down. Whether it's on the list or not, what they do want is shown, and nothing else. */
+{
+  const rows = (text) => anyRow(find(text)).map((b) => b.name);
+  const [wheat, burger, focaccia] = ["wheat bread", "hamburger buns", "focaccia"].map(rows);
+  for (const not of ["dinner rolls", "pita", "bagels", "donuts", "hoagie rolls", "sub rolls", "conchas", "churros", "panettone", "garlic knots", "cornbread", "potato rolls", "lobster rolls", "rye bread", "moonpies", "zeppolas"]) for (const [text, want] of [
+    [`wheat bread but please do not include ${not}`, wheat],
+    [`${not} is a no this week, 3 cs wheat bread`, wheat],
+    [`hold off on ${not} til the new year. wheat bread x4`, wheat],
+    [`my other guy brings the ${not}, i need wheat bread`, wheat],
+    [`10 wheat bread no ${not} 5 hamburger buns`, [...wheat, ...burger]],
+    [`${not} can wait, wheat bread 5 cs friday`, wheat],
+    [`5 wheat bread 3 focaccia 0 ${not}`, [...wheat, ...focaccia]],
+  ]) {
+    typedAll.push(text);
+    count += 1;
+    const got = rows(text).sort().join(" | "), right = [...want].sort().join(" | ");
+    if (got !== right) wrong.push(`${text}: ${got || "nothing"}`);
+  }
+  // A slip for one of ours, another name for one, and anything about food keep their caution.
+  const cinnamon = (b) => /cinnamon/i.test(b), frank = (b) => /hot dog/i.test(b);
+  for (const [text, is] of [["rolls no kinnamon", cinnamon], ["rolls, no cinnomon rolls", cinnamon], ["buns no frankfurters", frank], ["buns, no wiener buns", frank]]) { count += 1; if (rows(text).some(is)) wrong.push(`Turned down, but shown: ${text}`); }
+  for (const text of ["wheat bread no nut bread", "wheat bread, gluten allergy, no bagels", "wheat bread no egg bread", "no rye bread im allergic to rye, wheat bread"]) { count += 1; if (!/^We can’t tell/.test(find(text).line)) wrong.push(`Lost its caution: ${text}`); }
+}
+
 /* 10u. A complaint nobody taught the search. What it's about never stands in the list beside the rest of the order. */
 const COMPLAINTS = ["is overkill", "are too soft for us", "was a flop", "cost too much", "went stale", "sat on the shelf", "got sent back", "need not apply", "didn't sell", "won't work", "we have plenty of", "make people mad", "can stay there"];
 const ABOUT = [["wheat", (b) => /wheat/i.test(b.name)], ["king size", (b) => /king/i.test(b.name)], ["the japanese ones", (b) => /japanese/i.test(b.name)], ["taro", (b) => /taro/i.test(b.name)], ["brioche", (b) => /brioche/i.test(b.name)], ["the uncut one", (b) => /uncut/i.test(b.name)], ["raisin", (b) => /raisin/i.test(b.name)], ["the 28 oz", (b) => /28 oz/.test(b.pack)], ["the ones with seeds", (b) => /seeds/i.test(b.name)], ["the spanish one", (b) => /spanish/i.test(b.name)]];
