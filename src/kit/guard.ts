@@ -120,6 +120,8 @@ const AFTER = /^(?:no|skip|cancel|nix|scratch|drop|remove|omit|exclude|(?:do not
 export function refusals(text: string): { refused: string[][]; wanted: Set<string>; beside: string[][] } {
   const typed = notANo(clean(plainly(text.slice(0, 2000))));
   const refused: string[] = [];
+  /** How much of `wanted` came before each no. */
+  const said: number[] = [];
   let wanted = "";
   let at = 0;
   NO.lastIndex = 0;
@@ -133,6 +135,7 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
       const from = Math.max(...[...about.matchAll(/[,;!?()]|\.(?!\d)| (?:and|but|or|-) /g)].map((x) => x.index + x[0].length), 0);
       wanted += ` ${about.slice(0, from)} `;
       refused.push(about.slice(from));
+      said.push(wanted.length);
       at = start;
       NO.lastIndex = at;
       continue;
@@ -163,6 +166,8 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
     const after = /(?<=\b(?!(?:and|or|nor|the|any|all|of|than|over|under|size|sizes|number|either|both|your|those|these|in|by)\b)[a-z]{2,}) (?=\d+(?:\.\d+)?(?: [a-z]|[a-z]+\b))/.exec(about) ?? (/^ ?only\b/.test(rest.slice(end)) ? /(?<=\S) (?=\d[\d.]*[a-z]+ ?$)/.exec(about) : null);
     if (after !== null && after.index > 1) end = after.index;
     refused.push(rest.slice(0, end));
+    // "Forks please, we have no forks" is a reason, not a change of mind.
+    said.push(/\b(?:have|had|got|is|are|theres|there was|why|how come)\s*$/.test(before) ? 0 : wanted.length);
     at = start + end;
     NO.lastIndex = at;
   }
@@ -179,11 +184,17 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
     });
   const keep = new Set(words(left));
   const asked = left.split(/[,;!?()]|\.(?!\d)| (?:and|plus|also) /).map((part) => new Set(words(part)));
-  const things = refused.flatMap((r) => r.split(/,|\b(?:and|or|nor)\b|[/&+]|(?<=\b\d[\d.]*[a-z]+) (?=\d[\d.]*[a-z]+\b)/)).map((thing) => {
+  // "Ube cheesecake and guava cake, skip all cheesecake": the last word on cheesecake is no.
+  const whole = wanted + typed.slice(at);
+  const lastNo = (all: string[], i: number) => {
+    const from = said[i];
+    return from !== undefined && all.length > 0 && all.some((w) => /^[a-z]/.test(w)) && !words(whole.slice(from)).some((w) => all.includes(w));
+  };
+  const things = refused.flatMap((r, i) => r.split(/,|\b(?:and|or|nor)\b|[/&+]|(?<=\b\d[\d.]*[a-z]+) (?=\d[\d.]*[a-z]+\b)/).map((thing) => ({ thing, i }))).map(({ thing, i }) => {
     const all = thingWords(thing);
     const some = all.filter((w) => !keep.has(w));
     // "16 oz lids, 12 oz cups, no 12 oz lids": each word is wanted somewhere, but not together.
-    const no = some.length === 0 && all.length > 1 && !asked.some((part) => all.every((w) => part.has(w))) ? all : some;
+    const no = some.length === 0 && (lastNo(all, i) || (all.length > 1 && !asked.some((part) => all.every((w) => part.has(w))))) ? all : some;
     // "Ketchup, not plastic ketchup, and forks": it's the plastic ketchup, so plastic forks stay.
     return { no, beside: all.filter((w) => !no.includes(w) && /^[a-z]/.test(w)) };
   }).filter(({ no }) => no.length > 0);
