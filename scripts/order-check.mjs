@@ -136,6 +136,8 @@ if (splitOrder("2 cs Half & Half, AT&T", { names: ["AT&T", "Half & Half"] }).len
 if (splitOrder("Arm & Hammer (2 lb) and rice", { names: ["Arm & Hammer (2 lb)"] })[0] !== "Arm & Hammer (2 lb)") say("a name with brackets was cut");
 // Every word typed is in a part, whatever the order.
 const HEADED = {
+  // A list of what they don't want keeps its heading, or the refusal reads as an order.
+  "86 list: taro": "86 list: taro", "banned list: taro": "banned list: taro", "banned items: taro, pita": "banned items: taro, pita", "cancelled items: taro": "cancelled items: taro", "86'd items: taro": "86'd items: taro", "discontinued items: taro": "discontinued items: taro", "rejected order: taro": "rejected order: taro", "recalled items: taro": "recalled items: taro", "return list: taro": "return list: taro", "returned items: taro": "returned items: taro", "blacklist items: taro": "blacklist items: taro", "excluded items: taro": "excluded items: taro", "overstocked items: taro": "overstocked items: taro", "paused items: taro": "paused items: taro", "shopping list: taro": "taro", "restock list: taro": "taro",
   "need drinks for fiesta this weekend: 5 cases taro, 3 cases pita": "5 cases taro, 3 cases pita", "supplies for the hotel banquet on Friday: taro": "taro", "drinks, no taro: pita": "drinks, no taro: pita", "drinks without taro: pita": "drinks without taro: pita",
   "hi good morning its Mika from Lotte, 3 taro": "3 taro", "Hi! Good morning, this is Kalani from Proa, 3 taro": "3 taro", "hello! Mika at Lotte here, 3 taro": "3 taro",
   "Hi this is Maria from Hyatt, 3 taro and 2 pita": "3 taro and 2 pita", "Hi, this is Maria from Hyatt. 3 taro": "3 taro", "its joe at proa, need 2 taro": "need 2 taro",
