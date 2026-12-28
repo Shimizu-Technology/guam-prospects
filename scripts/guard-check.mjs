@@ -121,6 +121,10 @@ const CASES = {
   "no bone: ribeye, strip loin": [["Ribeye, bone in"], ["Strip loin"]],
   "none of these: ribeye, strip loin": [["Ribeye"], ["Brisket"]],
   "we dont need the following: ribeye, strip loin": [["Ribeye"], ["Brisket"]],
+  "ketchup, not plastic ketchup, and forks please": [["Ketchup, plastic bottle"], ["Fork, heavy plastic", "Ketchup packets"]],
+  "cups, not plastic cups, and forks please": [["Plastic cup 12 oz"], ["Plastic fork", "Paper cup 12 oz"]],
+  "sausage, no retail sausage, and forks": [["Retail sausage"], ["Fork, retail pack", "Sausage, bulk"]],
+  "arizona, no arizona mango": [["Mango 20 oz", "AriZona Mango 20 oz"], ["AriZona Watermelon"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
