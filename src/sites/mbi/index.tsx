@@ -216,6 +216,13 @@ function StillWanted({ root, ask, text, attached, tried }: { root: RefObject<HTM
     }
   }, [attached, ask, read, words]);
   const asking = out && kept !== words;
+  const inside = useMemo(() => {
+    try {
+      return Boolean(attached && ask.item && read && words !== ask.question && read.asksInside(words));
+    } catch {
+      return false;
+    }
+  }, [attached, ask, read, words]);
   useLayoutEffect(() => {
     root.current?.toggleAttribute("data-asking", asking);
   }, [root, asking]);
@@ -252,6 +259,7 @@ function StillWanted({ root, ask, text, attached, tried }: { root: RefObject<HTM
             </button>
           </>
         )}
+        {inside && !asking && <p>We can’t tell what’s in it from here, so MBI has to check.</p>}
       </div>,
       slot,
     )

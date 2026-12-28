@@ -1,6 +1,8 @@
+import { dietRequest } from "../../kit/diet.ts";
 import { refusals, ruledOut, turnsAway } from "../../kit/guard.ts";
 import { find as searchAll, turnsDown as turnedDown, type Found } from "./find.ts";
 import type { Product } from "./hours";
+import { mayBeInside } from "./either.ts";
 import { onlyThese, outsideLimit, packsOf } from "./only.ts";
 import { plainWater, retold } from "./retold.ts";
 import { allBut, allFood, lineByLine, notTheBrand, otherBrand, reworded } from "./wording.ts";
@@ -124,3 +126,6 @@ export const turnsDown = (products: readonly Product[], id: string, typed: strin
   const row = products.find((p) => p.id === id);
   return turnedDown(products, id, shorter(products, text)?.text ?? text) || Boolean(row && (!kept(row, text, false) || outsideLimit(text, row, (part) => read(products, part)) || turnsAway(text, `${row.brand} ${row.name}`, printed(row, text, "", ""))));
 };
+
+/** "No walnuts please", "is there any peanut in it": about what's inside the item, which our list doesn't say. The item stays. */
+export const asksInside = (text: string): boolean => dietRequest(text) !== null || refusals(text).refused.some((thing) => mayBeInside(text, thing.join(" ")));
