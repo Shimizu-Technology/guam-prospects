@@ -220,6 +220,13 @@ const CASES = {
   "2 cs taro, skip it if you're out": [[], ["Taro"]],
   "2 cs taro drop it off friday": [[], ["Taro"]],
   "2 cs taro and don't forget it please": [[], ["Taro"]],
+  "matcha x taro": [["Taro"], ["Matcha"]],
+  "2 cases x taro and 3 x matcha": [[], ["Taro", "Matcha"]],
+  "taro x matcha \u2713": [["Taro"], ["Matcha"]],
+  "taro \u2713 matcha \u2717": [["Matcha"], ["Taro"]],
+  "\u2705 taro \u274c matcha": [["Matcha"], ["Taro"]],
+  "taro? no matcha? yes": [["Taro"], ["Matcha"]],
+  "taro: skip matcha: 2 cs": [["Taro"], ["Matcha"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };

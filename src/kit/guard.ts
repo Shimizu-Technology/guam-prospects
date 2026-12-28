@@ -71,14 +71,22 @@ const plainly = (text: string) =>
     .replace(/\bno\. ?(?=\d+ cans?\b|\d{3,}\b)/g, "")
     .replace(/(?<![\d/.])(?:(\d+)[ -])?([13])[/\u2044]([24])(?![\d/])/g, (_, n: string | undefined, a: string, b: string) => `${Number(n ?? 0) + Number(a) / Number(b)}`);
 
+/** "Brisket x ribeye \u2713", "brisket? no ribeye? yes", "brisket: skip ribeye: 2 cs": a form they filled in. */
+const formMarks = (text: string) =>
+  (/^\s*[\u2713\u2714\u2611\u2705\u2717\u2718\u274c]/.test(text) ? text.replace(/[\u2713\u2714\u2611\u2705]\ufe0f?/g, " ; ").replace(/[\u2717\u2718\u274c]\ufe0f?/g, " ; no ") : /[\u2713\u2714\u2611\u2705\u2717\u2718\u274c]/.test(text) ? text.replace(/[ :-]*[\u2713\u2714\u2611\u2705]\ufe0f?/g, " yes ; ").replace(/[ :-]*(?:[\u2717\u2718\u274c]\ufe0f?| x(?= |$))/g, " no ; ") : text)
+    .replace(/\?\s*(yes|no)\b(?=[\s,;.]*(?:$|[^?]{2,40}\?\s*(?:yes|no)\b))/g, " $1 ; ")
+    .replace(/: ?(?:skip|none|no)(?=[\s,;]+[a-z][a-z ]{1,40}:)/g, " no ; ");
+
 const clean = (text: string) =>
   sizes(
-    spellNo(text)
+    spellNo(formMarks(text))
       .replace(/['\u2019\u2018`\u00b4]/g, "")
       .replace(/\bnon[ -]fat\b/g, "nonfat")
       .replace(/\b(x{1,3}|extra)[ -]?(large|small)\b/g, "$1$2")
       .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
       .replace(/(^|[\s(,;:])[-\u2212\u2013](?=[a-z]{3})/g, "$1no ")
+      // "Chips x doritos". "2 x taro", "2 cases x taro" and "x4" are amounts.
+      .replace(/(?<=[a-z]{3}\)? ?[,(]?)(?<!\b\d[\d.]{0,6} ?[a-z]{1,8} ?) ?\bx (?=[a-z]{4})(?!(?:large|small|case|pack|each)[a-z]*\b)/g, " no ")
       .replace(/(?<=[a-z])[-/&+](?=[a-z])/g, " ")
       .replace(/[\u2010-\u2015\u2212]/g, " - ")
       .replace(/(?<=\d),(?=\d{3}\b)/g, "")
