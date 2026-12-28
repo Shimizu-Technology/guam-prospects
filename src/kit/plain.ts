@@ -301,7 +301,7 @@ const JUST = /(?:[.,;!?…\n]|-{1,2} |[–—])\s*(?:just|only)\b(?! ?\d)(?=[ a-
 const NAMED_ONLY = /[.,;!?…\n]\s*(?:the )?(?:[a-z'’]+ ){1,3}only\b/g;
 
 /** "nah.", "no thanks.", "pass": a no that names nothing. */
-const BARE_NO = /^\s*(?:(?:no|nah|nope|naw|never ?mind|nvm|not (?:today|tonight|now|this time|really)|no (?:thanks?|thank you|more|way|need|good)|(?:i['’]?ll |we['’]?ll |hard |gonna )?pass)[\s,]*(?:thanks?|thank you|please|pls|po)?)\s*(?:$|[.!?;,])/i;
+const BARE_NO = /^\s*(?:(?:no|nah|nope|naw|never ?mind|nvm|not (?:today|tonight|now|this time|really)|no (?:thanks?|thank you|more|way|need|good)|(?:no longer|not) (?:needed|wanted|required)(?: any ?more)?|(?:i['’]?ll |we['’]?ll |hard |gonna )?pass)[\s,]*(?:thanks?|thank you|please|pls|po)?)\s*(?:$|[.!?;,])/i;
 
 /** Where the order starts over ("bacon and rice. Actually, just rice"), or -1. `matched` says whether a piece holds a listed item. */
 function startsOver(text: string, matched: (part: string) => boolean): number {
@@ -340,7 +340,7 @@ const DOUBT = /\b(?:subtract\w*|deduct\w*|delet\w*|eliminat\w*|withh[eo]ld\w*|ba
 
 /** "last week 2 cs taro, this week 3 cs pita": the pieces about last time. With "same" or "again" we can't tell, so every piece counts. */
 function lastTime(parts: readonly string[]): readonly string[] {
-  const PAST = /^\W*(?:(?:so|but|and|we|i) )*last (?:time|week|month|order|delivery|year)\b(?!['\u2019]?s)|(?<!\b(?:like|as|from|since|than|the|our|my|your) )\blast (?:time|week|month|order|delivery|year)\W*$/i;
+  const PAST = /^\W*(?:(?:so|but|and|we|i) )*last (?:time|week|month|order|delivery|year)\b(?!['\u2019]?s)|(?<!\b(?:like|as|from|since|than|the|our|my|your) )\blast (?:time|week|month|order|delivery|year)(?: (?:so|and|but|then))?\W*$/i;
   const NOW = /\bthis (?:time|week|month|order|delivery|year|round)\b/i;
   const past = parts.filter((part) => PAST.test(part) && !NOW.test(part));
   if (!past.length || !parts.some((part) => NOW.test(part) && !PAST.test(part))) return [];
@@ -389,7 +389,9 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   const dashed = /\S ?\+ ?\S/.test(text ?? all.join(" + ")) && saysNo(text ?? all.join(" + "));
   // "no X, Y instead", "X is too expensive, Y instead": a thing they want, once they've said what it replaces.
   const REPLACED = /\b(?:too (?:expensive|pricey|costly|much|sweet|salty|spicy|big|small)|no|not|skip|cancel|drop|without|hold|out of)\b/i;
-  const sideOfSwap = (part: string) => (REPLACED.test(parts[parts.indexOf(part) - 1] ?? "") && !REPLACED.test(part) ? part.replace(/ instead(?=\W*(?:(?:please|pls|thanks?)\W*)?$)/i, "") : part);
+  // "cancel X. keep Y", "keep Y, drop X"
+  const KEEP = /^\W*(?:(?:and|but|just|please|pls) )*keep (?:the |my |our )?(?=\p{L})(?!(?:it|them|this|that|these|those|both|all|everything|me|us|in)\b)/iu;
+  const sideOfSwap = (part: string) => KEEP.test(part) && !REPLACED.test(part) && parts.some((other) => other !== part && REPLACED.test(other)) ? part.replace(KEEP, "") : (REPLACED.test(parts[parts.indexOf(part) - 1] ?? "") && !REPLACED.test(part) ? part.replace(/ instead(?=\W*(?:(?:please|pls|thanks?)\W*)?$)/i, "") : part);
   const past = lastTime(parts);
   const clear = (part: string) => {
     if (past.includes(part) || /^\W*(?:besides|aside from|other than)\b/i.test(part)) return false;

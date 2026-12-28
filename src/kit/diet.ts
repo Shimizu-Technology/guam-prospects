@@ -527,7 +527,9 @@ const SAYS_NO = new RegExp(
 
 /** The slips that turn "leave this out" into a plain search: "other then Dove", "exept Dove", "witout Dove", "insted of Dove". Lowercase. */
 export function spellNo(typed: string): string {
-  return typed.replace(/\b(other|rather) then\b/g, "$1 than").replace(/\b(?:forgt|foget|frget|fogret|forgett|forgat)\b/g, "forget").replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|just|then) )bin (?=(?:the |that |those )?[a-z]{3})(?!(?:liners?|bags?|lids?|covers?|labels?|scoops?|size|number)\b)/g, "$1drop ").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|xecpt|xcept|xept|xcpt|exepted|excep|'?cept|expect(?= for\b))\b/g, "except")
+  return typed.replace(/\b(other|rather) then\b/g, "$1 than")
+    // "other waters than Quench", "another soda than Sprite". Not "another brand cheaper than Sprite", "any other day than Friday".
+    .replace(/\b(?:some |any )?(?:other|another) (?!than\b)((?:(?!(?:and|or|but|than|days?|times?|way|place|reason|address|number)\b)[\w&%'\u2019-]+ ){1,4})(?<!\b(?:cheaper|better|bigger|smaller|larger|stronger|lighter|sweeter|thicker|milder|more|less|worse|later|sooner|rather|faster|newer|lower|higher) )than (?=[a-z\d])/g, "$1other than ").replace(/\b(?:forgt|foget|frget|fogret|forgett|forgat)\b/g, "forget").replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|just|then) )bin (?=(?:the |that |those )?[a-z]{3})(?!(?:liners?|bags?|lids?|covers?|labels?|scoops?|size|number)\b)/g, "$1drop ").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|xecpt|xcept|xept|xcpt|exepted|excep|'?cept|expect(?= for\b))\b/g, "except")
     // "everything exc mug", "all cans ex. dew". Not "ex large", "my ex"
     .replace(/\bexc(?:\. ?|\s)(?=[a-z])/g, "except ").replace(/\b((?:all|any|every|everything|anything)(?: \w+){0,4}) ex\.? (?=[a-z])(?!(?:large|lg|small|sm|strong|hot(?! ?dogs?\b)|long|thin|thick|tender|virgin|wife|husband|boss|employee)\b)/g, "$1 except ")
     // "any cakes accept taro"
@@ -618,6 +620,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   if (/\d/.test(typed.replace(/\b0\b/g, "")) && /[a-z)] ?x?0(?= ?(?:[,;|]|\/ ?[a-z]|cases?\b|cs\b|and\b|$))/.test(typed.replace(/\d[\d.,]*0\b/g, "9"))) return true;
   // "milk again? really?", "milk? in this economy?"
   if (/\bagain ?\?+ ?(?:really|seriously|come on|smh|ugh|cmon)\b|\bin this economy\b/.test(typed)) return true;
+  // "sprite (x) coke (check)", "[x] coke [ ] sprite": a mark we can't be sure of.
+  if (/[a-z] ?\((?:x|check(?:ed)?)\)|\[ ?\]/.test(typed)) return true;
   // "ultra san x0 oasis x2"
   if (/[a-z)] x ?0(?![\d.])/.test(typed)) return true;
   return SAYS_NO.test(withoutHarmless(typed));
@@ -628,9 +632,11 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
  * "Need bacon next week" on its own is an order, and so is a piece with an amount or an ask in it.
  */
 export function putOff(text: string): string[] {
-  const LATER = /^(?:the |maybe |we can do |ill do |well do )?(?:(?!\d|(?:need|want|send|order|can|could|do|deliver\w*|deliv|ship|pick\w*|quote|price|see|talk|call|get|have|will|are|is|for|by|on|back|open|party|event|wedding|only|just|until|till|til|thanks?)\b)[\w&'\u2019%-]+ |(?<=[a-z] )\d[\d.]*[ -]?(?:gallons?|gal|oz|ounces?|lbs?|pounds?|kg|ct|count|inch|%) ){1,6}(?:later(?: on)?|(?:some )?(?:other|another) (?:time|day)|next (?:month|week|year|time|order))(?: maybe| instead| please| pls| thanks?)?$/;
+  const LATER = /^(?:the |maybe |we can do |ill do |well do )?(?:(?!\d|(?:need|want|send|order|can|could|do|deliver\w*|deliv|ship|pick\w*|quote|price|see|talk|call|get|have|will|are|is|for|by|on|back|open|party|event|wedding|only|just|until|till|til|thanks?|if|its?|dont|worry)\b)[\w&'\u2019%-]+ |(?<=[a-z] )\d[\d.]*[ -]?(?:gallons?|gal|oz|ounces?|lbs?|pounds?|kg|ct|count|inch|%) ){1,6}(?:later(?: on)?|(?:some )?(?:other|another) (?:time|day)|next (?:month|week|year|time|order))(?: maybe| instead| please| pls| thanks?)?$/;
   const NOW = /\b(?:only|(?:for|right) now|now|today|this (?:week|month|time|order))\b|\bjust (?!check\w*|wonder\w*|ask\w*|curious|looking|planning|a |like|in |so |want)/;
   const ASKS = /\d|\b(?:need|want|send|order|get|have|can|could|please|quote|how|price)\b/;
+  // "pita 5 cases. taro later": an amount beside it is what they want now.
+  const AMOUNT = /(?<![\w.])\d{1,3} ?(?:x|cs|cases?|box(?:es)?|bags?|packs?|pcs?|trays?|lbs?|dozen)\b/;
   const late: string[] = [];
   let now = false;
   for (const said of text.toLowerCase().split(/[.;!?|\n]+/)) {
@@ -641,7 +647,7 @@ export function putOff(text: string): string[] {
         // "bacon and ham next month": the ham may bring the bacon with it.
         for (let i = at; i > last && (i === at || !(NOW.test(pieces[i] ?? "") || ASKS.test(pieces[i] ?? ""))); i--) late.push(pieces[i] ?? "");
         last = at;
-      } else if (NOW.test(piece)) now = true;
+      } else if (NOW.test(piece) || AMOUNT.test(piece)) now = true;
     });
   }
   return now ? late : [];
