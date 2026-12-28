@@ -130,7 +130,7 @@ const ELSEWHERE = list(
 const MEAT = new Set(list("chicken, beef, pork, duck, lamb, turkey, meat, 肉, 牛, 鶏, 豚, 牛肉, 豚肉, 鶏肉").map(fold));
 /** Things in their own right that would otherwise be read as one of ours. */
 const OTHER = list(
-  "paper plate, paper cup, paper bag, paper bowl, 紙皿, 紙コップ, 紙袋, 紙ボウル, mac and cheese, macaroni and cheese, half and half, job, jobs, hiring, vacancy, career, employment, recruitment, 求人, 採用, 募集, 就職, アルバイト, バイト, 正社員, bull dog, olive oil, オリーブオイル, オリーブ油, bath salt, バスソルト, 機械油, 潤滑油, 灯油, 石油, 重油, 軽油, 飲茶, 牛丼, sushi boat, sake kasu, sakekasu, sake lees, 天丼, 親子丼, かつ丼, カツ丼, 植木鉢, サングラス, ドライアイス, ごみ箱, ゴミ箱, towel rack, glass cleaner, toilet cleaner, food processor, パン, bread, bread crumb maker, いかが, いかがですか, したい, たいです, 茶色, 水道, 水着, 水槽, 米国, 塩素, 油絵, 油性, 餅つき, 酒粕, 酒かす, キムチの素, rice robot, fish tank, fish food, 豆乳鍋, 寄せ鍋, もつ鍋, ちゃんこ鍋, crab cake, tea light, soap dish, towel bar, glass door, 皿洗い, taco rice, タコライス, fried rice, チャーハン, 炒飯, curry rice, カレーライス, rice pudding, rice wine, rice paper, rice bran, 米ぬか, 米油, fish oil, fish taco, tuna salad, tuna sandwich, crab rangoon, cheese cake, cheesecake, チーズケーキ, pound cake mix, saltine cracker, sugar cane, sugarcane, さとうきび, サトウキビ, tea cup set, tea tree oil, 塩麹, 塩こうじ, 酢だこ, 久米島, 海鮮丼, うな丼, 鉄火丼, パンケーキ, ケーキ屋, うどん屋, そば屋, 寿司屋, ラーメン屋, 魚屋, 八百屋, 米屋, 酒屋, お茶会, 茶道, 油絵具, ごはんですよ, 杏仁豆腐, 茶碗蒸し, もも肉, 鶏もも, 鳥もも, とりもも, 牛もも, 豚もも, もも焼き, momo niku, momoniku, スティックのり, 木工用のり, さらに, さらさら, スポンジ生地, かに玉, こめかみ, squash racket, reading glasses, pan flute, fishing net, fish net, cod liver oil, pickle ball, rose water, ginger snap",
+  "paper plate, paper cup, paper bag, paper bowl, 紙皿, 紙コップ, 紙袋, 炭, 木炭, 備長炭, 紙ボウル, mac and cheese, macaroni and cheese, half and half, job, jobs, hiring, vacancy, career, employment, recruitment, 求人, 採用, 募集, 就職, アルバイト, バイト, 正社員, bull dog, olive oil, オリーブオイル, オリーブ油, bath salt, バスソルト, 機械油, 潤滑油, 灯油, 石油, 重油, 軽油, 飲茶, 牛丼, sushi boat, sake kasu, sakekasu, sake lees, 天丼, 親子丼, かつ丼, カツ丼, 植木鉢, サングラス, ドライアイス, ごみ箱, ゴミ箱, towel rack, glass cleaner, toilet cleaner, food processor, パン, bread, bread crumb maker, いかが, いかがですか, したい, たいです, 茶色, 水道, 水着, 水槽, 米国, 塩素, 油絵, 油性, 餅つき, 酒粕, 酒かす, キムチの素, rice robot, fish tank, fish food, 豆乳鍋, 寄せ鍋, もつ鍋, ちゃんこ鍋, crab cake, tea light, soap dish, towel bar, glass door, 皿洗い, taco rice, タコライス, fried rice, チャーハン, 炒飯, curry rice, カレーライス, rice pudding, rice wine, rice paper, rice bran, 米ぬか, 米油, fish oil, fish taco, tuna salad, tuna sandwich, crab rangoon, cheese cake, cheesecake, チーズケーキ, pound cake mix, saltine cracker, sugar cane, sugarcane, さとうきび, サトウキビ, tea cup set, tea tree oil, 塩麹, 塩こうじ, 酢だこ, 久米島, 海鮮丼, うな丼, 鉄火丼, パンケーキ, ケーキ屋, うどん屋, そば屋, 寿司屋, ラーメン屋, 魚屋, 八百屋, 米屋, 酒屋, お茶会, 茶道, 油絵具, ごはんですよ, 杏仁豆腐, 茶碗蒸し, もも肉, 鶏もも, 鳥もも, とりもも, 牛もも, 豚もも, もも焼き, momo niku, momoniku, スティックのり, 木工用のり, さらに, さらさら, スポンジ生地, かに玉, こめかみ, squash racket, reading glasses, pan flute, fishing net, fish net, cod liver oil, pickle ball, rose water, ginger snap",
 );
 /** Asking, sizes, packs and states. They stay in the message, but they don't make the match any weaker. */
 const LIGHT = list(
@@ -1669,7 +1669,9 @@ export function search(query: string, wanted?: boolean): Result {
   try {
     prepare();
     const said = plainly(typed);
-    const read = cleaned(said, stillAsked(said, lastCheck(said, plainNo(said, lastCheck(said, wholeMessage(said))))));
+    const read = plainlyOff(said, cleaned(said, stillAsked(said, lastCheck(said, plainNo(said, lastCheck(said, wholeMessage(said)))))));
+    // えびは殻なしで: how they want it goes in the message, and the page says so.
+    if (said !== typed && HOW_CUT.test(typed) && read.found.length) read.rest = true;
     return said === typed ? read : inTheirWords(typed, read);
   } catch (error) {
     // Whatever goes wrong in here, the page stays up with their words in the box, and they can send them.
@@ -1699,6 +1701,33 @@ function labels(typed: string): string {
   // The nos first: in "A、Bは不要" the no may cover both.
   return [...nos, ...rest].map((part) => part.replace(/^[\s、,]+|[\s、,]+$/g, "")).filter(Boolean).join("、");
 }
+/** えびは殻なしで: how they want the shrimp, and no refusal of it. */
+const HOW_CUT = /は?(?:殻|皮|小?骨|頭|葉っ?ぱ?|根っ?こ?|内臓|はらわた|(?:背)?(?:わた|ワタ)|泥|土|種|芯|へた|ヘタ|尾|しっぽ|鱗|うろこ|ウロコ|筋|味付け?|味つけ|着色)(?:は|を)?(?:なし|無し|抜き|ぬき)(?:の(?:もの|やつ|方|ほう)?)?(?:で|が|を)?(?:お願い(?:します|いたします)?|ください|下さい|希望(?:です)?|いい(?:です)?)?(?=$|[\s、。,.])/;
+/** プラスチックは使いません turns down the plastic. */
+const NO_MATERIAL = /((?:プラスチック|プラ|ビニール|発泡スチロール|発泡)(?:製品?|容器)?)(?:は|を|が|の(?:もの|容器)は)?(?:使いません|使わない(?:です|ので)?|使いたくない(?:です)?|使えません|使えない(?:です|ので)?|使用しません|避けたい(?:です)?|避けて(?:ください|下さい)|ng|NG|不可|禁止|だめ|ダメ)(?:です)?/;
+/** 補充したい, 切らしている, 足りない: they want it. */
+const RESTOCK = /(?<one>[^、。\n]{1,30}?)(?:(?:を|の|が)?補充(?:を|が)?(?:したい(?:です|のですが|と思います)?|お願い(?:したい(?:です)?|します|いたします|できますか)|して(?:ください|下さい|いただけますか|もらえますか|ほしい(?:です)?|欲しい(?:です)?)|希望(?:です|します)?|必要(?:です)?)|(?:を|が|も)?(?:切らして(?:い)?(?:ます|る|まして)|切らしており(?:ます|まして)|切らしてしまい(?:ました|まして)|切らしてしまった)|(?:が|も)(?:もう)?(?:足りない(?:です)?|足りません|足りなくな(?:って(?:きました|きた|い?ます|い?る)|りました|りそう(?:です)?)|不足して(?:い)?(?:ます|る)))(?:ので|から|ため)?(?=$|[\s、。,.])/g;
+/** What the page says was left out has to be something they plainly turned down. えびは酢なしで may be about the shrimp, so nothing is guessed. */
+const ABOUT_IT = /^(?:は|が|も|を)(?!今回|今週|今日|今月|本日|当面|もう|まだ|別に|特に|とりあえず|一旦|しばらく|在庫|注文|追加|好き)([^、。\s]{1,10}?)(?:(?:なし|無し|抜き|ぬき)(?!で(?:いい|大丈夫|結構))|(?:じゃ|では|で)ない|以外)/;
+/** A refusal in so many words. 殻なし and 切ってないもの say how it comes, and まだあります says what they have. */
+const REFUSES_JA = /不要|(?:い|要)ら(?:ない|ん)|(?:い|要)りません|必要(?:ない|ありません|なし)|使(?:いません|わない)|以外|(?:では|じゃ|で)な(?:い|く)|避け|除[いくけ]|除外|外し|はずし|抜い|省[いく]|キャンセル|取り?消|取りやめ|やめ|止め|結構|見送|次回|来週|来月|また今度|禁止|不可|だめ|ダメ|ng|よりも?|代わり|飽き|嫌|苦手|食べ(?:ない|ません|られ)|売れ|対象外|保留|中止|(?:入れ|残さ)ないで|なくて(?:も)?(?:いい|よい|大丈夫)|[×✕]/i;
+/** 米なし: the thing right before it is one of ours, or a food. */
+const refusesItem = (typed: string) => REFUSES_JA.test(typed) || [...typed.matchAll(/([^\s、。はがをもの]{1,12}?)(?:は|が|も)?(?:やっぱり|やはり|今回は?|今週は?|今日は?)?(?:なし|無し|抜き|ぬき)/g)].some(([, one]) => goodsIn(one!).length > 0 || kitFood(one!));
+function plainlyOff(typed: string, read: Result): Result {
+  if (!isJapanese(typed)) return read;
+  if (read.left && !read.found.length && !refusesItem(typed)) return { found: [], held: [], other: read.other };
+  if (!read.off) return read;
+  const doubt = read.off.some((name) => typed.split(name).slice(1).some((after) => {
+    const said = after.match(ABOUT_IT)?.[1];
+    return said !== undefined && !goodsIn(said).length;
+  }));
+  if (doubt) return { found: [], held: [], other: read.other };
+  // えびはいりません。餃子をお願いします: there may be shrimp in the gyoza, so a person answers.
+  const denied = read.off.flatMap(goodsIn);
+  const dishes = goodsIn(typed).filter((word) => MAY_HOLD[1]![0].test(word) && !denied.includes(word));
+  if (denied.some((no) => /^(?:shrimp|prawn|ebi|えび|エビ|海老|crab|kani|かに|カニ|蟹)$/i.test(no) && dishes.some((dish) => mayBeIn(dish, no)))) return { found: [], other: read.other, left: true, no: true };
+  return read;
+}
 const STYLE = "薄口|うすくち|淡口|濃口|こいくち|赤|白|合わせ";
 /** The same order, without words our reading trips on. The page and the message keep theirs. */
 function plainly(typed: string): string {
@@ -1706,6 +1735,9 @@ function plainly(typed: string): string {
     // "No frozen udon, shelf-stable only": the udon, kept the other way.
     .replace(/^(\s*(?:no|not|skip)\s+(?:the\s+)?(?:frozen|shelf[- ]stable)\s+([a-z]+(?: [a-z]+)?)\s*[,;.]\s*)(?:(?:just|only|need|want)\s+)*(?:the\s+)?(frozen|shelf[- ]stable)(?:\s+(?:ones?|kind|type))?(?:\s+(?:only|please|pls))*[\s.!]*$/i, (whole, no: string, one: string, form: string) => (goodsIn(one).length ? `${no}need ${form} ${one}` : whole));
   const said = labels(typed)
+    .replace(new RegExp(HOW_CUT.source, "g"), (how, at: number, all: string) => (goodsIn(all.slice(0, at).split(/[、。,\s]/).at(-1)!).length ? "" : how))
+    .replace(new RegExp(NO_MATERIAL.source, "g"), "$1は不要")
+    .replace(RESTOCK, (whole, one: string) => (goodsIn(one).length && !refuses(one) ? `${one}をください` : whole))
     // 常温のうどん is one name, like 冷凍うどん.
     .replace(/(冷凍|常温)の(?=(?:うどん|そば|蕎麦|ラーメン|パスタ|麺))/g, "$1")
     // ただし is "but", and there is no だし in it.
@@ -1743,6 +1775,13 @@ function cleaned(typed: string, read: Result): Result {
       return { ...one, subject: { ...one.subject, ...(as ? { as } : {}), brief: true } as Subject };
     });
     read = { ...read, found: brief(read.found), held: read.held && brief(read.held) };
+  }
+  // プラスチック以外の容器: a line that is that thing by name isn't shown under a shorter one.
+  const only = [...denied, ...(read.off ?? []).filter((name) => /^(?:plastic|プラ)/i.test(name)).map(() => "プラスチック")];
+  const isThat = (one: Found) => !/[&,]/.test(one.line.name.en) && only.some((word) => says([squeeze(printed(one.line.name.en)), squeeze(printed(one.line.name.ja))], word));
+  if (read.found.some(isThat)) {
+    const found = read.found.filter((one) => !isThat(one));
+    read = found.length ? { ...read, found, rest: true } : { ...read, found, left: true, no: true, off: undefined, exact: false };
   }
   if (!denied.length) return read;
   const clean = (rows: Found[]) => rows.flatMap((one) => {
