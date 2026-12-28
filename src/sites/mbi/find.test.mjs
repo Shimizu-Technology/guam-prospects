@@ -901,6 +901,7 @@ const ONE_NOT_OTHER = [
   "im good on A just B", "I'm good on A, just the B", "we're all good on A, just the B", "we're set on A just the B", "loaded with A, just the B", "we're loaded with A, just B",
   "A next week, B now", "B now, A next week", "A next month, B now", "B now, A next month", "A later, B now", "B now, A later", "A not till friday, B now", "B, A not till friday", "A next month, B today", "B today, A next week",
   "no more A, B instead", "no more A B instead", "B instead of A", "swap A for B", "swap the A for the B", "switch from A to B", "switch A to B", "replace A with B",
+  "A(no) B(yes)", "A: no B: yes", "A=no B=yes", "A no B yes", "A no, B yes", "B yes, A no", "minus A: 2 cs B", "w/o A: B 2", "get rid of the A, add B", "add B, get rid of the A", "instead of A, B", "instead of A can we get B", "no A, B instead", "A is too expensive, B instead", "we never use A. what B do you have",
 ];
 const pairsOf = (names) => names.flatMap((a) => names.filter((b) => a !== b).map((b) => [a, b]));
 const oneNotOther = (names, every) => {
@@ -930,6 +931,29 @@ test("one wanted and one not: every pair of kinds, and every pair of brands", ()
   const [kinds, brands] = [oneNotOther(EVERY_KIND, every), oneNotOther(EVERY_BRAND, every)];
   console.log(`${kinds.tried + brands.tried} with one wanted and one not, ${kinds.wrong.length + brands.wrong.length} wrong`);
   assert.deepEqual([...kinds.wrong, ...brands.wrong], []);
+});
+test("notes, packing and “no substitutes” leave the order as it is, and an unclear swap shows nothing", () => {
+  const wrong = [];
+  for (const kind of EVERY_KIND) {
+    const alone = ids(shownFor(kind)).filter((id) => id !== "selecta-moo-chocolate-drink").sort().join();
+    for (const form of ["2 cs A before Friday", "2 cs A, call before delivery - ask for Joe", "5 cs A. Invoice to Joe's Diner", "im a private chef need 2 A", "circle k tamuning A 2 cs", "A deliver to Pay-Less Maite", "3 cs A for Friday. Call Mike.", "hi good morning its Mika from Lotte, need 2 A", "A, no bags", "A no lids please", "A, no straws", "no napkins, just A", "A, no labels", "A, no plastic bags", "need supplies for fiesta this weekend: A"]) {
+      const typed = form.replace(/\bA\b/, kind);
+      const got = find(products, typed);
+      // "2 cs milk" drops the chocolate drink that "milk" lists last. Every milk is still there.
+      if (got.unsure || got.missing.length || ids([...got.items, ...got.like]).filter((id) => id !== "selecta-moo-chocolate-drink").sort().join() !== alone) wrong.push(typed);
+    }
+    for (const form of ["2 cs A, no substitutes", "A no substitutions please", "2 cs A, no alternatives"]) {
+      const got = find(products, form.replace(/\bA\b/, kind));
+      if (got.unsure || got.like.length || ![ids(find(products, kind).items), ids(find(products, `2 cs ${kind}`).items)].some((rows) => rows.sort().join() === ids(got.items).sort().join())) wrong.push(form.replace(/\bA\b/, kind));
+    }
+    const other = kind === "gum" ? "ketchup" : "gum";
+    for (const typed of [`don't swap ${kind} for ${other}`, `do not switch ${kind} to ${other}`, `you sent ${other} instead of ${kind}`]) if (shownFor(typed).length && !find(products, typed).unsure) wrong.push(typed);
+    for (const packed of ["bags", "lids", "straws", "napkins", "labels"]) {
+      const shown = ids(shownFor(`${kind} and ${other}, no ${packed}`));
+      if (find(products, `${kind} and ${other}, no ${packed}`).unsure || ![...ids(shownFor(kind)), ...ids(shownFor(other))].every((id) => shown.includes(id))) wrong.push(`${kind} and ${other}, no ${packed}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
 });
 test("a PO, invoice or account number comes off at either end of every kind", () => {
   const wrong = [];

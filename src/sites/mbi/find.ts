@@ -2,7 +2,7 @@ import { dietRequest, FOODS, saysNo, signature, withoutHarmless } from "../../ki
 import { splitOrder, withoutHeading } from "../../kit/order.ts";
 import { partsToShow, unsureWords } from "../../kit/plain.ts";
 import { searchItems } from "../../kit/search.ts";
-import { eithers, NO_FLAVOR, NO_SCENT, withoutPaper } from "./either.ts";
+import { eithers, NO_FLAVOR, NO_SCENT, NO_SUBSTITUTES, NO_SWAPPING, NOTE, PACKING, withoutPaper } from "./either.ts";
 import type { Product } from "./hours";
 import { KINDS } from "./kinds.ts";
 import { PLACE_WORDS, withoutPlaces } from "./places.ts";
@@ -654,7 +654,13 @@ const countedYes = (text: string) => (/^\s*\d{1,3}\s+\p{L}{3}[^,;\n]*\p{L}\W*$/u
 
 /** What they typed with the short forms spelled out and each "no" where we can read it. Only for looking: the message keeps their words. */
 /** The cones on Home are the Drumsticks. A waffle cone or a paper cone isn't, and after a "no" it's whatever they mean by it. */
-const CONES = /((?:^|[,;&+\n]|(?<!\p{L})and|(?<!\p{L})need|\d\s*(?:cs|cases?|boxes|bx)?(?: of)?)\s*)cones?(?=\s*(?:$|[,;.!?&+\n]|x?\s?\d|and(?!\p{L})))/giu;
+const BY_ITSELF = [
+  String.raw`(?:^|[,;:&+.\n]|(?<!\p{L})(?:and|need|want|get|send|some|the|tamuning|tumon|dededo|yigo|hagatna|hagåtña|agana|harmon|barrigada|mangilao|maite|agat|yona)|\d\s*(?:cs|cases?|boxes|bx)?(?: of)?)\s*`,
+  String.raw`(?=\s*(?:$|[,;.!?&+\n]|x?\s?\d|and(?!\p{L})(?!\s+cr)|please|before|by|deliver|(?:for |this |next |on )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:for )?(?:today|tomorrow|tonight|this|next|the weekend)(?!\p{L})))`,
+] as const;
+const CONES = new RegExp(String.raw`(${BY_ITSELF[0]})cones?${BY_ITSELF[1]}`, "giu");
+/** The one cookie on the list is a frozen sandwich, so for plain "cookies" it's only close. */
+const COOKIES = new RegExp(String.raw`${BY_ITSELF[0]}cookies?${BY_ITSELF[1]}`, "iu");
 const withCones = (text: string) => {
   const no = text.search(/\b(?:no|not|none|without|except|minus|but|skip|cancel|drop|hold|scratch|remove|avoid)\b/i);
   return no < 0 ? text.replace(CONES, "$1ice cream cones") : text.slice(0, no).replace(CONES, "$1ice cream cones") + text.slice(no);
@@ -738,7 +744,7 @@ function theseRows(products: readonly Product[], name: string): Off {
 }
 function offOrder(products: readonly Product[], said: string, only = false): Off[] | undefined {
   const reads: Off[] = [];
-  const parts = orderParts(products, said);
+  const parts = orderParts(products, said.replace(/\s+(?:from|off|on|in|out of) (?:my|our|the|this|that) (?:(?:next|last|usual|weekly) )?(?:order|list|invoice|cart)\b.*$/i, ""));
   // "Drumstick" by itself is also a cut of chicken, so the order reader drops it.
   for (const part of parts.length > 0 ? parts : [said]) {
     const name = part.replace(AMOUNT, " ").replace(/^\s*\d{1,3}\s+/, "").replace(/^(?:the|any|some|our|my)\s+/i, "").trim();
@@ -841,13 +847,18 @@ function withoutFlavorOrScent(products: readonly Product[], text: string): Found
 
 export function find(products: readonly Product[], query: string): Found {
   const text = query.trim();
-  const bare = withoutPaper(text);
-  if (bare !== text && /\p{L}{3}/u.test(bare)) {
-    const got = find(products, bare);
-    if (got.items.length + got.like.length > 0 || got.refused) return { ...got, text };
+  const exactly = text.replace(NO_SUBSTITUTES, "");
+  if (exactly !== text && /\p{L}{3}/u.test(exactly)) {
+    const got = find(products, exactly);
+    if (got.unsure || got.untold || got.refused || got.service) return { ...got, text };
+    return got.items.length > 0 ? { ...got, text, like: [], whole: got.missing.length === 0 } : { ...EMPTY, text, known: true };
   }
-  // The one cookie on the list is a frozen sandwich, so it's only close.
-  if (list(text.replace(AMOUNT, " ").replace(/^\s*\d+\s/, "")).join(" ") === "cookie") return { ...EMPTY, text, like: products.filter((p) => /cookie sandwich/i.test(p.name)) };
+  if (NO_SWAPPING.test(text)) return { ...EMPTY, text, untold: true, refused: true };
+  for (const bare of [withoutPaper(text), saysNo(NOTE.exec(text)?.[0] ?? "") ? text : text.replace(NOTE, ""), text.search(PACKING) < 0 ? text : text.replace(PACKING, " ").replace(/^[\s,;.]*(?:just |only )?|[\s,;]+$/g, "")]) {
+    if (bare === text || !/\p{L}{3}/u.test(bare)) continue;
+    const got = find(products, bare);
+    if (got.items.length + got.like.length > 0 || (got.refused && !got.untold)) return { ...got, text };
+  }
   const split = oneNotOther(products, text) ?? withoutFlavorOrScent(products, text);
   if (split) return split;
   const [, first, second, rest] = ONLY_THESE.exec(text) ?? [];
@@ -885,7 +896,11 @@ export function find(products: readonly Product[], query: string): Found {
     const looks = withoutElse(products, text) !== plainer;
     if (!got.untold) return looks ? { ...got, text, items: [], like: [...got.items, ...got.like], whole: false, part: (text.match(LOOKS)?.[0] ?? "").replace(/^[\s,]*(?:but )?/i, "") } : { ...got, text };
   }
-  return findPlain(products, text);
+  const got = findPlain(products, text);
+  // "Cookies, no gum": only what stands before the "no" is an order.
+  const wanted = saysNo(text) ? text.slice(0, Math.max(0, text.search(/(?<!\p{L})(?:no|not|without|minus|except|but|skip|hold|cancel|drop|remove)(?!\p{L})/iu))) : text;
+  if (!COOKIES.test(wanted) || got.untold || got.unsure || [...got.items, ...got.like].some((p) => has(printedWords(p), ["cookie"]))) return got;
+  return { ...got, whole: false, known: false, like: [...got.like, ...lessThese(saysNo(text) ? [refusals(products, respell(products, asSaid(text)))] : [], products.filter((p) => /cookie sandwich/i.test(p.name)))], missing: got.missing.filter((name) => list(name.replace(AMOUNT, " ")).join(" ") !== "cookie") };
 }
 function findPlain(products: readonly Product[], query: string): Found {
   const text = query.trim();
