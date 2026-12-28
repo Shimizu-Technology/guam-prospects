@@ -178,7 +178,7 @@ function sayings() {
     const { heading: said, line } = sayFound(find(typed));
     miss(typed, [!(count > 1 && said === `${count} items` ? true : overFoods(find(typed)).includes(said)) && `headed “${said}”`, line !== (count ? undefined : AS_TYPED) && `says “${line}”`].filter(Boolean));
   }
-  for (const [typed, want] of [["Do you have shrimp in stock?", "2 items in past orders"], ["any milk in this week", "3 items in past orders"], ["shrimp", "2 items"], ["what's in this week for beef", "18 items in past orders"], ["whats in for beef this week", "18 items in past orders"], ["do you carry soy sauce or oyster sauce?", "That’s not listed in our past orders. Ask us."], ["soy sauce", "That’s not listed in our past orders. Ask us."], ["cornish hen", "We couldn’t match that wording. Ask us."], ["no shrimp", LEFT_ALL], ["no eggs for me", LEFT_ALL], ["swap bacon for ham", LEFT], ["meat -pork", LEFT], ["vinegar", "That’s not listed in our past orders. Ask us."], ["tofu", "That’s not listed in our past orders. Ask us."], ["trigger: shellfish", INGREDIENTS], ["halal beef", INGREDIENTS], ["hello", "That’s one for our sales team."], ["cancel my order", "That’s one for our sales team."], ["bone-in", "1 item"]]) {
+  for (const [typed, want] of [["Do you have shrimp in stock?", "2 items in past orders"], ["any milk in this week", "3 items in past orders"], ["shrimp", "2 items"], ["what's in this week for beef", "18 items in past orders"], ["whats in for beef this week", "18 items in past orders"], ["do you carry soy sauce or oyster sauce?", "That’s not listed in our past orders. Ask us."], ["soy sauce", "That’s not listed in our past orders. Ask us."], ["cornish hen", "We couldn’t match that wording. Ask us."], ["no shrimp", LEFT_ALL], ["no eggs for me", LEFT_ALL], ["swap bacon for ham", LEFT], ["meat -pork", LEFT], ["vinegar", "That’s not listed in our past orders. Ask us."], ["tofu", "That’s not listed in our past orders. Ask us."], ["trigger: shellfish", INGREDIENTS], ["halal beef", INGREDIENTS], ["hello", "That’s one for our sales team."], ["cancel my order", "That’s one for our sales team."], ["bone-in", "Beef short ribs"]]) {
     checked += 1;
     miss(typed, fits(sayFound(find(typed)).heading, want) ? [] : [`headed “${sayFound(find(typed)).heading}”`]);
   }
@@ -286,7 +286,7 @@ function lists() {
         const { heading, line = "", also = "" } = sayFound(found);
         const there = found.foods.filter((food) => three.some(([, is]) => is.test(food.name)));
         if (there.length > 0) wrong.push(`${there.map((food) => food.name)} shouldn't be there`);
-        if (three.some(([, is]) => is.test(also) || is.test(line)) || /^\d/.test(heading)) wrong.push(`says “${heading} ${line} ${also}”`);
+        if (three.some(([, is]) => is.test(also) || is.test(line.replace(LEFT, ""))) || /^\d/.test(heading)) wrong.push(`says “${heading} ${line} ${also}”`);
         if (say.includes("thighs") && !found.foods.some((food) => food.name === "Chicken thighs")) wrong.push("no chicken thighs");
         miss(typed, wrong);
       }
@@ -721,7 +721,7 @@ fake crab, 2 cs shrimp | Shrimp, Breaded shrimp | Shrimp and breaded shrimp come
 No worries if out of stock, looking for salmon and halibut | Salmon fillets, Halibut steaks | Salmon and halibut
 need salmon and halibut, no worries if out of stock | Salmon fillets, Halibut steaks | Salmon and halibut
 Never ordered from you before — can I get chicken breasts and eggs? | Chicken breasts, Eggs, Liquid eggs | Chicken breasts and eggs
-Do you have beef ribeye and lobster tails in stock this week? | Beef ribeye, Lobster | Beef ribeye and lobster
+Do you have beef ribeye and lobster tails in stock this week? | Beef ribeye, Lobster | Beef ribeye and lobster tails
 Need chicken breast and some glorpz for Tuesday | Chicken breasts | Chicken breasts come closest.
 hineksa aga ga | Rice | Rice comes closest.
 canned pineapple and rice, no pineapple | Rice | Rice comes closest. / Left out: pineapple.

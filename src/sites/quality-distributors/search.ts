@@ -658,7 +658,7 @@ function nameIn(part: string, words: string[]): string {
   }
   return words.join(" ");
 }
-const SMALL = new Set("no not nope skip without minus hold except yes yep ok okay good fine now later instead just only also too add keep get grab send bring need want take give have do deliver delivery please for from this next until month week today tomorrow asap the my our out of question actually make that it in stock any some tail".split(" "));
+const SMALL = new Set("no not nope skip without minus hold except yes yep ok okay good fine now later instead just only also too add keep get grab send bring need want take give have do deliver delivery please for from this next until month week today tomorrow asap the my our out of question actually make that it in stock any some tail thi you u yall guy got carry sell can could we i me us hi hello there".split(" "));
 /** Is there more to it than the food, its size and how it's cut? "Salmon sushi", "smoked salmon". */
 const extra = (part: string, words: string[]) => {
   const named = new Set(words);
@@ -1047,6 +1047,8 @@ function saidPlainly(typed: string): string {
     return out ? `${before}${out}${after}` : say;
   };
   return askedPlainly(typed)
+    // "Hello, substitute ham for bacon"
+    .replace(/^\s*(?:hi|hello|hey)(?: there)?[\s,!.–—-]+(?=(?:substitute|swap|sub|switch|replace|trade)\b)/i, "")
     // "~~cod~~ halibut"
     .replace(/~~([^~\n]+)~~[,;]?/g, (say, food: string) => no(say, food))
     // "eggs y bacon y ham n"
