@@ -25,6 +25,7 @@
     "test:american-bakery": "node src/sites/american-bakery/search.cases.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/anybody": "^5.3.1",
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/besley": "^5.3.1",
     "@fontsource-variable/figtree": "^5.3.1",
