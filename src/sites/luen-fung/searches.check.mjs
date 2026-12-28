@@ -464,7 +464,10 @@ const PRECHECK = [
   ["2 cs A before Friday", "A", ""], ["2 cs A, call before delivery - ask for Joe", "A", ""], ["5 cs A. Invoice to Joe's Diner", "A", ""], ["im a private chef need 2 A", "A", ""], ["2 cs A, no substitutes", "A", ""], ["circle k tamuning A 2 cs", "A", ""], ["A deliver to Pay-Less Maite", "A", ""], ["3 cs A for Friday. Call Mike.", "A", ""], ["we never use A. what B do you have", "B", "A"], ["get rid of the A, add B", "B", "A"],
   ["cancel the A keep the B", "B", "A"], ["nix the A, double the B", "B", "A"], ["hold the A, double the B", "B", "A"], ["5 cs A; hold B", "A", "B"], ["A, no kombucha", "A", ""], ["A, no caviar", "A", ""], ["A or kombucha", "A", ""], ["A but not scratchy", "A", ""],
   ["A 3 B 2 C 1", "ABC", ""], ["A x3 B x2", "AB", ""], ["A x4", "A", ""], ["A qty 12", "A", ""], ["A qty: 12", "A", ""], ["A quantity 4", "A", ""], ["A ea 5", "A", ""], ["A 10 B 6", "AB", ""], ["PO#4471 A 10", "A", ""], ["A qty 5, B qty 6", "AB", ""],
-  ["A w/o B", "A", "B"], ["5 cs A (NOT B)", "A", "B"], ["2 cs A, no B, and 2 cs C", "AC", "B"], ["2 boxes A", "A", ""], ["Hey, could you guys send over a couple cases of A to our restaurant tomorrow morning?", "A", ""],
+  ["A w/o B", "A", "B"], ["5 cs A (NOT B)", "A", "B"], ["2 cs A, no B, and 2 cs C", "AC", "B"],
+  ["last time A, this time B", "B", "A"], ["last week 2 cs A, this week 3 cs B", "B", "A"], ["A last time, B this time", "B", "A"], ["besides A we also need B", "AB", ""], ["besides A we need B too", "AB", ""], ["besides A what do you have", "", "A"], ["do not include A with my B", "B", "A"],
+  ["A if you have it, if not B", "AB", ""], ["B if no A", "AB", ""], ["the customers dont like A, send B", "B", "A"], ["nobody buys A, send B", "B", "A"], ["A exclude B", "A", "B"],
+  ["2 cs A. no B", "A", "B"], ["I need A. Please leave out B and C", "A", "BC"], ["A. skip the B", "A", "B"], ["no A or B just C and charcoal", "C", "AB"], ["2 boxes A", "A", ""], ["Hey, could you guys send over a couple cases of A to our restaurant tomorrow morning?", "A", ""],
 ];
 const EACH = Number(process.env.EACH ?? 24);
 group("the check before the graders: what's wanted is there, and what's refused never is", PRECHECK.flatMap(([say, there, never]) => Array.from({ length: EACH }, (_, i) => {
@@ -478,6 +481,9 @@ group("the check before the graders: what's wanted is there, and what's refused 
   const gone = there.find((x) => !seen.some((l) => its(x).includes(l)));
   return gone ? `${typed}: no ${gone}` : a.kind === "order" && /^(?:u got|do yall|can u|how much r)/.test(typed) ? `${typed}: ${heading(a)}` : "";
 }));
+
+group("besides one thing, or if there's none of it, they want both and nothing's left out", ["besides A we also need B", "besides A we need B too", "A if you have it, if not B", "B if no A"].flatMap((say) => Array.from({ length: EACH }, (_, i) => say.replace("A", THINGS[(i * 7) % 24]).replace(/\bB\b/, THINGS[(i * 7 + 5) % 24]))), (typed) =>
+  tryOne(typed, (a) => { const out = [...a.leftOut, ...a.parts.flatMap((p) => p.leftOut ?? [])]; return out.length > 0 ? `${typed}: left out ${out}` : a.guess ? `${typed}: waits` : ""; }));
 
 const printsAll = (l, words) => words.every((w) => new RegExp(`\\b${w.replace(/(?<=[a-z]{3})(?:es|s)$/, "")}`, "i").test(l.description));
 /** [what's typed, the kind that's there, the kind that never is]. */
