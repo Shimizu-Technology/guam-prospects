@@ -122,7 +122,7 @@
   /* A finger gets a taller place to tap than a mouse needs. */
   @media (pointer: coarse) {
     & main p a:not([class]) {
-      padding-block: 12px;
+      padding-block: 13px;
     }
   }
   & :focus-visible {
@@ -467,7 +467,7 @@
   & .ab-plant canvas {
     display: block;
     width: 100%;
-    aspect-ratio: 1.75 / 1;
+    aspect-ratio: 2.05 / 1;
     background: var(--blue);
   }
   & .ab-plant figcaption {
@@ -600,7 +600,8 @@
     border: 8px solid #fffaf0;
   }
   & .ab-shelf-photo {
-    aspect-ratio: 4 / 5;
+    position: relative;
+    aspect-ratio: 5 / 6;
     margin-bottom: 14px;
     overflow: hidden;
   }
@@ -609,11 +610,30 @@
     height: 10px;
     background: #a9713f;
   }
+  /* Every bag comes in close, with its tie at the top and the wood under it. */
   & .ab-shelf-photo img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 100%;
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--from) * var(--in) * -100%);
+    width: calc(var(--in) * 100%);
+    max-width: none;
+    height: auto;
+  }
+  & .ab-shelf-photo[data-photo="pan-de-sal"] {
+    --in: 1.18;
+    --from: 0.075;
+  }
+  & .ab-shelf-photo[data-photo="dinner-roll"] {
+    --in: 1.31;
+    --from: 0.13;
+  }
+  & .ab-shelf-photo[data-photo="raisin-roll"] {
+    --in: 1.4;
+    --from: 0.162;
+  }
+  & .ab-shelf-photo[data-photo="spanish-roll"] {
+    --in: 1.34;
+    --from: 0.14;
   }
   & .ab-photo-note {
     margin-top: 12px;
@@ -952,8 +972,13 @@
   & .ab-sheet-art {
     display: block;
     width: calc(100% + 20px);
-    aspect-ratio: 5 / 3.4;
+    aspect-ratio: 5 / 2.85;
     margin-inline: -10px;
+  }
+  & .ab-sheet figcaption {
+    margin-block: 8px 26px;
+    color: var(--soft);
+    font-size: 0.9375rem;
   }
   & .ab-sheet-text p {
     max-width: 26em;
@@ -1156,6 +1181,9 @@
   }
   & .kit-field:has([name="reply"]:user-invalid)::after {
     content: "Add a phone number or email, so we can answer.";
+  }
+  & .kit-field:has([name="reply"]:not([value=""]):user-invalid)::after {
+    content: "That needs an @, or at least seven digits.";
   }
   & .kit-field :user-invalid {
     border: 2px solid var(--red-ink);
@@ -1377,6 +1405,9 @@
       grid-template: "photo list" auto "office list" 1fr / minmax(0, 1.15fr) minmax(0, 1fr);
       gap: 28px 40px;
       margin-block: 28px 48px;
+    }
+    & .ab-plant canvas {
+      aspect-ratio: 2.3 / 1;
     }
     & .ab-stores .ab-plant {
       grid-area: photo;
@@ -1647,42 +1678,44 @@
     & .ab-group-art {
       margin-top: 0;
     }
-    /* Beside a short list the drawing is shorter too, so the band ends where the list does. */
-    & .ab-group[data-kind="crumbs"] .ab-group-art {
-      aspect-ratio: 2.2 / 1;
-    }
     /* Up to four breads without a picture stand in one line. */
     & .ab-group[data-few]:not(:has(.ab-group-art)) .ab-rows {
       column-count: 3;
     }
-    /* Croutons and pies, side by side. */
+    /* Croutons and pies, half the band each. The two crouton rows are as tall together as the three pies beside them. */
     & .ab-row[data-pair="side"] {
-      /* The same three columns as the bands above. */
-      grid-template-columns: calc((100% - 56px) / 3 + 8px) minmax(0, 1fr) minmax(0, 1fr);
-      gap: 48px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 72px;
     }
     & .ab-row[data-pair="side"] .ab-group {
-      grid-column: span 2;
-      grid-template-columns: subgrid;
-      gap: 48px;
-      align-items: start;
+      grid-template: auto 1fr / repeat(2, minmax(0, 1fr));
+      gap: 18px 32px;
     }
     & .ab-row[data-pair="side"] .ab-group-head {
-      padding-right: 8px;
+      display: contents;
     }
-    & .ab-row[data-pair="side"] .ab-group + .ab-group {
-      display: block;
-      grid-column: 3;
+    & .ab-row[data-pair="side"] h2 {
+      grid-column: span 2;
     }
-    /* This heading is above its own breads, so it scrolls away with them. */
-    & .ab-row[data-pair="side"] .ab-group + .ab-group .ab-group-head {
-      position: static;
+    & .ab-row[data-pair="side"] .ab-group-art {
+      width: 100%;
+      height: 100%;
+      min-height: 204px;
+      aspect-ratio: auto;
     }
-    & .ab-row[data-pair="side"] .ab-group .ab-rows {
-      column-count: 1;
+    & .ab-row[data-pair="side"] .ab-group-list {
+      display: grid;
+      margin-top: 0;
     }
-    & .ab-row[data-pair="side"] .ab-group + .ab-group .ab-group-list {
-      margin-top: 6px;
+    & .ab-row[data-pair="side"] .ab-group:not(:has(.ab-group-art)) .ab-group-list {
+      grid-column: span 2;
+    }
+    & .ab-row[data-pair="side"] .ab-rows {
+      display: grid;
+    }
+    & .ab-row[data-pair="side"] .ab-rows button {
+      align-content: center;
+      height: 100%;
     }
     & .ab-rows button {
       min-height: 68px;
@@ -1736,14 +1769,17 @@
     & .ab-sheet-text {
       order: -1;
     }
+    & .ab-sheet figcaption {
+      margin-bottom: 0;
+    }
     & .ab-sheet-art {
       width: 100%;
-      aspect-ratio: 5 / 3.1;
+      aspect-ratio: 5 / 2.75;
       margin: 0;
     }
     & .ab-account-grid {
-      grid-template-columns: 1fr 1.25fr 1.25fr;
-      gap: 56px;
+      grid-template-columns: 1fr 1fr;
+      gap: 72px;
     }
     & .ab-stores h1 {
       font-size: clamp(3.5rem, 5.6vw, 5.25rem);
@@ -1755,10 +1791,10 @@
       padding-top: 32px;
     }
     & .ab-plant canvas {
-      aspect-ratio: 1.9 / 1;
+      aspect-ratio: 2.8 / 1;
     }
     & .ab-stores-grid {
-      grid-template: "photo list" auto "photo office" 1fr / minmax(0, 1.1fr) minmax(0, 1fr);
+      grid-template: "photo list" auto "office list" 1fr / minmax(0, 1.7fr) minmax(0, 1fr);
       gap: 36px 64px;
       margin-block: 36px 72px;
     }
@@ -1831,26 +1867,6 @@
       justify-content: flex-start;
       gap: 28px;
       margin-bottom: 10px;
-    }
-  }
-
-  @media (min-width: 1200px) {
-    & .ab-stores ul {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 40px;
-    }
-    /* Both names on one line, so the hours are level. */
-    & .ab-stores li h2 {
-      font-size: clamp(1.5rem, 2vw, 1.875rem);
-    }
-    & .ab-stores .ab-hours {
-      font-size: 1.1875rem;
-    }
-    & .ab-stores :is(li, li + li) {
-      margin-top: -6px;
-      padding-top: 0;
-      border-top: 0;
     }
   }
 

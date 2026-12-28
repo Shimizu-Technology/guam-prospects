@@ -34,9 +34,9 @@ export function paintStore(mark: CanvasImageSource | null) {
 
     c.save();
     box(0, 0, w, h, BLUE);
-    // A narrow screen comes in closer, to the sign and the door, so the sign can still be read.
-    const across = Math.min(1040, Math.max(660, w / 0.5)), k = w / across;
-    const left = across >= 1040 ? -74 : Math.max(-74, 968 - across);
+    // A narrow screen comes in closer, to the sign and the door, so the sign can still be read. A wide one has the whole building and little else.
+    const across = Math.min(956, Math.max(660, w / 0.6)), k = w / across;
+    const left = Math.max(-28, 928 - across);
     c.translate(-left * k, h * 0.86 - FOOT * k);
     c.scale(k, k);
     const right = left + across, deep = (h * 0.14) / k;

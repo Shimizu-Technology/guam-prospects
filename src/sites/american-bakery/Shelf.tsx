@@ -11,8 +11,8 @@ export function Shelf({ items }: { items: { image: string; bread: Bread }[] }) {
       <ul>
         {items.map(({ image, bread }) => (
           <li key={bread.name}>
-            <div className="ab-shelf-photo">
-              <SitePhoto slug={site.slug} name={image} alt={`${bread.name} in its bag`} sizes="(max-width: 700px) 62vw, 24vw" />
+            <div className="ab-shelf-photo" data-photo={image}>
+              <SitePhoto slug={site.slug} name={image} alt={`${bread.name} in its bag`} sizes="(max-width: 599px) 90vw, 34vw" />
             </div>
             <h3>{bread.name}</h3>
             <p>{bread.pack}</p>

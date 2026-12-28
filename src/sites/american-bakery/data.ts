@@ -169,7 +169,7 @@ export const CUTS: Cut[] = [
     main: bread("Croutons"),
     size: "16 oz bag",
     note: "Made from loaf bread, for salads and soup.",
-    art: "the same loaf cut into croutons, in a clear bag with a red and a blue stripe",
+    art: "golden cubes of toasted bread in a clear bag with a red and a blue stripe",
   },
   {
     id: "crumbs",
@@ -178,7 +178,7 @@ export const CUTS: Cut[] = [
     main: bread("Bread Crumbs"),
     size: "16 oz bag",
     note: "Made from loaf bread, for breading and topping.",
-    art: "the same loaf as bread crumbs, in a clear bag with a red and a blue stripe",
+    art: "golden bread crumbs in a clear bag with a red and a blue stripe",
   },
 ];
 

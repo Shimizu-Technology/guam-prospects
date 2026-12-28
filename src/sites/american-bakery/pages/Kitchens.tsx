@@ -37,7 +37,10 @@ export function KitchensPage() {
 
       <section className="ab-section ab-sheet">
         <div className="ab-wrap ab-sheet-grid">
-          <Drawing className="ab-sheet-art" paint={paintSheet} label="A drawing of a sheet of focaccia in its pan, cut into squares, with two lifted out." />
+          <figure>
+            <Drawing className="ab-sheet-art" paint={paintSheet} label="A drawing of a whole sheet of focaccia in its pan, with a round focaccia on the counter beside it." />
+            <figcaption>Our drawing. Ask us about sheet size and thickness.</figcaption>
+          </figure>
           <div className="ab-sheet-text">
             <h2>Focaccia by the sheet</h2>
             <p>Sold by the piece, or by the sheet wholesale. Take the sheet and cut it to your own size.</p>
@@ -81,16 +84,13 @@ export function KitchensPage() {
       <section className="ab-section ab-account">
         <div className="ab-wrap ab-account-grid">
           <div>
-            <h2>Already have a login?</h2>
-            <p>
-              <a href={BUSINESS.login}>Log in to your wholesale account</a>
-            </p>
-          </div>
-          <div>
             <h2>New to buying wholesale?</h2>
             <p>Have your company or store name, a contact name, phone, email and address ready. You’ll choose a username and password.</p>
             <p>
               <a href={BUSINESS.signup}>Sign up for an account</a>
+            </p>
+            <p className="ab-have-login">
+              Already have a login? <a href={BUSINESS.login}>Log in to your wholesale account</a>
             </p>
           </div>
           <div>

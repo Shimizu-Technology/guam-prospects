@@ -13,7 +13,7 @@ const DIET = "Allergies or a special diet? This list doesn’t show ingredients,
 
 const DRAWN: Partial<Record<GroupId, { paint: typeof paintBags; label: string }>> = {
   loaves: { paint: paintSliced, label: "A drawing of a square loaf cut into sandwich slices." },
-  flat: { paint: paintFocaccia, label: "A drawing of a sheet of focaccia in its pan, cut into squares, with two lifted out." },
+  flat: { paint: paintFocaccia, label: "A drawing of a whole sheet of focaccia in its pan, with a round focaccia on the counter beside it." },
   crumbs: { paint: paintBags, label: "A drawing of a bag of croutons and a bag of bread crumbs." },
 };
 const PHOTOS: Partial<Record<GroupId, { name: string; alt: string }>> = {
