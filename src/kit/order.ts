@@ -55,7 +55,7 @@ const INTRODUCTION = [
   // A name that isn't on the list needs capitals and a place: "This is Kalani from Proa,".
   /^\s*(?:(?:[Hh]i|[Hh]ello|[Hh]ey|[Hh][a\u00e5]fa [Aa]dai|[Gg]ood (?:morning|afternoon|evening))[\s,!.-]*){0,3}(?:[Tt]his is|[Ii]t['\u2019]?s|[Ii]['\u2019]?m|[Mm]y name is) \p{Lu}[\p{L}'\u2019]+(?: \p{Lu}[\p{L}'\u2019]*\.?)?(?: ?@ ?| (?:from|at|with) )(?:the )?\p{Lu}[^,.;:!?\n\d]{1,45}?(?: here)?\s*[,.;:!\n]\s*(?=\S)/u,
 ];
-const REFUSES = /\b(?:no|not|without|skip|except|dont|don['\u2019]t|cancel|hold|minus|never|remove|avoid|out|off|stop|drop|delete|scratch|everything|all|anything|allerg\w*)\b/i;
+const REFUSES = /\b(?:no|not|without|skip|except|dont|don['\u2019]t|cancel|hold|minus|never|remove|avoid|out|off|stop|drop|delete|scratch|everything|all|anything|allerg\w*|banned|forbidden|prohibited|unwanted|discontinued|86(?:['\u2019]?d|ed)?|cancell?\w*|refus\w*|reject\w*|exclu\w*|recall\w*|(?:black|exclusion|return)[ -]?list(?:ed)?|return(?:s|ed|ing)?|removed|removals?|deleted|dropped|stopped|paused?|skipped|dislikes?|hates?|overstock\w*)\b/i;
 
 /**
  * "Fruit platter: melon, pineapple", "Produce list: romaine, onions", "for chili: beans, tomato sauce": the words before the colon say what it's for, not what to buy.
