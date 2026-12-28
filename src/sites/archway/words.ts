@@ -324,7 +324,7 @@ const TIMES = /[\s,]+(?:in stock|available|for sale|by (?:mon|tues|wednes|thurs|
 
 /** "Please", "thanks" and "hi" never change what's found: "buns, no taro please" is "buns, no taro". The message keeps them. */
 const MANNERS = /\b(?:please+|pls+|plz+|thanks+|thank you|thank u|thx+|tnx+|thnx|tnks|tks|thanx|tysm|many thanks|(?:maraming )?salamat|arigato)(?: (?:so|very) much| a lot| again| in advance| po)?\b|(?:^|[\s,])(?:po|sir|ma['’]?am|ty|hi+|hello+|hey+)(?=[\s?.!,]*$)|^\s*ty\b/gi;
-const GREETING = /^\s*(?:hi+|hey+|hello+|yo|buenas|h[aå]fa adai|good (?:morning|afternoon|evening|day))\b(?: (?:there|guys|team|all|everyone|folks|po|sir|ma['’]?am)\b)?[\s,!.]*/iu;
+const GREETING = /^\s*(?:hi+|hey+|hello+|yo|buenas|h[aå]fa adai|good (?:morning|afternoon|evening|day))\b(?: (?:there|guys|team|all(?!\s+(?:but|except|arabica|the|of|your|coffees?|teas?|syrups?|flavou?rs?|powders?)\b)|everyone|folks|po|sir|ma['’]?am)\b)?[\s,!.]*/iu;
 export function mannerly(text: string): string {
   const left = text.replace(MANNERS, (all, at: number) => (/\bno\s*$/i.test(text.slice(0, at)) ? all : " ")).replace(GREETING, "").replace(/[^\S\n]+/g, " ").replace(/ (?=[,.;:?!\n]|$)/g, "").replace(/^[\s,.;:!]+|[\s,;]+[!.]*$/g, "");
   // Nothing but manners is still something they typed.

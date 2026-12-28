@@ -73,6 +73,8 @@ export const ROUND_16: Case[] = [
   [{ items: "taro", note: "“boba”: not on this list. Ask what we carry from Tea Zone." }, "taro and boba", "boba and taro", "taro, boba", "2 taro and boba", "taro + boba", "boba, taro", "taro & boba", "need taro and boba"],
   [{ items: "", related: "", heading: "" }, "print our logo on 12 oz hot cups", "cups with our logo", "print logo on cups", "lids with our logo", "custom printed cups", "can you print on napkins", "logo cups", "branded cups"],
   [{ items: "", heading: "We can’t check that from here. Ask us." }, "whats the shelf life of the torani syrups", "what's the shelf life of the torani syrups", "can i pay with check", "do you speak chamoru"],
+  [{ items: "taro thai-tea", note: pass("no water") }, "taro and thai tea, no water", "taro and thai tea, no water hi", "thai tea, taro, no water please", "2 taro and 1 thai tea, no water"],
+  [{ items: "", never: /syrup/, heading: /lists water\. Ask us for one without water\.$/ }, "mango syrup no water", "mojito mint syrup without water", "coconut syrup no water"],
   // 9. From our own list
   [{ items: "hot-cocoa", never: /belgian/ }, "hot chocolate not belgian -Vic", "hot chocolate not belgian - Vic", "hot chocolate, not belgian. -Vic", "hot chocolate not belgian", "hot chocolate, no belgian", "hot chocolate but not belgian", "hot chocolate not the belgian one", "hot chocolate not belgian please -Vic"],
   [{ items: "honeydew-creme", never: /^taro/ }, "taro no, honeydew", "taro no, honeydew yes", "taro: no, honeydew", "no taro, honeydew", "taro no. honeydew please", "taro no, honeydew please", "not taro, honeydew", "taro no, 2 honeydew"],

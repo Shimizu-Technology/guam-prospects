@@ -1642,7 +1642,8 @@ const COMMAS = [...new Set(PRODUCTS.map((p) => p.name))].filter((name) => name.i
 const ofAnything = (name: string) => isOurs(name) || tidy(name).some((w) => FLAVORS.has(w) || GOODS.has(w) || MACHINES.has(w) || listable(w)) || makerIn(read(name).all) !== undefined || fold(name).split(" ").some((w) => canLookUp(foodOf(single(w)))) || (!name.includes(" ") && (EVERYDAY.has(fold(name)) || EVERYDAY.has(single(fold(name)))));
 const AT_VILLAGE = new RegExp(`^\\s*((?:[\\p{L}'’&-]+ ){1,4}?)(?:${[...VILLAGES].join("|")}) (?=[^,;.!?\\n]{3,}$)`, "iu");
 /** "Opening Jan 15. Thanks! - Ben": who it's from isn't part of the order. */
-const signedOff = (text: string) =>
+const signedOff = (all: string) => unsigned(all.replace(/([-–~]\s?\p{Lu}\p{Ll}+)[\s,.!]+(?:please|pls|plz|thanks?|thank you|thx|tnx|hi)[\s.!]*$/u, "$1"));
+const unsigned = (text: string) =>
   // "Hot chocolate not belgian -Vic"
   (/[-–~]\s?\p{Lu}\p{Ll}+[\s.!]*$/u.test(text) && signature(text) && !ofAnything(/(\p{L}+)[\s.!]*$/u.exec(text)![1]!) ? text.slice(0, text.length - signature(text).length) : text)
   // "5 cs taro. Invoice to Joe's Diner": who pays isn't something to look for.
@@ -1839,14 +1840,19 @@ function stillToCheck(query: string): string | undefined {
 /** A thing they named that isn't here, in their word: "We don't see boba here. Ask us." */
 function notHere(text: string): string {
   const said = ownWords(thing(mannerly(text.replace(/[?!.]+$/, ""))).replace(/^\d+ (?:(?:cases?|cs|boxe?s?|bags?|packs?) (?:of )?)?/i, ""));
-  return /^[\p{L}][\p{L}'’& -]{1,30}$/u.test(said) && said.split(/\s+/).length < 4 && !saysNo(said) && !tidy(said).every((w) => FILLER.has(w) || BREAKS.has(w) || POLITE.has(w) || /^(?:lbs?|pounds?|oz|ounces?|ml|gal(?:lons?)?)$/.test(w)) ? `We don’t see ${/^[\p{Lu} ]+$/u.test(said) ? said : said.split(" ").map((w) => (RIVALS.has(w.toLowerCase()) ? proper(w.toLowerCase()) : w)).join(" ")} here. Ask us.` : isOurs(text) || /^(?:what|wat|how|can|do|does|is|are|when|where|why|who)(?:['’]?s)?\b/i.test(text.trim()) ? "We can’t check that from here. Ask us." : "We don’t see that here. Ask us.";
+  return /^[\p{L}][\p{L}'’& -]{1,30}$/u.test(said) && said.split(/\s+/).length < 4 && !saysNo(said) && !tidy(said).every((w) => FILLER.has(w) || BREAKS.has(w) || POLITE.has(w) || /^(?:lbs?|pounds?|oz|ounces?|ml|gal(?:lons?)?)$/.test(w)) ? `We don’t see ${/^[\p{Lu} ]+$/u.test(said) ? said : said.split(" ").map((w) => (RIVALS.has(w.toLowerCase()) ? proper(w.toLowerCase()) : w)).join(" ")} here. Ask us.` : isOurs(text) || /^(?:what|wat|how|can|do|does|is|are|when|where|why|who)(?:['’]?s)?\b/i.test(mannerly(text).trim()) ? "We can’t check that from here. Ask us." : "We don’t see that here. Ask us.";
 }
 /** Starts with a no and names nothing here: "not urgent", "no straws needed". */
 const isPassed = (part: string) => /^(?:(?:and|but|also) )?(?:it['’]?s |its )?(?:no|not|without|never|nothing|skip|hold|do ?n['’]?t|do not)\b/i.test(part.trim()) && !isOurs(part) && !read(part).all.some((w) => canLookUp(foodOf(w)) && !around(w));
 
+/** Does the order name anything whose page prints water? */
+const hasWater = (text: string, typed: string) => { const { items, related } = answer(text, typed); return [...items, ...related].some((p) => mentions(p, "water")); };
 /** `typed` is what the message will say. It's the whole search, even when this is one part of it. */
 export function find(asked: string, typed = asked.trim()): Found {
-  const { text: said, passed } = passing(asked);
+  const aside = passing(asked);
+  // Water isn't sold here, but the syrups are made with it.
+  const wet = aside.passed.some((one) => /\bwater\b/i.test(one) && !/\b(?:bottled|sparkling|drinking|water bottles?)\b/i.test(one)) && hasWater(aside.text, typed);
+  const { text: said, passed } = wet ? { text: asked, passed: [] } : aside;
   const origin = ORIGIN.exec(visible(said));
   const text = origin ? said.replace(/\b(?:100 ?(?:%|percent) ?(?:pure |real )?|pure )(?=(?:kona|hawaiian|colombian|columbian|jamaican|blue mountain|robusta)\b)/gi, "") : said;
   const found = answer(text, typed);
@@ -1868,7 +1874,7 @@ export function find(asked: string, typed = asked.trim()): Found {
     const low = found.heading === NOT_READ && /\b(?:no|out of|low on)\b[^,;.!?]*\b(?:left|out|low)\b|\b(?:out of|low on)\b/i.test(text) && !/\b(?:skip|cancel|hold)\b/i.test(text);
     // "Print our logo on 12 oz hot cups" already goes to printing.
     const printed = /\b(?:logos?|print\p{L}*|custom\p{L}*|branded)\b/iu.test(text) && found.leads.some((lead) => lead.to?.includes("/printing"));
-    const elsewhere = !printed && (found.partners ?? []).length === 0 && (!found.heading || low) ? partnersFor(low ? text.replace(/[,;.]?\s*\b(?:we|i|please|pls)?\s*(?:need|send|get)\b[\s\S]*$/i, "") : text) : [];
+    const elsewhere = !printed && (found.partners ?? []).length === 0 && (!found.heading || low) ? partnersFor(low ? text.replace(/[,;.]?\s*\b(?:we|i|please|pls)?\s*(?:need|send|get)\b[\s\S]*$/i, "") : mannerly(text)) : [];
     const fancy = /\bflavou?red\b/i.test(text) ? kindOf(read(text).all.find((w) => kindOf(w) && kindOf(w) !== "flavor") ?? "") : undefined;
     if (elsewhere.length > 0) Object.assign(found, { partners: elsewhere, heading: NOT_LISTED(elsewhere), missing: [], source: false, understood: false, leads: found.leads.filter((lead) => lead.to) });
     else if (!found.heading && fancy) found.related = PRODUCTS.filter((p) => flavored(p) && KINDS[fancy]!(p, true) > 0);
@@ -1896,14 +1902,15 @@ function whereFrom(place: string, text: string, found: Found): void {
 
 /** "Taro(no) matcha(yes)", "taro: no matcha: yes", "taro no matcha yes": each belongs to the name before it. */
 const EACH = /\s*(?:[,;.\n]\s*)?((?:(?!\b(?:yes|no)\b)[^=:;.!?()\n]){3,70}?)\s*(?:\(\s*(yes|no)\s*\)|[:=]\s*(yes|no)(?!\p{L})|\s(yes|no)(?!\p{L}))/iuy;
-function yesAndNo(text: string): string {
+function yesAndNo(whole: string): string {
+  const text = mannerly(whole);
   const [wanted, not]: [string[], string[]] = [[], []];
   EACH.lastIndex = 0;
   for (let at = 0; ; at = EACH.lastIndex) {
     const found = EACH.exec(text);
-    if (!found) return wanted.length > 0 && not.length > 0 && /^[\s,;.!]*(?:(?:please|pls|thanks?|thank you|thx|tnx)[\s,.!]*)*$/i.test(text.slice(at)) ? `${not.map((name) => `no ${ITEM}${name}`).join("; ")}; ${wanted.join(", ")}` : text;
+    if (!found) return wanted.length > 0 && not.length > 0 && /^[\s,;.!]*(?:(?:please|pls|thanks?|thank you|thx|tnx)[\s,.!]*)*$/i.test(text.slice(at)) ? `${not.map((name) => `no ${ITEM}${name}`).join("; ")}; ${wanted.join(", ")}` : whole;
     const name = found[1]!.trim();
-    if (!isOurs(name)) return text;
+    if (!isOurs(name)) return whole;
     (/yes/i.test(found[2] ?? found[3] ?? found[4]!) ? wanted : not).push(name);
   }
 }
