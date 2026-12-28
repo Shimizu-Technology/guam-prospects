@@ -1717,6 +1717,31 @@ const eitherOf = (all: string, wanted: string, out: string) => {
   const named = covered(foldWell(withoutAmount(bare(out))))?.words.some((w) => (NAMES.has(w) || KINDS.has(w)) && !FLAVORS.has(w)) ?? false;
   return named || (JUST_KIND.test(bare(wanted)) && JUST_KIND.test(bare(out))) ? bothOf(all, wanted, out) : all;
 };
+/** "Pita can wait, focaccia 5 cs Friday": the first is turned down, and the clause after it says what they want. */
+const notThisOne = (all: string, not: string, next: string) => {
+  const no = withoutAmount(bare(not)), wanted = next.replace(new RegExp(`^(\\s*(?:(?:need|want|get|send|give me|just|please|only|but|and|i|we) )*${AMOUNT_OF}(?:${WHEAT_OR_WHITE}))(?= \\d| (?:for|by|on|please|pls|today|now|this)\\b|\\s*$)`, "i"), "$1 bread");
+  return isOurs(no) && (namesBread(next) || wanted !== next) ? ` ${leaveOff(no, withoutAmount(bare(next)))} ; ${wanted}` : all;
+};
+/** "Wheat - 2, white - 0, brioche - 3": nought is a no. */
+const COUNTED = /^\s*(\p{L}[\p{L} '’]*?)\s*[-–—:=x]?\s*(\d+)(\s*(?:cases?|cs|packs?|bags?|loaves|dozen|doz))?\s*$/iu;
+const noughts = (all: string) => {
+  const each = all.split(/[,;\n]/).filter((x) => x.trim()).map((x) => COUNTED.exec(x));
+  if (each.length < 2 || !each.every((m) => m && isOurs(bare(m[1]!))) || !each.some((m) => Number(m![2]) === 0) || each.every((m) => Number(m![2]) === 0)) return all;
+  const wanted = each.filter((m) => Number(m![2]) > 0).map((m) => bare(m![1]!));
+  return each.map((m) => (Number(m![2]) > 0 ? `${m![2]}${m![3] ?? ""} ${asKind(bare(m![1]!))}` : leaveOff(bare(m![1]!), wanted.find(isWhite) ?? ""))).join(" ; ");
+};
+/** "No buns, just hot dog buns" is the hot dog buns. Two names for one bread can't be told. */
+const oneOfThem = (all: string, kind: string, one: string) => {
+  const every = covered(foldWell(bare(kind)))?.breads ?? [], its = covered(foldWell(withoutAmount(bare(one)).replace(/ (?:please|pls)$/i, "")))?.breads ?? [];
+  const name = (what: string) => foldWell(withoutAmount(bare(what))).split(" ").filter((w) => !KINDS.has(w) && !/^(?:buns?|rolls?|breads?|lo(?:af|aves)|pies?)$/.test(w)).join(" ");
+  // "No brioche, just brioche buns" says both. A hot dog isn't its bun.
+  if (name(kind) && name(kind) === name(one)) return its.length && !/^(?:hot ?dog|hamburger|burger)s?$/i.test(bare(kind)) ? ` no ${bare(kind)} ` : all;
+  return its.length > 0 && its.length < every.length && its.every((b) => every.includes(b)) ? ` need ${bare(one)}` : all;
+};
+/** "Swap our wheat hot dog buns for the white" is about the white hot dog buns. */
+const swapFor = (all: string, not: string, wanted: string) => (/\b(?:wheat|white)\b/i.test(not) && !JUST_KIND.test(bare(not)) && JUST_KIND.test(bare(wanted)) ? all : notButInstead(all, not, wanted));
+/** "You have no wheat?" may be about an allergy, and so may "you have no seeds?". */
+const askFor = (all: string, what: string) => (isOurs(bare(what)) && !/^(?:seeds?|sesame)$/i.test(bare(what)) && !(/^\W*(?:(?:so|wait|hey|hi) ,?\s*)*(?:you|u|yall)\b/i.test(all) && /^(?:whole ?)?wheat$/i.test(bare(what))) ? ` do you have ${asKind(bare(what))} ` : all);
 const LAST = "(?:(?:last|the other) (?:time|week|month|order|day)|yesterday|previously)", THIS = "(?:this (?:time|week|month|order)|today|now)", HAD = "(?:(?:i|we) )?(?:(?:had|got|ordered|bought|used|did|was|were) )?";
 const PEOPLE = "(?:(?:the|our|my) )?(?:customers?|guests?|clients?|kids|people|diners|family|staff|they|nobody|no ?one)", DISLIKE = "(?:don['’]?t|do not|doesn['’]?t|won['’]?t|never|didn['’]?t)? ?(?:really )?(?:likes?|buys?|eats?|wants?|orders?|touch(?:es)?|cares? for)";
 
@@ -1727,6 +1752,41 @@ const SAID_PLAINLY: [RegExp, Plainer][] = [
   // "240z" and "24z" are 24 oz
   [/(?<![\d.])(\d{2,})0z\b/gi, "$1 oz"],
   [/(?<![\d.])(\d+) ?z\b/gi, "$1 oz"],
+  // "Need sum pita 4 da weekend"
+  [/(?<=\b(?:need|want|get|send|have|got|gimme|order) (?:me |us )?)sum (?=\p{L})/giu, "some "],
+  [/\b(?:4|for) da (?=\p{L})/giu, "for the "],
+  // "Pita, please don't be late", "pita fresh, never frozen"
+  [/\s*[,;.!]?\s*\b(?:(?:and|but|please|pls) )*(?:don['’]?t|do not|never) (?:be|come|arrive|show up) (?:too )?late(?: (?:again|please|pls|this time|today|thanks))*(?=\s*(?:[,;.!?\n]|$))/gi, " "],
+  [/\bfresh\s*,?\s*(?:and )?(?:never|not) frozen\b/gi, "fresh"],
+  [new RegExp(`(?<=^\\s*|[,;.\\n]\\s*)((?:(?:need|want|get|send|i|we|please) )*${AMOUNT_OF}(?:${WHEAT_OR_WHITE})) fresh${ENDS}`, "giu"), "$1 bread fresh"],
+  // "Swap white in for the wheat", "swap in white for wheat", "swap 2 cs pita for 3 cs focaccia"
+  [new RegExp(`(?<![\\p{L}\\p{N}])(?<!\\b(?:don['’]?t|do not|not|never|no need to|you|they|u) )(?:swap|switch|sub|substitute|trade|change|put|bring|send) (?:in (?:the |some )?${UP_TO}|(?:the |some )?${UP_TO} in) (?:for|instead of|in place of) (?:the |my |our )?${UP_TO}(?: please| pls)?${ENDS}`, "giu"), (all: string, a: string | undefined, b: string | undefined, not: string) => onlySecond(all, not, (a ?? b)!)],
+  [new RegExp(`(?<![\\p{L}\\p{N}])(?<!\\b(?:don['’]?t|do not|not|never|no need to|you|they|u) )(?:swap|switch|trade|exchange|replace|change)(?: out)? (?=(?:the |my |our )?(?:\\d|an? ))${UP_TO} (?:for|with|to) ${UP_TO}(?: please| pls)?${ENDS}`, "giu"), onlySecond],
+  // "Swap pita for white", "sub pita with wheat", "sub wheat for pita"
+  [new RegExp(`(?<![\\p{L}\\p{N}])(?<!\\b(?:don['’]?t|do not|not|never|no need to|you|they|u) )(?:swap|switch|trade|exchange|replace|change)(?: out)? (?:the |my |our )?${UP_TO} (?:for|with|to) (?:the |some )?${UP_TO}(?: please| pls)?${ENDS}`, "giu"), swapFor],
+  [new RegExp(`(?<![\\p{L}\\p{N}])(?<!\\b(?:don['’]?t|do not|not|never|no need to|you|they|u) )(?:sub|substitute) (?:the |my |our )?${UP_TO} with (?:the |some )?${UP_TO}(?: please| pls)?${ENDS}`, "giu"), swapFor],
+  [new RegExp(`(?<![\\p{L}\\p{N}])(?<!\\b(?:don['’]?t|do not|not|never|no need to|you|they|u) )(?:sub|substitute) (?:the |some )?${UP_TO} for (?:the |my |our )?${UP_TO}(?: please| pls)?${ENDS}`, "giu"), (all: string, wanted: string, not: string) => swapFor(all, not, wanted)],
+  // "Already have pita. Looking for white", "pita is a no this week, 3 cs wheat"
+  [new RegExp(`(?<=^\\s*|[;.\\n]\\s*)(?:(?:i|we)(?:['’]ve)? )?already (?:have|got) (?:the |some |enough )?${UP_TO}\\s*[,;.\\n]\\s*(?:(?:i['’]?m|we['’]?re|i|we|just|but|so) )*(?:looking for|need|want|get|send) (?:some )?${UP_TO}(?: please| pls)?${ENDS}`, "giu"), notButInstead],
+  [new RegExp(`(?<=^\\s*|[;.\\n]\\s*)${UP_TO} (?:is|are) a no(?: (?:this (?:week|time|order)|today|for now))?\\s*[,;.\\n]\\s*${UP_TO}(?: please| pls)?${ENDS}`, "giu"), notButInstead],
+  // "Wheat - 2, white - 0, brioche - 3"
+  [/^[^]*\p{L}\s*[-–—:=x]?\s*0+(?:\s*(?:cases?|cs|packs?|bags?|loaves|dozen|doz))?\s*(?:[,;\n][^]*)?$/iu, noughts],
+  // "2 cs wheat, scratch the wheat, get white instead"
+  [new RegExp(`(?<=^\\s*|[,;.\\n]\\s*)${UP_TO}\\s*[,;.\\n]\\s*(?:(?:actually|wait|oh|oops|no|sorry) ,?\\s*)*(?:scratch|cancel|forget|drop|skip|nix|scrap|lose|remove) (?:the |that |those )?${UP_TO}\\s*[,;.\\n]\\s*(?:(?:and|just|please|pls) )*(?:get|send|give me|need|want|do|make it|make that)? ?${UP_TO}(?: instead)?(?: please| pls)?${ENDS}`, "giu"), (all: string, had: string, not: string, wanted: string) => (foldWell(withoutAmount(bare(had))) === foldWell(withoutAmount(bare(not))) ? onlySecond(all, not, wanted) : all)],
+  // "Not wheat but white"
+  [new RegExp(`(?<![\\p{L}\\p{N}])not (?:the |any )?${UP_TO}\\s*,?\\s+but (?:rather |the |some |just )*${UP_TO}(?: please| pls)?${ENDS}`, "giu"), onlySecond],
+  // "You have no white?", "why is there no white", "how come no white"
+  [new RegExp(`(?<=^\\s*|[,;.!?\\n]\\s*)(?:(?:so|wait|hey|hi) ,?\\s*)*(?:you|u|yall|you guys) (?:guys )?(?:have no|got no|(?:don['’]?t|do not) (?:have|carry|sell|make|got)(?: any)?) (?:more )?${UP_TO}(?: anymore| today| left)?\\s*(?=\\?)`, "giu"), askFor],
+  [new RegExp(`(?<=^\\s*|[,;.!?\\n]\\s*)(?:(?:so|wait|hey|hi) ,?\\s*)*(?:(?:why|how come) (?:(?:is|are) there |(?:do |don['’]?t )?(?:you|u) (?:guys )?(?:have |got |sell |carry |make )?|there(?:['’]?s| is| are) |(?:you|u)(?:['’]ve)? )?(?:no|not any|any)) (?:more )?${UP_TO}(?: anymore| today| left)?${ENDS}`, "giu"), askFor],
+  [new RegExp(`(?<=^\\s*|[,;.!?\\n]\\s*)(?:why|how come) (?:don['’]?t|do not) (?:you|u|yall) (?:guys )?(?:have|carry|sell|make|bake|got) (?:any |the )?${UP_TO}(?: (?:anymore|any more|today))?${ENDS}`, "giu"), askFor],
+  [new RegExp(`(?<=^\\s*|[,;.!?\\n]\\s*)(?:how come|why) (?:you|u|yall) (?:guys )?(?:don['’]?t|do not) (?:have|carry|sell|make|bake|got) (?:any |the )?${UP_TO}(?: (?:anymore|any more|today))?${ENDS}`, "giu"), askFor],
+  // "Japanese pullman but only the uncut one", "instead of the large pan de leche can you do the small"
+  [/\s*,?\s*\bbut (?:only|just) the (uncut|unsliced|sliced|regular|small|large|\d+ ?-?oz)(?: (?:ones?|kind|size))?(?=\s*(?:[,;.!?\n]|$))/giu, " $1"],
+  [new RegExp(`\\binstead of (?:the |a |our )?(large|small|regular|big) ${UP_TO}\\s*,? (?:can|could|may|will) (?:you|u|we|i) (?:please )?(?:do|get|have|send|give (?:me|us)) (?:the |a )?(small|large|regular|big)(?: (?:ones?|size))?${ENDS}`, "giu"), "$3 $2"],
+  // "And whatever rolls you got fresh today"
+  [/\bwhatever ((?:sweet )?(?:buns?|rolls?|muffins?|loa(?:f|ves)|breads?|pies?)) (?:you|u|yall)(?:['’]ve)? (?:have|got)(?: (?:left|fresh|ready|today|on hand|in stock))*(?=\s*(?:[,;.!?\n]|$))/giu, "any $1"],
+  // "No buns, just hot dog buns"
+  [new RegExp(`(?<=^\\s*|[;.\\n]\\s*)no (?:other )?${UP_TO}\\s*[,;.]?\\s+(?:but )?(?:just|only) (?:the |some )?${UP_TO}${ENDS}`, "giu"), oneOfThem],
   // "Wheat(no) white(yes)"
   [/^[^]*\p{L}\s*\((?:no|yes)\)[^]*\p{L}\s*\((?:no|yes)\)[^]*$/iu, ticked],
   // "No wheat, white instead"
@@ -1877,7 +1937,7 @@ const BRACKETED = /([^,;.!?\n()+]+?) ?\((?:skip|no|none|cancel|out|not (?:needed
 /** "No brioche left, send 4": they've run out, and want more of the same. */
 const MORE_OF_IT = /\bno (\p{L}+(?: (?!left|on|in)\p{L}+){0,3}) (?:left(?: (?:here|now|at all))?|on (?:the|our) shel(?:f|ves)|in stock here)\s*[,;.]+\s*(?:so )?(?:(?:we|i|please|pls) )*(?:need|send|want)(?: (?:us|me))? (\d+)( (?:cases?|cs|packs?|bags?|bx|boxes|dozen|more))?(?=\s*(?:please|pls)?\s*(?:[,;.!?\n]|$))/giu;
 /** Things they may turn down that aren't on this list, and say nothing about what's in a bread. "No milk" and "no eggs" may, so they aren't here. */
-const NOT_OURS = [...[...OTHER].filter((w) => !FOODS.has(w) && !/^(?:sugar|salt|sticky|crusty|spring|summer|wonder|paper|toilet|oven|starter|jam|spam|multigrain|bran|soda|water)$/.test(w)), "(?:(?:plastic|paper|extra|individual|separate|printed|price|cardboard|shopping|carry) )*(?:bag|box|label|sticker|tag|twist ties?|tie|wrapper|wrapping|packaging|carton|container|lid|tray)", "plastic", "pizza crust", "paper towel", "toilet paper", "napkin", "cup", "plate", "bowl", "fork", "spoon", "knives", "straw", "utensil", "lid", "glove", "foil", "soda pop", "bottled water", "salad", "soup", "sandwich", "cake", "ice cream"].join("|");
+const NOT_OURS = [...[...OTHER].filter((w) => !FOODS.has(w) && !/^(?:sugar|salt|sticky|crusty|spring|summer|wonder|paper|toilet|oven|starter|jam|spam|multigrain|bran|soda|water)$/.test(w)), "(?:(?:plastic|paper|extra|individual|separate|printed|price|cardboard|shopping|carry) )*(?:bag|box|label|sticker|tag|twist ties?|tie|wrapper|wrapping|packaging|carton|container|lid|tray)", "plastic", "pizza crust", "paper towel", "toilet paper", "napkin", "(?:french )?fr(?:y|ies?)", "onion rings?", "chicken(?: wings?| nuggets?| tenders?)?", "beef", "steak", "turkey", "coffee", "(?:soft )?drink", "cup", "plate", "bowl", "fork", "spoon", "knives", "straw", "utensil", "lid", "glove", "foil", "soda pop", "bottled water", "salad", "soup", "sandwich", "cake", "ice cream"].join("|");
 const NO_OF_THOSE = new RegExp(`(?:^\\s*|\\s*[,;.\\n]\\s*|\\s+)(?:and |but |also |just |please )*(?:no|not|without|skip|hold|(?:don['’]?t|do not) (?:need|want|send|include)) (?:the |any )?(?:${NOT_OURS})(?:s|es)?(?: wrappers?| rolls?(?= *[,;.!?]| *$))?(?:(?:\\s*,\\s*(?:or |and )?| or | and )(?:no )?(?:${NOT_OURS})(?:s|es)?)*(?: on (?:(?:the|any|your) (?:wrap(?:per)?|bag|box|pack|outside|bread|loaf|loave)s?|it|them|these))?(?: please| pls| thanks| thank you| today| this time)*(?=\\s*(?:[,;.!?)\\n]|$))`, "gi");
 /** "Wheat only: hamburger buns, hot dog buns": the kind goes for every line. */
 const KIND_ONLY = /^(\W*(?:(?:need|want|hi|hello|please|get|order)\W+)*)(?:((?:whole ?)?wheat|white|japanese) only|only ((?:whole ?)?wheat|white|japanese)|just ((?:whole ?)?wheat|white|japanese)) ?:\s*([^.;!?]+)/i;
@@ -1894,10 +1954,17 @@ const plainlySaid = (typed: string): string => {
   return /[\p{L}\p{N}]/u.test(t) ? t : typed;
 };
 
+/** Read before "today" is dropped. */
+const NOT_NOW: [RegExp, Plainer][] = [
+  // "Wheat not today, 2 cs white", "pita can wait, focaccia 5 cs friday"
+  [new RegExp(`(?<=^\\s*|[;.\\n]\\s*)${UP_TO} (?:not (?:today|now|yet|this (?:time|week|order))|can wait(?: (?:till?|until|for) [^,;.!?\\n]+)?)\\s*[,;.\\n]\\s*([^,;.!?\\n]+)`, "giu"), notThisOne],
+  // Something the list doesn't have, turned down beside a bread. "No milk" by itself may be about what's in it.
+  [/(?<=\p{L}[^;.!?\n]*)\s*[,;.\n]\s*(?:(?:and|but) )?(?:no|skip|hold)(?: the| any)? (?:rye(?: breads?| loa(?:f|ves))?|(?:milk|eggs?)(?= (?:this|today|for)\b)(?: (?:this (?:week|time|order)|today|for (?:now|this (?:week|order)))))(?: please| pls| thanks)?(?=\s*(?:[,;.!?\n]|$))/giu, " "],
+];
 /** "No thanks on the pita, brioche please" */
 const NO_THANKS = new RegExp(`\\bno,? (?:thanks|thank (?:you|u)|thx) (?:on|to|for) (?:the |any |your )?${UP_TO}${ENDS}(?!\\s*,[^;.!?\\n]*\\b(?:and|or)\\b)`, "giu");
 function inOurLetters(asked: string): string {
-  const typed = asked.replace(NO_THANKS, " , no $1 ; ");
+  const typed = NOT_NOW.reduce((x, [from, to]) => x.replace(from, to as string), asked).replace(NO_THANKS, " , no $1 ; ");
   let t = SHORT.reduce((text, [from, to]) => text.replace(from, to), wholeWheat(plainlySaid(withoutCourtesy(withoutWho(withoutCourtesy(typed))))));
   t = togetherAgain(t.replace(/\b(sixteen|twenty[ -]?four|twenty[ -]?eight)(?=[ -](?:oz|ounce))/gi, (n) => (/^s/i.test(n) ? "16" : /four/i.test(n) ? "24" : "28")));
   t = t.replace(WHT, (_, what: string) => `wheat ${what} and white `);

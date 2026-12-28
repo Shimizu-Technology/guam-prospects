@@ -903,6 +903,43 @@ for (const [a, isA] of PAIRED) {
   }
 }
 
+/* 10zb. The lead's fourth check: "swap B in for the A", "A - 0", "why is there no B", and a no about something the list doesn't have. */
+{
+  const isIt = (is) => (typeof is === "function" ? is : (b) => is.test(b.name));
+  const swaps = [...PAIRED, ["wheat", (b) => /wheat|roman/i.test(b.name)], ["white", (b) => /^Pullman(?:, Regular)?$/.test(b.name)]];
+  for (const [i, [a, isA]] of swaps.entries()) {
+    for (const [j, [b, isB]] of swaps.entries()) {
+      if (a === b || (a === "wheat" && /^(?:roman meal|cream cheese rolls)$/.test(b)) || (/^(?:white|pullman)$/.test(a) && /^(?:white|pullman)$/.test(b))) continue;
+      const [c, isC] = PAIRED[(i + j) % PAIRED.length], apart = ![a, b].includes(c) && !BREADS.some((x) => isIt(isC)(x) && isIt(isA)(x));
+      for (const t of [
+        `swap ${b} in for the ${a}`, `swap in ${b} for ${a}`, `sub in ${b} for ${a}`, `switch ${b} in for ${a}`, `swap 2 cs ${b} in for the ${a} please`, `swap 2 cs ${a} for 2 cs ${b}`,
+        `substitute ${a} with ${b}`, `sub ${a} with ${b}`, `swap ${a} for ${b}`, `replace ${a} with ${b}`, `substitute ${b} for ${a}`, `sub ${b} for ${a}`, `not ${a} but ${b}`, `2 cs ${a}, scratch the ${a}, get ${b} instead`,
+        `already have ${a}. looking for ${b}`, `${a} is a no this week, 3 cs ${b}`, `${a} not today, 2 cs ${b}`, `${a} can wait, ${b} 5 cs friday`, `${a} - 0, ${b} - 3`,
+        ...(apart ? [`2 cs ${c}, swap ${b} in for the ${a}`, `${b} - 2, ${a} - 0, ${c} - 3`] : []),
+      ]) {
+        typedAll.push(t);
+        none(t, (x) => isIt(isA)(x) && !(a === "white" && /wheat/i.test(x.name)), "They turned it down:");
+        check(t, anyRow(find(t)).some(isIt(isB)), "Leaves out the one they want:");
+      }
+      for (const t of [`2 cs ${a}, 3 cs ${b}, no chicken`, `${a} and ${b}, no rye`, `2 cs ${a}, 1 cs ${b}, skip the fries`, `need sum ${a} n ${b} 4 da weekend`]) {
+        typedAll.push(t);
+        // "White and hot dog buns" may be the white hot dog buns.
+        check(t, [isA, isB].every((is) => anyRow(find(t)).some(isIt(is))) || (a === "white" && b === "hot dog buns" && / n /.test(t) && anyRow(find(t)).some(isIt(isB))), "Both are wanted:");
+      }
+      typedAll.push(`86 list: ${a}, ${b}`);
+      none(`86 list: ${a}, ${b}`, () => true, "Turned down, all of it:");
+    }
+    for (const t of [`why is there no ${a}`, `how come no ${a}`, `why don't you have ${a} anymore?`, ...(a === "wheat" ? [] : [`you have no ${a}?`, `you don't have any ${a}?`]), `${a} please, don't be late`, `${a} fresh, never frozen`, `${a} fresh, please dont be late`]) {
+      typedAll.push(t);
+      check(t, anyRow(find(t)).some(isIt(isA)), "It's what they want:");
+    }
+    typedAll.push(`86 list: salmon, ${a}`);
+    none(`86 list: salmon, ${a}`, isIt(isA), "They turned it down:");
+  }
+  for (const t of ["no brioche, just brioche buns", "no pandesal, just pan de sal", "no croutons, only croutons", "you have no wheat?", "you have no seeds?", "why no seeds", "pita, no milk", "im celiac, pita, no rye", "wheat allergy, white, no rye", "how come no gluten free pita", "dont swap pita in for the focaccia"]) { typedAll.push(t); none(t, () => true, "Nothing they can be sure of:"); }
+  for (const [t, only] of [["no buns, just hot dog buns", /hot dog/i], ["no buns, just brioche", /brioche/i], ["no rolls, just taro rolls", /taro/i], ["japanese pullman but only the uncut one", /uncut/i], ["instead of the large pan de leche can you do the small", /leche, small/i], ["swap our wheat hot dog buns for the white", /^Hot Dog/]]) { typedAll.push(t); check(t, anyRow(find(t)).length > 0 && anyRow(find(t)).every((x) => only.test(x.name)), "Only that one:"); }
+}
+
 /* 10u. A complaint nobody taught the search. What it's about never stands in the list beside the rest of the order. */
 const COMPLAINTS = ["is overkill", "are too soft for us", "was a flop", "cost too much", "went stale", "sat on the shelf", "got sent back", "need not apply", "didn't sell", "won't work", "we have plenty of", "make people mad", "can stay there"];
 const ABOUT = [["wheat", (b) => /wheat/i.test(b.name)], ["king size", (b) => /king/i.test(b.name)], ["the japanese ones", (b) => /japanese/i.test(b.name)], ["taro", (b) => /taro/i.test(b.name)], ["brioche", (b) => /brioche/i.test(b.name)], ["the uncut one", (b) => /uncut/i.test(b.name)], ["raisin", (b) => /raisin/i.test(b.name)], ["the 28 oz", (b) => /28 oz/.test(b.pack)], ["the ones with seeds", (b) => /seeds/i.test(b.name)], ["the spanish one", (b) => /spanish/i.test(b.name)]];

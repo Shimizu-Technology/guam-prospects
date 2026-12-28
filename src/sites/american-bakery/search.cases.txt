@@ -3402,8 +3402,8 @@ We may have read that wrong, so we haven’t guessed.
 = Brioche Buns
 
 » why don't you sell brioche
-These come closest. Your question goes as you typed it.
-~ Brioche Buns
+1 item
+= Brioche Buns
 
 » don't forget the brioche
 1 item
@@ -3971,7 +3971,8 @@ These come closest. Your question goes as you typed it.
 ~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Butter Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
 
 » no fries, 20 burger buns
-We may have read that wrong, so we haven’t guessed.
+6 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
 
 » already have brioche, need pita
 1 item
@@ -12536,3 +12537,82 @@ If this is for an allergy, ask us: this list doesn’t show ingredients.
 » switch from pita to wheat
 7 items
 = Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat
+
+» swap white in for the wheat
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» swap in white for wheat
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» sub in white for the wheat
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» switch white in for wheat
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» wheat - 2, white - 0, brioche - 3
+8 items
+= Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat | Brioche Buns
+
+» wheat not today, 2 cs white
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» 2 cs wheat, scratch the wheat, get white instead
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» not wheat but white
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» wheat can wait, white 5 cs friday
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» 2 cs white, 1 cs brioche, skip the fries
+3 items
+= Pullman, Regular | Pullman | Brioche Buns
+
+» white fresh, please dont be late
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman
+
+» need sum white n brioche 4 da weekend
+3 items
+= Pullman, Regular | Pullman | Brioche Buns
+
+» you have no white?
+2 items
+= Pullman, Regular | Pullman
+
+» why is there no white
+2 items
+= Pullman, Regular | Pullman
+
+» wheat and white, no rye
+5 items
+= Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Pullman, Regular | Pullman
+
+» white seeded free
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Pullman, Regular | Pullman
+
+» you have no wheat?
+We may have read that wrong, so we haven’t guessed.
+
+» no brioche, just brioche buns
+We may have read that wrong, so we haven’t guessed.
