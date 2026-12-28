@@ -447,6 +447,11 @@ test("a sentence that isn't a plain search brings out nothing, and names nothing
   const wrong = [];
   for (const typed of all) {
     const answer = answerTo(typed, true);
+    // "Everything but the treet" is plain enough: the other ten, and the one that's left out is said.
+    if (/^(?:order |get me )?(?:every|any)thing\b/.test(typed) && "items" in answer) {
+      if (answer.items.length + answer.out.length !== PUBLISHED_ITEMS.length || answer.out.some(({ id }) => !movedOn(typed, id))) wrong.push(typed);
+      continue;
+    }
     if ("items" in answer) wrong.push(typed);
     if (!answer.guess) continue;
     assert.equal(sentence(wordsFor(answer)), "We may have read that wrong, so we haven’t guessed. Ask us as written, or try a brand and pack size.", typed);
@@ -1459,7 +1464,8 @@ test("behind “Show what we matched”: nothing any refusal turned away", () =>
     if (/clorox|toilet/i.test(typed)) continue;
     const got = shownFor(order);
     if (got.length > 0) shown++;
-    if (got.some((id) => id !== ID.clorox)) leaked.push(`${order}: ${got}`);
+    // "Everything but the treet" does ask for the rest.
+    if (/^(?:order |get me )?(?:every|any)thing\b/.test(typed) ? answerTo(typed, true).out?.some(({ id }) => got.includes(id)) : got.some((id) => id !== ID.clorox)) leaked.push(`${order}: ${got}`);
   }
   assert.deepEqual(leaked.slice(0, 20), [], `${leaked.length} of ${all.length}`);
   assert.ok(shown > 0);
@@ -1983,7 +1989,7 @@ test("“We left out” is only ever said of something they named, and never of 
   for (const typed of everything) {
     const answer = answerTo(typed, true);
     for (const each of [answer, answer.guess]) for (const { id } of each?.out ?? []) {
-      const words = plain(PUBLISHED_ITEMS.find((one) => one.id === id).short).split(" ").concat(id.split("-"), "original", "regular", "can");
+      const words = plain(PUBLISHED_ITEMS.find((one) => one.id === id).short).split(" ").concat(id.split("-"), "original", "regular", "can", ...(id.startsWith("arizona") ? ["drink", "juice", "tall"] : []));
       if (each.items.some((shown) => shown.id === id) || !movedOn(typed, id)) wrong.push(`${typed}: ${id}`);
       else if (!requestIn(typed).tokens.some((token) => token.refused && (token.amount || token.words.some((word) => words.includes(word) || words.includes(word.replace(/s$/, "")))))) wrong.push(`${typed}: ${id} isn't in it`);
     }
