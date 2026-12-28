@@ -4,6 +4,8 @@
  * on the page and in the message.
  */
 
+import { withoutAsides } from "./asides";
+
 export interface Ready {
   text: string;
   /** "No substitutes": only what matches, and nothing near it. */
@@ -29,6 +31,8 @@ export interface Words {
   ours: (text: string) => boolean;
   /** Holds something else to buy: food, cups, another company's drink. */
   goods: (text: string) => boolean;
+  /** Only a drink another company sells: "Coke". */
+  theirs: (text: string) => boolean;
 }
 
 const NEEDS = "(?:needs?|wants?|orders?|ordering|would like|is (?:ordering|asking for|looking for|requesting)|requests?|requesting|asking for|looking for|gets?)";
@@ -330,7 +334,7 @@ const ANY_FLAVOR = /\b(?:any|every|all|whatever|other)(?: the| other| of the)? (
 
 /** Their words, ready to be read. Every rule is about how a thing is said, and none of them picks a drink. */
 export function ready(typed: string, words: Words): Ready {
-  let text = stores(typed, words);
+  let text = stores(withoutAsides(typed, words), words);
   let exact = false;
   let untold: Ready["untold"];
   let twelve = false;

@@ -282,7 +282,7 @@ const CASE =
 
 /** Said after a drink or a pack: "Pepsi is out of the question", "cans won't work". */
 const NOT_IT =
-  /(^|[,;.!?\n] ?)([^,;.!?\n]{2,90}?) (?:(?:is|are|was|were) (?:(?:totally|completely|just|now|really|definitely|absolutely) )*(?:out of the question|off the table|a deal ?breaker|a (?:hard |big |definite )?no(?:[ -]?go)?|a (?:hard )?pass|no good|not (?:an option|happening|needed|wanted|acceptable|allowed)|ruled out|banned|unacceptable|over)|(?:isnt|arent) (?:an option|happening|needed|wanted|acceptable|allowed)|(?:never|dont|doesnt) sells?|can wait|(?:wont|will not|dont|doesnt|do not|does not|cant|cannot|(?:is|are) not (?:going to|gonna)|(?:isnt|arent) (?:going to|gonna)) (?:really |even )?work(?: out)?)(?: (?:for|with|at) (?:us|me|either(?: one| of them)?|both|them|(?:my|our|the) \w+)| (?:at our (?:place|store|shop)|here))?(?: (?:today|this (?:time|week|month|order)|right now|anymore|sorry))*(?= *(?:$|[,;.!?\n])| (?:but|and|so|just|then|send|need|give)\b)[,;.!? ]*/g;
+  /(^|[,;.!?\n] ?)([^,;.!?\n]{2,90}?) (?:(?:is|are|was|were) (?:(?:totally|completely|just|now|really|definitely|absolutely) )*(?:out of the question|off the table|a deal ?breaker|a (?:hard |big |definite )?no(?:[ -]?go)?|a (?:hard )?pass|no good|not (?:an option|happening|needed|wanted|acceptable|allowed)|ruled out|banned|unacceptable|over|not (?:selling|moving)(?: well| at all)?)|(?:isnt|arent) (?:an option|happening|needed|wanted|acceptable|allowed|selling(?: well| at all)?|moving)|(?:never|dont|doesnt) sells?|can wait|(?:wont|will not|dont|doesnt|do not|does not|cant|cannot|(?:is|are) not (?:going to|gonna)|(?:isnt|arent) (?:going to|gonna)) (?:really |even )?work(?: out)?)(?: (?:for|with|at) (?:us|me|either(?: one| of them)?|both|them|(?:my|our|the) \w+)| (?:at our (?:place|store|shop)|here))?(?: (?:today|this (?:time|week|month|order)|right now|anymore|sorry))*(?= *(?:$|[,;.!?\n])| (?:but|and|so|just|then|send|need|give)\b)[,;.!? ]*/g;
 const TURNS_TO = /^([\s\S]*?),? ?\b(?:but|though|although|however|while|whereas|yet)\b,? (?!.*\b(?:but|though|although|however|while|whereas|yet)\b)(.+)$/;
 /** "Mug is fine and Pepsi is off the table": only what comes after the "and". "Pepsi and Mug are off the table" is both. */
 const AND_THEN = /^(.*\b(?:is|are|ok|okay|fine|good|great|works?|send|need|want|get|give|add|bring|please)\b.*?) (?:and|so) (.+)$/;
@@ -1032,7 +1032,7 @@ export function rewords(tools: Tools) {
       }
       return { text: bits.join("") };
     }
-    const names = [...new Set(asked.flatMap((a) => a.names))].map((name) => tools.spell(bare(name)));
+    const names = [...new Set(asked.flatMap((a) => a.names))].map((name) => tools.spell(bare(name).replace(/^(?:yes|yeah|ok) /, "")));
     return {
       text: bits.join(""),
       asks: { question: `Did you want ${list(names)}?`, readings: [{ label: `Yes, ${list(names)}`, text: closes(typed, "wanted").text }, { label: `No ${list(names, "or")}`, text: closes(typed, "out").text }] },
@@ -1160,6 +1160,7 @@ export function rewords(tools: Tools) {
         const drink = what.replace(/^(?:(?:actually|honestly|sorry|also|any|unfortunately|well|but|and|i think|i guess|the) )+/, "");
         return tools.drinks(drink) ? `${head}${before ? `${before}; ` : ""}no ${bare(drink).replace(/ (?:and|&) /g, " or ")}; ` : whole;
       })
+      .replace(/(\bno [^;]+; [^;]+?) instead(?= *(?:$|[.!]))/g, "$1")
       // "Pepsi won't work, Dr Pepper will".
       .replace(/(; )([^,;.!?\n]{2,40}?) (?:will|would|does)(?: work| do| be (?:ok|okay|fine|good|great))?(?: instead| though)?(?= *(?:$|[,;.!?\n]))/g, (whole, head: string, what: string) => (tools.drinks(what) ? `${head}${what}` : whole))
       // "No Pepsi bottles; cans are fine" is about the Pepsi both times.

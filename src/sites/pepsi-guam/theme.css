@@ -2233,6 +2233,11 @@ button.pg-tank::after {
 .pg-unplaced {
   overflow-wrap: anywhere;
 }
+/* Over the whole list, when we couldn't tell which drink they turned down */
+.pg-everything {
+  padding-block: 4px 28px;
+  font-weight: 700;
+}
 .pg-rows {
   --art: 84px;
 }
@@ -2444,6 +2449,12 @@ button.pg-tank::after {
   .pg-filters {
     margin-inline: 0;
     padding-inline: 0;
+  }
+}
+/* One column on a tablet: each Ask stays by its own pack */
+@media (min-width: 600px) and (max-width: 899px) {
+  .pg-rows .pg-row-words {
+    max-width: 480px;
   }
 }
 @media (max-width: 599px) {

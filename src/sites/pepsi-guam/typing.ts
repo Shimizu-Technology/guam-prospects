@@ -4,18 +4,36 @@
  * still has the last word, and a "no" is always its own to read.
  */
 import { dietRequest } from "../../kit/diet";
-import { turnsAway } from "../../kit/guard";
+import { refusals, turnsAway } from "../../kit/guard";
 import { requestFor, inTheirWords } from "./ask";
 import { PRODUCTS, type Product } from "./data";
 import { kept, turnedDown } from "./kept";
-import { lookUp as search, saysDrink, saysPack, type Found } from "./lookup";
+import { brandsIn, lookUp as search, saysDrink, saysPack, type Found } from "./lookup";
 import { WORDS } from "./names";
 
 export { refused, turnedDown } from "./kept";
 
 
 /** The search, and then a last look that nothing they turned down is on it. When we asked which they meant, `as` is their answer. */
-export const lookUp = (text: string, as?: string): Found => kept(as ?? text, search(text, as));
+export function lookUp(text: string, as?: string): Found {
+  const found = kept(as ?? text, search(text, as));
+  // "Kirin tea" and "regulator for CO2" turn nothing down, so there is no "no" to have read wrong.
+  if (found.why !== "no" || found.hits.length + found.beside.length > 0 || AGAINST.test(text) || !(GEAR.test(text) || ONE_MORE.test(text)) || refusals(text).refused.length > 0) return found;
+  return { ...found, unsure: false, why: undefined, elsewhere: true };
+}
+/** What goes with a fountain, asked for by itself. */
+const GEAR = /^(?:[a-z\d&?' -]+ )?(?:regulators?|gauges?|hoses?|tubing|fittings?|valves?|nozzles?|pumps?|wrench(?:es)?|cups?|lids?|straws?|signs?|posters?|stickers?|menu boards?|t-?shirts?)(?: (?:for|to go with|with) [a-z\d&?' -]+)?[ ?.!]*$/i;
+/** Another tea or water than ours: "Kirin tea". */
+const ONE_MORE = /^(?:(?:do you (?:have|sell|carry)|have you got|any|some|need|looking for) )*[a-z]{3,}(?: (?:iced|green|milk|black|sparkling))? (?:teas?|waters?|juices?|coffees?|beers?|lemonades?)[ ?.!]*$/i;
+const AGAINST = /[-✗✘❌]|\b(?:no|nah|nope|non|not|none|nothing|never|nobody|neither|nor|without|w\/o|except\w*|but|minus|less|skip|hold|omit|avoid|exclud\w*|cancel\w*|remov\w*|drop|stop|quit|scratch|leave|leaving|\w+n['’]?t|cannot|just|only|strictly|instead|rather|swap|sub|substitut\w*|switch|replac\w*|chang\w*|actually|banned|allerg\w*|free|out|off|over|wait|later|done|enough|plenty|already|too|lose|nix|cut|cutting|ditch|hates?|sick|tired|sans|zero|86|pass|sucks?|gross|nasty|worst|bad|wrong|mistake|return\w*|complain\w*|forget|ignore|last|used to|if|or|until|till|than|wala|ayaw)\b/i;
+
+/** The brands they named in the same breath as a "no", among these rows, for the line over the whole list. */
+export function nearANo(text: string, items: Product[]): string[] {
+  const all = text.split(/[,;.!?\n]+|\bbut\b/i);
+  const parts = all.filter((part) => AGAINST.test(part) && saysDrink(part));
+  const said = (parts.length > 0 ? parts : all).flatMap((part) => brandsIn(part));
+  return [...new Set(said)].filter((name) => items.some((item) => item.name.includes(name)));
+}
 
 const ADDS = /\b(?:this|that|it|these|those|them|also|too|add|adding|plus|and|with|as well|along|same|other|else|both)\b|[&+]/i;
 

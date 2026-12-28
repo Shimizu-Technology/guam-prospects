@@ -9,9 +9,11 @@ const theirs = (typed: string | undefined, ours: string) => ({ question: typed |
  * `near` is a row they tapped that isn't quite what they typed, so the message says so.
  */
 export function requestFor(item: Product, typed?: string, near = false): AskRequest {
-  const about: [string, string][] = [[near ? "Closest item listed" : "Product", item.name]];
+  // The size goes with the name, so "Still asking about Pepsi, 20 oz bottles?" says which of the two it means.
+  const [size, count] = item.id !== "gatorade-2025" && /\d oz|\d-gallon/.test(item.detail) ? item.detail.split(/, (?=\d+ per )/) : [];
+  const about: [string, string][] = [[near ? "Closest item listed" : "Product", size ? `${item.name}, ${size}` : item.name]];
   if (item.id === "gatorade-2025") about.push(["Flavors", item.detail]);
-  else if (/\d oz|\d-gallon/.test(item.detail)) about.push(["Pack", item.detail]);
+  else if (count) about.push(["Pack", count]);
   return { id: item.id, title: `Ask about ${item.name}`, about, ...theirs(typed, item.question) };
 }
 

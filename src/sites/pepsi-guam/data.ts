@@ -133,7 +133,7 @@ export const PRODUCTS: Product[] = [
   cooler("diet-dr-pepper-cans", "Diet Dr Pepper", "can", "dietDrPepper", { older: true, ordered: "March 2026", dated: true, sugarFree: true, detail: "12 oz cans, two 12-packs", one: "a box of two 12-packs of" }),
   cooler("7up-cans", "7UP", "can", "sevenUp", { older: true, ordered: "July 2025", detail: "12 oz cans, 24 per case", one: "a case of 24" }),
   // Another order says "7 UP, lemon-lime" and never how it comes.
-  loose({ id: "7up-loose", name: "7UP", detail: WHICH_SIZES, row: { name: "7UP", line: "Other sizes" }, group: "cans", art: "glass", liquid: "lemonLime", older: true, ordered: "August 2025", ask: "how does it come" }),
+  loose({ id: "7up-loose", name: "7UP", detail: WHICH_SIZES, row: { name: "7UP", line: "Ask about other sizes" }, group: "cans", art: "glass", liquid: "lemonLime", older: true, ordered: "August 2025", ask: "how does it come" }),
   cooler("orange-crush-cans", "Orange Crush", "can", "orangeCrush", { older: true, ordered: "October 2025", ...LOOSE }),
   cooler("strawberry-crush-cans", "Strawberry Crush", "can", "strawberryCrush", { older: true, ordered: "August 2025", ...LOOSE }),
   cooler("hawaiian-punch-cans", "Hawaiian Punch Original Red", "can", "hawaiianPunch"),
@@ -263,7 +263,7 @@ export const GROUPS: { id: Group; label: string; title: string; note?: string }[
   { id: "cans", label: "Cans & bottles", title: "Cans and bottles" },
   { id: "more", label: "Gatorade & more", title: "Gatorade and more", note: "Pack sizes on request." },
   { id: "local", label: "Local & ice", title: "Local drinks", note: "Chamorro Punch is on our March 2026 Guam Product Seal listing. Sizes on request." },
-  { id: "fountain", label: "Fountain & CO2", title: "For the fountain", note: "Ask us how the bases come." },
+  { id: "fountain", label: "Fountain & CO2", title: "For the fountain", note: "Ask how each base is packed." },
 ];
 
 /** The pack said first and large, the count after it: "20 oz bottles" then "24 per box". */

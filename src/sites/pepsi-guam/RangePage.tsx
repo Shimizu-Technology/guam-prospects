@@ -13,7 +13,7 @@ import { BUSINESS, DRINKS, GROUPS, LISTED, packOf, saidOnce, whenOrdered, type G
 import type { AskRequest } from "./index";
 import { inTheirWords, requestFor } from "./ask";
 import type { Found } from "./lookup";
-import { refuses, useSearch } from "./useSearch";
+import { nearANo, refuses, useSearch } from "./useSearch";
 import { useStripEdges } from "./useStripEdges";
 import { useTallBox } from "./useTallBox";
 
@@ -441,6 +441,8 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   }, [show]);
 
   const listed = !waiting && (!found.searched || whole);
+  // We couldn't tell what they turned down, so a drink they named by a "no" that's still on the list is said to be.
+  const still = whole ? nearANo(query, LISTED.filter((p) => (!show || p.group === show) && !refuses(query, p))) : [];
   const dated = !doubt && [...hits, ...beside].some((h) => whenOrdered(h.item).some((words) => words.startsWith("Ordered")));
 
   const once = hits.filter((h) => packOf(h.item).size.endsWith("on request")).length > 2;
@@ -453,7 +455,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const without = found.showing && hits.length === found.hits.length ? `Showing ${found.showing}.` : found.without ? `We left out ${found.without}.` : "";
   // They asked for cases of a drink that comes both ways, and said neither.
   const either = !found.differs && !found.several && found.lost.length === 0 && beside.length === 0 && hits.length === 2 && hits[0]!.item.name === hits[1]!.item.name && ["can", "bottle"].every((form) => hits.some((h) => h.item.pack?.form === form));
-  const heading = either ? "Cans or bottles?" : found.rest ? without : near ? `${found.differs ? `${found.differs} ` : ""}These come closest${under}.` : count;
+  const heading = found.closest && !found.several ? found.closest : either ? "Cans or bottles?" : found.rest ? without : near ? `${found.differs ? `${found.differs} ` : ""}These come closest${under}.` : count;
   const asTyped = found.rest ? `${count}. Your question goes as you typed it.` : [found.change ? CHANGE : near && "Your question goes as you typed it.", found.unseen && `We don’t see ${found.unseen} here.`, without].filter(Boolean).join(" ");
   // Under a filter with nothing in it, the question still has somewhere to go.
   const asking = found.ask ?? (hits.length === 0 ? inTheirWords(query, "Do you have this now, and what would it cost us?") : undefined);
@@ -577,6 +579,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                   {asTyped && <p>{asTyped}</p>}
                   {(once || onceIn) && <p className="pg-past">{[onceIn && IF_IN, once && NO_SIZE].filter(Boolean).join(" ")}</p>}
                   {found.untoldOf && hits.length > 0 && <p className="pg-unplaced">{UNTOLD[found.untoldOf]}</p>}
+                  {found.closest && found.several && <p className="pg-unplaced">{found.closest}</p>}
                   {found.untold && <p className="pg-unplaced">Ask us about {found.untold} too. They may count as Pepsi products.</p>}
                   {found.lost.length > 0 && <p className="pg-unplaced">Also in your question: {found.lost.join(", ").replace(/[.,;!?\s]+$/, "")}.</p>}
                   {asking && (
@@ -611,6 +614,11 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
             </div>
           </section>
         ) : null}
+        {listed && whole && still.length > 0 && (
+          <div className="pg-wrap">
+            <p className="pg-everything">This is everything we list, including {still.length > 1 ? `${still.slice(0, -1).join(", ")} and ${still.at(-1)}` : still[0]}.</p>
+          </div>
+        )}
         {listed &&
           GROUPS.filter((g) => !show || g.id === show).map((g) => {
             const behind = g.id === "fountain";

@@ -66,6 +66,8 @@ export interface Found {
   elsewhere?: boolean;
   /** They asked for it in a pack no record of ours names. */
   noPack?: boolean;
+  /** What they named isn't here, and what is nearest to it. */
+  closest?: string;
   /** With no rows: where we are, or a call. */
   card?: "address" | "call";
   /** They corrected themselves and it reads two ways, so the page asks which before it shows a row. */
@@ -910,7 +912,31 @@ const otherScript = (text: string) => /[^\p{Script=Latin}\p{Script=Common}\p{Scr
  */
 export function lookUp(text: string, as?: string): Found {
   if (as !== undefined) return look(text, text, as);
-  const order = ready(text, { names: (some) => spelling(some).some(aDrink), ours: (some) => spelling(some).some((t) => aDrink(t) || (t.t === "word" && PACK.has(t.w)) || t.t === "size"), goods: (some) => read(some).some((t) => FOODS.has(t.w) || THINGS.has(t.w)) || anywhere(read(some), others).size > 0 });
+  if (CREAM.test(text) && !AGAINST_IT.test(text)) return creamSoda(text);
+  if (COLORED.test(text) && !AGAINST_IT.test(text)) return colored(text);
+  return ordered(text, text);
+}
+
+/** "Cream soda" isn't on the list, and the root beer beside it is the nearest thing. Dr Pepper's cream soda is a Dr Pepper. */
+const CREAM = /(?<!\bpepper(?: and| &| with)? )\b(?:(?:(mug)|a ?(?:&|and|n|\+)? ?w) )?cream sodas?\b/i;
+/** No record says what color a drink is. "Orange" is a flavor, and "yellow lemonade" a name. */
+const COLORED = /\b(?:red|green|blue|purple|pink|yellow|brown|black|white|clear|dark)(?:[ -]colou?red)? (?:sodas?|pops?|soft drinks?|drinks?)\b/i;
+const AGAINST_IT = /\b(?:no|not|non|without|except|but|skip|hold|minus|don['’]?t|never|leave|cancel|remove|dye)\b/i;
+function creamSoda(text: string): Found {
+  const mug = CREAM.exec(text)![1] !== undefined;
+  const found = ordered(text, text.replace(CREAM, ` ${mug ? "mug" : "a&w"} root beer`));
+  const near = new Set(found.hits.filter((h) => (mug ? /^mug-/ : /^aw-/).test(h.item.id)));
+  return near.size === 0 ? found : { ...found, exact: false, near: true, differs: undefined, closest: `We don’t see cream soda here. ${mug ? "Mug" : "A&W"} Root Beer is the closest.`, hits: found.hits.map((h) => (near.has(h) ? { ...h, ask: requestFor(h.item, text, true) } : h)) };
+}
+function colored(text: string): Found {
+  const said = COLORED.exec(text)![0];
+  const rest = text.replace(COLORED, "").replace(/^[ ,;.]*(?:and )?|[ ,;.]*(?:\band\b)?[ ,;.]*$/gi, "");
+  const found = spelling(rest).some(aDrink) ? ordered(text, rest) : undefined;
+  if (found && found.hits.length > 0) return { ...found, exact: false, several: true, lost: [...found.lost, said], ask: inTheirWords(text.trim(), PRICES) };
+  return { searched: true, exact: false, hits: [], beside: [], several: false, unsure: true, why: "color", lost: [], ask: inTheirWords(text.trim(), HAVE) };
+}
+function ordered(text: string, simpler: string): Found {
+  const order = ready(simpler, { theirs: (some) => { const all = read(some).filter((t) => t.t === "word" && !FILLER.has(t.w)); return all.length > 0 && anywhere(all, others).size === all.length; }, names: (some) => spelling(some).some(aDrink), ours: (some) => spelling(some).some((t) => aDrink(t) || (t.t === "word" && PACK.has(t.w)) || t.t === "size"), goods: (some) => read(some).some((t) => FOODS.has(t.w) || THINGS.has(t.w)) || anywhere(read(some), others).size > 0 });
   if (order.bare && text.trim()) return started(text);
   const found = look(text, order.text);
   if (!found.searched) return found;
@@ -1741,6 +1767,13 @@ export const takenBy = (item: Product, things: string[][]) => ruledOut(entryOf(i
 
 /** Names a drink on the list: "2 cases of Mug", not "2 cases for Friday". */
 export const saysDrink = (text: string) => read(text).some((t) => !t.not && !t.no && isName(t));
+/** The brands and drinks named in it, as our rows print them. */
+export function brandsIn(text: string): string[] {
+  const all = spelling(text).filter((t) => t.t === "word");
+  const said = LISTED.flatMap((p) => entryOf(p).names.filter((run) => anywhere(all, [run]).size > 0).map((run) => ({ size: run.length, name: p.name.replace(/-Cola\b| syrup$| for .*$/g, "") })));
+  const top = Math.max(0, ...said.map((s) => s.size));
+  return [...new Set(said.filter((s) => s.size === top || all.length > 4).map((s) => s.name))];
+}
 /** Says a size, or a way it comes. */
 export const saysPack = (text: string) => read(text).some((t) => !t.not && !t.no && t.t === "size") || /\b(?:cans|bottles|syrups?|bibs?)\b/i.test(text);
 
