@@ -165,6 +165,7 @@ const SHOWS = [
   ["other tongs than plastic", /^Tong, stainless/, /plastic/i],
   ["anything but latex gloves", /^Vinyl/, /latex/i],
   ["clear cups or paper cups in 16oz", /^Clear plastic cup/, /^Lid/],
+  ["other cups than foam ones", /^Paper cup/, /styrofoam|foam/i],
   ["paper bags too", /paper bag/i, /toothpick/i],
   ["toothpicks with the frills, no plain ones", /^Frill/, /^Toothpick, regular/],
 ];
