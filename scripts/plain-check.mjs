@@ -111,6 +111,9 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "3 cases of Ito En X", "Oi Ocha X", "calpico X 2 cs",
+  "3 cases X for Tumon steakhouse Friday. Call Mike.", "3 cases X. Call Leon", "2 cs X. text Joe when its on the way",
+  "circle k tamuning X 2 cs", "2 cs X, no alternatives",
   "5 cs X. Invoice to Joe's Diner", "im a private chef need 2 X", "2 cs X, bill it to Reef Hotel",
   "4 cs X -Joe", "4 cs X - Joe", "4 cs X. Thanks! -Joe at Proa", "2 cs X (Joe @ Proa)", "2 cs X - Kalani at Proa", "2 cs X, Maria from Hyatt", "X (Joe)", "2 cs X\nJoe",
   "2 cs X, deliver to 123 Marine Corps Dr", "deliver 2 cs X to 123 Marine Corps Dr", "ship to 145 Chalan San Antonio, 2 cs X", "2 cs X to our store at 12 Harmon Loop Rd",
@@ -259,6 +262,9 @@ for (const again of ["we have ", "don't have enough ", "no more ", "is out need 
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part), undefined, text).join(" | ");
 for (const [text, want] of Object.entries({
   "shrimp and rice, drop the shrimp": "rice",
+  "shrimp and rice, no lids": "shrimp | rice", "rice 2 cs, no straws or napkins please": "rice 2 cs", "no lids and shrimp, rice": "", "no lids, 2 cs rice": "2 cs rice", "rice, no boxes of shrimp": "rice", "we never use shrimp. what rice do you have": "what rice do you have",
+  "rice instead of shrimp": "rice", "instead of shrimp, rice": "rice", "instead of shrimp can we get rice": "can we get rice", "swap shrimp for rice": "for rice", "replace the shrimp with rice please": "with rice please",
+  "no shrimp, rice instead": "rice instead", "shrimp is too expensive, 2 cs rice instead": "2 cs rice instead", "no shrimp, no rice instead": "", "don't swap shrimp for rice": "", "never send rice instead of shrimp": "", "you sent rice instead of shrimp": "", "instead of shrimp, chicken and rice": "", "swap shrimp or chicken for rice": "",
   "2 cs rice before Friday": "2 cs rice before Friday", "2 cs rice, call before delivery": "2 cs rice", "2 cs rice like before": "", "rice yes shrimp no": "rice yes",
   "shrimp and rice, scratch shrimp": "rice",
   "rice 2 cs, shrimp 1 cs, cancel shrimp": "rice 2 cs",
