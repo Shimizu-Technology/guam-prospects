@@ -1715,6 +1715,11 @@ html:has([data-site="spe"]) {
   font-weight: 700;
   line-height: 1.5;
 }
+/* What they named that no line lists, on a line of its own over the answer. */
+.spe-unlisted {
+  display: block;
+  overflow-wrap: anywhere;
+}
 /* A link stays in one piece, except in a narrow place on the shelf. */
 .spe-shelf-ask {
   text-wrap: balance;

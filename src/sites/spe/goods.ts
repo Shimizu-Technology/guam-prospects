@@ -197,12 +197,9 @@ export const LINES: Line[] = [
 export const line = (id: GoodsId) => LINES.find((entry) => entry.id === id)!;
 
 /** Prawns, squid and roe aren't filleted. Asked about by name, their line leaves out the sentence about cutting fish to size. */
-/** For a card that goes by what they asked for, because the line's own words name something they ruled out. */
-export const THIS_LINE: Pair = {
-  en: "Our Tokyo parent exports this line. Ask Harmon what it can supply.",
-  ja: "東京の親会社が|輸出している|品目です。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
-};
 export const UNCUT: Pair = {
   en: "Our Tokyo parent exports frozen fish and seafood. Ask Harmon what it can supply.",
   ja: "東京の親会社が|輸出している|品目です。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
 };
+/** For a card that goes by what they asked for, because the line's own words name something they ruled out. */
+export const THIS_LINE: Pair = { en: "Our Tokyo parent exports this line. Ask Harmon what it can supply.", ja: UNCUT.ja };

@@ -234,7 +234,7 @@ export function Range() {
   const other = (strip: boolean) => (
     <OtherAsk
       strip={strip}
-      title={result.unlisted ? <><b>{result.unlisted.join(lang === "ja" ? "、" : ", ")}</b> {t(copy.emptyTitle)}</> : t(result.alcohol ? copy.alcoholTitle : asksFirst ? copy.notQuite : copy.elseTitle)}
+      title={result.unlisted ? <><span className="spe-unlisted">{result.unlisted.join(lang === "ja" ? "、" : ", ")}{lang === "ja" ? "：" : ": "}</span>{t(copy.emptyTitle)}</> : t(result.alcohol ? copy.alcoholTitle : asksFirst ? copy.notQuite : copy.elseTitle)}
       label={t(searching ? copy.emptyAsk : copy.elseAsk)}
       onClick={() => ask(result.other)}
     />
