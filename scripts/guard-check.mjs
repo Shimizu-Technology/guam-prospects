@@ -227,6 +227,12 @@ const CASES = {
   "\u2705 taro \u274c matcha": [["Matcha"], ["Taro"]],
   "taro? no matcha? yes": [["Taro"], ["Matcha"]],
   "taro: skip matcha: 2 cs": [["Taro"], ["Matcha"]],
+  "bleach, no ultra san": [["Ultra San\u2122 sanitizer"], ["Bleach"]],
+  "forks, no knives": [["Dinner knife"], ["Dinner fork"]],
+  "onions, no potatoes": [["Potato, russet"], ["Onion"]],
+  "rolls, no loaves": [["Half Loaf"], ["Dinner rolls"]],
+  "ham and rice, no cookies or brownies": [["Oatmeal Cookie", "Brownie"], ["Cooked ham", "Brown rice"]],
+  "juice, no mangoes": [["Mango juice"], ["Guava juice"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
