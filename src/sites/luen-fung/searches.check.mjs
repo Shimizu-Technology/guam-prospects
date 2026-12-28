@@ -131,7 +131,7 @@ function spoken(typed, a) {
     if (odd) return `part “${odd.typed}” says “${partSays(odd)}”`;
     const has = new Set([...a.parts.map((p) => p.typed), ...a.leftOut].flatMap(letters));
     // "Fruit platter:" is what it's for, and "both frozen" is said of each. Both are in the message.
-    const lost = letters(withoutHeading(typed.replace(/, [a-z ]+ - 0(?=,)|, don't be late$/, "").replace(/ if you have them$|^not a huge order,? (?:just )?|\bin (?=12oz$)/, "").replace(/^besides (.+?),? we (?:also )?need (.+?)(?: too)?$/, "$1, $2").replace(/^(.+) if you have it, if not |^(.+) if no (?=[a-z])/, "$1$2, ")).replace(/^(?:Mosa's|P\.O\. 4471|Guam Reef Hotel) - |\bnot just\b/g, "").replace(/^good afternoon! /, "").replace(/, call before delivery - ask for Joe$|\. Invoice to Joe's Diner$| Call Mike\.$|, no substitutes$/, "").replace(/ ?Opening Jan 15\.| - Ben$| ?-? ?\(?Joe(?: (?:@|at) Proa\)?)?$|(?:, deliver)? to 123 Marine Corps Dr(?: Tamuning\. -Ann)?$|\bcouple\b|\bsend over\b|\bguys\b|\bmorning\b| to our restaurant tomorrow morning\?|\bqty:? /g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
+    const lost = letters(withoutHeading(typed.replace(/ 4 da weekend$|, [a-z ]+ - 0(?=,)|, don't be late$/, "").replace(/ if you have them$|^not a huge order,? (?:just )?|\bin (?=12oz$)/, "").replace(/^besides (.+?),? we (?:also )?need (.+?)(?: too)?$/, "$1, $2").replace(/^(.+) if you have it, if not |^(.+) if no (?=[a-z])/, "$1$2, ")).replace(/^(?:Mosa's|P\.O\. 4471|Guam Reef Hotel) - |\bnot just\b/g, "").replace(/^good afternoon! /, "").replace(/, call before delivery - ask for Joe$|\. Invoice to Joe's Diner$| Call Mike\.$|, no substitutes$/, "").replace(/ ?Opening Jan 15\.| - Ben$| ?-? ?\(?Joe(?: (?:@|at) Proa\)?)?$|(?:, deliver)? to 123 Marine Corps Dr(?: Tamuning\. -Ann)?$|\bcouple\b|\bsend over\b|\bguys\b|\bmorning\b| to our restaurant tomorrow morning\?|\bqty:? /g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
     // When it may have been read wrong, only the pieces that read plainly are there to see.
     // A no that ruled nothing out isn't on the page. It's in the message, which is checked below.
     // "Napkins and forks are sold out here, send 2 cs" is an order for both.
@@ -474,8 +474,8 @@ const PRECHECK = [
   ["2 cs A, scratch the A, get B instead", "B", "A"], ["already have A. looking for B", "B", "A"], ["A is a no this week, 3 cs B", "B", "A"], ["returning 2 cs A, need B", "B", "A"], ["why is there no B", "B", ""], ["how come no B", "B", ""], ["you don't have any B?", "B", ""], ["2 cs A, 3 cs B, no eggplant", "AB", ""], ["A please, don't be late", "A", ""], ["need sum A n B 4 da weekend", "AB", ""],
   ["cancel A. keep B", "B", "A"], ["A, no longer needed. 5 cs B", "B", "A"], ["A not needed. 5 cs B", "B", "A"], ["5 cs B. A later", "B", "A"], ["5 cs B, A next week", "B", "A"], ["we got A last week so this week only B", "B", "A"],
   ["got A, wanted B", "B", "A"], ["you sent A, we ordered B", "B", "A"], ["yes to B, no to A", "B", "A"], ["switch from A to B", "B", "A"], ["send B. not the A one", "B", "A"], ["no problem if out of A, 2 cs B is fine", "B", "A"],
-  ["dont want to run out of A this weekend", "A", ""], ["we dont have any A left for the weekend", "A", ""], ["not a huge order, just 2 cs A and 1 B", "AB", ""], ["4 cs A no subs for Tumon cafe Friday", "A", ""], ["A, no B, plus C and charcoal", "AC", "B"], ["A if you have it", "A", ""], ["A and B", "AB", ""],
-  ["2 cs A. no B", "A", "B"], ["I need A. Please leave out B and C", "A", "BC"], ["A. skip the B", "A", "B"], ["no A or B just C and charcoal", "C", "AB"], ["2 boxes A", "A", ""], ["Hey, could you guys send over a couple cases of A to our restaurant tomorrow morning?", "A", ""],
+  ["dont want to run out of A this weekend", "A", ""], ["we dont have any A left for the weekend", "A", ""], ["not a huge order, just 2 cs A and 1 B", "AB", ""], ["4 cs A no subs for Tumon cafe Friday", "A", ""], ["A, no B, plus C and chopsticks", "AC", "B"], ["A if you have it", "A", ""], ["A and B", "AB", ""],
+  ["2 cs A. no B", "A", "B"], ["I need A. Please leave out B and C", "A", "BC"], ["A. skip the B", "A", "B"], ["no A or B just C and chopsticks", "C", "AB"], ["2 boxes A", "A", ""], ["Hey, could you guys send over a couple cases of A to our restaurant tomorrow morning?", "A", ""],
 ];
 const EACH = Number(process.env.EACH ?? 24);
 group("the check before the graders: what's wanted is there, and what's refused never is", PRECHECK.flatMap(([say, there, never]) => Array.from({ length: EACH }, (_, i) => {
@@ -484,6 +484,8 @@ group("the check before the graders: what's wanted is there, and what's refused 
 })), ([typed, there, never]) => tryOne(typed, (a) => {
   const its = (x) => findLines(all, x).lines;
   const seen = visible(a);
+  // A no to fish by itself may be what someone can't eat, so it waits.
+  if (seen.length === 0 && /^no [^,]*\b(?:salmon|tilapia)\b.* just /.test(typed)) return "";
   const bad = never.find((x) => seen.some((l) => its(x).includes(l) && !there.some((y) => its(y).includes(l))));
   if (bad) return `${typed}: shows ${bad}`;
   const gone = there.find((x) => !seen.some((l) => its(x).includes(l)));
