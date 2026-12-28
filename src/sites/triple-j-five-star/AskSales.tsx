@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { addOurs, Drafts, itemLine, putBack, question, takeOff, unwanted, write, type Ask, type Draft } from "./ask";
+import { addOurs, Drafts, itemLine, putBack, question, takeOff, retyped, unwanted, write, type Ask, type Draft, type Edit } from "./ask";
 import { elsewhere, ISLANDS, tapped } from "./island";
 import { loadSearch, ready } from "./search";
 
@@ -96,6 +96,30 @@ export function QuestionForm({ draft, onDraft, landing, onPreview }: { draft: Dr
     form.current?.querySelector("textarea")?.focus();
   };
   const blank = (value: string) => tried && !value.trim();
+  // What they had selected says whose words are whose, and only the browser's own events know it.
+  const edit = useRef<Edit>(null);
+  const latest = useRef({ draft, onDraft });
+  useEffect(() => {
+    latest.current = { draft, onDraft };
+  });
+  useEffect(() => {
+    const box = form.current?.querySelector("textarea");
+    if (!box) return;
+    const before = (e: InputEvent) => {
+      edit.current = { from: box.selectionStart, to: box.selectionEnd, kind: e.inputType };
+    };
+    const after = () => {
+      const now = latest.current;
+      const next = box.value === now.draft.text ? retyped(now.draft, edit.current) : null;
+      if (next) now.onDraft(next);
+    };
+    box.addEventListener("beforeinput", before);
+    box.addEventListener("input", after);
+    return () => {
+      box.removeEventListener("beforeinput", before);
+      box.removeEventListener("input", after);
+    };
+  }, []);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -145,7 +169,10 @@ export function QuestionForm({ draft, onDraft, landing, onPreview }: { draft: Dr
       </fieldset>
       <WrongIsland draft={draft} onDraft={onDraft} onFixed={() => requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[name="island"]:checked')?.focus())} />
       <Field label="Your question" hint={draft.start && !draft.off ? undefined : "Name the cut or brand, how much, and when."} missing={blank(text) && "Write your question."}>
-        {(state) => <textarea name="question" rows={3} required value={text} onChange={(e) => onDraft(write(draft, e.target.value))} {...state} />}
+        {(state) => <textarea name="question" rows={3} required value={text} onChange={(e) => {
+              onDraft(write(draft, e.target.value, edit.current));
+              edit.current = null;
+            }} {...state} />}
       </Field>
       {suggest && !draft.off && !text.includes(suggest) && (
         <button

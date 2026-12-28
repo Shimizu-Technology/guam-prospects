@@ -60,6 +60,8 @@ interface Ours {
   at: number;
   said: string;
 }
+/** What was selected when an edit came in, and the browser's name for that edit. Null where the browser doesn't tell. */
+export type Edit = { from: number; to: number; kind: string } | null;
 interface Cut {
   said: string;
   /** Our question with the space that was around it. */
@@ -85,6 +87,8 @@ export interface Draft {
   text: string;
   /** Our plain question and where it starts, while it's in the box because it opened there or they tapped Add. The same words typed by hand are theirs. */
   ours?: Ours;
+  /** What the box held before each edit, and whether our question was in it, so an undo gives both back. */
+  past?: { text: string; ours?: Ours }[];
   /** What Remove took out of the box, and where the rest of it met, so Put back can return it to its place. */
   cut?: Cut;
   suggest?: string;
@@ -137,16 +141,24 @@ function follow(before: string, after: string, at: number, length: number): numb
   while (tail < before.length && tail < after.length && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
   return before.length - tail <= at ? at + after.length - before.length : -1;
 }
-/** What they type is theirs. Our question is followed to wherever it moves, and once they've changed it, that's theirs too. */
-export function write(draft: Draft, text: string): Draft {
-  const { ours, cut } = draft;
-  let at = ours ? follow(draft.text, text, ours.at, ours.said.length) : -1;
-  // A paste or autocorrect can change both sides at once. If our question was the only copy and it's still there whole, it's still ours.
-  if (ours && at < 0 && draft.text.indexOf(ours.said) === draft.text.lastIndexOf(ours.said)) at = text.indexOf(ours.said);
+/** Whether an edit went over any of our question, or into the middle of it. */
+const covers = (ours: Ours, edit: Edit) => edit !== null && edit.from < ours.at + ours.said.length && edit.to > ours.at;
+/**
+ * What they type is theirs. Our question is followed to wherever it moves, and once an edit touches it, whatever stands there is theirs,
+ * even when it's the same words again. An undo takes back what we knew about the text it brings back.
+ */
+export function write(draft: Draft, text: string, edit: Edit = null): Draft {
+  const { cut } = draft;
+  const past = [...(draft.past ?? []), { text: draft.text, ours: draft.ours }].slice(-100);
+  const back = edit && /^history/.test(edit.kind) ? past.filter((p) => p.text === text) : [];
+  const ours = back.length > 0 ? (back.every((p) => p.ours) ? back.at(-1)?.ours : undefined) : draft.ours;
+  const at = !ours ? -1 : back.length > 0 ? ours.at : covers(ours, edit) ? -1 : follow(draft.text, text, ours.at, ours.said.length);
   // Asked once, not at every letter. If they turn it down again, we ask again.
   const keep = draft.keep && unwanted({ ...draft, text, keep: false }) && !turnedDownAgain(draft, text);
-  return { ...draft, text, keep, ours: ours && at >= 0 ? { ...ours, at } : undefined, cut: cut && moved(cut, draft.text, text) };
+  return { ...draft, text, keep, past, ours: ours && at >= 0 ? { ...ours, at } : undefined, cut: cut && moved(cut, draft.text, text) };
 }
+/** They pasted the very same words over ours. Nothing looks different, and now they're theirs. */
+export const retyped = (draft: Draft, edit: Edit): Draft | null => (draft.ours && covers(draft.ours, edit) ? { ...draft, past: [...(draft.past ?? []), { text: draft.text }], ours: undefined } : null);
 /** What an edit put in, with the whole of any word it touched. Nothing when it only took words out. */
 function putIn(before: string, after: string): string {
   let from = 0;
