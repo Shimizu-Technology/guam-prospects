@@ -6,7 +6,7 @@ type Reader = (query: string) => Heard<Item>;
 
 let reader: Reader | "failed" | null = null;
 let loading = false;
-let another: ((words: string, picked: { item?: Item; about?: string }) => boolean) | undefined;
+let another: ((words: string, picked: { item?: Item; about?: string }) => false | "another" | "no") | undefined;
 
 /** Whether their words in the sheet name another food than the one picked. Until the reader is here, nobody is asked. */
 export const namesAnother = (words: string, picked: { item?: Item; about?: string }) => another?.(words, picked) ?? false;

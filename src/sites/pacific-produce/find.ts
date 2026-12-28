@@ -1126,7 +1126,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
   const isGoods = (words: string) => hasFood(words) || split(words).some((w) => [w, single(w)].some((x) => FOODS.has(x) || ABSENT_FOODS.has(x) || SEAFOOD.has(x)));
 
   /** Whether their words in the sheet name another food than the one they picked, or turn that one down for another. */
-  const namesAnother = (words: string, picked: { item?: T; about?: string }): boolean => {
+  const namesAnother = (words: string, picked: { item?: T; about?: string }): false | "another" | "no" => {
     // "Also 2 cs kiwi" and "is this good with rice" keep it. "Make that kiwi" doesn't.
     const own = words.replace(CHANGES_TO, " ").replace(WHAT_FOR, " ").replace(/\s+/g, " ").trim();
     const no = ruledSomethingOut(written(own));
@@ -1134,11 +1134,16 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const heard = hear(own);
     if (heard.kind === "list" || heard.kind === "question") return false;
     const shown = heard.matches.length > 0 ? heard.matches : heard.near;
+    // "No bananas please", about the bananas they picked.
+    if (no && picked.item && shown.length === 0) {
+      const called = wordsOf(picked.item.name).filter((w) => foods.has(w) && !describes(w));
+      if (split(own).some((w) => called.includes(single(w)))) return "no";
+    }
     const about = picked.item ? [picked.item] : rowsFor(picked.about ?? "");
     if (about.length === 0 || shown.some((it) => about.includes(it))) return false;
     // "2 cs bananas and some shrimp" still names what they picked.
     if (picked.item && !no && inParts(own).some((part) => onePart(part).matches.includes(picked.item!))) return false;
-    return shown.length > 0 || Boolean(heard.unlisted?.some((name) => isGoods(name)));
+    return shown.length > 0 || heard.unlisted?.some((name) => isGoods(name)) ? "another" : false;
   };
   const rowsFor = (about: string) => {
     const { matches, near } = hear(about);

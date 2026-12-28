@@ -978,6 +978,12 @@ for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "p
   for (const text of ADDS.split("|")) check(!namesAnother(text, picked("bananas")), `"${text}" is seen as another food than bananas`);
   for (const [id, text] of [["chicken-thighs-frozen", "dark meat ok"], ["chicken-thighs-frozen", "for chicken curry"], ["vegetable-oil-5-gallon", "for frying chicken"], ["tuna-water-packed", "not in oil"], ["bacon-pre-cooked", "not smoked"], ["ground-turkey", "for burgers"]]) check(!namesAnother(text, picked(id)), `"${text}" is seen as another food than ${id}`);
   check(namesAnother("make that 2 cs carrots", { about: "Seafood" }) && !namesAnother("by Friday", { about: "Seafood" }), "a kind of food isn't told from another food");
+  // "No bananas please", on a message about bananas, asks too. "No stickers" doesn't.
+  for (const it of items) for (const form of ["no X please", "cancel the X", "get rid of the X"]) {
+    const text = form.replace("X", it.name.replace(/, .*$/, "").replace(/ \(.*\)$/, "").toLowerCase());
+    check(namesAnother(text, { item: it }), `"${text}" on ${it.id} isn't asked about`);
+  }
+  for (const text of ["no brown spots", "no rush", "no stickers", "bananas, no lids", "2 cs bananas, no substitutes", "bananas not green", "no plastic please"]) check(!namesAnother(text, picked("bananas")), `"${text}" is read as turning bananas down`);
 }
 
 /* 49. Done with it, not yet, a list under a "no", everything but, swaps, and a "no" to the only way a food is listed. */

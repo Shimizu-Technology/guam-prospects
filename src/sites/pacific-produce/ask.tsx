@@ -87,7 +87,7 @@ function useOwnLine(root: HTMLElement | null, email: string) {
 }
 
 /** "Make that 2 cs kiwi only", written about the bananas they picked. Whether the bananas stay is up to them. */
-function StillThis({ name, answer }: { name: string; answer: (keep: boolean) => void }) {
+function StillThis({ name, no, answer }: { name: string; no: boolean; answer: (keep: boolean) => void }) {
   const keep = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     keep.current?.focus({ preventScroll: true });
@@ -95,7 +95,9 @@ function StillThis({ name, answer }: { name: string; answer: (keep: boolean) => 
   }, []);
   return (
     <div className="ask-still" role="group" aria-labelledby="ask-still">
-      <p id="ask-still">Your question names something else. Keep “{name}” on the message?</p>
+      <p id="ask-still">
+        {no ? "Your question says no to this." : "Your question names something else."} Keep “{name}” on the message?
+      </p>
       <button ref={keep} type="button" className="kit-button" data-quiet="" onClick={() => answer(true)}>
         Keep
       </button>
@@ -153,6 +155,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
   }, [root]);
   /** Where the question about the picked food goes, while it's being asked. */
   const [check, setCheck] = useState<HTMLElement | null>(null);
+  const [saysNo, setSaysNo] = useState(false);
   /** The words they've already said Keep to. */
   const kept = useRef<string | null>(null);
   const open = useCallback((next: Asked) => {
@@ -166,7 +169,9 @@ export function AskProvider({ children }: { children: ReactNode }) {
   const onSubmit = (e: SyntheticEvent) => {
     const own = theirs();
     const asIs = !own || own === typed?.trim() || own === before?.words?.trim() || own === kept.current;
-    if (asIs || !name || !root?.querySelector(".kit-remove") || !namesAnother(own, item ? { item } : { about: name })) return setCheck(null);
+    const why = !asIs && name && root?.querySelector(".kit-remove") && namesAnother(own, item ? { item } : { about: name });
+    if (!root || !why) return setCheck(null);
+    setSaysNo(why === "no");
     e.preventDefault();
     e.stopPropagation();
     setCheck(root.querySelector<HTMLElement>(".kit-actions"));
@@ -209,7 +214,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
           />
           {item && !off && <Picture id={item.id} within={root} />}
           {item && !off && <Record item={item} typed={typed} within={root} />}
-          {check && name && createPortal(<StillThis name={name} answer={answer} />, check)}
+          {check && name && createPortal(<StillThis no={saysNo} name={name} answer={answer} />, check)}
         </div>
       )}
     </AskContext>
