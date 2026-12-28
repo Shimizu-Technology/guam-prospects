@@ -2101,7 +2101,6 @@ const DONE_WITH: RegExp[] = [
   // A stand-in is only for something they want, and here that's all that's left.
   /^\W*no (?:substitut(?:e|es|ions?)|subs?|swaps?|alternatives?|replacements?)(?:,? (?:such as|like|including|or alternatives such as|or alternatives like))? (?!for\b)(?<no>[^,.;!?\n]+?)[,.;!]\s*(?<yes>[^,.;!?\n]+?)[\s.!]*$/i,
   /\b(?:do not|don['’]?t|never|no) (?:substitut(?:e|ing)|sub|swap|switch|replac(?:e|ing))(?: out)? (?<yes>[^,.;!?\n]+?) with (?<no>[^,.;!?\n]+?)[\s.!]*$/i,
-  /\b(?:do not|don['’]?t|never|no) (?:swap|switch|replac(?:e|ing))(?: out)? (?<yes>[^,.;!?\n]+?) for (?<no>[^,.;!?\n]+?)[\s.!]*$/i,
 ];
 /**
  * What they do want, where a no was too much for the search: put the one way it always reads, "napkins, no forks", so every
@@ -2275,17 +2274,29 @@ function takenBack(asked: string, pages: Book): TheirNo | null {
 /** "No napkins left, send 4": it's what they've run out of, so it's what they need. */
 const NONE_LEFT = /^\W*(?:(?:we|i)(?:['’]ve| have)? (?:have|got|have got)? ?)?(?:there(?:['’]?s| is| are) )?no (?:more )?(?<thing>[a-z][^,.;!?\n\d]*?) (?:left|in stock|(?:on|in|at) (?:the|our|my) (?:shelf|shelves|cooler|fridge|freezer|back|pantry|kitchen|store|shop|stockroom|storeroom|case|chiller|walk-?in))(?: (?:here|now|today))?[\s,.;!]+(?:(?:so|and|we|i|please|pls|can|could|you|u) )*(?:need|send|get|bring|order|want)(?: (?:me|us))? (?:about |another )?(?:\d{1,3}|one|two|three|four|five|six|a few|a couple|some)(?: more)?(?: ?(?:cases?|cs|box(?:es)?|bx|bags?|packs?))?(?: more)?(?: (?:please|pls|asap|today|tomorrow|thanks))*[\s.!]*$/i;
 const NOT_AN_ORDER = /^\W*(?:(?:please|pls|hi|hey|our|the|for) )*(?:un(?:wanted|used|sold|needed|opened)|over ?(?:stock(?:ed)?|sent|shipped|supply|age)|excess|surplus|leftovers?|returns?|returned|returning|refunds?|credits?|complaints?|damaged?|damages|broken|spoil(?:ed|age)|expired|recall(?:ed|s)?|short(?:ed|age)|wrong|mistakes?|waste|donations?|discontinued|sold|disposal|paused?|on pause|postponed|received|on hand|in stock|cancel+ed)(?: items?| product| stuff)?\s*(?::|\s[-–—])\s+(?<no>[^.;!?\n]+)(?:[.;!?\n]+\s*(?:(?:please|pls|we|i|just|but|also|and) )*(?:need|send|want|order|get) (?<yes>[^.;!?\n]+))?[\s.!]*$/i;
+/** "Call before delivery - ask for Joe", "invoice to Joe's Diner", "Call Mike." */
+const NOTE_AT_END = /(?<=[a-z\d])\s*[,.;\n–—-]+\s*(?:(?:please|pls|and|just) )*(?:(?:[Cc]all|[Tt]ext|[Rr]ing|[Mm]essage) (?:(?:me|us|him|her|ahead|first) ?)?(?:(?:before|when|once|after|upon|on|for) (?:delivery|arrival|you|it|its|it's|they|the|we|ur|your)\b[^,;\n?]*|\p{Lu}[\p{L}'’]+(?: \p{Lu}[\p{L}'’]+)?)?|(?:[Ii]nvoice|[Bb]ill|[Cc]harge)(?: (?:it|this|them))? to [^,;\n?]+|[Aa]sk for \p{Lu}[\p{L}'’]+)[\s.!]*$/u;
+/** "Napkins, no alternatives": theirs or nothing, so nothing that's only near it. */
+const NO_OTHERS = /(?<=[a-z\d])\s*[,.;–—-]*\s*(?:and |but |please )?no (?:alternatives?|alternates?|substitut(?:es?|ions?)|subs|replacements?|swaps?)(?: (?:please|pls|thanks?|allowed|ok))*[\s.!]*$/i;
+/** "Napkins deliver to Pay-Less Maite". Off the island is a question of its own. */
+const TO_PLACE = /[\s,.;]+(?:please )?(?:deliver(?:ed)?|delivery|drop(?:ped)? off|ship|send it)(?: (?:it|them))? to (?!.*\b(?:Saipan|Rota|Tinian|Palau|Chuuk|Pohnpei|Yap|Kosrae|Hawaii|Manila|Japan|Philippines|Korea|Micronesia|CNMI)\b)\p{Lu}[\p{L}'’-]*(?: \p{Lu}[\p{L}'’-]*){0,4}[\s.!]*$/u;
 const TO_STREET = /[\s,.;]+(?:to|at) \d{1,5}[a-z]? (?:[a-z.]+ ){0,4}(?:(?:dr|drive|st|street|rd|road|ave|avenue|blvd|way|ln|lane)\b|(?:route|rte|hwy|highway|marine corps) \d{1,3}\b)[^;\n?\d]*$/i;
 const TO_ADDRESS = /[\s,.;]*\b(?:(?:please|pls|can you|and) )*(?:deliver(?:ed)?|delivery|drop(?:ped)?(?: (?:it|them|this))?(?: off)?|send (?:it|them|this)|ship(?:ped)?(?: (?:it|them|this))?|bring (?:it|them|this)) (?:to|at) \d{1,5}[a-z]? [a-z][^,;\n?]*(?:, ?[a-z]+)?[\s.!]*$/i;
 /** "Mosa's - 4 cs napkins", "P.O. 4471 - 12 bx forks": who's asking, or the number they file it under, is no part of the order. */
 function withoutWho(typed: string, pages: Book): string {
   // "-Joe", "(Joe @ Proa)" and "deliver to 123 Marine Corps Dr" are who it's from and where it goes.
   const signed = signature(typed);
-  const left = (signed ? typed.slice(0, -signed.length) : typed).replace(TO_ADDRESS, "").replace(TO_STREET, "").replace(/\b(?:(?:we|i) )?(?:don['’]?t|do not) have an? (?:supplier|vendor|source) for(?= )/gi, "need").replace(/^((?!.*\ball of it\b)[^,;.\n]*[a-z] )'?cept(?= [a-z])/i, "$1except").replace(/\b(?:(?:we|i) )?(?:(?:could|can|will|[a-z]*['’]ll) )?(?:live|go|do|manage|down to) (?:without|no) (?=[a-z])/gi, "no ");
+  const left = (signed ? typed.slice(0, -signed.length) : typed).replace(TO_ADDRESS, "").replace(TO_STREET, "").replace(NOTE_AT_END, "").replace(/^\W*circle k\b(?: (?:in |at )?(?:tamuning|tumon|dededo|yigo|mangilao|hag[aå]t[nñ]a|agana|barrigada|harmon|agat|santa rita|sinajana|yona|mongmong|maite|piti|chalan pago))?[\s:,–—-]*(?=[a-z\d])/i, "").replace(/\bany (?:flavou?rs?|kinds?|types?|ones?|sorts?) (?:but|except)\b/gi, "except").replace(/\b(?:(?:we|i) )?(?:don['’]?t|do not) have an? (?:supplier|vendor|source) for(?= )/gi, "need").replace(/^((?!.*\ball of it\b)[^,;.\n]*[a-z] )'?cept(?= [a-z])/i, "$1except").replace(/\b(?:(?:we|i) )?(?:(?:could|can|will|[a-z]*['’]ll) )?(?:live|go|do|manage|down to) (?:without|no) (?=[a-z])/gi, "no ");
   const short = /[a-z]{3}/i.test(left) ? left : typed;
   // "No foam cups, plates, trays": the no is over every line of it.
   const over = short.match(new RegExp(`^((?:\\W*(?:please|pls))?\\W*no (?:${MATERIAL}))( [^,;:.!?\\n]+(?:,[^,;:.!?\\n]+?){2,}?)(?:[\\s,]*\\b(?:please|pls|thanks?|thank you)\\b)*[\\s.!]*$`, "i"));
   const plain = short.replace(/,? \(((?:not|no) [a-z][^()\n]*)\)/gi, (all: string, no: string) => ((thingsNamed(no, pages) ?? []).length === 1 ? `, ${no}` : all)).replace(/\b(?:a )?couple(?: of)? (?=(?:cases?|cs|box(?:es)?|bags?|packs?)\b)/gi, "2 ").replace(/\bsend over\b/gi, "send").replace(/\b(?:you guys|you all|y['’]?all)(?= (?:send|bring|drop|deliver|ship)\b)/gi, "you").replace(/\b(today|tomorrow|tmrw|tmr|mon|tues?|wed|thu|fri|sat|sun|monday|tuesday|wednesday|thursday|friday|saturday|sunday) (?:morning|afternoon|evening)\b/gi, "$1");
+  // "Forks(no) napkins(yes)", "forks: no napkins: yes", "forks=no, napkins=yes".
+  const marks = [...plain.matchAll(/([a-z][a-z' ]*?)(?:\s*\(\s*(yes|no)\s*\)|\s*[:=]\s*(yes|no)\b|\s+(yes|no)(?=\s+[a-z]|[\s.!]*$))[\s,.;]*/gi)];
+  if (marks.length > 1 && marks.map((m) => m[0]).join("").trim() === plain.trim() && marks.every((m) => (thingsNamed(m[1] ?? "", pages) ?? []).length === 1)) {
+    const said = marks.map((m) => ({ no: /no/i.test(m[2] ?? m[3] ?? m[4] ?? ""), name: (m[1] ?? "").trim() })).sort((a, b) => Number(a.no) - Number(b.no));
+    return said.map(({ no, name }) => (no ? `no ${name}` : name)).join(", ");
+  }
   const asked = over?.[1] && over[2]?.split(",").every((piece) => isOneThing(piece, pages) && !saysNo(piece) && !/\d|\b(?:just|only|need|want|send|please|pls)\b/i.test(piece)) ? `${over[1]}:${over[2]}` : plain;
   const po = asked.match(/^\W*(?:(?:hi|hey|hello|please|pls)\b\W*)*(?:p\.? ?o\.?|purchase order|order|ref|invoice)(?: ?(?:#|no\.?|number|num))? ?:? ?#?[a-z]{0,3}-?\d[\w-]*\s*(?:[-–—:,]\s*|\s)(?=\d{1,3} ?[a-z]|(?:need|want|send|please|we need)\b|[a-z][a-z ]{2,40} (?:x ?)?\d{1,3}\b)/i)?.[0];
   if (po) return asked.slice(po.length);
@@ -2305,6 +2316,19 @@ function noAtTheEnd(asked: string, pages: Book): TheirNo | { want: string; out?:
   const single = (piece: string) => (thingsNamed(piece, pages) ?? []).length === 1;
   // "Overstock: 2 cs forks. Need napkins": what's under that heading is what they have too much of.
   const over = asked.match(NOT_AN_ORDER)?.groups;
+  const [, wanted = "", under = ""] = asked.match(/^\W*([^,.;!?\n]+?)\s*[,.;]\s*(.+)$/s) ?? [];
+  const tooMany = NOT_AN_ORDER.exec(under)?.groups;
+  if (tooMany?.no && !tooMany.yes && single(wanted) && single(tooMany.no) && !saysNo(wanted)) return inWords([wanted], thingsNamed(tooMany.no, pages) ?? [], []);
+  // "No more forks, napkins instead", "forks are too expensive, napkins instead".
+  const instead = (asked.match(/^\W*(?:no|not) (?:more )?(?<no>[^,.;!?\n\d]+?)\s*[,.;]\s*(?:(?:just|we|i|need|want|send|get|do) )*(?<yes>[^,.;!?\n]+?) instead[\s.!]*$/i)
+    ?? asked.match(/^\W*(?:the )?(?<no>[^,.;!?\n\d]+?) (?:is|are|was|were|got|cost) (?:way |far |just |a bit |getting )?too (?:expensive|pricey|much|high|costly|dear)\s*[,.;]\s*(?:(?:just|so|we|i|need|want|send|get|do) )*(?<yes>[^,.;!?\n]+?)(?: instead)?[\s.!]*$/i))?.groups;
+  if (instead?.no && instead.yes && !(mayHurt(instead.no) && /^\W*no/i.test(asked)) && single(instead.no) && single(instead.yes) && !saysNo(instead.yes)) return { ...inWords([instead.yes], thingsNamed(instead.no, pages) ?? [], []), ...(mayHurt(instead.no) ? { back: true as const } : {}) };
+  // "Napkins and forks, no labels": it's how to pack it, and there are none on the list.
+  const packing = asked.match(/^\W*(?<list>[^;!?\n]+?)\s*[,.;]\s*(?:and |but |with )?no (?<none>(?:price )?(?:labels?|stickers?|tags?|markings?|logos?|receipts?|paperwork|pallets?|shrink ?wrap))(?: (?:please|pls|thanks?))*[\s.!]*$/i)?.groups;
+  if (packing?.list && packing.none && !saysNo(packing.list) && (thingsNamed(packing.none, pages) ?? []).length === 0 && (thingsNamed(packing.list, pages) ?? []).length > 0) return { want: packing.list, out: packing.none };
+  // "No kombuchas just napkins and forks": there's none on the list to leave out.
+  const { none, list: rest0 } = asked.match(/^\W*no (?<none>[a-z]+(?: [a-z]+)?),? (?:just|only) (?<list>[^.;!?\n]+?)[\s.!]*$/i)?.groups ?? {};
+  if (none && rest0 && !saysNo(rest0) && !mayHurt(none) && NOT_OURS.test(none.replace(/s$/i, "")) && (thingsNamed(rest0, pages) ?? []).length > 0) return { want: rest0, out: none };
   if (over?.no) return over.yes && single(over.no) && single(over.yes) && !saysNo(over.yes) ? inWords([over.yes], thingsNamed(over.no, pages) ?? [], []) : "nothing";
   // "Rice, sorry trash bags".
   const sorry = asked.match(/^\W*(?<yes>[^,.;!?\n]+?)\s*[,.;]\s*(?:sorry,? (?:the |no )?|can the )(?<no>[^,.;!?\n]+?)[\s.!]*$/i)?.groups
@@ -2479,11 +2503,24 @@ function findTheirs(all: Line[], asked: string, pages: Book): { found: Found; no
   }
   if (tail) {
     const found = findOnce(all, tail.want);
-    return { found: tail.out && found.lines.length > 0 ? { ...found, leftOut: [tail.out] } : found, not: [] };
+    return { found: tail.out && !cameToNothing(found) ? { ...found, leftOut: [tail.out] } : found, not: [] };
   }
+  const strict = bare.replace(NO_OTHERS, "");
+  if (strict !== bare && /[a-z]{3}/i.test(strict) && (thingsNamed(strict, pages) ?? []).length > 0) {
+    const read = findTheirs(all, strict, pages);
+    return { ...read, found: { ...read.found, close: [], no: true } };
+  }
+  // "Everything except rice".
+  const but = bare.match(/^\W*(?:(?:i|we|need|want|send|show|me|us) )*(?:everything|all of it|anything|the whole list)(?: (?:you (?:have|sell|carry|got)|on (?:the|your) list))? (?:except|but|besides|other than|minus)(?: (?:for|the))? ([a-z][a-z ]*?)[\s.!]*$/i)?.[1];
+  const none = but && !mayHurt(but) && (thingsNamed(but, pages) ?? []).length === 1 ? lookUp(pages.every, pages, but, false) : null;
+  if (but && none?.exact) return { found: { ...NOTHING, kind: "closest", no: true, lines: all.filter((l) => !none.found.includes(l)), leftOut: [but] }, not: [but] };
   const only = onlyThose(all, bare, pages);
   if (only) return { found: only, not: [] };
   const first = asAlone(all, findOnce(all, asked), asked);
+  if (cameToNothing(first) && TO_PLACE.test(bare)) {
+    const read = findTheirs(all, bare.replace(TO_PLACE, ""), pages);
+    if (!cameToNothing(read.found)) return { ...read, found: { ...read.found, facts: first.facts, to: first.to } };
+  }
   if (first.guess || cameToNothing(first)) {
     const other = theOther(all, bare, pages);
     if (other) return { found: other, not: [] };
@@ -2510,7 +2547,7 @@ function findOnce(all: Line[], asked: string): Found {
   const ask = unpleased(withoutHeading(asked));
   // "5 cases bacon 8 cases tilapia" is the same order with a comma in it.
   const each = /[,;\n&+]|\b(?:and|or|no|not|without)\b|[.!?]\s/i.test(ask) ? [] : byQuantity(ask, pages).filter((part) => /\S/.test(part));
-  const typed = each.length > 1 ? each.map((part) => part.trim()).join(", ") : ask;
+  const typed = each.length > 1 && each.every((part) => /^\s*\d{1,3} ?(?:cs|cases?|bx|box(?:es)?|x) |\bx ?\d{1,3}\s*$/i.test(part)) ? each.map((part) => part.trim()).join(", ") : ask;
   const { words, again, wish } = reworded(typed, pages);
   const said = look(words.text);
   const own = words.changed ? { ...said, parts: said.parts.map((p) => ({ ...p, typed: words.typedFor(p.typed) })), leftOut: said.leftOut.map((text) => again?.beside.get(plainText(text).toLowerCase().trim()) ?? words.typedFor(text)) } : said;
@@ -2604,6 +2641,10 @@ const REWORDS: [said: RegExp, make: (words: Reworded, at: number, m: RegExpExecA
   [/(?<=\b(?:need|send|bring|order|get|want)(?: (?:me|us|about|another))? )[1-9]\d? (?=[a-z]{3})(?!(?:ply|inch(?:es)?|ounces?|pounds?|gallons?|gal|liters?|litres?|ltrs?|count|pieces?|pcs|pks?|compartments?|comp|cases?|packs?|stars?|holes?|lbs?|kgs?|gms?|box(?:es)?|bags?|btls?|bottles?|cans?|ctns?|cartons?|trays?|doz(?:en)?|rolls?|tubs?|pails?|buckets?|jars?|sacks?|flats?|pallets?|more|or|to|and|of|day|days|week|weeks|spice|minute|way)\b)/gi, (words, at, m) => words.put(at, at + m[0].length, `${m[0].trim()} cases `)],
   // "Send 4 cs noodles" asks for what "need 4 cs noodles" does.
   [/(?<=^\W*(?:(?:please|pls|can|could|you|just|so|and) )*)(?:send|bring)(?: (?:me|us))?(?= \d{1,3} ?[a-z])/gi, (words, at, m) => words.put(at, at + m[0].length, "need")],
+  // "3 x calamari, 6 x sugar". "10 x 2 lb" is a pack.
+  [/(?<=(?:^|[,;\n]|\band)\s*)\d{1,2} ?x (?=[a-z]{3})/gi, (words, at, m) => words.put(at, at + m[0].length, `${m[0].replace(/\D/g, "")} cases `)],
+  // "Napkins 2, straws 1". "Cups 8" may be the size.
+  [/(?<=(?<!\b(?:cups|bowls|lids|plates|trays|containers|bags|pans))(?<=[a-z]{3}s)) [1-9](?=\s*(?:$|[,;\n]))/gi, (words, at, m) => { if (!/\d/.test(words.text.slice(0, at).split(/[,;\n]/).at(-1) ?? "")) words.put(at, at + m[0].length, ` ${m[0].trim()} cases`); }],
   // "2 napkins, 3 forks". "5 spice" is a powder.
   [/(?<=(?:^|[,;\n]|\band)\s*)[1-9] (?=[a-z]{3,}s\b)(?!(?:ounces|pounds|gallons|liters|litres|ltrs|pieces|pcs|pks|compartments|cases|packs|stars|holes|lbs|kgs|gms|boxes|bags|btls|bottles|cans|ctns|cartons|trays|rolls|tubs|pails|buckets|jars|sacks|flats|pallets|days|weeks|spices|minutes|ways|dozens?|inches|counts|cups|is|less|this)\b)/gi, (words, at, m) => words.put(at, at + m[0].length, `${m[0].trim()} cases `)],
   // "Shrimp 31/40 x6", "foam cups 12 oz x4".
