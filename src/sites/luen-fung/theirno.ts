@@ -41,6 +41,7 @@ const SHORTHAND: [RegExp, string][] = [
   [/\bno need (?:for )?(?:the |any )?(?!to\b)(?=[a-z])/gi, "no "],
   [/(?:\s*[,;]|\s+[–—-])\s+(?:the )?([a-z]{3,}(?: [a-z]{3,})?) (?:is |are )?not (?:needed|required)\b/gi, ", no $1"],
   [/^([a-z]{3,}(?: [a-z]{3,}){0,3}) (\d{1,2} ?(?:cs|cases?|bags?|boxes|box))(?=,? no [a-z ]+[\s.!]*$)/i, "$2 $1"],
+  [/(?<=\b(?:no|not|without) (?:the |any )?(?:bone[ -]?in|boneless|frozen|skinless|skin[ -]on)) (?:cuts?|pieces?)\b/gi, ""],
   [/(?<=[a-z]) lang\b/gi, ""],
   [/^\W*(?:is|are) there (?:no|not any)(?: more)? (?=[^,;\n]+\?)/i, "do you have "],
   [/(?<=[a-z\d)]) +> +(?=[a-z])/gi, ", not "],
@@ -60,6 +61,53 @@ let known: Known | null = null;
 export const learn = (from: Known) => void (known = from);
 export const named = (name: string) => known?.named(name) ?? null;
 
+/** A size, a color or how hot it is. None of them is an item. */
+const LOOK = "(?:\\d+(?:\\.\\d+)?[ -]?(?:oz|ounces?|lbs?|pounds?|gal(?:lons?)?|ct|count|in|inch(?:es)?|ml|ltr|liters?|kg|gm?)(?: (?:bags?|size|cans?|bottles?))?|white|black|brown|red|green|blue|yellow|pink|purple|clear|x?-?small|medium|x?-?large|extra (?:large|small)|jumbo|mini|spicy|mild|hot|sweet|plain|original|regular|\\d{1,3}/\\d{1,3}(?: ?(?:ct|count))?|(?:crinkle|steak|shoestring|wedge|straight|thin|regular|natural)[ -]cut|boneless|bone[ -]?in|skinless|sliced|diced|shredded)";
+/** Two of one sort are two items: "medium and large". Two sorts are one: "white, 1 gallon". */
+const SORTS = [/^\d+\//, /^\d/, /small|medium|large|jumbo|mini/i, /white|black|brown|red|green|blue|yellow|pink|purple|clear/i, /spicy|mild|hot|sweet|plain|original/i, /cut$/i, /bone|skin/i, /ed$/i];
+const sortOf = (kind: string) => SORTS.findIndex((is) => is.test(kind));
+/** These can be: a flavor or a material describes the item before it only when we list it that way. */
+const MADE_OF = "(?:foam|styrofoam|plastic|paper|wooden|wood|bamboo|metal|aluminum|foil|glass|vanilla|chocolate|strawberry|mango|guava|taro|matcha|lemon|lime|orange|grape|apple|pineapple|peach|coconut|garlic|teriyaki|bbq)";
+const DESCRIBES = new RegExp(`^(?:the |in )?((?:${LOOK}|${MADE_OF})(?:(?: and | & | or )(?:${LOOK}|${MADE_OF}))*)(?: (?:ones?|kind|size|flavou?r))?( only)?(?: (?:please|pls|thanks))?(?:\\s+(?:but )?((?:no|not|without) .+))?[\\s.!]*$`, "i");
+const IS_LOOK = new RegExp(`^${LOOK}$`, "i");
+const SIZE = /\s*\b\d+(?:\.\d+)?[ -]?(?:oz|ounces?|lbs?|pounds?|gal(?:lons?)?|ct|count|in|inch(?:es)?|ml|ltr|liters?|kg|gm?)\b/i;
+const HOW_MANY = `(?:x ?)?(?:\\d{1,3}|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|half an?) ?(?:${COUNTS})`;
+const ONLY_AMOUNT = new RegExp(`^(?:(?:and|qty:?|just|make it) )?(?:${HOW_MANY}|(?:x ?)?\\d{1,3} ?x?)(?: (?:each|total|only|please|pls|thanks|thank you))*[\\s.!]*$`, "i");
+const HAS_AMOUNT = new RegExp(`(?:^|\\s)${HOW_MANY}\\b`, "i");
+/**
+ * "To go boxes, not foam, 3 cs" is one item, and so is "curry paste, red not green". An amount by itself, or a lone size,
+ * color or flavor, belongs to the item before it.
+ */
+function together(typed: string): string {
+  const bits = typed.split(/(\s*[,;\n]\s*)/);
+  let out = bits[0] ?? "";
+  let item = out;
+  let sorts: number[] = [];
+  for (let i = 1; i < bits.length; i += 2) {
+    const [mark = "", bit = ""] = [bits[i], bits[i + 1]];
+    const before = out.split(/[,;\n]/).at(-1)?.trim() ?? "";
+    const said = SAYS_NO.test(before);
+    if (ONLY_AMOUNT.test(bit) && /[a-z]{3}/i.test(item) && !/^\d+$/.test(before)) {
+      if (!said && !DESCRIBES.test(before) && !HAS_AMOUNT.test(before) && /[a-z]{2}/i.test(bit)) out += ` ${bit}`;
+      continue;
+    }
+    const m = said || /^\d+$/.test(before) || !/[a-z]{3}/i.test(item) || ONLY_AMOUNT.test(item) ? null : bit.match(DESCRIBES);
+    const name = item.replace(AMOUNT_FIRST, "").replace(SIZE, "").trim();
+    const kinds = m?.[1]?.split(/ (?:and|&|or) /i) ?? [];
+    if (m && !DESCRIBES.test(item) && kinds.every((kind) => IS_LOOK.test(kind) || known?.named(`${name} ${kind}`))) {
+      const more = sorts.includes(sortOf(kinds[0] ?? "")) || (SIZE.test(item) && SIZE.test(kinds[0] ?? ""));
+      out += kinds.map((kind, k) => (k === 0 && !more ? ` ${kind}` : `, ${name} ${kind}`)).join("") + (m[2] ?? "") + (m[3] ? `, ${m[3]}` : "");
+      sorts = [...sorts, ...kinds.map(sortOf)];
+      continue;
+    }
+    out += mark + bit;
+    if (NO_FIRST.test(bit)) continue;
+    sorts = [];
+    if (!said) item = bit;
+  }
+  return out;
+}
+
 /** `back` puts their own words in again. */
 export interface Plainly {
   text: string;
@@ -77,7 +125,7 @@ export function plainly(typed: string): Plainly {
     return to;
   };
   const amount = (all: string, count: string) => { const lead = /^\s/.test(all) || all.startsWith(",") ? " " : ""; put.push([`${lead}${count}`, all]); return `${lead}${count}`; };
-  const plain = SHORTHAND.reduce((s, [from, to]) => s.replace(from, to), typed.replace(OPENING, "").replace(FOLLOWING, ""));
+  const plain = SHORTHAND.reduce((s, [from, to]) => s.replace(from, to), together(typed.replace(OPENING, "").replace(FOLLOWING, "")));
   let text = (HEALTH.test(plain) ? plain : plain.replace(REASON, "")).replace(IN_WORDS, (all: string, ...rest: (string | undefined)[]) => { const is = inDigits(all, rest[0], rest[1], rest[2]); put.push([is, all]); return is; }).replace(/\bcream[ -]style\b/gi, (all) => { put.push(["creamstyle", all]); return "creamstyle"; }).replace(/\baji[ -]no[ -]moto\b/gi, (all: string) => { put.push(["ajinomoto", all]); return "ajinomoto"; }).replace(AT_LEAST, amount).replace(POUNDS, (all: string, at: number, whole: string) => {
     if (at === 0) return "";
     if (/ (?:of|worth of) $/i.test(all)) return `${all.trimStart().startsWith(",") ? "," : ""} `;
@@ -196,6 +244,8 @@ export function eitherWay(typed: string, { listed, same, alike, overlap }: Looku
   if (!listed(item)) return null;
   const kinds = KIND_OF.test(y) && some.every((s) => KIND_OF.test(s));
   const its = some.some((s) => same(item, s));
+  // How many of them they want: so they want them.
+  if (some.some((s) => HAS_AMOUNT.test(s))) return null;
   if (!kinds && !its && !(some.length > 1 && listed(y) && !overlap(item, y) && some.every((s) => listed(s) && alike(y, s)))) return null;
   if (!kinds && (!some.every(listed) || (some.length === 1 && /^\s*and\s/i.test(list)))) return null;
   const all = `${before}, no ${y}`;

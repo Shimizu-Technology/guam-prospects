@@ -65,8 +65,11 @@ export function condition(typed: string): { said: string[]; rest: string } | nul
 
 /** "Cancel the shrimp and send 3 cases of squid". */
 const CANCEL = /(^|[,;.\n]|\band\b)\s*(?:(?:hi|hey|hello|please|pls|actually|can you|could you|also|and)\s+)*(?:cancel|scratch|nix|drop|remove|forget)\s+(?:the |my |our |that |those )?([a-z][a-z' -]{1,30}?)(?: order)?(?:\s*[,;.\n]\s*(?:and |but |then )*|\s+(?:and|but|then)\s+)(?:(?:just |please |instead )?(?:send|need|give|get|bring|want|add|make it)(?: (?:me|us))?\s+)?(?=\S)/gi;
+/** "Oyster sauce x, hoisin 2 cs", and "I don't want chicken wings, what about french fries". It's a whole product, by name. */
+const CROSSED = /(^|[,;\n]\s*)([a-z]{3,}(?: [a-z]{3,}){1,2}) x(?=\s*(?:[,;\n]|$))\s*[,;\n]?\s*/gi;
+const SWAPPED = /^\W*(?:sorry,? )?(?:i|we) (?:don['’]?t|do not|dont) (?:want|need)(?: (?:the|any))? ([a-z]{3,}(?: [a-z]{3,}){1,2})(?: any ?more)?\s*[,;.\n]\s*(?:but |and |so )*(?:(?:what|how) about|do you have|give (?:me|us)|send(?: (?:me|us))?|(?:i|we)(?:['’]ll| will) (?:take|have)|can (?:i|we) (?:get|have)|just)\s+(?:some |any |the )?(?=[a-z\d])/i;
 export function cancelled(typed: string): { said: string[]; rest: string } | null {
   const said: string[] = [];
-  const rest = typed.replace(CANCEL, (_: string, before: string, one: string) => { said.push(one); return before && !/^\s*$/.test(before) ? `${before} ` : ""; }).replace(/ instead\b/i, "").trim();
+  const rest = typed.replace(SWAPPED, (_: string, one: string) => { said.push(one); return ""; }).replace(CROSSED, (_: string, before: string, one: string) => { said.push(one); return before; }).replace(/[\s,;]+$/, "").replace(CANCEL, (_: string, before: string, one: string) => { said.push(one); return before && !/^\s*$/.test(before) ? `${before} ` : ""; }).replace(/ instead\b/i, "").trim();
   return said.length > 0 ? { said, rest } : null;
 }
