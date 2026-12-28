@@ -12,6 +12,16 @@ const HOW = "(?:frozen|fresh|chilled|boneless|bone[- ]in|skinless|skin[- ]on|sli
 export const RECASTS: Recast[] = [
   // "Omit the cilantro from my order: limes, cilantro, garlic"
   [new RegExp(`^\\W*(?:(?:please|pls|can you|could you) )*(?:omit|drop|remove|cancel|skip|hold|leave out|take out|take off|scratch|delete) (?:the |all |any )?${THING} (?:from|off|out of|on|in) (?:my|the|our|this|that) (?:order|list|usual)\\s*[:,.;-]+\\s*(?=[a-z\\d])`, "gi"), ([, not]) => `no ${not}; `, [1]],
+  // "No romaine or anything with iceberg", "is shrimp on the shelf today", "2 dozen shrimp for now"
+  [/(?<=\b(?:no|not|without|except|skip|minus) [a-z' ]+),? (?:or|and|nor) (?:anything|any|something|stuff)(?: else)? (?:with|containing|that has) (?:the |any )?(?=[a-z])/gi, () => " or ", []],
+  [new RegExp(`^\\W*(?:is|are) (?:the |there )?(?:any )?${THING} (?:on (?:the|your) shel(?:f|ves)|in the (?:freezer|cooler|warehouse))(?: (?:today|now|right now|this week))?${END}`, "gi"), ([, thing]) => String(thing), [1]],
+  [new RegExp(`(?<=[a-z]{3}) (?:just )?for now${END}`, "gi"), () => "", []],
+  // "We don't have any more shrimp can we get 3 cases"
+  [new RegExp(`^\\W*(?:(?:we|i) )?(?:(?:don['\\u2019]?t|do not) have any more|have no more|ran out of|(?:are|re) out of) ${THING}[,.;]? (?:so )?(?:(?:can|could) (?:we|i|you) (?:please )?(?:get|have|send)|(?:we|i)? ?need|send)(?: us| me)? (\\d+ ?(?:cs|cases?|boxe?s?|bags?|lbs?)|more|some)(?: more)?${END}`, "gi"), ([, thing, much]) => `${/\d/.test(much ?? "") ? `${much} ` : ""}${thing}`, [1]],
+  // "2 dozen shrimp" is how many, and only eggs are listed by the dozen.
+  [new RegExp(`\\b(?:\\d+|an?|one|two|three|half a|a few) dozen (?:of )?(?!(?:[a-z]+ )*(?:eggs?|chada|itlog)\\b)(?:the )?${THING}(?=${KIND_WORDS}\\s*(?:$|[,.;!?\\n])| for )`, "gi"), ([, thing]) => String(thing), [1]],
+  // "Need shrimp and romaine. Can you send a price list?": it goes in their message as it is.
+  [new RegExp(`(?<=[a-z]{3}\\)?)[.,;!]? (?:can|could|please|pls)(?: you)? (?:please )?(?:send|email|share|give)(?: (?:us|me))? (?:a |the |your )?(?:price ?list|prices|pricing|quote|catalog)\\??${END}`, "gi"), () => "", []],
   // "Drinks, not caffeinated" and "any drinks that aren't caffeinated" are "drinks, no caffeine".
   [/\b(?:that (?:are|is) |(?:that |which )?(?:are|is)(?=n['\u2019]?t))?(?:no|not|non|n['\u2019]?t)[ -]caffeinated\b/gi, () => "no caffeine", []],
   // "1½ oz", "1 1/2 oz" and "one and a half oz" are 1.5 oz.
@@ -25,7 +35,7 @@ export const RECASTS: Recast[] = [
   // "5 cs iceberg, romaine later"
   [new RegExp(`(?<=[a-z\\d)][,.;]\\s+)(?:and )?${HOW_MANY}(?:the )?${THING} (?:later|next (?:week|month|time|order))(?=${KIND_WORDS}\\s*[.!]?$)`, "gi"), ([, not]) => `no ${not}`, [1]],
   // "Got romaine, wanted iceberg"
-  [new RegExp(`^\\W*(?:(?:we|i|you|u|you guys) )?(?:got|sent|received|delivered|brought)(?: (?:us|me))?(?: the)? ${HOW_MANY}${THING}[,.;]? (?:but )?(?:(?:we|i) )?(?:had )?(?:wanted|ordered|asked for|needed) (?:the )?(?=[a-z\\d])`, "gi"), () => "", [1]],
+  [new RegExp(`^\\W*(?:(?:we|i|you|u|you guys) )?(?:got|sent|received|delivered|brought|ordered)(?: (?:us|me))?(?: the)? ${HOW_MANY}${THING}(?: by (?:mistake|accident|error))?[,.;]? (?:but )?(?:(?:we|i) )?(?:had |really )?(?:wanted|ordered|asked for|needed) (?:the )?(?=[a-z\\d])`, "gi"), () => "", [1]],
   // "Yes to iceberg, no to romaine", "switch from romaine to iceberg"
   [new RegExp(`\\byes to (?:the )?${THING}(,? (?:and |but )?)no to (?:the )?${THING}${END}`, "gi"), ([, yes, , not]) => `${yes}, no ${not}`, [1, 3]],
   [new RegExp(`\\bno to (?:the )?${THING},? (?:and |but )?yes to (?:the )?${THING}${END}`, "gi"), ([, not, yes]) => `${yes}, no ${not}`, [1, 2]],
@@ -65,12 +75,40 @@ const THE = "(?:(?:the|my|our|some|that|those) )?";
 const NAME = "((?:\\d+ ?(?:cs|cases?|lbs?|bags?|box(?:es)?)? ?(?:of )?)?[a-z%\\d][a-z\\d%'\u2019& -]*?)";
 const bare = (name = "") => name.replace(/^\d+ ?(?:(?:cs|cases?|lbs?|bags?|box(?:es)?) )?(?:of )?(?=[a-z])/i, "");
 /** What they want first, and the no after it: that way round, a no about something that might be in it still leaves it listed. */
-const swapped = (from = "", not = "", yes = "", next = "") => `${from.trim() ? from : from && ", "}${yes}, no ${bare(not)}${next && "; "}`;
+const swapped = (from = "", not = "", yes = "", next = "") => `${from.trim() ? from : from && ", "}${yes.replace(/,? not (?:that|those|it|them)$/i, "")}, no ${bare(not)}${next && "; "}`;
 /** "…, 1 cs garlic": the next thing they want isn't part of the no. */
 const NEXT = `(?:${KIND_WORDS}(\\s*[,.;]\\s*)(?=[a-z\\d]))?`;
 const REST = "([a-z\\d][^,.;!?\\n]*?)(?=\\s*(?:$|[,.;!?\\n]))(?:(\\s*[,.;]\\s*)(?=[a-z\\d]))?";
 /** Whichever way round a swap is written, only the new one is wanted. These are read before every other rewrite. */
+const SIZE = "(\\d+(?:\\.\\d+)? ?-?(?:fl ?oz|oz|lbs?|ct|count|packs?|pk|ml|g|kg|l|gal|qt)\\b)";
+const EVENT = "(?: for (?:the |our |a |my )?(?:wedding|party|fiesta|event|catering|christening|funeral|birthday|reception|banquet))?";
 export const SWAPS: Recast[] = [
+  // "All out of space for iceberg so only romaine", "my other guy brings the iceberg, I need romaine"
+  [new RegExp(`(^\\W*|[,;.\\n]\\s*)(?:(?:we|i)(?:['\\u2019]?(?:re|m)| are| am| have)? )?(?:all )?(?:out of|no|no more) (?:(?:freezer|cooler|shelf|storage) )?(?:space|room) for ${THE}${NAME}[,.;]? (?:(?:so|and|but|just|only|now) )*(?:(?:we|i) )?(?:need |want |send |get )?(?:just |only )?${REST}`, "gi"), ([, from, not, rest, next]) => swapped(from, not, rest, next), [2, 3]],
+  [new RegExp(`(^\\W*|[,;.\\n]\\s*)(?:(?:my|our|the|another) )?(?:(?:other|usual|regular|old|last) )?(?:guy|vendor|supplier|distributor|wholesaler|driver) (?:already )?(?:brings?|brought|has|sends?|sent|gave|delivers?|delivered|supplies|does|handles|carries|got|covers) (?:us |me )?${THE}${NAME}[,.;] ?(?:(?:so|and|but|just) )*(?:(?:we|i) )?(?:just |only )?(?:need |want |send |get )?${REST}`, "gi"), ([, from, not, rest, next]) => swapped(from, not, rest, next), [2, 3]],
+  // "Iceberg no, romaine"
+  [new RegExp(`^(\\W*)${NAME},? no[,;] ?${REST}`, "gi"), ([, from, not, rest, next]) => swapped(from, not, rest, next), [2, 3]],
+  // "Romaine (x iceberg)", "instead of iceberg what lettuce do you recommend"
+  [new RegExp(`(^\\W*|[,;.\\n]\\s*)${NAME} ?\\(x ${THE}${NAME}\\)${NEXT}`, "gi"), ([, from, yes, not, next]) => swapped(from, not, yes, next), [2, 3]],
+  [new RegExp(`(^\\W*|[,;.\\n]\\s*)instead of ${THE}${NAME},? (?:what|which)(?: other| kind of| kinds of)? ${NAME} (?:do|would|can|could|should) (?:you|u|we|i)(?: guys)? (?:recommend|suggest|have|carry|sell|get|use|order)${END}`, "gi"), ([, from, not, yes]) => swapped(from, not, yes), [2, 3]],
+  // "I don't want brisket, what about shrimp"
+  [new RegExp(`(^\\W*|[,;.\\n]\\s*)(?:(?:we|i) )?(?:don['\\u2019]?t|do not) (?:want|need|like) ${THE}${NAME}[,.;] ?(?:(?:so|but|and) )?(?:what|how) about ${THE}${NAME}${END}${NEXT}`, "gi"), ([, from, not, yes, next]) => swapped(from, not, yes, next), [2, 3]],
+  // "Send romaine, not the iceberg ones, those are too big"
+  [new RegExp(`(^\\W*(?:(?:please|pls|just) )*(?:send |need |want |get )?|[,;.\\n]\\s*)${NAME}${EVENT}[,.;] ?(?:but )?(?:not|none of|no) (?:that |those |the |any |your )?${NAME}(?: ones?| kind| type)?(?:[,.;] ?(?:those|these|they|that|it|the)(?:['\\u2019]?(?:re|s)| are| is| were| was) (?:too|so|way too|very|just|always) [a-z ]+?)${END}`, "gi"), ([, from, yes, not]) => swapped(from, not, yes), [2, 3]],
+  [new RegExp(`(^\\W*(?:(?:please|pls|just) )*(?:send |need |want |get )?|[,;.\\n]\\s*)${NAME}${EVENT}[,.;]? (?:but )?none of (?:that |those |the |your )?${NAME}${END}${NEXT}`, "gi"), ([, from, yes, not, next]) => swapped(from, not, yes, next), [2, 3]],
+  // "Romaine no iceberg 28 oz": the size is about the romaine.
+  [new RegExp(`(^\\W*|[,;.\\n]\\s*)${NAME},? (?:no|not) ${THE}([a-z][a-z' &-]*?) ${SIZE}${END}${NEXT}`, "gi"), ([, from, yes, not, size, next]) => swapped(from, not, `${yes} ${size}`, next), [2, 3]],
+  // "Wings no Tyson and shrimp no head on": each no goes with its own.
+  [new RegExp(`^(\\W*)${NAME} (no|without|w\\/o) ([a-z][a-z' -]*?),? and ${NAME} (no|without|w\\/o) ([a-z][a-z' -]*?)${END}`, "gi"), ([, from, one, no, trait, two, not, other]) => `${from}${one} ${no} ${trait}; ${two} ${not} ${other}`, [2, 5]],
+  // "Don't cancel the romaine"
+  [new RegExp(`(^\\W*|[,;.\\n]\\s*)(?:please |pls )?(?:don['\\u2019]?t|do not|never) (?:cancel|drop|skip|remove|leave (?:out|off)|scratch|omit) ${THE}${NAME}${END}`, "gi"), ([, from, yes]) => `${from}${yes}`, [2]],
+  // "Romaine - 2, iceberg - 0, eggs - 3"
+  [/^[^\n]*?[a-z)] ?[-:=\u2013] ?0(?=\s*(?:$|[,;\n]))[^]*$/gi, ([all]) => {
+    const lines = all.split(/[,;\n]+/).map((line) => /^\W*([a-z][a-z\d%'\u2019& ]*?) ?[-:=\u2013] ?(\d+)(?: ?(?:cs|cases?))?\s*$/i.exec(line));
+    if (!lines.every(Boolean)) return all;
+    const of = (none: boolean) => lines.filter((line) => (Number(line?.[2]) === 0) === none);
+    return [...of(false).map((line) => `${line?.[2]} cs ${line?.[1]}`), ...of(true).map((line) => `no ${line?.[1]}`)].join(", ");
+  }, []],
   // "Swap romaine in for the iceberg", "sub in romaine for iceberg"
   [new RegExp(`${FROM}(?:swap|sub|substitute|switch|trade|change|put) in ${THE}${NAME} (?:for|instead of|in place of) ${THE}${NAME}${END}${NEXT}`, "gi"), ([, from, yes, not, next]) => swapped(from, not, yes, next), [2, 3]],
   [new RegExp(`${FROM}(?:swap|sub|substitute|switch|trade|change|put) ${THE}${NAME} in (?:for|instead of|in place of) ${THE}${NAME}${END}${NEXT}`, "gi"), ([, from, yes, not, next]) => swapped(from, not, yes, next), [2, 3]],

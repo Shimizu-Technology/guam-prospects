@@ -354,16 +354,24 @@ export const KEPT = [
   ["don't swap romaine for iceberg", "unsure"], ["dont sub iceberg with romaine", "unsure"], ["86 list: iceberg, romaine", "unsure"],
   ["86 list: cucumbers, romaine", "unsure"], ["banned items: iceberg", "unsure"], ["not this week: iceberg, 2 cs romaine", "unsure"],
   ["no shrimp, just prawns", "unsure"], ["no eggs, just chada", "unsure"], ["no shoyu, just soy sauce", "unsure"],
-  ["no buns, just hot dog buns", "unsure"], ["no beef, just ground beef", /Ground Beef/, { not: /Brisket|Ribeye/, without: [] }], ["no lettuce, just romaine", "unsure"],
+  ["no buns, just hot dog buns", "unsure"], ["no beef, just ground beef", /Ground Beef/, { not: /Brisket|Ribeye/, without: [] }], ["no lettuce, just romaine", /Romaine/, { never: /Iceberg|Leaf|Butter/, without: [] }],
   ["no onions, just red onions", /Onion Red/, { never: /White|Yellow|Green/, without: [] }], ["no pork, just pork belly", /Pork Belly/, { never: /Pepper|Butt/, without: [] }], ["brisket and ribeye all non frozen", undefined, { lines: ["brisket", "ribeye"], never: /Frozen/ }],
   ["shrimp, brisket and ribeye all non frozen", undefined, { lines: ["shrimp", "brisket", "ribeye"], never: /Frozen/ }], ["brisket, ribeye (no frozen)", undefined, { lines: ["brisket", "ribeye"], never: /Frozen/ }], ["last time we got frozen ribeye, this time chilled", /Ribeye.*Chilled/, { never: /Frozen/ }],
   ["last week 2 cs red onions, this week yellow", /Onion Yellow/, { never: /Red/ }], ["romaine, skip the fries", /Romaine/, { going: /Nothing we list has “fries”/ }], ["2 cs romaine. 3 cs eggs. leave out the fries", undefined, { going: /fries/ }],
   ["romaine, cancel the order", "unsure"], ["iceberg please, don't be late", /Iceberg/], ["romaine fresh, never frozen", /Romaine/],
   ["need sum romaine n eggs 4 da weekend", undefined, { several: true }], ["not sure but romaine maybe", "doubt"],
-  // The last check holds "no lettuce, just romaine" for a person.
   // What it comes in, and a size written three ways
   ["ice cream, no coffee", /Ice Cream|Baskin|Bar/, { never: /Jamocha/ }], ["omit the cilantro from my order: limes, cilantro, garlic", "unsure"], ["pork no fat", /Pork/, { never: /Ruffle Fat/ }], ["juicy drop pops", /Juicy Drop Pops/],
   ["drinks no cans", /./, { going: /Ask us how this comes packed/ }], ["2\u00bd lb wings", /2.5 lb/], ["2 1/2 lb wings", /2.5 lb/], ["any drinks that aren't caffeinated?", "unsure"], ["drinks, not caffeinated", "unsure"],
+  // What they want, whatever they say about the other one
+  ["all out of space for iceberg so only romaine", /Romaine/, { never: /Iceberg/ }], ["my other guy brings the iceberg, i need romaine", /Romaine/, { never: /Iceberg/ }], ["romaine (x iceberg)", /Romaine/, { never: /Iceberg/ }],
+  ["iceberg no, romaine", /Romaine/, { never: /Iceberg/ }], ["send romaine, NOT the iceberg ones, those are too big", /Romaine/, { never: /Iceberg/ }], ["romaine for the wedding, none of that iceberg", /Romaine/, { never: /Iceberg/ }],
+  ["dont cancel the romaine", /Romaine/, { never: /Iceberg/ }], ["just 2 dozen shrimp for now please", /Shrimp/, { over: false, never: /Brisket/ }], ["is shrimp on the shelf today", /Shrimp/, { over: false, never: /Brisket/ }],
+  ["i dont want brisket, what about shrimp", /Shrimp/, { over: false, never: /Brisket/ }], ["we dont have any more shrimp can we get 3 cases", /Shrimp/, { over: false, never: /Brisket/ }], ["brisket no, shrimp", /Shrimp/, { over: false, never: /Brisket/ }],
+  ["we ordered brisket by mistake, wanted shrimp", /Shrimp/, { over: false, never: /Brisket/ }], ["last guy sent brisket, we need shrimp not that", /Shrimp/, { over: false, never: /Brisket/ }], ["instead of iceberg what lettuce do you recommend", /Lettuce/, { never: /Iceberg/ }],
+  ["skittles no sour 2.17 oz", /2.17 oz/, { never: /Sour/ }], ["shrimp no brisket 28 oz", { why: "size", near: /Shrimp/ }], ["lettuce no romaine or anything with iceberg", /Lettuce/, { never: /Romaine|Iceberg/ }],
+  ["romaine - 2, iceberg - 0, eggs - 3", undefined, { lines: ["2 cs romaine", "3 cs eggs"], never: /Iceberg/ }], ["wings no tyson and shrimp no head on", undefined, { lines: ["wings", "shrimp"], never: /Tyson|Head On/ }], ["no candy, just skittles", /Skittles/, { without: [] }],
+  ["romaine, allergic to nuts", "unsure"],
 ];
 
 /** [typed, item picked (or null for the general Ask), rows after Item and Pack, the question offered, or in the box when nothing is typed]. */

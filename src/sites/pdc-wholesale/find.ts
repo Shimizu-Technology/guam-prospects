@@ -432,11 +432,14 @@ function restated(items: Item[], query: string): Edit[] {
   }
   return edits;
 }
+/** "2 cs romaine" is romaine. */
+const bareName = (name = "") => name.replace(/^\d+ ?(?:(?:cs|cases?|lbs?|bags?|box(?:es)?) )?(?:of )?(?=[a-z])/i, "");
+const allOf = ({ list, near }: Match) => [...list, ...near.flatMap((group) => group.list)];
 /** "No shrimp, just prawns" is one thing by two names. "No beef, just ground beef" is one kind of it. */
 function sameOrKind(items: Item[], not = "", yes = ""): "same" | "kind" | undefined {
   const rows = (name: string) => {
-    const { list, near } = answered(items, name.replace(/^\d+ ?(?:(?:cs|cases?|lbs?|bags?|box(?:es)?) )?(?:of )?(?=[a-z])/i, ""));
-    return new Set(list.length > 0 ? list : near.flatMap((group) => group.list));
+    const found = answered(items, bareName(name));
+    return new Set(found.list.length > 0 ? found.list : allOf(found));
   };
   const [all, one] = [rows(not), rows(yes)];
   if (all.size === 0 || one.size === 0) return undefined;
@@ -452,7 +455,7 @@ function around(items: Item[], query: string): Edit[] {
   };
   const goods = (said: string) => { const { words } = readRequest(said); return names(items, words) || isThing(items, words) || isBrand(items, words); };
   const recast = (table: typeof RECASTS) => {
-    for (const [said, plainly, things] of table) for (const found of query.matchAll(said)) if (things.every((i) => goods(found[i] ?? "") || (table === SWAPS && nowhere(items, found[i] ?? "")))) add(found.index, found.index + found[0].length, plainly(found));
+    for (const [said, plainly, things] of table) for (const found of query.matchAll(said)) if (things.every((i) => goods(found[i] ?? "") || (table === SWAPS && (nowhere(items, found[i] ?? "") || isFlavor((found[i] ?? "").toLowerCase()))))) add(found.index, found.index + found[0].length, plainly(found));
   };
   recast(SWAPS);
   // "No beef, just ground beef": one kind of it, and that's all they want.
@@ -812,9 +815,9 @@ function lastLook(items: Item[], query: string, found: Found): Found {
 }
 
 /** What's in the catalog for this, best first. When the sentence isn't a plain search or order, nothing is, until they ask to see it. */
-export const findItems = (items: Item[], query: string): Found => lastCheck(query, searched(items, query));
+export const findItems = (items: Item[], query: string): Found => lastCheck(items, query, searched(items, query));
 /** The same while they're still typing: "romaine no" may be on its way to another word. */
-const findSoFar = (items: Item[], query: string): Found => lastCheck(query, searched(items, query), true);
+const findSoFar = (items: Item[], query: string): Found => lastCheck(items, query, searched(items, query), true);
 /**
  * All that a row prints about itself: its name, brand, pack and kind. A shelf of two kinds ("Gum and mints") doesn't say which one
  * it is, and the note under a row is how to order it.
@@ -828,11 +831,15 @@ const juicy = (text: string) => text.replace(/\bjuicy drop\b/gi, "juicydrop");
 /** Does this row print something these words say no to? */
 export const refusesRow = (text: string, item: Item, typing = false) => printsRefused(juicy(text), juicy(printedOn(item)), typing);
 /** The shared last check, after everything here: a row that prints what they said no to never shows, whichever list it's in. */
-function lastCheck(query: string, found: Found, typing = false): Found {
+function lastCheck(items: Item[], query: string, found: Found, typing = false): Found {
   if (refusals(juicy(query)).refused.length === 0) return found;
   const seen = new Map<Item, boolean>();
+  // "No lettuce, just romaine": the romaine is a lettuce, and that word in the no isn't about it.
+  let own = query;
+  const kinds = [...query.matchAll(NO_JUST)].flatMap((said) => (sameOrKind(items, said[2], said[3]) === "kind" ? [{ all: said[0], left: `${said[1]}${said[3]}`, is: new Set(allOf(answered(items, bareName(said[3])))) }] : []));
+  for (const { all, left } of kinds) own = own.replace(all, left);
   const stays = (item: Item) => {
-    const known = seen.get(item) ?? !refusesRow(query, item, typing);
+    const known = seen.get(item) ?? !refusesRow(kinds.some(({ is }) => is.has(item)) ? own : query, item, typing);
     seen.set(item, known);
     return known;
   };

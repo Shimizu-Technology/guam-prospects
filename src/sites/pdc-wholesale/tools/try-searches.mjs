@@ -511,9 +511,7 @@ else {
     for (const [a, b] of [["beef", "ground beef"], ["lettuce", "romaine"], ["onions", "red onions"], ["pork", "pork belly"], ["cheese", "cheddar"], ["ribs", "short ribs"], ["candy", "skittles"], ["chicken", "chicken wings"], ["potatoes", "russet potatoes"]]) for (const typed of [`no ${a}, just ${b}`, `no ${a}, only ${b} please`, `no ${a}, just 2 cs ${b}`, `2 cs garlic, no ${a}, just ${b}`]) {
       const [found, alone] = [findItems(items, typed), onScreen(findItems(items, b))];
       const shown = onScreen(found).filter(({ name }) => !/^Garlic/.test(name));
-      // The last check holds "no lettuce, just romaine" for a person, since the romaine is printed "Lettuce Romaine".
-      const held = /^(?:lettuce|candy)$/.test(a) && (found.unsure || found.also?.some((said) => said.includes(b)));
-      report([((shown.length === 0 && !held) || shown.some((item) => !alone.includes(item))) && `not just ${b}`, (found.without ?? []).length > 0 && "says it left something out"].filter(Boolean), typed);
+      report([(shown.length === 0 || shown.some((item) => !alone.includes(item))) && `not just ${b}`, (found.without ?? []).length > 0 && "says it left something out"].filter(Boolean), typed);
     }
   });
   // Said once, in front of the list or after it, and it's about every line
