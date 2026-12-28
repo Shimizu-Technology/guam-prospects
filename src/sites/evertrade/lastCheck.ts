@@ -38,23 +38,6 @@ const ONE_WAY: [RegExp, string][] = [
 ];
 const PARTS_OF_ONE: Record<string, string> = { "½": "5", "⅓": "33", "⅔": "67", "¼": "25", "¾": "75", "⅛": "125", "⅜": "375", "⅝": "625", "⅞": "875" };
 const oneWay = (said: string) => ONE_WAY.reduce((all, [way, put]) => (put === "$1." ? all.replace(way, (_, n: string, part: string) => `${n || 0}.${PARTS_OF_ONE[part]}`) : all.replace(way, put)), said);
-/** A run of words this long with no comma takes the check seconds to read, so it's read in pieces. Each piece ends before a no, never after one. */
-const RUN = 300;
-const inPieces = (said: string) =>
-  said.replace(/[^,;.!?()\n]{301,}/g, (run) => {
-    let out = "";
-    let rest = run;
-    while (rest.length > RUN) {
-      const piece = rest.slice(0, RUN);
-      const no = [...piece.matchAll(/ (?=(?:no|not|without|except|skip)\b)/gi)].at(-1)?.index ?? 0;
-      const at = no > 60 ? no : piece.lastIndexOf(" ") > 0 ? piece.lastIndexOf(" ") : RUN;
-      out += `${rest.slice(0, at)} ; `;
-      rest = rest.slice(at).trimStart();
-    }
-    return out + rest;
-  });
-/** What they typed, said the check's way. */
-const typedWay = (said: string) => inPieces(oneWay(said));
 /** A row's own words, with each measurement in a size and each end of a range said in full. */
 const rowWay = (said: string) =>
   oneWay(said.replace(/(\d+(?:\.\d+)?)[–-](\d+(?:\.\d+)?)( ?(?:oz|gal|″|in)(?![a-z]))/gi, "$1$3 ; $2$3").replace(/\b([2-9]) comp[a-z]*/gi, "$1 comp ; compartments"))
@@ -108,9 +91,16 @@ interface No {
   text: string;
   words: string[];
 }
+/** One search asks this of the same text a few times. */
+const READ = new Map<string, { nos: No[]; wanted: Set<string> }>();
 const nosIn = (said: string): { nos: No[]; wanted: Set<string> } => {
-  const { refused, wanted } = refusals(typedWay(said));
-  return { wanted, nos: refused.map((words) => ({ text: `no ${words.join(" ")}`, words })) };
+  const known = READ.get(said);
+  if (known) return known;
+  const { refused, wanted } = refusals(oneWay(said));
+  const next = { wanted, nos: refused.map((words) => ({ text: `no ${words.join(" ")}`, words })) };
+  if (READ.size > 20) READ.clear();
+  READ.set(said, next);
+  return next;
 };
 
 /** "Those are too big", "not that": about something already said. */
@@ -118,19 +108,34 @@ const ASIDE = /[,;.]?\s*\b(?:(?:those|they|these|that|it)(?:['’]?(?:s|re)| is|
 const OCCASION = /\s+for (?:the|our|my|a|this) (?:wedding|party|fiesta|event|weekend|holidays?|birthday|christening|baptism|funeral|rosary)\b/gi;
 /** What shows they do want a thing: a count, or a word that asks. */
 const MEANT = /\b(?:please|pls|plz|need|want|wanted|send|get|give|bring|only|just|yes)\b|\b\d+ ?(?:cs|cases?|boxe?s?|packs?|dz|dozen|rolls?)\b|\bx ?\d|[-–—:=] ?[1-9]\d*$/i;
+/** "Need other options", beside what they already have. */
+const OTHERS = /^(?:(?:i|we) )?(?:(?:need|want|show(?: me)?|got|have|any|looking for|what) )+(?:some |any |the )?(?:other|another|different|more)(?: (?:options?|ones?|kinds?|choices?|types?))?$/i;
+const HAVE = /^(?:(?:i|we) |we['’]?ve |i['’]?ve )(?:(?:already|still) )?(?:have|got|carry|use)(?: got)? (?!no\b)(.+)$/i;
 /** A no said without saying "no", or after the thing: "black lids can wait, 16 oz cups". What's wanted, in their words, and what isn't. Nothing when a clause holds some of each. */
 export function sorted(typed: string): { wish: string; off: string[] } | undefined {
   if (typed.length > 400) return undefined;
   const wish: string[] = [];
   const off: string[] = [];
   let before = "";
-  for (const said of typed.replace(ASIDE, " ").replace(OCCASION, "").split(/[;\n!?]|\.(?!\d)|,(?!\d{3})/)) {
+  const clauses = typed.replace(ASIDE, " ").replace(OCCASION, "").split(/([;\n!?]|\.(?!\d)|,(?!\d{3})| but )/i);
+  const others = clauses.some((one) => OTHERS.test(one.trim()));
+  for (const [i, said] of clauses.entries()) {
+    // "Clear lids but black lids not needed": the two are set against each other.
+    if (i % 2) {
+      if (/but/i.test(said)) before = "";
+      continue;
+    }
     const clause = said.trim();
-    if (!clause) continue;
-    const { refused, wanted } = refusals(typedWay(clause));
+    if (!clause || OTHERS.test(clause)) continue;
+    const had = others && wish.length ? HAVE.exec(clause)?.[1] : undefined;
+    if (had) {
+      off.push(...refusals(`no ${oneWay(had)}`).refused.map((words) => words.join(" ")));
+      continue;
+    }
+    const { refused, wanted } = refusals(oneWay(clause));
     if (refused.length && !wanted.size) {
       // "Napkins, forks and straws can wait": the no comes last, so it may be about the napkins too. It has to be plain they want them.
-      const last = typedWay(clause).toLowerCase().replace(/^(?:(?:the|those|that|my|our|and|but|\d+ (?:cs|cases?|boxe?s?)(?: of)?) )+/, "").startsWith(refused[0]![0]!);
+      const last = oneWay(clause).toLowerCase().replace(/^(?:(?:the|those|that|my|our|and|but|\d+ (?:cs|cases?|boxe?s?)(?: of)?) )+/, "").startsWith(refused[0]![0]!);
       if (last && before && !MEANT.test(before)) return undefined;
       off.push(...refused.map((words) => words.join(" ")));
       before = "";
@@ -139,9 +144,14 @@ export function sorted(typed: string): { wish: string; off: string[] } | undefin
       before = clause;
     } else return undefined;
   }
-  // The whole has to turn down the same things as its clauses do.
-  const all = refusals(typedWay(typed)).refused.map((words) => words.join(" "));
-  if (!wish.length || !off.length || off.some((one) => /\bsize[a-z]/.test(one)) || [...new Set(all)].sort().join() !== [...new Set(off)].sort().join()) return undefined;
+  // The whole has to turn down the same things as its clauses do. It leaves out a word they also want: "clear lids but black lids not needed" is no to black.
+  const all = refusals(oneWay(typed)).refused;
+  const each = off.map((one) => one.split(" "));
+  const within = (few: string[], many: string[]) => few.every((word) => many.includes(word));
+  if (!wish.length || !off.length || off.some((one) => /\bsize[a-z]/.test(one)) || !all.every((few) => each.some((many) => within(few, many))) || !each.every((many) => all.some((few) => within(few, many)))) return undefined;
+  // "Tongs, no forks, plus forks": both, so nobody can tell.
+  const { wanted } = refusals(oneWay(wish.join(", ")));
+  if (each.some((many) => many.every((word) => wanted.has(word)))) return undefined;
   return { wish: wish.join(", "), off };
 }
 /** Everything they said is a no, and to more than one kind of thing: "no black lids and dinner napkins". */
@@ -154,7 +164,7 @@ const NO = /\b(?:no|not|without|except|skip) [^,;.\n]+/gi;
 /** The nos that name a thing of their own: "no foam cups". They hold for every line of an order, unless it's all they asked for. */
 export const namedNos = (typed: string, text: string, names: (word: string) => boolean): No[] => {
   const { wanted } = nosIn(typed);
-  return [typed, text].flatMap((said) => (typedWay(said).match(NO) ?? []).flatMap((no) => nosIn(no).nos.filter(({ words }) => words.some(names) && !words.every((word) => wanted.has(word)))));
+  return [...new Set([typed, text])].flatMap((said) => (oneWay(said).match(NO) ?? []).flatMap((no) => nosIn(no).nos.filter(({ words }) => words.some(names) && !words.every((word) => wanted.has(word)))));
 };
 
 /** The rows and codes that can't be shown. `typed` is all they said, or what was said on one line of an order. */
@@ -162,7 +172,7 @@ export function lastCheck(answer: Answer, typed: string, named: No[]): { gone: S
   const gone = new Set<Item>();
   const codes: string[] = [];
   // All of it first, which also reads a limit like "max 12 oz". Each text is read once, then held against every row.
-  const texts = [...new Set([typedWay(typed), ...named.map(({ text }) => text)])];
+  const texts = [...new Set([oneWay(typed), ...named.map(({ text }) => text)])];
   const { found, near, more, chart } = answer;
   const cups = chart?.cups.flatMap((cup) => [...cup.ids, ...cup.lids.flat(), ...(cup.ask ?? []).flat()].map(item)) ?? [];
   const rows = [...new Set([...found, ...near, ...more.flatMap(({ items }) => items), ...(chart ? [...chart.sold, ...chart.lids] : []), ...cups])].map((one) => ({ one, lines: linesOf(one, typed) }));
@@ -180,7 +190,7 @@ export function lastCheck(answer: Answer, typed: string, named: No[]): { gone: S
 export function turnsDown(typed: string, rows: [label: string, value: string][]): boolean {
   const code = rows.find(([label]) => label === "Code")?.[1];
   const title = rows.find(([label]) => label === "Item")?.[1];
-  const said = typedWay(typed);
+  const said = oneWay(typed);
   const lines = ITEMS.filter((one) => one.title === title && (!code || one.codes?.some(([, each]) => each === code))).flatMap((one) => linesOf(one, typed).filter((line) => !code || !line.code || line.code === code));
   // A cup asked about in white or generic isn't one listing.
   if (!lines.length) return ruledOut(said, rowWay(rows.filter(([label]) => label !== "Sold as").map(([, value]) => value).join(" ; ")));

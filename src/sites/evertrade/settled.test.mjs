@@ -245,6 +245,28 @@ check("straws - 0, lids - 4", [/\blid/i], [/straw \|/i]);
   if (!/^These come closest/.test(heading(search("16 oz cups, no fewer than six per pack"), ""))) wrong.push("no fewer than six per pack: not shown as closest");
 }
 
+/* A no to one thing never drops another they want. */
+const LID = [/C-KDL516/];
+for (const [query, must, not] of [
+  ["black lids and dinner napkins, no soup containers", [...LID, /^Dinner napkin/], [/container/i]], ["black lids, no soup containers", LID, [/container/i]], ["white lids and beverage napkins, no foil pans", [...LID, /^Beverage/], [/\bpan\b/i]],
+  ["black lids and wooden forks, no takeout containers", [...LID, /^Wooden fork/], [/container|box/i]], ["white lids and nitrile gloves, no microwavable containers", [...LID, /^Nitrile/], [/container/i]], ["black lids and steak knives, no portion cups", [...LID, /steak knife/i], [/portion/i]],
+  // What takes the place of something else.
+  ["instead of black lids what dinner napkins do you recommend", [/^Dinner napkin/], [/\blid/i]], ["what dinner napkins do you recommend instead of black lids", [/^Dinner napkin/], [/\blid/i]], ["instead of foam cups what paper cups do you recommend", [/^Paper cup/], [/foam/i]],
+  ["instead of latex gloves what nitrile gloves do you have", [/^Nitrile/], [/latex/i]], ["instead of forks what spoons do you recommend", [/spoon/i], [/fork/i]], ["instead of trash bags what gloves would you suggest", [/glove/i], [/\bbag/i]],
+  ["nitrile gloves but latex gloves not needed", [/^Nitrile/], [/latex/i]], ["paper cups but foam cups not needed", [/^Paper cup/], [/foam/i]], ["forks but spoons not needed", [/fork/i], [/spoon/i]], ["black lids but clear lids not needed", LID, [/clear/i]],
+  ["napkins, we have dinner napkins, need other options", [/^Dispenser/, /^Beverage/], [/^Dinner/]], ["gloves, we have latex gloves, need other options", [/^Nitrile/], [/latex/i]], ["cups, we have foam cups, need other options", [/^Paper cup/], [/foam/i]],
+  ["knives, we have steak knives, need other options", [/^Chef/], [/steak/i]], ["glasses, we have wine glasses, need other options", [/^Pint/], [/^(?:tall )?wine/i]],
+  ["toothpicks, no regular toothpicks", [/^Frill/], [/regular/i]], ["forks, no regular gloves", [/fork/i], [/glove/i]],
+]) check(query, must, not);
+for (const query of ["clear lids but black lids not needed", "clear lids, no black lids"]) {
+  const lids = check(query, [], []).chart?.cups.flatMap((cup) => cup.lids.flat()) ?? [];
+  if (!lids.length || lids.some((id) => /black|white/i.test(items.find((one) => one.id === id).title))) wrong.push(`${query}: ${lids.length} lids`);
+}
+/* No listing says it's the regular one, so nobody can tell what that leaves. */
+for (const query of ["trash bags, no regular trash bags", "trash bags, not the regular ones", "gloves, no regular gloves", "paper cups, no regular paper cups", "black straws, no normal black straws", "napkins, no standard napkins"]) {
+  if (!/Ask Evertrade/.test(check(query, [], [/./]).head ?? "")) wrong.push(`${query}: doesn't offer Ask`);
+}
+
 /* Words in the question form that turn down the item it's about, and words that don't. */
 for (const [title, code, words, off] of [
   ["Styrofoam cup", "12B12", "no foam please", true], ["Styrofoam cup", "12B12", "do you have this in paper? no foam cups or plastic cups", true], ["Styrofoam cup", "12B12", "max 8 oz", true], ["Styrofoam cup", "12B12", "no lids needed, 2 cases", false],

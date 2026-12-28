@@ -2808,6 +2808,50 @@ const searchText = (query: string, group: string): Answer => {
   }
   return worded(unsaidOf(rest, answer.raw, plain.odd));
 };
+/** "Trash bags, no regular trash bags": no trash bag says it's regular, so nobody can tell which ones that leaves. */
+const REGULAR = /\b(?:no|not|without|except|skip|(?:do not|don['’]?t) (?:want|need|send))(?: (?:the|any|your|those))* (regular|normal|standard|ordinary|usual|typical|basic) ((?:[a-z-]+ ){0,2}[a-z]+)/i;
+function unprinted(query: string): boolean {
+  const [no, word, about = ""] = REGULAR.exec(query) ?? [];
+  if (!no) return false;
+  const kinds = (said: string) => (said.toLowerCase().match(/[a-z]+/g) ?? []).map(single).filter((one) => KIND.test(one) || LID_WORD.test(one));
+  const wanted = kinds(query.replace(no, " "));
+  const mine = /^(?:ones?|kinds?|types?)\b/i.test(about) ? wanted : kinds(about);
+  if (!mine.some((one) => wanted.includes(one))) return false;
+  return !ITEMS.some((one) => new RegExp(`\\b${word}\\b`, "i").test(`${one.title} ${one.detail ?? ""}`) && mine.some((kind) => one.title.toLowerCase().includes(kind)));
+}
+/** Whether none of these rows is what they turned down under another name: "no scoops, just dishers". */
+function apartFrom(answer: Answer, off: string[], group: string): boolean {
+  const mine = answer.parts ? answer.parts.flatMap((part) => rowsOf(part.answer, true)) : rowsOf(answer, true);
+  return off.every((one) => {
+    const gone = searchText(one, group);
+    return !some(gone) || gone.unclear === true || !rowsOf(gone, true).some((row) => mine.includes(row));
+  });
+}
+/** A line that got lost beside a no to something else is looked up on its own, and put back in its place. */
+function regained(answer: Answer, query: string, group: string, left: (alone: Answer) => Answer | undefined): Answer {
+  const at = (title: string) => {
+    const from = query.toLowerCase().indexOf(title.toLowerCase());
+    return from < 0 ? Infinity : from;
+  };
+  if (answer.also!.length > 12) return answer;
+  // "Tongs, no forks, plus forks": forks are in a no too, so nobody can tell.
+  const turned = new Set((query.toLowerCase().match(/\b(?:no|not|without|except|skip) [^,;.\n]+/g) ?? []).flatMap((no) => no.split(/[^a-z]+/).map(single)));
+  const back: NonNullable<Answer["parts"]> = [];
+  const also = answer.also!.filter((title) => {
+    if (at(title) === Infinity || (title.toLowerCase().match(/[a-z]+/g) ?? []).map(single).some((word) => (KIND.test(word) || LID_WORD.test(word)) && turned.has(word)) || /\b(?:no|not)\b/i.test(title)) return true;
+    const found = beforeLast(title, group);
+    const alone = some(found) ? left(found) : undefined;
+    if (!alone || !some(alone) || alone.left || alone.unclear || alone.parts || alone.held) return true;
+    back.push({ title, answer: alone });
+    return false;
+  });
+  if (!back.length) return answer;
+  const parts = [...answer.parts!, ...back].sort((a, b) => at(a.title) - at(b.title) || 0);
+  const next: Answer = { ...answer, parts, found: [...new Set([...answer.found, ...back.flatMap((part) => part.answer.found)])], left: also.length > 0 || parts.some((part) => Boolean(part.answer.left)) };
+  if (also.length) next.also = also;
+  else delete next.also;
+  return next;
+}
 const LEAST_PACKED = /,?\s*\b(?:(?:with )?(?:no|not) (?:fewer|less) than|at least|min(?:imum)?(?: of)?) (?:\d+|two|three|four|five|six|eight|ten|twelve) (?:per|to a|in a|a|each) (?:pack|sleeve|case|box|bag)\b/i;
 /** The search as typed, read one way however it's spelled, with one last look at every row it brings back. */
 export const search = (query: string, group = ""): Answer => {
@@ -2826,18 +2870,25 @@ export const search = (query: string, group = ""): Answer => {
   const typed = marked(said);
   const names = (word: string) => KIND.test(single(word)) || LID_WORD.test(single(word)) || (/\d{3}|[a-z]\d|\d[a-z]/.test(word) && CODES.has(word));
   const nothing: Answer = { ...none(read(query)), raw: query.trim(), head: CANT_TELL, left: true };
-  if (!asks && onlyNos(typed, names, single)) return nothing;
+  if (!asks && (onlyNos(typed, names, single) || unprinted(query))) return nothing;
   // Said without a "no", or with it after the thing: what's wanted first, then each no said plainly.
-  const apart = some(answer) || asks || off ? undefined : sorted(query);
+  const apart = (some(answer) && !(answer.chart && answer.left)) || asks || off ? undefined : sorted(query);
   const plain = apart ? `${apart.wish}, ${apart.off.map((one) => `no ${one}`).join(", ")}` : "";
-  if (apart && plain !== query) {
-    let next = search(plain, group);
+  if (apart) {
+    let next = plain === query ? answer : search(plain, group);
     // A line that got lost beside the no is looked up without it. The last look below still knows the no.
-    const alone = next.also ? search(apart.wish, group) : next;
-    if (!alone.also && !alone.left && some(alone)) next = alone;
+    // "Clear lids, no black lids": no lid says its color, and the lids for clear cups are what they mean.
+    const colored = next.chart && next.left && /^[a-z]+ lids?$/i.test(apart.wish) && COLOR.test(apart.wish.split(" ")[0]!.toLowerCase()) && apart.off.every((one) => /^[a-z]+ lid$/.test(one) && COLOR.test(one.split(" ")[0]!));
+    // Only when each no names something on the list. "Not anymore" and "no round" could be about the line itself.
+    if ((next.also || !some(next) || colored) && apart.off.every((one) => one.split(" ").some(names))) {
+      const alone = search(apart.wish, group);
+      if (some(alone) && !alone.also && !alone.left && apartFrom(alone, apart.off, group)) next = alone;
+    }
     if (some(next) && !next.unclear) answer = asSaid(asSaid(next, query.trim(), plain), query.trim(), apart.wish);
   }
-  return lastLook(answer, typed, [...namedNos(typed, marked(text), names), ...(plain ? namedNos(plain, plain, names) : [])], marked) ?? nothing;
+  const nos = [...namedNos(typed, marked(text), names), ...(plain ? namedNos(plain, plain, names) : [])];
+  if (answer.parts && answer.also) answer = regained(answer, query, group, (one) => (apartFrom(one, nos.map((no) => no.text.replace(/^no /, "")), group) ? lastLook(one, typed, nos, marked) : undefined));
+  return lastLook(answer, typed, nos, marked) ?? nothing;
 };
 /** Nothing that prints what they turned down is shown, in any line, chart or list of codes. Nothing at all when that's every row. */
 function lastLook(answer: Answer, typed: string, nos: ReturnType<typeof namedNos>, marked: (one: string) => string): Answer | undefined {
@@ -2849,6 +2900,12 @@ function lastLook(answer: Answer, typed: string, nos: ReturnType<typeof namedNos
       const left = lastLook(part.answer, marked(part.title), nos, marked);
       return left ? [{ ...part, answer: left }] : [];
     });
+    // Whatever the check empties is still named, unless it was only a no.
+    const lost = answer.parts.filter(({ title }) => !/^(?:no|not) /i.test(title) && !parts.some((part) => part.title === title)).map(({ title }) => title);
+    if (lost.length) {
+      next.also = [...(answer.also ?? []), ...lost];
+      next.left = true;
+    }
     // A line that's only a no has nothing to show under it.
     if (parts.every(({ title }) => /^(?:no|not) [^,;]+$/i.test(title))) return undefined;
     return parts.length ? { ...next, parts, found: answer.found.filter((one) => parts.some((part) => part.answer.found.includes(one))) } : undefined;

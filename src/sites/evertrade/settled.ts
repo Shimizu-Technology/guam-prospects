@@ -332,6 +332,10 @@ export function settled(typed: string, words: Words): Settled {
   text = text.replace(/\b(no|not|without|except) (?:the |any )?((?:paper|poly|cello|plastic|individually) wrapped) (straws?|stirrers?|toothpicks?|chopsticks?|cutlery|utensils?|forks?|spoons?|napkins?)\b/gi, (all, _no: string, wrap: string, thing: string, at: number) => (words.kind(wordsOf(text.slice(0, at)).at(-1) ?? "") ? all : `${thing} no ${wrap}`));
   text = text.replace(/\b(?:without|w\/o|minus) (?:a |the |any )?wrapp(?:ers?|ings?)\b/gi, "not wrapped").replace(/\b(no|not|except|without|minus) ((?:the |any )?)straw-less sippers?(?: (?:lids?|ones?|kinds?))?\b/gi, "$1 $2straw-less").replace(/\bno (?:the |any )?(?=straw-less\b(?! (?:sipper )?lids?))/gi, "not ");
   text = text.replace(/\b(?:on|off) (?:the|your|ur) shel(?:f|ves)\b/gi, "in stock");
+  // "Instead of black lids what dinner napkins do you recommend": the napkins, and no black lids.
+  text = text
+    .replace(/^((?:(?:hi|hello|hey|so|ok|please)[ ,]+)*)(?:instead of|in place of|rather than) ((?!what\b|which\b)[^,;.?!\n]+?),? (?:what|which) ([^,;.?!\n]+?) (?:do|would|can|could|should) (?:you|u|ya|i|we) [^,;.?!\n]+[\s?.!]*$/i, "$1$3, no $2")
+    .replace(/^((?:(?:hi|hello|hey|so|ok|please)[ ,]+)*)(?:what|which) ([^,;.?!\n]+?) (?:do|would|can|could|should) (?:you|u|ya) (?:recommend|suggest|have|carry|sell|got),? (?:instead of|in place of|rather than) ([^,;.?!\n]+?)[\s?.!]*$/i, "$1$2, no $3");
   // Both the pads and the foil print it as "heavy duty".
   if (/\b(?:pads?|foil|scourers?)\b/i.test(text)) text = text.replace(/\bheavy\b(?![ -]?(?:duty|weight))/gi, "heavy duty");
   const instead: string[] = [];
