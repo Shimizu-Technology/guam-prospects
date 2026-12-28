@@ -90,10 +90,13 @@ export function Items() {
     const timer = window.setTimeout(() => setStopped(query), 500);
     return () => window.clearTimeout(timer);
   }, [midWord, query]);
+  // "Cups, no straws, napkins and gloves" can be read two ways. They say which, and a new search asks again.
+  const [chosen, setChosen] = useState<{ query: string; way: "yes" | "no" } | null>(null);
   const answer = useMemo(() => {
     if (midWord) return null;
+    if (find && read?.choose && chosen?.query === query) return find.choose(read, chosen.way, group?.id);
     return read?.held && opened === query ? read.held : read;
-  }, [midWord, query, read, opened]);
+  }, [midWord, query, read, opened, find, chosen, group?.id]);
   const waiting = Boolean(query) && !answer;
   const shown = ITEMS.filter((i) => i.group === group?.id);
   const whole = answer && (answer.left || answer.order || answer.chart || !answer.found.length);
@@ -183,6 +186,18 @@ export function Items() {
               )}
             </div>
           )}
+          {answer?.choose && (
+            <div className="items-choose" role="group" aria-labelledby="choose">
+              <p id="choose">
+                Do you want {answer.choose.said}, or no {answer.choose.said}?
+              </p>
+              {(["yes", "no"] as const).map((way) => (
+                <button key={way} type="button" className="button" aria-pressed={answer.choose!.picked === way} onClick={() => setChosen({ query, way })}>
+                  {way === "yes" ? `Yes, ${answer.choose!.said}` : `No ${answer.choose!.said}`}
+                </button>
+              ))}
+            </div>
+          )}
           {answer && (
             <div className="items-none">
               {answer.missing && (
@@ -236,6 +251,7 @@ export function Items() {
           {answer?.parts?.map((part, i) => (
             <section key={i} className="items-line">
               <h2>{part.title}</h2>
+              {part.none && <p className="items-nothing">{part.none}</p>}
               <Results answer={part.answer} line={part.title} group={group?.id} />
             </section>
           ))}

@@ -107,7 +107,7 @@ interface No {
 }
 /** One search asks this of the same text a few times. */
 const READ = new Map<string, { nos: No[]; wanted: Set<string> }>();
-const nosIn = (said: string): { nos: No[]; wanted: Set<string> } => {
+export const nosIn = (said: string): { nos: No[]; wanted: Set<string> } => {
   const known = READ.get(said);
   if (known) return known;
   const { refused, wanted } = refusals(oneWay(said));
@@ -236,5 +236,6 @@ export function turnsDown(typed: string, rows: [label: string, value: string][])
   // A cup asked about in white or generic isn't one listing.
   const name = oneWay(title ?? "");
   if (!lines.length) return turnsAway(said, name, rowWay(rows.filter(([label]) => label !== "Sold as").map(([, value]) => value).join(" ; ")));
-  return lines.every(({ text }) => turnsAway(said, name, text));
+  // "PCB15510/12" isn't a 12.
+  return lines.every(({ text, size, code: mine }) => turnsAway(said, name, size && mine ? text.replace(mine, "") : text));
 }
