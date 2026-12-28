@@ -75,6 +75,13 @@ export const ROUND_16: Case[] = [
   [{ items: "", heading: "We can’t check that from here. Ask us." }, "whats the shelf life of the torani syrups", "what's the shelf life of the torani syrups", "can i pay with check", "do you speak chamoru"],
   [{ items: "taro thai-tea", note: pass("no water") }, "taro and thai tea, no water", "taro and thai tea, no water hi", "thai tea, taro, no water please", "2 taro and 1 thai tea, no water"],
   [{ items: "", never: /syrup/, heading: /lists water\. Ask us for one without water\.$/ }, "mango syrup no water", "mojito mint syrup without water", "coconut syrup no water"],
+  // The lead's afternoon list: last time, besides, and a second choice
+  [{ items: "honeydew-creme", left: "Taro" }, "last time taro, this time honeydew", "last week 2 cs taro, this week 3 cs honeydew", "taro last time, honeydew this time", "this time honeydew, last time taro", "last time was taro this time honeydew", "last month taro, this month honeydew", "hi, last time taro, this time honeydew", "last week we got taro, this week honeydew"],
+  [{ items: "honeydew-creme taro", left: "" }, "besides taro we also need honeydew", "besides taro we need honeydew too", "aside from taro we also need honeydew", "hi, besides taro we also need honeydew", "taro if you have it, if not honeydew", "honeydew if no taro", "taro if you have it, otherwise honeydew", "honeydew if you’re out of taro"],
+  [{ never: /^taro$/ }, "besides taro what do you have", "besides taro, what do you have", "last week we ordered taro. what else do you have besides taro"],
+  [{ items: "", related: "taro" }, "5 cs taro 20z", "5 cs taro 20 oz"],
+  [{ items: "puremade-vanilla-syrup puremade-zero-sugar-vanilla-syrup sugar-free-vanilla-syrup" }, "torani but just the vanilla", "torani, but only the vanilla", "torani vanilla"],
+  [{ items: "lavazza-dek-decaf-espresso" }, "lavazza but only the decaf", "lavazza decaf"],
   // 9. From our own list
   [{ items: "hot-cocoa", never: /belgian/ }, "hot chocolate not belgian -Vic", "hot chocolate not belgian - Vic", "hot chocolate, not belgian. -Vic", "hot chocolate not belgian", "hot chocolate, no belgian", "hot chocolate but not belgian", "hot chocolate not the belgian one", "hot chocolate not belgian please -Vic"],
   [{ items: "honeydew-creme", never: /^taro/ }, "taro no, honeydew", "taro no, honeydew yes", "taro: no, honeydew", "no taro, honeydew", "taro no. honeydew please", "taro no, honeydew please", "not taro, honeydew", "taro no, 2 honeydew"],
@@ -182,7 +189,7 @@ export function round16(note: Fail): void {
 
   // Two items at a time, along the list: one wanted and one not, however it's put.
   const pair = (i: number) => [names[i]![1], names[(i * 17 + 23) % names.length]![1]] as const;
-  const APART = ["A(no) B(yes)", "A: no B: yes", "A=no B=yes", "A no B yes", "minus A: 2 cs B", "w/o A: B 2", "B instead of A", "instead of A, B", "swap A for B", "replace A with B", "no A, B instead", "A is too expensive, B instead", "get rid of the A, add B", "never mind the A, B please", "2 cs B, never mind the A"];
+  const APART = ["last time A, this time B", "last week 2 cs A, this week 3 cs B", "A last time, B this time", "do not include A with my B", "the customers dont like A, send B", "nobody buys A, send B", "B exclude A", "2 cs B. no A", "I need B. Please leave out A", "B. skip the A", "A(no) B(yes)", "A: no B: yes", "A=no B=yes", "A no B yes", "minus A: 2 cs B", "w/o A: B 2", "B instead of A", "instead of A, B", "swap A for B", "replace A with B", "no A, B instead", "A is too expensive, B instead", "get rid of the A, add B", "never mind the A, B please", "2 cs B, never mind the A"];
   const PLAIN = ["2 cs B before Friday", "2 cs B, call before delivery - ask for Joe", "5 cs B. Invoice to Joe's Diner", "im a private chef need 2 B", "circle k tamuning B 2 cs", "B deliver to Pay-Less Maite", "no pizzas just B", "3 cs B for Friday. Call Mike.", "2 cs B, no substitutes"];
   names.forEach((_, i) => {
     const [a, b] = pair(i);
