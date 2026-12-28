@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
@@ -97,15 +97,19 @@ function Sure({ ask, children }: { ask: Ask; children: ReactNode }) {
   }
   function choose(keep: boolean) {
     if (!at) return;
-    kept.current = (at.form.elements.namedItem("question") as HTMLTextAreaElement).value;
+    if (keep) kept.current = (at.form.elements.namedItem("question") as HTMLTextAreaElement).value;
     flushSync(() => {
       if (!keep) at.form.querySelector<HTMLButtonElement>(".kit-remove")?.click();
       setAt(null);
     });
     at.form.requestSubmit();
   }
+  /** Removed and put back, the same "no" is worth asking about again. */
+  function forget(e: MouseEvent) {
+    if (e.target instanceof Element && e.target.closest(".kit-remove")) kept.current = "";
+  }
   return (
-    <div ref={sheet} className="qd-sure" onSubmitCapture={check} onInputCapture={() => at && setAt(null)}>
+    <div ref={sheet} className="qd-sure" onSubmitCapture={check} onClickCapture={forget} onInputCapture={() => at && setAt(null)}>
       {children}
       {at &&
         createPortal(

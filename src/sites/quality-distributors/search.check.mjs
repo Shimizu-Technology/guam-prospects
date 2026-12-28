@@ -877,15 +877,51 @@ const ORDERLY = [
   ["A, no tofu", "A", ""],
   ["A, no kimchi", "A", ""],
   ["A but not the sticky ones", "A", ""],
+];
+/** One off the order and another on it, and the notes around an order. */
+const ONE_FOR_ANOTHER = [
+  ["A(no) B(yes)", "B", "A"],
   ["A: no B: yes", "B", "A"],
-  ["A (yes) B (no)", "A", "B"],
+  ["A=no B=yes", "B", "A"],
   ["A no B yes", "B", "A"],
-  ["A instead of B", "A", "B"],
-  ["swap A for B", "B", "A"],
-  ["no A, B instead", "B", "A"],
+  ["A (yes) B (no)", "A", "B"],
+  ["minus A: 2 cs B, 2 cs C", "BC", "A"],
+  ["w/o A: B 2, C 2", "BC", "A"],
   ["minus A: 2 cs B", "B", "A"],
-  ["Unwanted: 2 cs A. Need 3 cs B", "B", "A"],
+  ["2 cs A before Friday", "A", ""],
+  ["2 cs A, call before delivery - ask for Joe", "A", ""],
+  ["5 cs A. Invoice to Joe's Diner", "A", ""],
+  ["im a private chef need 2 A", "A", ""],
+  ["B instead of A", "B", "A"],
+  ["instead of A, B", "B", "A"],
+  ["instead of A can we get B", "B", "A"],
+  ["swap A for B", "B", "A"],
+  ["replace A with B", "B", "A"],
+  ["no A, B instead", "B", "A"],
+  ["A is too expensive, B instead", "B", "A"],
+  ["don't swap A for B", "", "AB"],
+  ["you sent B instead of A", "", "AB"],
+  ["2 cs A, no substitutes", "A", ""],
+  ["2 cs A, no substitutions", "A", ""],
+  ["2 cs A, no alternatives", "A", ""],
+  ["get rid of the A, add B", "B", "A"],
   ["A and B, get rid of the B", "A", "B"],
+  ["circle k tamuning A 2 cs", "A", ""],
+  ["A deliver to Pay-Less Maite", "A", ""],
+  ["no dragonfruits just A and B", "AB", ""],
+  ["no kimchi just A and B", "AB", ""],
+  ["3 cs A for Friday. Call Mike.", "A", ""],
+  ["3 cs A. Call Mike.", "A", ""],
+  ["A and B, no lids", "AB", ""],
+  ["A and B, no straws", "AB", ""],
+  ["A and B, no napkins", "AB", ""],
+  ["A and B, no bags", "AB", ""],
+  ["A and B, no labels", "AB", ""],
+  ["A and B, no ice", "AB", ""],
+  ["we never use A. what B do you have", "B", "A"],
+  ["A next week, B now", "B", "A"],
+  ["need food for fiesta this weekend: A, B", "AB", ""],
+  ["Unwanted: 2 cs A. Need 3 cs B", "B", "A"],
 ];
 /** A "no" or an "only" in front of a list covers every line of it, and "each" gives every one of them the last word. */
 const LISTED = `
@@ -926,7 +962,7 @@ function listed() {
     miss(typed, wrong);
   }
 }
-function precheck(rows = [...AFTERWARDS, ...NO_WINS, ...ORDERLY]) {
+function precheck(rows = [...AFTERWARDS, ...NO_WINS, ...ORDERLY, ...ONE_FOR_ANOTHER]) {
   const foods = FOODS.filter((food) => food.hold !== "paper");
   // Nothing we say has a cut-up piece of their words in it, or two marks in a row.
   const tidy = (typed, found) => {
@@ -951,7 +987,7 @@ function precheck(rows = [...AFTERWARDS, ...NO_WINS, ...ORDERLY]) {
         for (const one of shown) if (!found.foods.includes(by[one])) wrong.push(`no ${by[one].name}`);
         for (const one of never) {
           if (there.includes(by[one])) wrong.push(`shows ${by[one].name}`);
-          if (!isDropped(by[one], typed)) wrong.push(`opens ${by[one].name} without asking`);
+          if (!/^(?:don't swap|you sent)/.test(say) && !isDropped(by[one], typed)) wrong.push(`opens ${by[one].name} without asking`);
         }
         // Our orders don't say which are sticky, so that one asks.
         for (const one of say.includes("sticky") ? "" : shown) if (isDropped(by[one], typed)) wrong.push(`asks again about ${by[one].name}`);

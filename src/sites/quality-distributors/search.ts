@@ -1,4 +1,4 @@
-import { dietRequest, foodInEnglish, putOff, saysNo, signature, type DietRequest } from "../../kit/diet";
+import { dietRequest, FIRST_NAMES, foodInEnglish, putOff, saysNo, signature, type DietRequest } from "../../kit/diet";
 import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold } from "../../kit/search";
@@ -827,6 +827,9 @@ function eachAnswered(typed: string): string {
 }
 const list = (items: string) => items.split(/\s*(?:[,;\n&]|(?<!\bhalf )\band\b(?! sour\b))\s*/i).map((one) => one.trim()).filter(Boolean);
 const HAVE_ENOUGH = /(^|[.;!?\n]\s*)(?:(?:our|my|the|items?|list of) )*(?:un(?:wanted|used|sold|needed)|over(?:stock(?:ed)?|sent|shipped|supply)|excess|surplus|leftovers?|return(?:s|ed|ing)?|refunds?|credits?|damaged?|damages|broken|spoil(?:ed|age)|expired|recall(?:ed|s)?|received|(?:on )?pause(?:d|s)?|postponed?|wrong|waste|donat(?:ed|ions?)|discontinued|disposal|(?:already )?(?:have|got)(?: on hand| in stock)?|on hand|(?:already )?(?:have|got) (?:enough|plenty|too much|too many)|too (?:much|many)|(?:dont|don['’]t|do not) (?:need|want|send))(?: (?:items?|goods|list|stock|product|this week|today|now))*\s*(?::|\s[-–—]\s)\s*([^.;!?\n]+)(?!\?)(?=[.;!\n]|$)[.;!\n]*\s*/gi;
+const WHICH_ONE = /\b(?:do ?n['’]?t|do not|never|please not) (?:ever )?(?:swap|switch|replace|trade|change) [^.;!?\n]*? (?:for|with|to) \w|\b(?:got|received|sent|gave|delivered|came|shipped|arrived|brought|given)\b[^.;!?\n]* instead of \w/i;
+/** Foods people name that no order of ours has. */
+const NOT_OURS = new Set("dragonfruit dragon fruit lychee longan rambutan durian jackfruit guava papaya mango pineapple banana apple grape kiwi peach pear plum melon watermelon cantaloupe avocado kimchi tofu tempeh seaweed nori miso natto edamame wasabi sushi mochi boba tapioca kale spinach arugula eggplant zucchini asparagus artichoke broccoli cauliflower cabbage bok choy daikon taro yam cassava breadfruit plantain bagel croissant pretzel donut doughnut hummus falafel couscous quinoa ".trim().split(" "));
 const ASKS_FOR = "(?:(?:(?:can|could|may) (?:we|i|you)|we|i|please|pls|just|id|i['’]d|we['’]d|need|want|like|get|have|send|give|us|me|do) )*";
 /** One thing off the order and another on it: "eggs instead of milk", "swap milk for eggs", "no milk, eggs instead", "minus milk: 2 cs eggs", "get rid of the milk". */
 function swapped(typed: string): string {
@@ -835,6 +838,8 @@ function swapped(typed: string): string {
     return no ? `${no} ${wanted}` : say;
   };
   return eachAnswered(typed)
+    // "No dragonfruits, just rice and milk": we've never had any, so the rest is the whole order.
+    .replace(/^\s*no ([a-z ]+?)\s*[,.;]? (?:just|only) (?=\S)/i, (say, food: string) => (tokensOf(food).every((word) => NOT_OURS.has(word)) ? "" : say))
     // "Unwanted: 2 cs shrimp", "Overstock: rice, eggs. Need milk": a list of what they don't want more of.
     .replace(HAVE_ENOUGH, (say, start: string, items: string) => {
       const each = list(items.replace(/\b\d+ ?(?:x|cs|cases?|bags?|box(?:es)?|lbs?|packs?|sacks?)?\b(?: of\b)?/gi, " "));
@@ -843,8 +848,12 @@ function swapped(typed: string): string {
     .replace(/^\s*instead of ([^,.;:!?\n\d]+?)(?:,| (?=(?:can|could|may|we|i|please|pls|give|send|get|need|want|do|just)\b))\s*([^.;:!?\n]+)/i, (say, food: string, wanted: string) => off(say, food, wanted.replace(new RegExp(`^${ASKS_FOR}`, "i"), "")))
     .replace(/^([^.;:!?\n]+?),? instead of ([^,.;:!?\n\d]+?)(?=[\s.!?]*$)/i, (say, wanted: string, food: string) => off(say, food, wanted))
     .replace(/(?<=^|[.;,!\n]\s*|\b(?:please|pls|you|we|just|to) )(?:swap|switch|replace|trade|change|sub) (?:out )?(?:the |my |our )?([^,.;:!?\n\d]+?) (?:for|with|to) (?:the |some )?([^.;:!?\n]+)/gi, (say, food: string, wanted: string) => off(say, food, wanted))
+    .replace(/^\s*([^,.;:!?\n\d]+?)(?: is| are|['’]s)? (?:just |way |a bit |getting |all )*too (?:expensive|pricey|costly|dear|high|much|sweet|salty|spicy|big|small|heavy)\s*[,.;]\s*([^,.;:!?\n]+?) instead(?=(?: (?:please|pls|thanks))?[\s.!?]*$)/i, (say, food: string, wanted: string) => off(say, food, wanted))
+    .replace(/^\s*([^,.;:!?\n\d]+?) (?:next (?:week|month|time|order)|later|another time)\s*[,.;]\s*(?:(?:and|but|just) )*([^,.;:!?\n]+?) (?:now|today|this week|asap|right away|first)(?=[\s.!]*$)/i, (say, food: string, wanted: string) => off(say, food, wanted))
+    .replace(/^\s*([^,.;:!?\n]+?) (?:now|today|this week|asap|right away|first)\s*[,.;]\s*(?:(?:and|but) )*([^,.;:!?\n\d]+?) (?:next (?:week|month|time|order)|later|another time)(?=[\s.!]*$)/i, (say, wanted: string, food: string) => off(say, food, wanted))
+    .replace(/^\s*(?:we|i) (?:never|don['’]?t|do not|no longer) (?:really |ever )?(?:use|buy|order|carry|stock|sell) ([^,.;:!?\n\d]+?)\s*[,.;]\s*([^\n]+)$/i, (say, food: string, wanted: string) => off(say, food, wanted))
     .replace(/^\s*no (?:the |more )?([^,.;:!?\n\d]+?)\s*[,.;]\s*([^,.;:!?\n]+?) instead(?=(?: (?:please|pls|thanks))?[\s.!?]*$)/i, (say, food: string, wanted: string) => off(say, food, wanted))
-    .replace(/(^|[.;!\n]\s*)(?:minus|skip|hold|without|leave out|except) (?:the )?([^,.;:!?\n\d]+?)\s*:\s*(?=\d)([^.;!?\n]+)/gi, (say, start: string, food: string, wanted: string) => (off(say, food, wanted) === say ? say : `${start}${off(say, food, wanted)}`))
+    .replace(/(^|[.;!\n]\s*)(?:minus|skip|hold|without|w\/o|leave out|except) (?:the )?([^,.;:!?\n\d]+?)\s*:\s*(?=[^.;!?\n]*\d)([^.;!?\n]+)/gi, (say, start: string, food: string, wanted: string) => (off(say, food, wanted) === say ? say : `${start}${off(say, food, wanted)}`))
     .replace(/(?:\b(?:and|but|so|please|pls|we|to|can you|need to|want to) )*\b(?:get|getting) rid of (?:the |our |my )?([^,.;:!?\n\d]+?)(?=\s*(?:$|[,.;!\n]|please|pls))/gi, (say, food: string) => off(say, food, ""));
 }
 /** One word for all of them, in front or behind: "beef only: ribs, patties", "a case each of chocolate and dry milk", "no breaded: shrimp, cod". */
@@ -872,6 +881,11 @@ const spelledOut = (typed: string) =>
   withEach(typed.slice(0, typed.length - signature(typed).length))
     // "Call me at the store": "me at" isn't meat.
     .replace(/(?<=\b(?:call|text|email|phone|reach|contact|ring|message|meet) (?:me|us)(?: back)?) at (?:the |my |our )?(?:store|shop|restaurant|office|kitchen|warehouse|bar|cafe|hotel|school|work|home|front|back|door)\b/gi, "")
+    .replace(/^\s*(?:just|only) (?=canned goods\b)/i, "")
+    // "Ask for Joe"
+    .replace(new RegExp(`[\\s,;.–—-]*\\b(?:and )?(?:ask|asking|look) for (?:${FIRST_NAMES})\\b(?: (?:at|in|from) (?:the |our )?[a-z]+)?`, "gi"), "")
+    // "No labels" is how to pack it.
+    .replace(/,? *\b(?:and |but )?(?:no|without) (?:any |the |extra )?(?:labels?|bar ?codes?|stickers?|price tags?|tags?|twine|shrink ?wrap|liners?)(?: (?:please|pls|thanks|needed))?(?=\s*(?:$|[,.;!\n]))/gi, "")
     .replace(/\b['’]?cept\b/gi, "except")
     // "Canned goods qty: 12"
     .replace(/(?<=[a-z])\s*[,:]?\s*\b(?:qty|quantity)\s*[:.]?\s*(?=\d)/gi, " ")
@@ -1037,7 +1051,7 @@ function sparedIn(text: string, ruled: string[][], all?: string, typed = ""): Fo
   const apart = (words: string[], asked: string[]) =>
     (scratched.includes(words.join(" ")) && kept.includes(asked.join(" ")) && asked.length > words.length) ||
     all === undefined || (asked.some((word) => !words.includes(word) && !new RegExp(`^(?:${ANIMALS}|canned|and)$`).test(word)) && (!scratched.includes(words.join(" ")) || listed.includes(words.join(" "))));
-  return (all === undefined ? justThose(text) : partsOf(all)).flatMap((part) => {
+  return (all === undefined ? justThose(text) : partsOf(all)).map((part) => part.replace(/^\W*(?:what|which) (.+?) (?:do|have) (?:you|u) (?:have|got|carry|sell)\W*$/i, "$1")).flatMap((part) => {
     const { asked } = coreOf(fold(all === undefined ? part : part.replace(SEND_US, "")).replace(PACK, "").replace(AMOUNT, " ").replace(new RegExp(`\\b${POLITE}\\b`, "g"), " ").trim());
     const hit = asked.length > 0 ? lookUp(asked, true) : undefined;
     const kindOf = (words: string[]) => apart(words, asked) && !asked.every((word) => word === "and" || words.includes(word)) && hit!.foods.every((food) => isRuled(food, words) || isInside(food, words) || (words.join(" ") === "pork" && food.id === "ham"));
@@ -1045,7 +1059,7 @@ function sparedIn(text: string, ruled: string[][], all?: string, typed = ""): Fo
   });
 }
 /** "Send 2 cs" in front of a food. */
-const SEND_US = /^\W*(?:(?:please|pls|just|and|but|so|we|i|can|could|you|u) )*(?:send|need|want|get|give|bring|order|quote|take)(?: (?:me|us))?(?: (?:some|the|more))? (?:\d+ ?(?:x|cs|cases?|bags?|box(?:es)?|lbs?|packs?)? )?(?:of )?/i;
+const SEND_US = /^\W*(?:(?:please|pls|just|and|but|so|we|i|can|could|you|u) )*(?:add|send|need|want|get|give|bring|order|quote|take)(?: (?:me|us))?(?: (?:some|the|more))? (?:\d+ ?(?:x|cs|cases?|bags?|box(?:es)?|lbs?|packs?)? )?(?:of )?/i;
 /** Each thing they say they want "just" or "only". */
 function justThose(text: string): string[] {
   const asks = [...text.matchAll(/\b(?:just|only)\s+([^,.;:!?]+)|([^,.;:!?]+?)\s+only\b/gi)].map(([, after, before]) => (after ?? before)!.split(/\b(?:no|not|without)\b/i)[0]!);
@@ -1142,6 +1156,8 @@ function reading(query: string): Found {
   // A new line ends whatever was being said: "no shrimp", then "rice" under it, still wants rice.
   const written = spelledOut(raw);
   const ticked = unmarked(plainOf(noThanks(written)));
+  // "Don't swap rice for eggs", "you sent rice instead of eggs": which of them they want isn't ours to guess.
+  if (WHICH_ONE.test(written)) return { typed: raw, sentence: isSentence(raw), kind: "need", no: "unsure", foods: [] };
   // A cross or a tick that could belong to either of two things.
   if (ticked === undefined) return { typed: raw, sentence: isSentence(raw), kind: "need", no: "unsure", foods: [] };
   const whole = weekly(withoutLead(putStraight(setAside(ticked))).replace(/\bdis week\b/gi, "this week"))
