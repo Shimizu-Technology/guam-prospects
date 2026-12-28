@@ -72,8 +72,9 @@ export function RangesPage() {
               <p>Adjust the dispenser. Test again.</p>
             </div>
             <div>
+              <p className="eg-field-limit">Test the final rinse periodically.</p>
               <p>
-                Test the final rinse periodically. At 50 to 99, or 101 to 200? Adjust the dispenser toward 100. Then
+                At 50 to 99, or 101 to 200? Adjust the dispenser toward 100. Then
                 test again.
               </p>
               <p>Let dishes air dry, or rinse them with drinking water. Don’t use it on silver or silver plate.</p>

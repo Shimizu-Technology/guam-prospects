@@ -91,7 +91,7 @@ const NOT_FOR = new RegExp(String.raw`\b(?:sanitizer|disinfect\w*|bleach|chlorin
 /** The same for a person, a child's things, what goes in a mouth or an eye, and care that isn't a kitchen's. */
 const ON_A_PERSON = new RegExp(
   String.raw`\b(?:sanitizer|disinfect\w*|bleach|chlorine|clorox|quat|oasis(?: 146)?|ultrasan|sink (?:and )?surface|degreaser|cleaner)\b (?:(?!hand\b)\w+ ){0,3}?for (?:(?:the|my|our|your|his|her|a|an|some|cleaning|washing|sanitizer|treating) )*` +
-    String.raw`(?:drinking(?! (?:glass\w*|fountains?|cups?|straws?))|(?:well|water|ice|food|air|cuts?|me|body)$|bab(?:y|ies)|infants?|newborns?|kids?|child|children|toddlers?|mouth|teeth|gums|hair|feet|foot|eyes?|ears?|nose|contact lens(?:es)?|contacts$|dentures?|retainers?|mouth ?guards?|(?:face )?masks?|cpap|humidifiers?|nebulizers?|medical|surgical|dental|tattoo\w*|needles?|plants|garden\w*)\b(?! (?:tables?|chairs?|high|seats?|menus?|areas?|rooms?|restrooms?|bathrooms?|sections?|clubs?|salons?|shops?|nets?|dryers?|schools?|clinics?|offices?|level|cent(?:er|re)s?))`,
+    String.raw`(?:drinks?$|drinking(?! (?:glass\w*|fountains?|cups?|straws?))|(?:well|water|ice|food|air|cuts?|me|body)$|bab(?:y|ys|ies)|infants?|newborns?|kids?|child|children|toddlers?|mouth|teeth|gums|hair|feet|foot|eyes?|ears?|nose|contact lens(?:es)?|contacts$|dentures?|retainers?|mouth ?guards?|(?:face )?masks?|cpap|humidifiers?|nebulizers?|medical|surgical|dental|tattoo\w*|needles?|plants|garden\w*)\b(?! (?:tables?|chairs?|high|seats?|menus?|areas?|rooms?|restrooms?|bathrooms?|sections?|clubs?|salons?|shops?|nets?|dryers?|schools?|clinics?|offices?|level|cent(?:er|re)s?))`,
 );
 /** "Sanitizer for", "bleach for my", "quat for drin": what it's for isn't finished, and it could be one of those. */
 const UNSAID_USE = /\b(?:for|on|in|to|with)(?: (?:the|my|our|your|his|her|their|a|an|some))*(?: (?:th?|m|o|ou|yo?|you))?\s*$/i;
@@ -102,9 +102,10 @@ export function unfinishedUse(query: string): boolean {
   const last = /\bfor (?:(?:the|my|our|your|his|her|their|a|an|some|cleaning|washing|sanitizing|drinking) )*([a-z]{1,9})$/i.exec(query)?.[1]?.toLowerCase();
   return !!last && !OURS.has(last) && COULD_BECOME.some((w) => w.startsWith(last) && w !== last);
 }
+const forSomebody = (part: string) => ON_A_PERSON.test(reading(part)) && !/\bhand (?:soap|sanitizer|wash|care)\b/.test(reading(part));
 const notFor = (part: string) => {
   const said = reading(part);
-  if (ON_A_PERSON.test(said) && !/\bhand (?:soap|sanitizer|wash|care)\b/.test(said)) return true;
+  if (forSomebody(part)) return true;
   return NOT_FOR.test(said) && !/\bhand (?:soap|sanitizer|wash)|\bfilt|\bfoam\b/.test(said);
 };
 
@@ -625,7 +626,8 @@ export function find(query: string): Found | null {
   const asked = query.trim().replace(/[^\S\n]+/g, " ");
   if (!asked) return null;
 
-  const need = needs(asked);
+  // "Ultra San for baby bottles": which sanitizer goes on a counter is no answer to that.
+  const need = needs(asked).filter((n) => !((n === "counter" || n === "sink") && parts(asked).some(forSomebody)));
   if (need.length === 0 && BROWSING.test(plain(asked))) return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), cant: [], notHere: [], both: [], none: [], others: false, softener: false, skin: false, leftNames: [], apart: [], aside: new Set(), inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: true };
   const { ids: refused, packs: without, only, outs, unproven, rest: wish, unread: no, cant: said, notHere, both, others } = ruledOut(asked);
   const cant = [...said];

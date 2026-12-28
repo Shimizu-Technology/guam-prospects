@@ -223,6 +223,9 @@ const IN_SHORT = any(
   String.raw`^(?:(?:an?|got|some|small|big|chemical|help) )*(?:splash(?:ed|es)?|squirt(?:ed)?|spray(?:ed)?|splatter(?:ed)?|drops?) (?:\w+ )?(?:in|into|on) (?:(?:${WHOSE}|the|an?|one|both) )?(?:\w+ )?(?:${EYES}|${SKIN}|mouth)(?: (?:from|by|with|of) (?:the |some |our )*;)?$`,
   String.raw`\b(?:rash(?:es)?|hives|blisters?|welts|burns?|itch(?:y|ing)|stinging|irritation|redness|swelling) (?:\w+ ){0,3}(?:from|after|by|because of) ${W(3)};`,
   String.raw`\b(?:rash(?:es)?|hives|blisters?|welts|burns?|itch(?:y|ing)|stinging|irritation|redness|swelling) (?:\w+ ){0,2}(?:on|all over|over) (?:(?:${WHOSE}|the) )?(?:\w+ )?${SKIN} (?:\w+ ){0,2};`,
+  // "Eye hurts from sanitizer", "eyes burning", "red eyes from bleach".
+  String.raw`\bred ${EYES} (?:from|after|because of) ${W(3)};`,
+  String.raw`(?:^|\b(?:my|his|her|their|one|left|right|both) )${EYES} (?:(?!glass\w*|level|catching)\w+ ){0,2}${INJURY}\b`,
   String.raw`\bdrunk (?:(?:the|some|a|of|from|bottle|cup|bit|little) )*;`,
   String.raw`^(?:\w+ )?; (?:all )?(?:on|over|in) (?:(?:${WHOSE}|the) )?(?!hand$)${SKIN}(?: (?:help|please|what now|now))?$`,
 );
@@ -474,6 +477,11 @@ function readingOf(query: string): string {
   if (chemicals(clause.replace(/\bchemicals\b/g, "chemical")).two || rx(String.raw`\b${TOGETHER_WORDS}\b`).test(clause)) return reading(inEnglish(query));
   return `${text.slice(0, found.index)} ${text.slice(found.index + clause.length)}`.replace(/\s+/g, " ").trim();
 }
+/** What's left to look for once that's out of it: "looking for gloves". Undefined when there was nothing of the kind. */
+export function withoutPreventing(query: string): string | undefined {
+  const text = readingOf(query);
+  return PREVENTING.test(query.toLowerCase().replace(/['’]/g, "")) && text !== reading(inEnglish(query)) ? text : undefined;
+}
 
 /* ---------- Behind what they wear, and taken for something to drink ---------- */
 
@@ -506,15 +514,60 @@ function tookForADrink(text: string): boolean {
 /** "We ran out of bleach": what they need. Running out of the room, or of breath, isn't. */
 const RAN_OUT = /\b(?:(?:i|we|they|kitchen|restaurant|bar|hotel|shop|store|guys?|staff) )?(?:(?:just|have|has|had|almost|nearly|are|is|were|was|am|already|completely|all|about|to|so|really|pretty) )*(?:(?:ran|run|runs|running|getting|got) )?(?:out|low|short) (?:of|on) (?!(?:(?:the|our|that|my|a|his|her) )*(?:\w+ )?(?:kitchen|buildings?|rooms?|restrooms?|bathrooms?|pit|stores?|restaurant|hotel|doors?|back|house|there|here|air|breath|oxygen|it|fumes?|smoke|eyes?|mouth|nose|skin)\b)/g;
 
+/** Words for a body, or for being ill, in the name of a thing: "drinking cups sanitizer", "the drinks machine", "red eye flight crew". */
+const THINGS: [RegExp, string][] = [
+  [/\bdrinking (?=(?:cups|glasses|straws?|fountains?|jars?|tumblers?)\b(?! (?:of|full|with|from)\b))/g, ""],
+  [/(?<!\b(?:he|she|i|they|who|kid|child|son|daughter|baby|toddler|dog|cat) )\bdrinks (?=(?:machines?|dispensers?|coolers?|stations?|trays?|carts?|menus?)\b(?! (?:water|fluid|liquid)\b))/g, "beverage "],
+  [/\bred eyes?(?= (?:flights?|crews?|coffee|shift|gravy)\b)/g, "late"],
+  [/\bchok(?:e|es|ing|ed) (?:me|us|him|her|them) (?:out )?(?:on|with|over|about) (?:(?:the|our|my|this|his|her|a) )?(?:budget\w*|costs?|prices?|pricing|bills?|deadlines?|money|numbers|spending|paperwork)\b/g, ""],
+];
+/** Then those words may mean just what they say. */
+const NO_THING = /\b(?:help|now|accident\w*|mistake\w*|sick|vomit\w*|threw up|throwing up|911|emergency|just|dizzy|breath\w*|cough\w*|poison\w*)\b/;
+const BEEN_SICK = /\b(?:(?:has |have |had |just )?(?:threw|thrown) up|vomited|puked|barfed|got sick|vomit|puke|barf)\b/;
+/** What gets cleaned after it. */
+const TO_CLEAN = /\b(?:clean\w*|carpets?|rugs?|rooms?|floors?|disinfect\w*|sanitizer|mop\w*|lobby|hallway|couch|sofa|chairs?|booths?|tables?|upholstery|tiles?|mattress\w*|bus|van|patio)\b/;
+/** Anything about what they took, how they are or how it began, and it's no longer only a floor to clean. */
+const STILL_ILL = rx(String.raw`\b(?:drank|drink|drinks|drinking|drunk|swallow\w*|ate|eat|eating|eaten|lick\w*|sipp?\w*|chew\w*|tast\w*|bit|mouth|got into|after|since|from|because|while|when|by|fumes?|gas|smell\w*|breath\w*|chok\w*|cough\w*|dizzy|faint\w*|passed|unconscious|collaps\w*|blood|bleeding|burn\w*|rash\w*|poison\w*|help|911|emergency|now|still|keeps?|again|bottle|jug|open|opened|under|found|playing|accident\w*|hospital|ambulance|doctor|hes|shes|is|are|and he|and she|chemicals?|something|stuff|do i do|do we do|should i|should we|${EYES.slice(3, -1)}|skin|face|hands?)\b`);
+/** "Kid threw up in the dining room, need disinfectant" asks for something to clean with, and that's all it says. */
+const cleaningUp = (text: string) =>
+  BEEN_SICK.test(text) && TO_CLEAN.test(text) && !STILL_ILL.test(text) && /\b(?:need|needs|want|looking for|what|which|send|order|have|got any|recommend\w*|price|sell|for)\b/.test(text) && !chemicals(text).two;
+function asThings(text: string): string {
+  const things = NO_THING.test(text) ? text : THINGS.reduce((t, [thing, to]) => t.replace(thing, to), text);
+  return (cleaningUp(things) ? things.replace(BEEN_SICK, "had a mess").replace(rx(String.raw`^(?:(?:a|the|my|our|one of our) )?(?:\w+ )?${PERSON} had a mess(?: (?:in|on|all over|over|at))?`), "a mess on") : things).replace(/\s+/g, " ").trim();
+}
+
+/** Not breathing, whatever did it. */
+const NO_BREATH = rx(String.raw`(?:^|\b(?:i|im|he|hes|she|shes|they|theyre|who|and|${PERSON}) (?:\w+ ){0,2}?)(?:not|isnt|arent|wasnt|aint|stopped|quit|barely|hardly|no longer|cant|cannot) (?:\w+ )?breath(?:e|ing)\b`);
+/** "Splashed me in the face", with nothing said about what it was. */
+const HIT_THEM = rx(String.raw`\b(?:splash\w*|splatter\w*|squirt\w*|spray(?:ed|s|ing)?|spat|spit|got|hit|shot|burn(?:ed|t)|dripp?ed|poured|spill(?:ed|s)?|spilt|flew) (?:at |on |onto )?(?:me|him|her|us|them|(?:my |our |the |a )?${PERSON}) (?:(?:right|straight|all|directly|bad|badly) )*(?:in|on|across|over|into) (?:(?:${WHOSE}|the|both|one) )?(?:\w+ )?(${EYES}|mouth|face|${SKIN})\b`);
+const ASKED_FOR = /^(?:hand|hands|head|body|back|foot|feet) (?:soaps?|sanitizer|towels?|wash\w*|dish\w*|wipes?)\b/;
+/** "My eye has bleach", "hurts my eye". */
+const ON_THEM = rx(String.raw`\b(?:my|his|her|their|our) (?:\w+ )?(${EYES}|mouth|face|${SKIN}) has (?:(?:some|the|got|a) )*;|(?:^|; )(?:it |really |still )*(?:hurts?|hurting|burns|burning|stings|stinging) (?:my|his|her|their) (?:\w+ )?(${EYES}|mouth|face|${SKIN})(?: |$)`);
+function hitThem(text: string): Route[] {
+  const on = ON_THEM.exec(chemicals(text).left);
+  if (on) return whereIt(on[1] ?? on[2]!);
+  const found = HIT_THEM.exec(text);
+  if (!found || SHOPPING.test(text.replace(/\b(?:have|get)\b/g, " ")) || ASKED_FOR.test(text.slice(found.index + found[0].length - found[1]!.length))) return [];
+  return whereIt(found[1]!);
+}
+function whereIt(at: string): Route[] {
+  return at === "mouth" ? ["swallowed"] : at === "face" ? ["eyes", "skin"] : rx(String.raw`^${EYES}$`).test(at) ? ["eyes"] : ["skin"];
+}
+/** What nobody here sells and nobody should put with bleach. Named beside it, with nothing else said, it's no order. */
+const NEVER_WITH = /\b(?:ammonia|windex|vinegar|acids?|muriatic|peroxide|drano|lye|alcohol)\b/;
+const BESIDE = /^(?:(?:i|we|need|want|get|have|some|any|the|a|of|for|price|using|use|is|can|\d+|cases?|cs|gal\w*) )*; (?:(?:and|with|plus|n|in|on|to|then) )?(?:(?:some|the|a|of|\d+|cases?|cs|gal\w*) )*;(?: (?:please|pls|price|together|ok|safe))*$/;
+
 function read(query: string): Answer {
-  const said = readingOf(query);
+  const said = asThings(readingOf(query));
   const reported = !NOT_YET.test(said) || BY_SOMEBODY.test(said) || BURNING_THEM.test(chemicals(said).left);
-  const unseen = [...new Set<Route>([...behind(said), ...(tookForADrink(said) ? (["swallowed"] as const) : [])])];
+  const unseen = [...new Set<Route>([...behind(said), ...hitThem(said), ...(tookForADrink(said) ? (["swallowed"] as const) : [])])];
   if (unseen.length > 0) {
     if (!reported) return { maybe: true };
     const all = chemicals(said);
     return { danger: { need: "hurt", routes: [...new Set<Route>([...unseen, ...(hurt(all.left, all.left, all.kinds) ?? [])])] } };
   }
+  // Every step, and 911 first: nobody knows how it reached them.
+  if (NO_BREATH.test(said)) return !reported ? { maybe: true } : { danger: { need: "hurt", routes: hurt(said, chemicals(said).left, chemicals(said).kinds) ?? [] } };
   const took = ATE.exec(said.replace(/\b(?:rats?|mice|mouse|ants?|roach\w*|cockroach\w*|bugs?|flies|termites?)\b(?= (?:\w+ ){0,2}(?:ate|eat|eats|eating|got))/g, "it"))?.[0];
   if (took && (!PUT.test(took) || /\b(?:in|into) (?:her|his|their|my) mouth\b/.test(query))) {
     if (NOT_YET.test(took) || (NOT_YET.test(said) && !BY_SOMEBODY.test(took))) return { maybe: true };
@@ -553,6 +606,7 @@ function read(query: string): Answer {
   const again = /\b(?:another|replacements?|replaced?|refund|credit|new one|exchange)\b/.test(left) && !/\b(?:floor|ground|everywhere|all over|help|how|clean\w*|what|now|under|puddle|carpet|truck|car)\b/.test(left);
   const spilt = again ? "" : left.replace(NOT_A_SPILL, " ");
   if (kinds.size > 0 && ((SPILLED.test(spilt) && !(PLUMBED.test(text) && !/\bspill/.test(spilt))) || /^; on (?:the |our |my )?(?:floor|ground|tile|carpet)s?$/.test(spilt))) return { danger: { need: "spill", routes: [] }, maybe };
+  if (kinds.has("chlorine") && two && NEVER_WITH.test(text) && BESIDE.test(left)) return { danger: { need: "mix", routes: [] }, maybe: true };
   if (joined(query, text)) {
     // "Went down the drain together", "what's that gas": it has happened, so somebody may be breathing it.
     const happened = !/\b(?:if|can|could|should|does|do|will|would|is it|ok|okay)\b/.test(left) && /\b(?:went (?:in|into|down)|got (?:in|into)|topped (?:off|up)|(?:that|the|this|some) gas|gas smell|(?:making|now) (?:\w+ )?(?:fumes?|gas|smoke)|stinks?|reeks?)\b/.test(left);

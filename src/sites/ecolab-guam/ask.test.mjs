@@ -58,7 +58,7 @@ async function close(page) {
 const BAR = "Never mix chemicals. Mix only with water.";
 const SHORT_BAR = `${BAR} Call 911 1-800-328-0026 First aid steps`;
 const STEPS =
-  "From the Ultra San™, Oasis™ 146 and Sink & Surface labels: Eyes Hold the eye open. Rinse slowly and gently with water for 15 to 20 minutes. Take out contact lenses after the first 5, then keep rinsing. Skin or clothes Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20 minutes. Swallowed (Ultra San™, Oasis™ 146) Call a poison control center or doctor for treatment advice. Don’t induce vomiting unless they tell you to. For eyes and skin, call one too. 1-800-328-0026 is the labels’ emergency medical information line. In an emergency, call 911. Breathed in Get to fresh air. That’s the CDC’s advice for chlorine gas, not from these labels.";
+  "From the Ultra San™, Oasis™ 146 and Sink & Surface labels: Eyes Hold the eye open. Rinse slowly and gently with water for 15 to 20 minutes. Take out contact lenses after the first 5, then keep rinsing. Call a poison control center or doctor for treatment advice. Skin or clothes Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20 minutes. Call a poison control center or doctor for treatment advice. Swallowed (Ultra San™, Oasis™ 146) Call a poison control center or doctor for treatment advice. Don’t induce vomiting unless they tell you to. 1-800-328-0026 is the labels’ emergency medical information line. In an emergency, call 911. Breathed in Get to fresh air. Call 911. That’s the CDC’s advice for chlorine gas, not from these labels.";
 const COULD_BE = "Did someone swallow it, breathe it in or get it on them? Do this first.";
 const PRODUCT_WORDS = /orange force|ultra san|oasis|sanitizer|\b\d+ items?\b|closest/i;
 const UNSURE = "We may have read that wrong, so we haven’t guessed.";
@@ -334,7 +334,8 @@ for (const engine of ["chromium", "webkit"]) {
         ["6117781", "4 × 1 gal", "Is 6117781 the 4 × 1 gal or the 1 gal pack, and what does it cost?"],
       ]) {
         const page = await open(engine, products());
-        assert.match(await page.locator("#oasis-146 .eg-packs > p").last().innerText(), new RegExp(`${code} is ${size} or`));
+        // On its own button, before it's tapped.
+        assert.match(squash(await page.locator("#oasis-146 .eg-packs button", { hasText: code }).innerText()), /Also printed for (?:2 × 64 oz|1 gal)\. Confirm with Harmon\./);
         await page.getByRole("button", { name: `Ask about Oasis™ 146 Multi-Quat Sanitizer, ${size}, code ${code}` }).click();
         assert.equal(await question(page).inputValue(), "");
         assert.ok((await page.locator(".kit-suggest").innerText()).includes(line));
@@ -378,11 +379,14 @@ for (const engine of ["chromium", "webkit"]) {
       assert.equal(await question(page).inputValue(), `oasis 146\n${plain}`);
       assert.equal(await page.locator(".kit-suggest").count(), 0);
       await close(page);
-      // Nothing typed: the box opens with it.
+      // Nothing typed: the box opens empty, whatever was tapped.
       await page.getByRole("button", { name: "Clear" }).click();
-      await ask.click();
-      assert.equal(await question(page).inputValue(), plain);
-      assert.equal(await page.locator(".kit-suggest").count(), 0);
+      for (const row of [ask, page.locator("#ultra-san .eg-packs button"), page.locator("#floor-care .eg-ask"), page.locator("#dry-wipe .eg-packs button").last()]) {
+        await row.click();
+        assert.equal(await question(page).inputValue(), "");
+        assert.equal(await page.locator(".kit-suggest").count(), 1);
+        await close(page);
+      }
       await page.close();
     });
 
@@ -422,6 +426,7 @@ for (const engine of ["chromium", "webkit"]) {
       const plain = "Is SMARTPOWER™ available on Guam, and what does it cost?";
       const page = await open(engine, products());
       await page.getByRole("button", { name: "Ask about SMARTPOWER™", exact: true }).click();
+      await page.locator(".kit-suggest").click();
       assert.equal(await question(page).inputValue(), plain);
       await page.getByRole("button", { name: /^Remove .* from the message$/ }).click();
       assert.equal(await question(page).inputValue(), "");
@@ -434,6 +439,7 @@ for (const engine of ["chromium", "webkit"]) {
       const plain = "Is SMARTPOWER™ available on Guam, and what does it cost?";
       const page = await open(engine, products());
       await page.getByRole("button", { name: "Ask about SMARTPOWER™", exact: true }).click();
+      await page.locator(".kit-suggest").click();
       await question(page).press("ControlOrMeta+ArrowUp");
       await question(page).press("Home");
       await question(page).pressSequentially("Hi, for our kitchen. ");
@@ -750,6 +756,60 @@ for (const engine of ["chromium", "webkit"]) {
       await page.close();
     });
 
+    test("nothing can be tapped until what it's for is read, at every letter, on a slow phone", async () => {
+      const page = await open(engine, products());
+      if (engine === "chromium") await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 6 });
+      await box(page).focus();
+      await page.waitForTimeout(1500);
+      // Each change to the page is kept, with the words that were in the box, so nothing that only flashed is missed.
+      await page.evaluate(() => {
+        window.seen = [];
+        const look = () => window.seen.push([document.querySelector("#product-search").value, [...document.querySelectorAll(".eg-row .eg-ask, .eg-packs button, .eg-strips button")].map((b) => b.getAttribute("aria-label") ?? b.innerText)]);
+        new MutationObserver(look).observe(document.querySelector(".eg-results"), { childList: true, subtree: true, characterData: true, attributes: true });
+      });
+      const tapped = async (typed) => {
+        await box(page).fill("");
+        await page.evaluate(() => (window.seen = []));
+        for (const letter of typed) await box(page).pressSequentially(letter);
+        await page.waitForTimeout(1600);
+        const after = await page.locator(".eg-row .eg-ask, .eg-packs button").evaluateAll((all) => all.map((b) => b.getAttribute("aria-label") ?? b.innerText));
+        return { along: (await page.evaluate(() => window.seen)).filter(([at]) => at && typed.startsWith(at)), after };
+      };
+      for (const typed of ["sanitizer for drinking water", "need sanitizer for my hands", "bleach for the baby's bottles"]) {
+        const { along, after } = await tapped(typed);
+        const past = along.filter(([at, taps]) => / f/.test(at) && taps.some((t) => !/hand care/i.test(t)));
+        assert.deepEqual(past, [], typed);
+        assert.ok(after.every((t) => /hand care/i.test(t)), `${typed}: ${after}`);
+      }
+      for (const [typed, never, ends] of [
+        ["Oasis 146 gallon only", /137|64 oz/, ["Ask about Oasis™ 146 Multi-Quat Sanitizer", "1 × 2.5 gal", "15 gal", "4 × 1 gal"]],
+        ["oasis 146 no big drum", /137|15 gal/, undefined],
+        ["no wipes just empty canisters", /rolls/, ["Ask about Disposable Dry Wipe Cleaning System", "Ask about Disposable Dry Wipe Cleaning System, 6 empty canisters, code 6102047. Also printed for Sink & Surface, 4 × 1 gal. Say which you want."]],
+      ]) {
+        const { along, after } = await tapped(typed);
+        // From the word that rules something out, it's never offered again.
+        const past = along.filter(([at, taps]) => /only|big|just/.test(at) && taps.some((t) => never.test(t)));
+        assert.deepEqual(past, [], typed);
+        assert.ok(after.length > 0 && !after.some((t) => never.test(t)), `${typed}: ${after}`);
+        if (ends) assert.deepEqual(after.map(squash).sort(), ends, typed);
+      }
+      await page.close();
+    });
+
+    test("a size that could be two packs is asked about before any pack is shown", async () => {
+      const page = await open(engine, products("Oasis 146 gallon only"));
+      const which = page.getByRole("group", { name: /^Which size\?/ });
+      await which.waitFor();
+      assert.doesNotMatch(await page.locator(".eg-row").innerText(), /61\d{5}/);
+      await which.getByRole("button", { name: "1 × 2.5 gal" }).click();
+      assert.equal(await page.locator(".eg-packs li").count(), 1);
+      await page.getByRole("button", { name: /1 × 2\.5 gal, code 6100536/ }).click();
+      assert.equal(await question(page).inputValue(), "Oasis 146 gallon only");
+      await fillIn(page);
+      assert.match(squash(await preview(page)), /Pack: 1 × 2\.5 gal \(6100536\)/);
+      await page.close();
+    });
+
     test("the keyboard's place is never behind the search at the top", async () => {
       for (const width of [320, 390, 768, 1280]) {
         const page = await open(engine, products(), width);
@@ -920,7 +980,7 @@ for (const engine of ["chromium", "webkit"]) {
       for (const path of ["", "products"]) {
         const page = await open(engine, `${base}/ecolab-guam/${path}`);
         await page.locator(".eg-row, .eg-band").first().waitFor();
-        assert.equal((await page.locator("main").innerText()).split("Ask Harmon which ones are on Guam").length - 1, 1, path);
+        assert.equal((await page.locator("main").innerText()).split("Ask the Harmon office which ones are on Guam").length - 1, 1, path);
         if (!path) {
           assert.doesNotMatch(await page.locator("main").innerText(), /Log the number/);
           await page.locator(".eg-band").nth(3).click();
@@ -944,12 +1004,12 @@ for (const engine of ["chromium", "webkit"]) {
 
     test("someone hurt sees the steps for how it reached them, 911, the label's line, then Harmon, and nothing to buy", async () => {
       for (const [typed, from, step] of [
-        ["I accidentally mixed bleach and Lime-A-Way", "Breathed in", /fresh air/],
-        ["kid ate a dish tablet", "Swallowed", /Don’t induce vomiting unless a poison control center or doctor tells you to\./],
+        ["I accidentally mixed bleach and Lime-A-Way", "Breathed in", /fresh air\. Call 911/],
+        ["kid ate a dish tablet", "Swallowed", /^Swallowed Call a poison control center or doctor right away\. Don’t induce vomiting unless they tell you to\.$/],
         ["Got ultra san in my eye", "Eyes", /Hold the eye open\. Rinse slowly and gently with water for 15 to 20 minutes\./],
         ["bleach splashed on skin", "Skin or clothes", /Take off contaminated clothing\. Rinse skin right away with plenty of water for 15 to 20 minutes\./],
-        ["drank oasis 146", "Swallowed", /Don’t induce vomiting unless a poison control center or doctor tells you to\./],
-        ["swallowed sink and surface", "Swallowed", /^Swallowed Call right away\.$/],
+        ["drank oasis 146", "Swallowed", /^Swallowed Call a poison control center or doctor right away\. Don’t induce vomiting unless they tell you to\.$/],
+        ["swallowed sink and surface", "Swallowed", /^Swallowed Call for help right away\.$/],
         ["Can't breathe", "Breathed in", /fresh air/],
       ]) {
         const page = await open(engine, products(typed));
@@ -957,7 +1017,9 @@ for (const engine of ["chromium", "webkit"]) {
         await block.waitFor();
         assert.equal(await block.locator("dt").first().innerText(), from);
         assert.match(squash(await block.locator("dl").innerText()), step);
-        assert.ok(squash(await block.innerText()).includes("The labels say to call a poison control center or doctor for treatment advice. 1-800-328-0026 is their emergency medical information line."));
+        assert.ok(squash(await block.innerText()).includes("1-800-328-0026 is the emergency medical information line on the Ultra San™, Oasis™ 146 and Sink & Surface labels."));
+        // A step is only ever credited to a label that has it.
+        if (typed.includes("sink and surface")) assert.ok(squash(await block.innerText()).includes("The Sink & Surface label has no steps for swallowing. The Ultra San™ and Oasis™ 146 labels do: call a poison control center or doctor"));
         const calls = await block.locator(".eg-button, .eg-actions ~ p a").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
         assert.deepEqual(calls, ["tel:911", "tel:+18003280026", "tel:+16716485221"]);
         assert.equal(await page.locator(".eg-row, .eg-strips, .eg-heads-up").count(), 0);

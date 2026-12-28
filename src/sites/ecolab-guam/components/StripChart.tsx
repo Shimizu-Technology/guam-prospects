@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useAsk } from "../ask";
-import { amount, ASK_FIRST, BASE, BRANCH, COLORS_NOTE, TESTS, WHO_SHORT, type Reading, type StripTest } from "../data";
+import { amount, ASK_FIRST, BASE, BRANCH, COLORS_NOTE, TESTS, type Reading, type StripTest } from "../data";
 import { askAboutReading } from "../questions";
 
 const LAST = 5;
@@ -79,7 +79,6 @@ function Waiting({ test, asked, note }: { test: StripTest; asked: number; note?:
       <div className="eg-col">
         <Uses test={test} note={note} />
         <div className="eg-acts">
-          {note && <p className="eg-who">{WHO_SHORT}</p>}
           <Call />
           <Link className="eg-link" to={`${BASE}/ranges`}>
             See both ranges on one page

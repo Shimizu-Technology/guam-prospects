@@ -61,6 +61,8 @@ const ALSO_SAID: [RegExp, string][] = [
   [/\b(?:en|in) (?:el|los|las|la|mi|su)\b/gi, "in my"],
   [/\b(?:gi|sa)\b/gi, "in"],
   [/\b(?:ang|ng|yung|ung|mga|i(?= (?:child|bleach|eye|skin|hand|floor)))\b/gi, " "],
+  // "Mata ko may bleach": there's bleach in it.
+  [/\b(my (?:eyes?|hands?|face|skin|mouth|arms?|legs?|feet|foot)) (?:may|mayroon|meron|merong)\b/gi, "$1 has"],
   // The verb comes first in Filipino: "nainom ng anak ko".
   [/\b(drank|ate|swallowed) +(?:ng |ang |i )?my child\b/gi, "my child $1 it"],
   // "Bleach in my i", and "burning" typed in a hurry.

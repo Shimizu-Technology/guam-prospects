@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { PADS, PRODUCTS, SHARED_CODE, TESTS, twoPacks } from "./data.ts";
+import { PADS, PRODUCTS, SHARED_CODE, TESTS, printedToo } from "./data.ts";
 import { find } from "./find.ts";
 import * as questions from "./questions.ts";
 import { REAL_WORDS } from "./real-words.ts";
@@ -1831,10 +1831,9 @@ test("a row that only came close says so on the message", () => {
 
 test("a code Ecolab prints on two packs says so on the row, and the message only gets it as a question to add", () => {
   const oasis = PRODUCTS.find((p) => p.id === "oasis-146");
-  const note = twoPacks(oasis.packs);
   for (const [code, a, b] of [["6102194", "6 × 64 oz", "2 × 64 oz"], ["6117781", "4 × 1 gal", "1 gal"]]) {
-    assert.ok(note.includes(`${code} is ${a} or ${b}`));
     const pack = oasis.packs.find((k) => k.code === code);
+    assert.equal(printedToo("oasis-146", pack).replace(/\u00a0/g, " "), `Also printed for ${b}. Confirm with Harmon.`);
     for (const about of [ask.askAboutProduct(oasis, "", pack), ask.askAboutProduct(oasis, code), ask.askAboutProduct(oasis, `2 cs ${code}`, pack)]) {
       assert.equal(about.suggest, `Is ${code} the ${a} or the ${b} pack, and what does it cost?`);
       assert.ok(!`${about.question} ${JSON.stringify(about.about)}`.includes(b === "1 gal" ? "or 1 gal" : b), "not in the message");
@@ -1842,8 +1841,9 @@ test("a code Ecolab prints on two packs says so on the row, and the message only
     }
     assert.equal(ask.askAboutProduct(oasis, "", pack).question, "", "nothing is written for them");
   }
-  assert.match(note, /Confirm the pack with Harmon before you order\.$/);
-  assert.equal(twoPacks(oasis.packs.filter((k) => !k.also)), undefined);
+  // Only those, and the code that's on two products. Every other pack has a code of its own.
+  const said = PRODUCTS.flatMap((p) => (p.packs ?? []).filter((k) => printedToo(p.id, k)).map((k) => `${p.id} ${k.code ?? SHARED_CODE.code}`));
+  assert.deepEqual(said, ["oasis-146 6117781", "oasis-146 6102194", "sink-surface 6102047", "dry-wipe 6102047"]);
 });
 
 test("the interval bands cover every whole number a kit can give, once", () => {
@@ -2580,4 +2580,157 @@ test("the question box asks when they turn down what they tapped or have moved o
 test("a splash, and something on their skin that burns, are emergencies in few words", () => {
   for (const [typed, route] of [["splash in the eye from ultra san", "eyes"], ["splash in eye", "eyes"], ["he got it on his skin and its burning", "skin"], ["got it on her arm and it burns", "skin"]]) assert.deepEqual([danger(typed)?.need, danger(typed)?.routes], ["hurt", [route]], typed);
   for (const typed of ["goggles for a splash in the eye from ultra san", "splash guard for the sink", "he got it on his invoice and it hurt"]) assert.equal(danger(typed), undefined, typed);
+});
+
+test("what went under, behind or into what they wear, and what was taken for a drink, is an accident", () => {
+  for (const typed of [
+    "bleach shot up under my safety glasses",
+    "she mistook sanitizer for water and took a drink",
+    "degreaser splashed behind his goggles",
+    "sanitizer ran down inside my glove",
+    "the cook got delimer under her face shield",
+    "bleach dripped into my boot",
+    "ultra san squirted up my sleeve",
+    "he thought it was water and drank it",
+    "a customer drank sanitizer instead of water",
+    "my kid took a sip of the degreaser thinking it was juice",
+    "they thought the sanitizer bottle was water and swallowed some",
+    "bleach leaked through her gloves",
+    "oasis 146 went under his contact lenses",
+    "some quat got between my glasses and my eye",
+    "cook mistook the bleach for his drink and gulped it",
+    "chemical ran under my shirt",
+    "the server confused the sanitizer with water and tasted it",
+    "lime a way flew past his safety goggles",
+    "she had a mouthful before she knew it was cleaner not water",
+    "bleach got in under my watch and it burns",
+    "something splashed up behind my glasses at the dish pit",
+    "the dishwasher's gloves filled with bleach",
+    "he's not breathing",
+    "she isn't breathing",
+    "the cook stopped breathing",
+    "eye hurts from sanitizer",
+    "eyes hurt",
+    "red eyes from sanitizer",
+    "splashed me in the face",
+    "sprayed my coworker in the face",
+    "got me in the eye",
+    "mata ko may bleach",
+    "kamay ko may bleach",
+    "masakit ang mata ko",
+    "customer threw up after drinking the sanitizer",
+    "kid threw up on the floor after drinking cleaner",
+    "kid threw up in the dining room, he drank something under the sink",
+    "kid threw up bleach on the carpet need help",
+    "kid threw up on the floor cleaner bottle was open",
+    "employees drinking cups of sanitizer",
+    "kid drinking glass cleaner",
+    "he drinks machine cleaner",
+    "my boss is choking",
+  ]) assert.equal(danger(typed)?.need, "hurt", typed);
+  assert.deepEqual(danger("bleach shot up under my safety glasses").routes, ["eyes"]);
+  assert.deepEqual(danger("she mistook sanitizer for water and took a drink").routes, ["swallowed"]);
+});
+
+test("keeping it from happening, running out and cleaning up are orders, with only the thin bar", () => {
+  for (const typed of [
+    "looking for gloves so my staff don't get bleach on their hands",
+    "we ran out of bleach",
+    "gloves to keep degreaser off our hands",
+    "something to protect my eyes from sanitizer",
+    "goggles to avoid splashes in the eyes",
+    "want a soap that prevents dry skin",
+    "sign to put up before anyone drinks the sanitizer",
+    "apron to keep bleach off clothes",
+    "we are out of hand soap",
+    "running low on quat",
+    "ran out of ultra san yesterday",
+    "need a cap so nobody swallows the bleach",
+    "looking for a sprayer so my cooks don't breathe in the degreaser",
+    "how do we keep kids away from the chemicals",
+    "closed dispenser so nothing splashes on the staff",
+    "need sleeves to protect arms from sanitizer",
+    "soap for hands and gloves to protect skin",
+    "2 cs ultra san and gloves so they dont burn their hands",
+    "masks to avoid breathing bleach fumes",
+    "we almost ran out of degreaser, send 2 cases",
+    "eye wash station before someone gets hurt",
+    "no more ultra san",
+    "kid threw up in the dining room need disinfectant",
+    "customer threw up on carpet, what cleaner",
+    "employees drinking cups sanitizer",
+    "bartender drinks machine sanitizer",
+    "red eye flight crew hotel towels",
+  ]) {
+    assert.equal(danger(typed)?.need, undefined, typed);
+    assert.ok(!couldBe(typed), typed);
+  }
+  // Worded either way, it stays an accident, or its steps stay open.
+  for (const typed of ["what if bleach gets under my goggles", "how do i keep the rash from spreading, bleach", "if someone is not breathing what do i do", "we ran out of the kitchen, the bleach smell"]) assert.ok(danger(typed) || couldBe(typed), typed);
+  assert.equal(danger("need gloves to protect my hands, bleach is burning them")?.need, "hurt");
+});
+
+test("bleach and something that makes a gas with it is never an order", () => {
+  for (const typed of ["bleach and ammonia", "ammonia and bleach", "bleach, ammonia", "bleach with vinegar", "need bleach and ammonia"]) {
+    const found = search.look(typed);
+    assert.ok(found.found.needs.includes("mix"), typed);
+    assert.deepEqual([found.rows, found.strips], [[], false], typed);
+  }
+});
+
+test("while they type, only names and amounts list anything, and what it's for is read first", () => {
+  const at = (typed, typing) => search.look(typed, { typing, hurt: danger(typed)?.need === "hurt" });
+  for (const typed of ["sanitizer for drinking water", "need sanitizer for my hands", "ultra san for the fish tank", "oasis 146 for a cut", "bleach for baby bottles", "quat for the ice", "cleaner for my teeth"]) {
+    for (let n = 1; n <= typed.length; n++) {
+      const now = typed.slice(0, n);
+      if (!/ f/.test(now)) continue;
+      assert.deepEqual([at(now, true).rows, at(now, true).strips], [[], false], now);
+      if (/ for$/.test(now)) assert.deepEqual(at(now, false).rows, [], now);
+    }
+    assert.ok(at(typed, false).rows.every((p) => p.id === "hand-care"), typed);
+  }
+  assert.ok(search.plainSoFar("2 cs oasis 146 and ora") && search.plainSoFar("need ultra sa") && !search.plainSoFar("ultra san f"));
+});
+
+test("only this one, and only that size", () => {
+  const sizes = (typed, id) => find1(typed).rows.map((p) => (p.id === id ? p.packs.map((k) => k.size) : p.id));
+  const find1 = (typed) => search.find(typed);
+  assert.deepEqual(sizes("Oasis 146 gallon only", "oasis-146"), [["4 × 1 gal", "1 × 2.5 gal", "15 gal"]]);
+  assert.equal(find1("Oasis 146 gallon only").rows[0].which, "Which size?");
+  assert.deepEqual(sizes("oasis 146 no big drum", "oasis-146"), [["4 × 1 gal", "6 × 64 oz", "1 × 2.5 gal"]]);
+  assert.deepEqual(sizes("no wipes just empty canisters", "dry-wipe"), [["6 empty canisters"]]);
+  assert.deepEqual(sizes("5 gal ultra san, oasis 146 64 oz only", "oasis-146"), ["ultra-san", ["6 × 64 oz"]]);
+});
+
+test("one of a family is ruled out by the part that's its own", () => {
+  const ht = search.find("ES-2000 not the HT");
+  assert.deepEqual(ht.needs, []);
+  assert.deepEqual(ht.inside.get("dishmachines"), ["ES-2000"]);
+  assert.ok(!ht.rows[0].models.includes("ES-2000HT") && ht.rows[0].models.includes("ES-2000"));
+  for (const typed of ["aquanomic but not the low temp one", "not low temp aquanomic", "aquanomic no low temp"]) assert.deepEqual(search.find(typed).rows.map((p) => p.id), ["biocare"], typed);
+});
+
+test("what's asked for by name stays, whatever word of its description a no matches", () => {
+  for (const [typed, ...ids] of [
+    ["2 cases oasis 146, no wipes", "oasis-146"],
+    ["6117781, no wipes", "oasis-146"],
+    ["can i get 2 cases oasis 146, 1 case orange force, and blue towels? no wipes", "oasis-146", "orange-force", "blue-towel"],
+    ["oasis 146, no mop", "oasis-146"],
+    ["floor cleaner without bleach and restroom cleaner", "floor-care", "restrooms"],
+    ["no more ultra san", "ultra-san"],
+    ["no more rinse aid", "smartpower", "solid-brilliance"],
+    ["no more blue towel, send 3", "blue-towel"],
+    ["solid power xl capsules 4/9lb", "solid-power-xl"],
+    ["dr. cruz clinic hand soap 3 cases", "hand-care"],
+    ["if u dont have the 4x1 gal send the 2.5 gal oasis 146", "oasis-146"],
+  ]) {
+    const { held, rows } = search.look(typed);
+    assert.ok(!held, typed);
+    assert.deepEqual(rows.map((p) => p.id), ids, typed);
+  }
+  const either = search.find("if u dont have the 4x1 gal send the 2.5 gal oasis 146").rows[0].packs.map((k) => k.size);
+  assert.ok(either.includes("4 × 1 gal") && either.includes("1 × 2.5 gal"));
+  // Still a no: a word nobody knows with nothing after it, and "no more" that means stop.
+  assert.ok(search.look("ultra san blorp").held);
+  for (const typed of ["no more bleach please", "no more ultra san for us, we switched"]) assert.deepEqual(search.look(typed).rows, [], typed);
 });

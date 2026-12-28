@@ -29,7 +29,7 @@ export function HomePage() {
           intro={
             <>
               <p className="eg-what">
-                <b>{WHAT_WE_DO}</b> <span className="eg-wide">{WHO}</span>
+                <b>{WHAT_WE_DO}</b> {WHO}
               </p>
               <h1>What did your strip read?</h1>
               <p className="eg-hint">

@@ -4,6 +4,7 @@ import { needs } from "./needs.ts";
 import { askAboutProduct as ask, type AskAbout, type Pack } from "./questions.ts";
 import { justHalf, ruledOut, sizesIn } from "./ruled-out.ts";
 import { PADS, PRODUCTS, type Product } from "./data.ts";
+import { withoutPreventing } from "./safety.ts";
 import { STRIPS, WORDS } from "./words.ts";
 
 /*
@@ -15,12 +16,80 @@ import { STRIPS, WORDS } from "./words.ts";
 /** `typing` is while more letters may come: a "no" at the very end isn't about anything yet. */
 export function find(query: string, typing = false): Found | null {
   try {
-    const found = search(query);
-    return found && lastCheck(justHalf(query), found, typing);
+    const found = checked(query, typing);
+    if (!found || !(found.unread || found.unsure.length > 0)) return found;
+    // "Gloves so my staff don't get bleach on their hands" asks for gloves.
+    const wanted = withoutPreventing(query);
+    const instead = wanted && checked(wanted, typing);
+    return instead && !instead.unread && instead.unsure.length === 0 ? { ...instead, asked: found.asked, needs: found.needs, routes: found.routes } : found;
   } catch {
     const asked = query.trim();
     return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), cant: [], notHere: [], both: [], none: [], others: false, softener: false, skin: false, leftNames: [], apart: [], aside: new Set(), inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: true, understood: false, all: false };
   }
+}
+
+function checked(query: string, typing: boolean): Found | null {
+  const plain = plainer(query);
+  const first = search(plain);
+  if (!first) return first;
+  // One of a family that they said no to is out by its whole name, so the last check reads the rest without it.
+  const gone = FAMILY.map(([, , name]) => name).filter((name) => plain.includes(`, not the ${name}`));
+  const isGone = (name: string) => gone.some((g) => oneName(name).startsWith(g));
+  const less = (rows: Product[]) => (gone.length === 0 ? rows : rows.flatMap((p) => (isGone(p.name) ? [] : p.models?.some(isGone) ? { ...p, models: p.models.filter((m) => !isGone(m)) } : p)));
+  const inside = gone.length === 0 ? first.inside : new Map([...first.inside].map(([id, says]) => [id, says.filter((name) => !isGone(name))] as const).filter(([, says]) => says.length > 0));
+  const rest = gone.reduce((text, name) => text.replace(`, not the ${name}`, ""), plain);
+  const found = lastCheck(justHalf(rest), { ...first, asked: query.trim(), rows: less(first.rows), maybe: less(first.maybe), inside }, typing);
+  return oneOddWord(plain, found) ? { ...found, unsure: [] } : found;
+}
+
+/** The names that are one part of a bigger family, and how that part is asked for alone. */
+const FAMILY: [base: RegExp, part: string, name: string][] = [
+  [/\baquanomic\b/i, String.raw`(?:2\.0\s+)?low[-\s]?temp(?:erature)?|2\.0`, "Aquanomic 2.0 Low-Temp Laundry"],
+  [/\bes[-\s]?2000\b(?![-\s]?ht)/i, String.raw`ht|high[-\s]?temp(?:erature)?`, "ES-2000HT"],
+  [/\blime[-\s]?a[-\s]?way\b/i, "solid", "Solid Lime-A-Way"],
+  [/\bsmart ?power\b/i, "tsc", "SMARTPOWER TSC"],
+  [/\boasis\b/i, "137", "Oasis 137"],
+  [/\boasis\b/i, "146", "Oasis 146"],
+];
+const NOT_THE = String.raw`[,\s]*\b(?:(?:but|just)\s+)*(?:not|no|without|except|dont (?:want|need|send)|don['’]t (?:want|need|send)|minus|skip)\s+(?:the\s+)?`;
+/** Something named here, in full or the way it's asked for. */
+const aName = (said: string) => namedIn(said).length > 0;
+const listed = (said: string) => {
+  const found = search(`need ${said}`);
+  return !!found && !found.unread && found.unsure.length === 0 && !found.needs.includes("repair") && found.rows.length > 0;
+};
+const THEY_OUT = /^(\s*(?:hi|hello|hey|hafa adai)?[\s,]*)(?:(?:we|i)(?:['’]?ve)?\s+(?:have\s+|got\s+|have got\s+)?|there(?:['’]?s| is)\s+)?no more\s+(?:of\s+)?(?:the\s+)?([^,;.!?\n]+?)(?=\s*(?:$|[!.]+\s*$|[,;.!\n]\s*(?:(?:so|and|please|pls|can|could|you|u|we|i)\s+)*(?:send|need|bring|get|order|want)\b([^\n]*)$))/i;
+/**
+ * Their words with a few ways of saying a thing put the plain way, for reading only: "not the HT" is a no to
+ * the ES-2000HT, "no more Ultra San" on its own means they're out, and "if you don't have the 4 × 1 gal, send
+ * the 2.5" would take either.
+ */
+function plainer(query: string): string {
+  let text = query;
+  for (const [base, part, name] of FAMILY) {
+    if (!base.test(text)) continue;
+    text = text.replace(new RegExp(String.raw`${NOT_THE}(?:${part})\b(?!\s*(?:gal|oz|ppm))(?:\s+(?:one|ones|version|model|kind|type)\b|\s+aquanomic\b(?:\s+laundry)?)?`, "gi"), `, not the ${name}`);
+    // "Not low temp Aquanomic" named the family only inside the no.
+    if (name.startsWith("Aquanomic") && text !== query && !/aquanomic(?! 2\.0 low-temp laundry)/i.test(text)) text = `aquanomic${text}`;
+  }
+  const out = THEY_OUT.exec(text);
+  if (out && listed(out[2]!) && !/\b(?:please|pls|thanks|thank you|for (?:us|me|now)|until|from|ever)\b/i.test(out[2]!) && !(out[3] && aName(out[3]))) text = `${out[1]}out of ${text.slice(out[0].length - out[2]!.length)}`;
+  // "Floor cleaner without bleach and restroom cleaner" is two cleaners.
+  text = text.replace(/\b(cleaner|soap|detergent|sanitizer|polish)(s?\s+(?:without|with no|no)\s+\w+)\s+and\s+(?=\w+\s+\1\b)/gi, "$1$2, and need ");
+  return text.replace(/\bif\s+(?:u|you|ya|they|there)\s+(?:dont|don['’]t|do not|no|cant|can['’]t)\s+(?:have|got|get)\s+(?:the\s+|any\s+)?(\d[\d.x×\s]*(?:gal(?:lons?)?|oz|l|liters?))\b[\s,]*(?:then\s+)?(?:(?:just|please|pls|can|u|you)\s+)*(?:send|give|get|bring|do)\s+(?:me\s+|us\s+)?(.+)$/i, "$2 or $1");
+}
+/** One item named in full, its count or size, and a single word nobody here knows: "Solid Power XL capsules 4/9lb". A no isn't said between a name and its count. */
+function oneOddWord(query: string, { unsure, rows, unread, refused }: Found): boolean {
+  if (unread || unsure.length !== 1 || rows.length !== 1 || refused.size > 0) return false;
+  const odd = unsure[0]!.toLowerCase();
+  // "Dr. Cruz clinic hand soap": who it's for.
+  if (/^(?:dr|mr|mrs|ms|atty)$/.test(odd)) return new RegExp(String.raw`\b${odd}\.?\s+\w`, "i").test(query);
+  if (/\s/.test(odd) || new Set(namedIn(query).map((n) => n.p.id)).size !== 1) return false;
+  const words = query.toLowerCase().split(/[\s,]+/).map((w) => w.replace(/[.!?]+$/, ""));
+  const at = words.indexOf(odd);
+  if (at < 0) return false;
+  const before = words.slice(0, at).join(" ");
+  return aName(before) && /^\d/.test(words[at + 1] ?? "");
 }
 
 /* ---------- The last check ---------- */
@@ -67,7 +136,19 @@ const KINDS: Record<string, string[]> = {
   // Hand care prints its own: "hand sanitizer without the soap" is still this row.
   "pest-elimination": ["pest control"],
 };
-const refusesRow = (p: Product, typed: string, typing = false) => refusedBy(typed, printed(p), typing) || !!KINDS[p.id]?.some((kind) => refusedBy(typed, kind, typing));
+/** Asked for by its own name, one inside it or its code, outside of what they said no to. */
+let wished = { typed: "", rest: "", ids: new Set<string>() };
+const askedFor = (p: Product, typed: string) => {
+  if (wished.typed !== typed) {
+    const { rest } = ruledOut(typed);
+    wished = { typed, rest, ids: new Set(namedIn(rest).map((n) => n.p.id)) };
+  }
+  const { rest, ids } = wished;
+  return ids.has(p.id) || !!p.packs?.some((k) => k.code && rest.replace(/[\s-]/g, "").includes(k.code.replaceAll("-", "")));
+};
+/** A no to a word in the description, like the wipes in "spray-and-wipe", never takes out what they asked for by name. */
+const refusesRow = (p: Product, typed: string, typing = false) => (askedFor(p, typed) ? refusedBy(typed, p.name, typing) : saysOut(p, typed, typing));
+const saysOut = (p: Product, typed: string, typing: boolean) => refusedBy(typed, printed(p), typing) || !!KINDS[p.id]?.some((kind) => refusedBy(typed, kind, typing));
 /** "1 × 2.5 gal" is one pail, not the 1 gal. */
 const packSays = (pack: string) => pack.replace(/^1 × /, "");
 /** The row without anything on it that they said no to, or nothing when that's the row itself. */
@@ -93,6 +174,9 @@ export function lastCheck(typed: string, found: Found, typing = false): Found {
   const look = (rows: Product[]) => rows.flatMap((p) => (found.both.some((b) => b.id === p.id) ? p : (allowed(p, typed, typing) ?? [])));
   const [rows, maybe, apart] = [look(found.rows), look(found.maybe), look(found.apart)];
   const noStrips = (found.strips || found.maybeStrips) && refusedBy(typed, "Test strips", typing);
+  // A name they said no to is never read back to them.
+  const inside = new Map([...found.inside].map(([id, says]) => [id, says.filter((name) => !refusedBy(typed, name, typing))] as const).filter(([, says]) => says.length > 0));
+  found = { ...found, inside };
   const same = (a: Product[], b: Product[]) => a.length === b.length && a.every((p, i) => p === b[i]);
   if (!noStrips && same(rows, found.rows) && same(maybe, found.maybe) && same(apart, found.apart)) return found;
   const strips = found.strips && !noStrips;
@@ -109,8 +193,8 @@ const NOT_THIS = /\b(?:not|dont (?:want|need)|don['’]t (?:want|need)|instead o
  * `pack` is the one they tapped, as the form shows it: "15 gal (6117718)".
  */
 export function movedOn(item: string, typed: string, name = "", pack = ""): boolean {
-  const text = typed.replace(NOT_THIS, " ");
-  if (text !== typed) return true;
+  const text = plainer(typed.replace(NOT_THIS, " "));
+  if (typed.replace(NOT_THIS, " ") !== typed) return true;
   if (pack && refusedBy(text, packSays(pack))) return true;
   // The 15 gal was tapped, and now it's "the 2.5 gal instead".
   if (pack && /\b(?:only|just|instead|rather|actually|make (?:that|it)|switch|swap|change)\b/i.test(text)) {

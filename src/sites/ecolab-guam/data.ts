@@ -107,7 +107,7 @@ export const TESTS: Record<TestId, StripTest> = {
     readings: [
       { mark: "0", color: "#F3B63F", ink: "dark", verdict: "Stop.", act: REMAKE, why: `This is below the label’s range. Test the new sink. ${LOG_IT}`, out: true },
       { mark: "1", to: "149", color: "#D6B747", ink: "dark", verdict: "Stop.", act: REMAKE, why: `This is below the label’s range. Test the new sink. ${LOG_IT}`, out: true },
-      { mark: "150", to: "199", word: "below our target", color: "#A9B25A", ink: "dark", verdict: "Stop.", beside: "Below our 200\u00a0ppm target.", act: REMAKE, why: `This page uses 200 to 400. Test the new sink. ${LOG_IT}`, out: true },
+      { mark: "150", to: "199", word: "below target", color: "#A9B25A", ink: "dark", verdict: "Stop.", beside: "Below this page’s 200\u00a0ppm target.", act: REMAKE, why: `This page uses 200 to 400. Test the new sink. ${LOG_IT}`, out: true },
       { mark: "200", to: "399", word: "in range", color: "#7CA875", ink: "dark", verdict: "In range.", act: WET, next: DRAIN, why: `${HARDNESS} ${FRESH} ${LOG_IT}` },
       { mark: "400", word: "highest", color: "#2B7063", ink: "light", verdict: "In range.", act: WET, next: DRAIN, why: `400 is the highest the label allows, ${HARDNESS.replace("For", "for")} ${FRESH} ${LOG_IT}` },
       { mark: "400", past: "Over", color: "#14434C", ink: "light", verdict: "Stop.", act: REMAKE, why: `The label’s highest is 400. Test the new sink. ${LOG_IT}`, out: true },
@@ -122,8 +122,6 @@ export const COLORS_NOTE = "Colors are decoration only.";
 
 export const WHAT_WE_DO = "Commercial dish machines, sanitizers and laundry supplies."; // f8 f12
 export const WHO = "Ecolab’s Guam office, in Harmon."; // f2
-/** The same on a phone, beside the call button. */
-export const WHO_SHORT = "Guam office, Harmon"; // f2
 
 /** All three sanitizers' labels print this line for medical emergencies. */
 export const EMERGENCY = { line: "1-800-328-0026", href: "tel:+18003280026" } as const;
@@ -171,7 +169,7 @@ export const ROUTES = Object.keys(FIRST_AID) as Route[];
 /** The ones the labels have steps for. */
 export const LABEL_ROUTES = ROUTES.filter((r) => r !== "breathed");
 
-export const AVAILABILITY = "Ask Harmon which ones are on Guam.";
+export const AVAILABILITY = "Ask the Harmon office which ones are on Guam.";
 
 export type PadId = "dish-machine" | "sinks" | "bar" | "laundry" | "hands" | "pests";
 
@@ -494,7 +492,8 @@ export const SHARED_CODE = {
 
 /** Ecolab has printed some codes for two packs. It's said on the pack itself, so it's read before the tap. */
 export function printedToo(id: string, { size, code = SHARED_CODE.code, also }: NonNullable<Product["packs"]>[number]): string | undefined {
-  if (also) return `Also printed for ${also}. Confirm with Harmon.`;
+  const whole = (pack: string) => pack.replace(/ × (\S+) /, "\u00a0×\u00a0$1\u00a0");
+  if (also) return `Also printed for ${whole(also)}. Confirm with Harmon.`;
   const other = code === SHARED_CODE.code && SHARED_CODE.items.find((i) => i.id === id && i.size === size);
-  return other ? `Also printed for ${other.also}. Say which you want.` : undefined;
+  return other ? `Also printed for ${whole(other.also)}. Say which you want.` : undefined;
 }
