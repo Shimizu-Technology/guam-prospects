@@ -263,7 +263,7 @@ export function round16(note: Fail): void {
     }),
   );
   // "No lids" and the rest, over pairs of items: both are there, and it's said back once.
-  const NOT = ["no lids", "no straws", "no napkins", "no bags", "without lids", "no ice", "no lids or straws", "no straws needed", "don't need lids", "no cups"];
+  const NOT = ["no lids", "no straws", "no napkins", "no shopping bags", "without lids", "no ice", "no lids or straws", "no straws needed", "don't need lids", "no cups"];
   names.forEach(([, name], i) => {
     const [, other] = names[(i * 13 + 7) % names.length]!;
     const no = NOT[i % NOT.length]!;

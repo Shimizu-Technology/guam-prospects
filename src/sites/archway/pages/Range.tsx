@@ -77,6 +77,15 @@ function answerTo(search: { find: (q: string) => Found }, q: string): Found {
   }
 }
 
+/** Until they stop typing, nothing says it wasn't found, and nothing that's here drops off on the way to its name. What they said no to is still gone at once. */
+function meanwhile(search: { soFar: (q: string) => Product[] }, q: string, answer: Found): Found {
+  const plain = answer.unsure ? { items: [], related: [], leads: [] } : answer;
+  const listed = [...plain.items, ...plain.related];
+  const more = search.soFar(q).filter((p) => !listed.includes(p));
+  const items = more.length > 0 ? PRODUCTS.filter((p) => plain.items.includes(p) || more.includes(p)) : plain.items;
+  return { ...answer, ...plain, items, heading: items.length + plain.related.length + plain.leads.filter((lead) => lead.to).length === 0 ? "Searching…" : undefined, unsure: undefined, shown: undefined, missing: [], respelled: [], described: [], source: false, unread: false, understood: answer.understood && more.length === 0, sure: answer.sure && more.length === 0 };
+}
+
 /** True when the business lists no size for anything in the group. */
 const unsized = (items: Product[], group: string) => items.filter((p) => p.group === group).every((p) => !p.pack);
 
@@ -241,16 +250,17 @@ export function RangePage() {
       here = false;
     };
   }, [search, q]);
-  const answer = useMemo(() => (q === "" ? EVERYTHING : search ? answerTo(search, q) : failed ? FAILED : LOADING), [search, failed, q]);
+  const typing = rested !== q && search !== null && q !== "";
+  const read = useMemo(() => (q === "" ? EVERYTHING : search ? answerTo(search, q) : failed ? FAILED : LOADING), [search, failed, q]);
+  const answer = useMemo(() => (typing && search ? meanwhile(search, q, read) : read), [typing, search, q, read]);
   // A sentence that may mean anything shows nothing of what it matched until they ask, and then only the parts that read plainly on their own. A new search closes it again.
   const [opened, setOpened] = useState<string>();
   if (opened !== undefined && opened !== q) setOpened(undefined);
   useEffect(() => {
-    const timer = window.setTimeout(() => setRested(q), 500);
+    const timer = window.setTimeout(() => setRested(q), 800);
     return () => window.clearTimeout(timer);
   }, [q]);
-  const midword = rested !== q && answer.unsure?.length === 1 && typed.toLowerCase().endsWith(answer.unsure[0]!);
-  const unsure = answer.unsure !== undefined && opened !== q && !midword;
+  const unsure = answer.unsure !== undefined && opened !== q;
   const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], none = [], respelled = [], unsized = [], careful, unroasted, byName, named, described = [], sure = false } = unsure ? UNSURE : opened === q && answer.shown ? answer.shown : answer;
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
@@ -293,9 +303,9 @@ export function RangePage() {
   else if (partners.length > 0 && related.length === 0) line = `${partners.join(", ").replace(/, (?=[^,]*$)/, " and ")} ${partners.length === 1 ? "is one of" : "are among"} our brands. Ask which items and sizes we carry.`;
   else if (items.length === 0 && leads.length > 0 && (!unlisted || leads.some((lead) => lead.to))) line = onlyAsk ? "Ask us." : "Here’s where to go:";
   else if (items.length + related.length === 0) line = "We don’t see that here. Ask us.";
-  else if (!understood && !sure) line = "Closest matches. We’ll send your exact words.";
+  else if (!understood && !sure && !typing) line = "Closest matches. We’ll send your exact words.";
   // Whenever the list isn't the whole answer, the first thing under the search is a way to send it.
-  const box = q !== "" && answer !== LOADING && ((onlyAsk && !heading) || (items.length === 0 && leads.length === 0) || partners.length > 0 || (!understood && !sure)) && (onlyAsk || !leads.some((lead) => lead.ask?.question === q));
+  const box = q !== "" && answer !== LOADING && ((onlyAsk && !heading) || (items.length === 0 && leads.length === 0) || partners.length > 0 || (!understood && !sure && (!typing || items.length + related.length === 0))) && (onlyAsk || !leads.some((lead) => lead.ask?.question === q));
   // Whatever was left out, not found or not checked, one tap still sends the whole question.
   const partly = left.length + none.length + missing.length + notes.length + described.length > 0 || careful || unroasted || byName;
   // What they named is here, so it's counted. The rest of what they wrote still has its own way to us.

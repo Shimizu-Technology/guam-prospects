@@ -108,24 +108,30 @@ function Header() {
 }
 
 function Footer() {
+  // The contact page has the phone, address and hours at the top already.
+  const there = useLocation().pathname.replace(/\/$/, "").endsWith("/contact");
   return (
     <footer className="tbs-footer">
       <div className="tbs-wrap tbs-footer-grid">
         <div className="tbs-footer-main">
           <h2>Running low?</h2>
-          <a className="tbs-footer-phone" href={BUSINESS.tel}>
-            {BUSINESS.phone}
-          </a>
-          <a className="tbs-footer-mail" href={`mailto:${BUSINESS.email}`}>
-            {BUSINESS.email}
-          </a>
-          <p>
-            {BUSINESS.street}, {BUSINESS.town}
-            <br />
-            {BUSINESS.hours}
-            <br />
-            {BUSINESS.lunch}
-          </p>
+          {!there && (
+            <>
+              <a className="tbs-footer-phone" href={BUSINESS.tel}>
+                {BUSINESS.phone}
+              </a>
+              <a className="tbs-footer-mail" href={`mailto:${BUSINESS.email}`}>
+                {BUSINESS.email}
+              </a>
+              <p>
+                {BUSINESS.street}, {BUSINESS.town}
+                <br />
+                {BUSINESS.hours}
+                <br />
+                {BUSINESS.lunch}
+              </p>
+            </>
+          )}
           <nav aria-label="Footer">
             {NAV.map((n) => (
               <Link key={n.to} to={n.to}>
