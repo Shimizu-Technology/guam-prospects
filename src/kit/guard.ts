@@ -112,7 +112,7 @@ const clean = (text: string) =>
       // "Whole milk (low fat x)"
       .replace(/(?<=\([^()]*[a-z]{3}) x(?= ?\))/g, " no")
       // "Chips x doritos". "2 x taro", "2 cases x taro" and "x4" are amounts.
-      .replace(/(?<=[a-z]{3}\)? ?[,(]?)(?<!\b\d[\d.]{0,6} ?[a-z]{1,8} ?) ?\bx (?=[a-z]{4}|dr |7up\b)(?!(?:large|small|case|pack|each)[a-z]*\b)/g, " no ")
+      .replace(/(?<=[a-z]{3}\)? ?[,(]?)(?<!\b\d[\d.]{0,6} ?[a-z]{1,8} ?) ?\bx (?=[a-z]{3}|dr |7up\b)(?!(?:(?:large|small|case|pack|each|box|bag)[a-z]*|lrg|med|sml|two|ten|six|one|for|and|the|per|pcs|pkg|ctn|doz|lbs|ray)\b)/g, " no ")
       .replace(/(?<=[a-z])[-/&+](?=[a-z])/g, " ")
       .replace(/[\u2010-\u2015\u2212]/g, " - ")
       .replace(/(?<=\d),(?=\d{3}\b)/g, "")
@@ -190,7 +190,7 @@ const unsaid = (text: string) => {
     // "Out of rye so send wheat". "Out of rye so send more" and "out of rye so send 3 cases" want the rye.
     .replace(/\bout of (?!(?:stock|town|space|room|order|season)\b)([^,;.!?()]{2,40}?),? so,? (?:(?:i|we|just|please|pls|ill|well) )*(?:send|get|give|bring|take)(?: me| us)? (?=([^;.!?()]+))/g, (all, about: string, next: string) => {
       const item = next.replace(/^(?:\d+(?:\.\d+)? ?)?(?:(?:cs|cases?|boxe?s?|bags?|cartons?|dozen|dz|lbs?|of) ?\b)*/, "");
-      return !/^[a-z]{3}/.test(item) || /^(?:more|some|any|another|someone|somebody|them|the (?:usual|same|driver|truck)|asap|please|pls|today|tomorrow|now|by|help|deliver(?:y|ies)?)\b/.test(item) || about.split(" ").some((w) => w.length > 2 && w !== "the" && item.includes(w)) ? all : `${no(about)}send `;
+      return !/^[a-z]{3}/.test(item) || /^(?:more|some|any|another|someone|somebody|them|the (?:usual|same|driver|truck)|asap|please|pls|today|tomorrow|now|by|help|deliver(?:y|ies)?|for|before|this|next|by|on|in|at|to|and|again|soon|friday|monday|saturday|sunday)\b/.test(item) || about.split(" ").some((w) => w.length > 2 && w !== "the" && item.includes(w)) ? all : `${no(about)}send `;
     })
     // "Full on sprite, need coke", "we're ok on sprite. coke 5", "all set on taro". "We're ok with taro" takes it, and "ok on tuesday" is a day.
     .replace(new RegExp(`(?<![^,;.!?()] )(?:${SELF} (?:(?:are|am|still|already|pretty|totally) )*(?:good|ok|okay|full|all set|fine|stocked(?: up)?|covered)|(?:all |already |still )*(?:full|stocked(?: up)?)|all (?:good|set)) on (?!(?:it|that|this|these|those|time|price|the price|delivery|mon|tue|wed|thu|fri|sat|sun)[a-z]*\\b)([^,;.!?()]+?)(?= (?:and|but|so) ${SELF}?\\b ?(?:need|want|just|only|send)|\\s*[,;.!()]|\\s*$)`, "g"), (all, about: string) => (/[a-z]{3}/.test(about) && !/\b(?:if|or|unless|until|till|too|either|instead)\b/.test(about) ? no(about) : all))
@@ -201,7 +201,7 @@ const unsaid = (text: string) => {
     // "Sprite is out, send coke". "Sprite is out, send more" and "sprite is out, send 3 cases" want the sprite.
     .replace(/(?<![^,;.!?()])([^,;.!?()]{2,40}?) (?:is|are) out,? (?:so )?(?:(?:i|we|just|please|pls) )*(?:send|get|give|bring|need|want)(?: me| us)? (?=([^;.!?()]+))/g, (all, about: string, next: string) => {
       const item = next.replace(/^(?:\d+(?:\.\d+)? ?)?(?:(?:cs|cases?|boxe?s?|bags?|cartons?|dozen|dz|lbs?|of) ?\b)*/, "");
-      return !/[a-z]{3}/.test(about) || !/^[a-z]{3}/.test(item) || /^(?:more|some|any|another|someone|somebody|them|the (?:usual|same|driver|truck)|asap|please|pls|today|tomorrow|now|by|help|deliver(?:y|ies)?)\b/.test(item) || about.split(" ").some((w) => w.length > 2 && w !== "the" && item.includes(w)) ? all : `${no(about)}send `;
+      return !/[a-z]{3}/.test(about) || !/^[a-z]{3}/.test(item) || /^(?:more|some|any|another|someone|somebody|them|the (?:usual|same|driver|truck)|asap|please|pls|today|tomorrow|now|by|help|deliver(?:y|ies)?|for|before|this|next|by|on|in|at|to|and|again|soon|friday|monday|saturday|sunday)\b/.test(item) || about.split(" ").some((w) => w.length > 2 && w !== "the" && item.includes(w)) ? all : `${no(about)}send `;
     })
     .replace(/(?<![^,;.!?()])enough (?!(?:for|to|of|is)\b)((?![^,;.!?()]* (?:for|to)\b)[a-z][^,;.!?()]{2,40}?)(?=[,;.] ?(?:(?:i|we|just|only) )*(?:need|send|want|get|give)\b)/g, (_, about: string) => no(about))
     // "Prefer coke over sprite", "said no to sprite, yes to coke", "stop the sprite order"
