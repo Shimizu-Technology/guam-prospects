@@ -97,7 +97,7 @@ export function AskPage() {
   const asking = unwanted(draft);
   const picked = (asking ? undefined : QUICK.find((q) => q.ask.about === draft.about)?.cut) ?? (said === null ? [] : ["tomahawk", "tenderloin", "strip", "brisket"]).map(cutById).find((cut) => !said?.out.has(cut.id) && !said?.doubt.has(cut.id) && (!asking || suits(draft.text, cut)));
   /** "Brisket, not smoked" and "brisket, no bacon" get the raw one. */
-  const picture = picked && ((said?.uncooked || said?.cooking || said?.undish.size ? `${picked.id}-raw` : `row-${picked.id}`) as StillName);
+  const picture = picked && ((said?.uncooked || said?.cooking || picked.dishes.some((d) => said?.undish.has(d.name)) ? `${picked.id}-raw` : `row-${picked.id}`) as StillName);
   /** Something outside the form was pressed, so the form comes back if the message was showing. */
   const leavePreview = () => {
     if (!preview.on) return;

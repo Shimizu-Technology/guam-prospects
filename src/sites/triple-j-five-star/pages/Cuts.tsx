@@ -252,7 +252,7 @@ function Answer({ found, anyway, onAnyway }: { found: Found; anyway: boolean; on
           <div className="fs-rows">
             <h2>Or start from these</h2>
             {/* Picked from the list after typing only "40 lb for Friday", it's the item. After "oxtail", it only comes close. */}
-            <Rows items={CUTS} typed={typed} near={() => missing} alone={alone} />
+            <Rows items={CUTS.filter((c) => !typed.out.has(c.id))} typed={typed} near={() => missing} alone={alone} />
           </div>
         )}
       </div>

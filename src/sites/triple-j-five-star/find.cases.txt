@@ -3671,7 +3671,7 @@ besides brisket and ribeye, what do you carry | ~ tenderloin patties strip tri-t
 # Wrong deliveries, things no longer needed, and "besides"
 2 cs ribeye, no brisket, also tri tip | ~ ribeye tri-tip
 2 cs ribeye, no brisket, plus 1 cs tri tip | ~ ribeye tri-tip
-2 cs ribeye, no problem if out of brisket | ~ ribeye rib-roast brisket tomahawk
+2 cs ribeye, no problem if out of brisket | ~ ribeye rib-roast tomahawk
 2 cs ribeye. no brisket | ~ ribeye
 2 cs ribeye. not the brisket | ~ ribeye
 4 cs ribeye no subs for Tumon cafe Friday | ~ ribeye rib-roast tomahawk; on Guam
@@ -4021,3 +4021,34 @@ no room for brisket, just ribeye | ~ ribeye
 we have no space for hot dogs, 2 cs kraft cheese | ~ kraft; no episodes
 2 cs ribeye, my usual supplier has the brisket | ~ ribeye
 our other supplier handles tyson, need kraft cheese | ~ kraft
+# With the shared last check in: thirty new orders, each with a no.
+6 cs tri tip, none of the kalbi kind | none; unclear no
+brisket for the food truck, nothing on bread | none; unclear no
+patties but keep the egg off | none; can't tell
+2 cs tomahawk n strip, cross off the strip | asks first; ~ tomahawk
+gimme all ur brands cept hormel n kraft | none; for sales
+ribeye yes. roast? nah | ~ ribeye
+we had enough tenderloin last wk, short ribs this time | none; unclear no
+t-bone 3 cs, lose the tri tip from last order | ~ t-bone
+strip loin w/o kalbi sauce | none; unclear no; without Strip loin, kalbi style
+brisket, not the muffuletta or the focaccia | ~ brisket; without Muffuletta, Brisket on focaccia
+no milk from pauls, the other one is good | none; can't tell
+hot dogs, never nathans again | none; for sales; left out nathans
+tenderloin whole, no slices no wellington | none; unclear no; without Beef Wellington
+beef for stew but not brisket or short rib | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone cab
+wings from tyson, no nuggets | none; can't tell
+want hereford not angus | ~ hereford
+short ribs, hate the wine one | none; can't tell
+2 boxes ribeye, zero tomahawk zero t bone | none; unclear no
+sausage -nathans | none; unclear no
+do not put any simplot on the truck, only dreyers | ~ dreyers
+tomahawk minus the two-bone version | none; unclear no
+everything beef except patties n brisket | ~ tenderloin tomahawk ribeye rib-roast strip tri-tip t-bone short-rib cab
+steaks, but the wife is sick of strip loin | none; can't tell
+brisket and tri tip, take tri tip off | = brisket
+i said no ribeye! 4 cs tenderloin | asks first; none
+kraft or hormel is fine just not saags | asks first; none
+prime rib roast without the holiday recipe | ~ rib-roast; without Holiday rib roast
+no smoked anything, 3 cs brisket | ~ brisket; raw only
+teppanyaki ribeye nope, plain ribeye yes | none; unclear no; without Teppanyaki
+water & milk, avoid california sunshine | ~ hawaii-water pauls

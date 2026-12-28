@@ -15,7 +15,7 @@ export async function load() {
   function answer(query) {
     const found = find(query);
     const { typed, named, closest } = found;
-    const items = [...named, ...closest, ...(found.start ? CUTS : [])];
+    const items = [...named, ...closest, ...(found.start ? CUTS.filter((c) => !typed.out.has(c.id)) : [])];
     const rows = items.map((item) => ({ id: item.id, ...askAbout(item, typed, !named.includes(item)) }));
     /** Every episode the answer would link to. */
     const links = items.flatMap((i) => (i.kind === "cut" ? dishesFor(i, typed.undish, found.cooking || found.bare).map((d) => d.watch) : i.kind === "episode" ? [i.watch] : []));

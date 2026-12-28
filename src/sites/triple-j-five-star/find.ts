@@ -1,10 +1,12 @@
 import { dietRequest, FOODS, putOff, saysNo } from "../../kit/diet";
+import { ruledOut as refusedIn } from "../../kit/guard";
 import { splitOrder } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold } from "../../kit/search";
 import { BRANDS, CUTS, EPISODES, itemById, ITEMS, type Item } from "./data";
 import { EPISODE_FACTS } from "./episodes";
 import type { Island } from "./island";
+import site from "./site.json";
 import { COMMON, HARSH, sour } from "./sour";
 import { begins, guess, inFull, isFood, KINDS, keyOf, KNOWN, LONGEST, plainWord, senseOf, single, type Sense } from "./words";
 
@@ -1305,7 +1307,33 @@ function setAside(said: string): Aside {
 }
 /** What they typed, with anything this page can't answer set to one side. Every page reads it here, so the rows, the picked item and the message agree. */
 export function read(text: string): Typed {
-  return { ...setAside(text).typed, raw: text.trim() };
+  return checked({ ...setAside(text).typed, raw: text.trim() }, text);
+}
+/** Everything a row says for itself, and whose beef it is. "Beef" stays out: "no beef, just brisket" is about the rest of it. */
+const printed = (item: Item) => (item.kind === "cut" ? `${item.name}, Certified Angus` : item.kind === "episode" ? `${item.name}, ${inside(item.watch)}` : item.name);
+const inside = (watch: string) => {
+  const facts = EPISODE_FACTS[watch.split("=")[1] ?? ""];
+  return facts ? `${facts.how} ${facts.foods}` : "";
+};
+const PICTURES: Record<string, string> = site.imagery.stills;
+/** A dish link, with what goes in it. The first one is the dish in the row's picture, so what the picture shows counts too. */
+const DISH_SAYS = CUTS.flatMap((cut) => cut.dishes.map((d, i) => ({ of: cut, name: d.name, says: `${d.name}, ${d.short ?? ""}, ${inside(d.watch)}, ${i === 0 ? (PICTURES[`row-${cut.id}`] ?? "").replace(/\bcut\b/g, "") : ""}` })));
+/**
+ * The last check looks for a no and then what comes after it. Three ways of talking put them the other way round, so those are put
+ * plainly first: "brisket, no. Ribeye, yes", "tri-tip if there's no strip loin" (both are wanted), and "no bone: ribeye, strip loin".
+ */
+const ANSWERS_AFTER = /^(?!\s*(?:yes|no|not)\b)(?=[^]*\byes\b)[^]*\b(?:yes|no|nope|nah)\W*$/iu;
+const forCheck = (said: string) =>
+  (ANSWERS_AFTER.test(said) ? said.replace(/(?<=[\p{L}\d][®’'"]?\s*[:=(?–—-]?\s*)\b(?:no|nope|nah)\b(?=\W|$)/giu, ".") : said)
+    .replace(/\bif (?:(?:there(?:[’']?s| is| are)|you(?:[’']ve)?(?: have| got)?|u(?: have| got)?) )?(?:not?|none)\b/giu, "or")
+    .replace(/\b(?:no|not|cancel|skip|(?:do ?n[’']?t|do not) (?:need|want)|not for (?:us|me))(?=[^\S\n]*(?:[\n.,;?!)/]|$))/giu, "")
+    .replace(/\b(no|not|without) (bones?|smoked|grilled|cooked): ?/giu, "$1 $2. ");
+/** The last check. Whatever the search made of it, a row, dish or picture that says everything they said no to stays off the page. It only takes away. */
+function checked(typed: Typed, text: string, rows: Item[] = CUTS): Typed {
+  const said = forCheck(text);
+  const out = ITEMS.filter((item) => refusedIn(said, printed(item))).map((item) => item.id);
+  const undish = DISH_SAYS.filter((d) => rows.includes(d.of) && !typed.out.has(d.of.id) && !out.includes(d.of.id) && refusedIn(said, d.says)).map((d) => d.name);
+  return out.length + undish.length === 0 ? typed : { ...typed, out: new Set([...typed.out, ...out]), undish: new Set([...typed.undish, ...undish]) };
 }
 
 const DISHES = CUTS.flatMap((c) => c.dishes);
@@ -1658,10 +1686,14 @@ const unkind = (said: string) => sorry(said.replace(KIND_FRONT, "")).replace(KIN
 
 /** The last check on what's about to be drawn: nothing they ruled out, whatever put it there. The rows, the count, the pictures and "Show what we matched" all come from here, and the picked item reads the same list. */
 export function find(said: string): Found {
-  const found = answer(said);
-  const may = allowed(found.typed);
+  const first = answer(said);
+  const typed = checked(first.typed, said, first.cooking || first.bare ? [] : first.start ? CUTS : [...first.named, ...first.closest]);
+  const may = allowed(typed);
+  const some = first.named.length + first.closest.length > 0;
+  // Nothing left to show: their own words go to sales.
+  const found = some && ![...first.named, ...first.closest].some(may) ? { ...first, browse: undefined, noBeef: false, unsure: true, why: "no" as const } : first;
   const inIt = found.why === "diet" && !found.typed.pieces.some(is("claim")) && (DIET_WORDS.test(said) || ALLERGEN.test(fold(said)));
-  return { ...found, inIt, named: found.named.filter(may), closest: found.closest.filter(may) };
+  return { ...found, typed, inIt, named: found.named.filter(may), closest: found.closest.filter(may) };
 }
 
 function answer(said: string): Found {
