@@ -1,6 +1,6 @@
 /** What the search shows while a name is still being typed. Any beginning of a listed name or word is a match, and nothing says it failed until they stop. */
 import { GROUPS, PRODUCTS, type Product } from "./data";
-import { lastCheck, searchProducts, type Found } from "./find";
+import { lastCheck, reading, searchProducts, type Found } from "./find";
 
 const simple = (text: string) =>
   text.normalize("NFKD").replace(/[\u0300-\u036f’‘`´']/g, "").toLowerCase().replace(/&/g, " and ").replace(/(?<!\d)\.|\.(?!\d)|[^a-z0-9.]+/g, " ").trim();
@@ -51,9 +51,11 @@ const A_NO = /\b(?:no|not|non|nor|neither|never|without|w\/o|except|besides|minu
 const show = (f: Found, items: Product[]): Found => ({ kind: items.length > 0 ? "items" : "none", items, close: [], places: f.places, parts: f.parts, missing: [], gone: f.gone, named: f.named });
 
 /** While they type: rows, or one neutral line. What we don't list and what we can't tell wait until they stop. */
-export const whileTyping = (typed: string): Found => lastCheck(typed, begun(typed));
-function begun(typed: string): Found {
-  const f = searchProducts(typed);
+export const whileTyping = (typed: string): Found => lastCheck(typed.trimEnd(), begun(typed), true);
+function begun(sofar: string): Found {
+  // "Coke no" may be on its way to anything, so the Coke stays until they've said what.
+  const typed = sofar.replace(/(?<=\S)\s+(?:n|no|not|non)\s*$/i, "");
+  const f = reading(typed);
   const rows = f.held ? [] : [...f.items, ...f.close];
   if (A_NO.test(typed) || f.gone.length > 0) return { ...show(f, rows), head: f.items.length > 0 ? f.head : undefined };
   const start = beginnings(typed);

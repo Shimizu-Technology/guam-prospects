@@ -2213,8 +2213,8 @@ export function searchProducts(typed: string): Found {
 const ROW_KIND: Record<string, string> = { milk: "milk", water: "water", sparkling: "sparkling", coffee: "iced coffee", icecream: "ice cream", milkshake: "milkshake shake", smoothie: "smoothie", dairy: "dairy", soda: "soda", sports: "sports drink", tea: "tea", juice: "juice" };
 const ROW_FORM: Partial<Record<Form, string>> = { bib: "fountain syrup bag in box", base: "fountain base", concentrate: "fountain concentrate", can: "can", bottle: "bottle", carton: "carton", jug: "jug", tub: "tub" };
 const PRINTED = new Map(LIST.map((e) => [e.p, [e.p.name, e.p.full, e.p.pack, e.p.kind, e.p.flavors, /coke/.test(e.p.id) ? "Coke Coca-Cola" : "", ROW_FORM[e.form], ...[...e.cats].map((cat) => ROW_KIND[cat])].filter(Boolean).join(" , ")]));
-/** Sizes the kit treats as everyday words, kept as words of their own: "no quart cartons" is about quarts, not every carton. A box's count isn't a size. The check also ends a no at a dot, so "2.5" is one word here. */
-const sized = (text: string) => text.replace(/(\d)\.(?=\d)/g, "$1point").replace(/\bquarts?\b/gi, "quartsize").replace(/\bgal(?:lon)?s?\b/gi, "gallonsize");
+/** Sizes the kit treats as everyday words, kept as words of their own: "no quart cartons" is about quarts, not every carton. "No gallons" isn't about a 1.6 gal jug. A box's count isn't a size. */
+const sized = (text: string) => text.replace(/\bquarts?\b/gi, "quartsize").replace(/(?<!\d\.\d ?)\bgal(?:lon)?s?\b/gi, "gallonsize");
 const printed = (p: Product) => sized((PRINTED.get(p) ?? p.name).replace(/, (?:24 to a box|two 12-packs)/, ""));
 /** Their words for the last check. What isn't a no to an item is said plainly first, since the check reads words and not meanings. */
 const meant = (typed: string) => {
@@ -2222,16 +2222,11 @@ const meant = (typed: string) => {
   // "No soda, just Coke": the Coke is one kind of it, and all they'd like.
   if (one && justOne(typed)) return one;
   return sized(typed
-    // They ran out, and want more.
-    .replace(/\bno more ([^,.;!?\n]{2,40}[,;.]? (?:we )?(?:need|send|want|order) (?:\d+|more|some)\b(?! \w+ of\b)(?: (?:cases?|cs|boxes|more|asap|please|pls))*[\s.!]*$)/i, "$1")
-    // "Coke if no Sprite", "Sprite if you have it, if not Fanta": either will do.
-    .replace(/\bif (?:no|not)\b/gi, "or")
     // The no is over before the next item starts.
-    .replace(/([^,.;:!?\n]+)\? *no[.!]/gi, "no $1.").replace(/\b(?:do not|don[’']?t) (?:want|need)(?= *[.;!])/gi, "").replace(/(?<=\b(?:this (?:time|week)|today)),/gi, ".")
+    .replace(/(?<=\b(?:this (?:time|week)|today)),/gi, ".")
     .replace(/ instead of \d+(?=[\s.!]*$)/i, "")
     .replace(/\b([a-z]+) no (?=[a-z]+ yes\b)/gi, "no $1. ")
-    .replace(/\b(?:no|non)[ -]?fat\b/gi, "skim")
-    .replace(/\b(?:small|little|mini|tiny) (?:cartons?|ones?|size)\b/gi, "250 ml"));
+    .replace(/\b(?:no|non)[ -]?fat\b/gi, "skim"));
 };
 /** A no in brackets is about the item in front of it, unless it ends the order. */
 const forRow = (text: string, p: Product) => {
@@ -2239,13 +2234,13 @@ const forRow = (text: string, p: Product) => {
   return text.replace(BRACKET_NO, (all, at: number) => (/^[\s.!?]*$/.test(text.slice(at + all.length)) || plain(text.slice(0, at).split(/[,;\n]|\band\b/).at(-1) ?? "").split(" ").some((w) => own.has(w)) ? all : " "));
 };
 /** Whether their words say no to something this row prints. A gallon pack is made of quarts, so asking for gallons keeps it. */
-const hides = (text: string, p: Product) => ruledOut(forRow(text, p), /gallonsize/.test(text) && p.id.endsWith("-gallon") ? printed(p).replace(/quartsize/g, "") : printed(p));
+const hides = (text: string, p: Product, typing = false) => ruledOut(forRow(text, p), /gallonsize/.test(text) && p.id.endsWith("-gallon") ? printed(p).replace(/quartsize/g, "") : printed(p), typing);
 export const saidNoTo = (typed: string, p: Product) => hides(meant(typed), p);
-/** The kit's own last check. It only takes rows away. With none left, their words go to a person. */
-export function lastCheck(typed: string, f: Found): Found {
+/** The kit's own last check. It only takes rows away. With none left, their words go to a person. While they're still typing, "coke no" isn't a no yet. */
+export function lastCheck(typed: string, f: Found, typing = false): Found {
   if (!firstOf(f) && !f.held) return f;
   const text = meant(typed);
-  const out = new Set([...f.items, ...f.close, ...(f.held?.items ?? []), ...(f.held?.close ?? [])].filter((p) => hides(text, p)));
+  const out = new Set([...f.items, ...f.close, ...(f.held?.items ?? []), ...(f.held?.close ?? [])].filter((p) => hides(text, p, typing)));
   if (out.size === 0) return f;
   const keep = (rows: Product[]) => rows.filter((p) => !out.has(p));
   const trim = (g: Found): Found => {
@@ -2315,7 +2310,8 @@ function onlyNos(typed: string, f: Found): Found {
     const out = pieces.slice(0, -1).flatMap((piece) => search(piece).items);
     if (out.some((p) => kind.includes(p)) && kind.some((p) => !out.includes(p))) return f;
   }
-  const no = new Set(pieces.flatMap((piece) => search(piece).items));
+  // "No Coke and spr" is on its way to Sprite, or a slip for it.
+  const no = new Set(pieces.flatMap((piece, i) => { const g = search(piece); return g.items.length > 0 || i === 0 || /,/.test(joins[i - 1] ?? "") ? g.items : g.close; }));
   if (!rows.some((p) => no.has(p))) return f;
   return { ...f, kind: "none", items: [], close: [], parts: [], missing: [], sister: undefined, head: undefined, held: undefined, say: UNSORTED, gone: [...new Set([...f.gone, ...no])], named: sideOf({ ...f, named: undefined, items: [...no], close: [] }) ?? "both" };
 }
