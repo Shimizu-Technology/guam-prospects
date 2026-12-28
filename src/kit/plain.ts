@@ -288,7 +288,7 @@ const LONG_WORD = /([a-z]{40})[a-z]+/g;
 function wordsOf(part: string, ranOut = false): string[] {
   // "Hi, this is Ana. Is shrimp in?": a name, by its capital.
   const unnamed = part.replace(/\b([Tt]his is|[Mm]y name is|[Mm]y name['’]?s|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) [A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1");
-  const typed = spellNo(unnamed.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before").replace(/\bp\. ?o\.? ?(?=#|\d|no\b|number\b)/g, "po ").replace(/\be[- ]mail/g, "email").replace(/(?<=\d)s\b/g, "").replace(/(?<=\d )c s\b/g, "cs").replace(/\bc\/s\b/g, "cs").replace(/(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/g, " ")
+  const typed = spellNo(unnamed.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before").replace(/(?<=\d ?)z\b/g, "oz").replace(/\bp\. ?o\.? ?(?=#|\d|no\b|number\b)/g, "po ").replace(/\be[- ]mail/g, "email").replace(/(?<=\d)s\b/g, "").replace(/(?<=\d )c s\b/g, "cs").replace(/\bc\/s\b/g, "cs").replace(/(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/g, " ")
   .replace(/\bland o ?lakes\b/g, "lakes").replace(/\bp ?(?:&|n|and|\/) ?d\b/g, "peeled").replace(/\b(crinkle|straight|steak|waffle|curly|shoestring|french|julienne|cent(?:er|re)|thick|thin|fresh|pre|precision|bone)[ -]cut\b/g, "$1");
   const said = ranOut ? typed.replace(/^ ?(?:(?:hi|hey|hello|we|i|so|ok|sorry)[ ,.!]*)*(?:dont|do not) have enough (?=(?:[\w&]+(?![\w&]) ?){1,4}$)|\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|\bno (?=(?:[\w&]+ ){1,3}(?:in|at|on|behind) (?:the|our|my) (?:cooler|fridge|bar|freezer|stockroom|storeroom|back|pantry|kitchen|store|shop|shelf|shelves|counter|case|chiller)\b)|^ ?(?:(?:hi|hey|hello|weve got|theres|there is|we|have|got|so|ok)\b[ ,.!]*)*no more (?=.* (?:on|at|in|behind) |(?:[\w&]+(?![\w&]) ?){1,3}$)|\bno (?:more )?(?=(?:[\w&]+ ){1,3}left\b)|(?<=\bno (?:more )?(?:[\w&]+ ){1,3})left\b/g, " ") : typed;
   return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];
@@ -338,6 +338,18 @@ const sentences = (text: string) => { const all = text.split(/[.!?;\n]+\s+|\n+/)
 /** In an order we're unsure of, words that may mean "not this one": "shrimp can wait", "we still have shrimp", "last time you sent shrimp". */
 const DOUBT = /\b(?:subtract\w*|deduct\w*|delet\w*|eliminat\w*|withh[eo]ld\w*|banish\w*|purg(?:e|es|ed|ing)|shun\w*|str(?:ike|iking|uck|icken)(?! anywhere)|rescind\w*|retract\w*|evict\w*|weed(?:ed|ing)? out|(?:has|have|gotta|needs?) to go(?! (?:to|out|with|in|on|by)\b)|reek\w*|stink\w*|suck\w*|smell\w*|waits?|waited|waiting|still|already|later|pause\w*|skip\w*|avoid\w*|sent|before|was|were|had|but|except|whatever|only if|unless|sitting|full of|stocked up|plenty|no(?!odles?\b|ri\b|rth|tice|tes?\b|vember|rmal|zzle|n[a-z]|vel|w\b|on\b|ugat|isette|pal)[a-z]{4,})\b/;
 
+/** "last week 2 cs taro, this week 3 cs pita": the pieces about last time. With "same" or "again" we can't tell, so every piece counts. */
+function lastTime(parts: readonly string[]): readonly string[] {
+  const PAST = /^\W*(?:(?:so|but|and|we|i) )*last (?:time|week|month|order|delivery|year)\b(?!['\u2019]?s)|(?<!\b(?:like|as|from|since|than|the|our|my|your) )\blast (?:time|week|month|order|delivery|year)\W*$/i;
+  const NOW = /\bthis (?:time|week|month|order|delivery|year|round)\b/i;
+  const past = parts.filter((part) => PAST.test(part) && !NOW.test(part));
+  if (!past.length || !parts.some((part) => NOW.test(part) && !PAST.test(part))) return [];
+  return parts.some((part) => /\b(?:same|again|repeat|more|another|usual)\b/i.test(part)) ? parts : past;
+}
+
+/** "Besides taro we also need pita": they want both, so we read it as "with taro". Not "besides taro, what else do you have?" */
+const ALSO_NEED = /^(\W*(?:(?:hi|hello|hey|so|and|please|pls|good (?:morning|afternoon|evening|day))[\s,]+)*)(?:besides|aside from|other than)(?= [^.;?\n]{2,60}\b(?:also|too|as well)\b)(?![^.;\n]*\b(?:what|which|any|anything|else|no|not|never|don['\u2019]?t)\b)/i;
+
 /**
  * What "Show what we matched" may list when `unsureWords` found something: the items of the order that read plainly on their own.
  * "rice only, shrimp can wait" gives ["rice only"]. Match only these, never the whole text. When it gives [], leave the button out and offer Ask.
@@ -347,6 +359,7 @@ const DOUBT = /\b(?:subtract\w*|deduct\w*|delet\w*|eliminat\w*|withh[eo]ld\w*|ba
 export function partsToShow(all: readonly string[], matched: (part: string) => boolean, knows?: (word: string) => boolean, text?: string): string[] {
   const asking = knows && whoAsks(all[0] ?? "", knows).trimStart();
   if (asking) return partsToShow([(all[0] ?? "").trimStart().slice(asking.length), ...all.slice(1)], matched, knows, text);
+  if (text && ALSO_NEED.test(text)) return partsToShow(all.map((part) => part.replace(/\b(?:besides|aside from|other than)\b/i, "with")), matched, knows, text.replace(ALSO_NEED, "$1with"));
   const last = all.at(-1) ?? "";
   const signed = knows && (signOff(last, knows) || (text && all.length > 1 && last === signOff(text, knows).replace(/^[\s,.!-]+/, "") ? last : ""));
   if (signed) return partsToShow([...all.slice(0, -1), last.slice(0, last.length - signed.length)].filter((part) => /[\p{L}\d]/u.test(part)), matched, knows, text?.slice(0, text.length - signOff(text, knows).length));
@@ -377,7 +390,9 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   // "no X, Y instead", "X is too expensive, Y instead": a thing they want, once they've said what it replaces.
   const REPLACED = /\b(?:too (?:expensive|pricey|costly|much|sweet|salty|spicy|big|small)|no|not|skip|cancel|drop|without|hold|out of)\b/i;
   const sideOfSwap = (part: string) => (REPLACED.test(parts[parts.indexOf(part) - 1] ?? "") && !REPLACED.test(part) ? part.replace(/ instead(?=\W*(?:(?:please|pls|thanks?)\W*)?$)/i, "") : part);
+  const past = lastTime(parts);
   const clear = (part: string) => {
+    if (past.includes(part) || /^\W*(?:besides|aside from|other than)\b/i.test(part)) return false;
     part = sideOfSwap(part);
     if (dashed && /[a-z\d)] [-\u2013\u2014] ?[a-z]/i.test(part)) return false;
     // "2 cs X before Friday", "call before delivery": a time, not something they had before.
@@ -448,6 +463,9 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     // "swap X for Y", "instead of X, Y": the no is about X alone.
     if (/^\W*(?:for|with|to) \p{L}/iu.test(part) && /(?<!\p{L})(?:swap|switch|replace|trade|change) [^.;!?\n]*$/iu.test(parts[at - 1] ?? "")) refusing = false;
     else if (sideOfSwap(part) !== part) refusing = false;
+    // "do not include X with my Y", "last time X, this time Y"
+    else if (matched(part) && /^\W*with (?:my|our|this) /i.test(part) && /\b(?:don['\u2019]?t|do not) (?:include|send|put|add|bring) [^,.;!?\n]*$/i.test(parts[at - 1] ?? "")) refusing = false;
+    else if (past.length && past.length < parts.length && /\bthis (?:time|week|month|order|delivery|year|round)\b/i.test(part) && !past.includes(part)) refusing = false;
     else if (/^\W*(?:(?:so|but|and|please|pls) )?instead of [^,.;!?\n]*$/i.test(parts[at - 1] ?? "") && at === 1 && parts.length === 2) refusing = false;
     if (packing(part)) {
       refusing = true;
@@ -496,6 +514,8 @@ export function unsureWords(text: string, knows: (word: string) => boolean, part
   if (asking) return unsureWords(text.slice(asking.length), knows, parts.map((part, at) => (at === 0 && part.startsWith(asking.trimStart()) ? part.slice(asking.trimStart().length) : part)), matched);
   const signed = signOff(text, knows);
   if (signed) return unsureWords(text.slice(0, -signed.length), knows, parts.map((part, at) => (at === parts.length - 1 && part.endsWith(signed.trimEnd()) ? part.slice(0, -signed.trimEnd().length) : part)).filter((part) => /[\p{L}\d]/u.test(part)), matched);
+  if (ALSO_NEED.test(text)) return unsureWords(text.replace(ALSO_NEED, "$1with"), knows, parts.map((part) => part.replace(/\b(?:besides|aside from|other than)\b/i, "with")), matched);
+  if (lastTime(parts).length) return ["last"];
   // The order may be cut between "Treet is out" and "need 3 cases", so this one is read from the whole text.
   const ranOut = text.toLowerCase().search(RAN_OUT) >= 0;
   const words = (part: string) => wordsOf(part, ranOut);
