@@ -229,16 +229,19 @@ export default function List() {
   const ask = useAsk();
   const typed = search.text.trim();
   const picked = GROUPS.find((g) => g.id === search.group);
-  // A long order takes a moment to read, and the box never waits for it.
-  const reading = useDeferredValue(search.text);
+  // The rows change with the words, so nobody can tap one the box no longer asks for.
+  // Only a long order takes a moment to read. The box doesn't wait for it, and the old rows are hidden until it's read.
+  const later = useDeferredValue(search.text);
+  const reading = search.text.length > 200 ? later : search.text;
+  const old = reading !== search.text;
   const reader = useReader(Boolean(typed));
   const heard = useMemo<Heard<Item>>(() => {
     if (!reading.trim()) return { kind: "list", matches: ITEMS, near: [] };
     // Until it can be read, and if it never can, nobody guesses at it. Asking works either way.
     return typeof reader === "function" ? reader(reading) : { kind: "need", matches: [], near: [] };
   }, [reading, reader]);
-  const loading = reader === null && Boolean(reading.trim());
-  const searching = heard.kind !== "list";
+  const loading = Boolean(typed) && (reader === null || !reading.trim());
+  const searching = loading || heard.kind !== "list";
 
   /** When a sentence might mean "no", its rows wait until they ask for them. The next search closes them again. */
   const [shown, setShown] = useState<string | null>(null);
@@ -316,7 +319,7 @@ export default function List() {
   const near = all ? heard.near : here(heard.near);
   /** The rows don't say everything they typed, or no one row is all of it, so asking comes first. */
   const askFirst = Boolean(heard.leftover || heard.several);
-  const empty = searching && (waits || heard.kind !== "foods");
+  const empty = searching && (loading || waits || heard.kind !== "foods");
   const total = heard.matches.length;
   const closest = total === 0 || !heard.exact?.length;
   // The rows don't say whose they are, so a brand is always a question.
@@ -390,7 +393,15 @@ export default function List() {
           </Steel>
         </div>
 
-        <div className="results" id="results">
+        <div
+          className="results"
+          id="results"
+          data-old={old || undefined}
+          onClickCapture={(e) => {
+            // A row that was found for other words can't be asked about.
+            if (box.current && box.current.value !== reading && (e.target as HTMLElement).closest(".rows")) e.stopPropagation();
+          }}
+        >
           <p className="sr-only" role="status">
             {!searching
               ? picked

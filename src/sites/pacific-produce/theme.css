@@ -835,6 +835,10 @@
     object-fit: cover;
     border-radius: 12px;
   }
+  /* Found for words that have changed since. */
+  & .results[data-old] .rows {
+    visibility: hidden;
+  }
   & .rows li {
     border-bottom: 1px solid var(--line);
   }
