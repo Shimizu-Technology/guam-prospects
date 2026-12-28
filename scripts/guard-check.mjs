@@ -13,6 +13,7 @@ const CASES = {
   "powder no jars": [["PB2 Original Powdered Peanut Butter 16 oz, 6 jars per case"], ["Taro powder 3 lb bag"]],
   "beer except ipa or any wheat beer": [["Wheat beer", "IPA"], ["Lager", "Light beer"]],
   "beer (x lager)": [["Lager"], ["Stout"]],
+  "bagels (x hot dog buns)": [["Hot Dog Buns 8 count"], ["Plain bagels"]],
   "no coke, just coke zero": [[], ["Coke Zero 12 oz cans"]],
   "sprite no sugar": [[], ["Sprite Zero Sugar 12 oz"]],
   "gloves without powder": [["Vinyl gloves, powdered"], ["Vinyl gloves, powder free"]],
