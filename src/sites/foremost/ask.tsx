@@ -92,10 +92,11 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const doubts = (now: string) => {
     const at = ours.get(request) ?? (inquiry.ours ? 0 : -1);
     if (item === undefined || now === kept) return false;
-    // They kept it once, so only a new no counts.
-    const added = kept === undefined ? undefined : written(kept, now);
-    if (added !== undefined && !leavesOut(item, added) && !/\b(?:no|not|cancel|skip|stop|remove)\b/i.test(added)) return false;
-    return leavesOut(item, theirs(now, at, suggested), now !== inquiry.question && (at < 0 || suggested === 0)) || (added !== undefined && leavesOut(item, added));
+    const turnsDown = (said: string) => leavesOut(item, theirs(said, at, suggested), said !== inquiry.question && (at < 0 || suggested === 0));
+    if (kept === undefined || !turnsDown(kept)) return turnsDown(now);
+    // They kept it with those words there, so only a new no counts.
+    const added = written(kept, now);
+    return leavesOut(item, added) || (/\b(?:no|not|cancel|skip|stop|remove)\b/i.test(added) && turnsDown(now));
   };
   const doubted = doubts(words);
   const about = off ? [] : inquiry.about;
