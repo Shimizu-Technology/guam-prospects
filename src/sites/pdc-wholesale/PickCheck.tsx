@@ -18,7 +18,7 @@ function asksForAnother(picked: string, text: string): boolean {
   const found = find.findItems(items, text);
   const shown = [...found.list, ...found.near.flatMap(({ list }) => list), ...(found.lines ?? []).flatMap((line) => [...line.list, ...line.near.flatMap(({ list }) => list)])];
   if (shown.includes(item)) return false;
-  return find.outOf(items, text).out.some(({ is }) => is(item)) || (shown.length > 0 && !BOTH.test(text));
+  return find.refusesRow(text, item) || find.outOf(items, text).out.some(({ is }) => is(item)) || (shown.length > 0 && !BOTH.test(text));
 }
 
 /**

@@ -92,6 +92,7 @@ const BELONGS: Record<string, Group["has"]> = {
   brown: named(/^potato russet|^mushroom (?:shiitake|portobello|maitake|king|cello)/),
   purple: named(/^(?:cabbage|onion) red|^radicchio|^beets red/),
   // Tim Tams, fudge and a cookies and cream are all part chocolate.
+  coffee: named(/coffee|jamocha/),
   chocolate: named(/choco|tim tam|fudge|mocha|rocky road|cookies? (?:& cream|monster)|twix|snickers|milky way|musketeers|m&m|mars pods|nutella|arnott's delta/),
   chicken: (item) => item.category === "poultry" && !/duck|lamb|turkey/i.test(item.name),
   leg: named(/drumstick|\bleg\b/, /poultry/),

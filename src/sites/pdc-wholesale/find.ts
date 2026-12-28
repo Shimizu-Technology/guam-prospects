@@ -1,10 +1,11 @@
 import { dietRequest, FOODS as COMMON, saysNo, signature, spellNo, type DietRequest } from "../../kit/diet";
+import { refusals, ruledOut as printsRefused } from "../../kit/guard";
 import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold, searchItems } from "../../kit/search";
 import { asking } from "./asks";
 import { basesIn, cutBase, cutForm, cutLinks, kindOf, readWork, withDraft, type CutTo, type Work } from "./cutting";
-import { fullName, type Item } from "./data";
+import { fullName, shelfOf, type Item } from "./data";
 import type { Ask } from "./hooks";
 import { belongs, namesAnother, VARIETY } from "./groups";
 import { readRequest, type Request } from "./request";
@@ -811,7 +812,52 @@ function lastLook(items: Item[], query: string, found: Found): Found {
 }
 
 /** What's in the catalog for this, best first. When the sentence isn't a plain search or order, nothing is, until they ask to see it. */
-export function findItems(items: Item[], query: string): Found {
+export const findItems = (items: Item[], query: string): Found => lastCheck(query, searched(items, query));
+/**
+ * All that a row prints about itself: its name, brand, pack and kind. A shelf of two kinds ("Gum and mints") doesn't say which one
+ * it is, and the note under a row is how to order it.
+ */
+function printedOn(item: Item): string {
+  const shelf = shelfOf(item.category)?.label ?? "";
+  return [fullName(item), item.brand, item.pack, / and /.test(shelf) ? (/^Frozen/.exec(shelf)?.[0] ?? "") : shelf].join(" ");
+}
+/** "Juicy Drop" is a candy, and nothing to drop. */
+const juicy = (text: string) => text.replace(/\bjuicy drop\b/gi, "juicydrop");
+/** Does this row print something these words say no to? */
+export const refusesRow = (text: string, item: Item) => printsRefused(juicy(text), juicy(printedOn(item)));
+/** The shared last check, after everything here: a row that prints what they said no to never shows, whichever list it's in. */
+function lastCheck(query: string, found: Found): Found {
+  if (refusals(juicy(query)).refused.length === 0) return found;
+  const seen = new Map<Item, boolean>();
+  const stays = (item: Item) => {
+    const known = seen.get(item) ?? !refusesRow(query, item);
+    seen.set(item, known);
+    return known;
+  };
+  const near = (groups: Near[]) => groups.map((group) => ({ ...group, list: group.list.filter(stays) })).filter(({ list }) => list.length > 0);
+  const check = (one: Found): Found => {
+    const lines = one.lines?.map((line) => ({ ...line, list: line.list.filter(stays), near: near(line.near) })).filter((line, i) => some(line) || !some(one.lines?.[i] ?? line));
+    const next = { ...one, list: one.list.filter(stays), near: near(one.near), sure: one.sure?.filter(stays), lines, doubt: one.doubt && check(one.doubt) };
+    if ([...seen.values()].every(Boolean)) return one;
+    const cut = one.cut?.filter(({ name }) => !printsRefused(juicy(query), name));
+    // Nothing is left of it, so a person reads their words.
+    return some(one) && !some(next) ? { request: one.request, ...NOTHING, unsure: true } : { ...next, cut: cut?.length ? cut : undefined };
+  };
+  return check(found);
+}
+/** While a word is being typed, every item with a word that starts that way is listed too, so nothing they're on the way to comes and goes. */
+export function whileTyping(items: Item[], query: string): Found {
+  const found = findItems(items, query);
+  const typed = folded(query).split(" ").filter(Boolean);
+  const last = typed.pop() ?? "";
+  if (!last || /[^a-z\d&'\u2019./ -]/i.test(query) || /\s$/.test(query) || saysNo(query) || refusals(juicy(query)).refused.length > 0 || (found.request.topic && typed.length > 0) || found.browse || (found.lines?.length ?? 0) > 0) return found;
+  const shown = new Set([...found.list, ...found.near.flatMap(({ list }) => list)]);
+  const begun = items.filter((item) => !shown.has(item) && typed.every((word) => has(item, word)) && folded(printedOn(item)).split(" ").some((word) => word.startsWith(last)));
+  if (begun.length === 0) return found;
+  return some(found) ? { ...found, list: [...found.list, ...begun] } : { request: { ...found.request, topic: undefined }, ...NOTHING, list: begun, guess: "start" };
+}
+/** What the search itself finds, before the last check. */
+export function searched(items: Item[], query: string): Found {
   try {
     return find(items, query);
   } catch {
@@ -820,6 +866,8 @@ export function findItems(items: Item[], query: string): Found {
     return { request: { raw, text: raw, words: "", must: [], raws: false, sizes: [], diets: [] }, ...NOTHING, unsure: raw !== "" };
   }
 }
+/** "Drinks, no cans", "not in bottles" */
+const NO_PACK = /\b(?:no|not(?: in)?|without|nothing in|don['\u2019]?t want) (?:any |the )?(?:(?:plastic|glass|tin|paper|big|small) )?(?:cans?|bottles?|jars?|bags?|box(?:es)?|cartons?|packets?|pouch(?:es)?|tubs?|sacks?|tins?)\b/i;
 function find(items: Item[], query: string): Found {
   const { text, theirs } = asRead(items, query);
   const [, dry = ""] = RAN_DRY.exec(text) ?? [];
@@ -844,6 +892,10 @@ function find(items: Item[], query: string): Found {
     // An amount, a day or a PO number isn't something else they asked about.
     const also = one.also?.map((said) => trimmed(theirs(said))).filter((said) => !onlyNumbers(said));
     if (over && some(one)) also?.push(dry);
+    // The list prints sizes and counts, and hardly ever what it comes in.
+    const packed = NO_PACK.test(query) && some(one);
+    // "Not breaded" isn't about bread.
+    const without = /\bbreaded\b/i.test(query) && !/\bbread\b/i.test(query) ? one.without?.map((said) => said.replace(/\bbread\b/i, "breaded")) : one.without;
     return {
       ...one,
       request: { ...one.request, raw: query.trim() },
@@ -851,6 +903,8 @@ function find(items: Item[], query: string): Found {
       cut: drawn(one)?.map((cut) => (read === query ? cut : { ...cut, to: withDraft(cut.to, query) })),
       lines,
       also: over && some(one) ? (also ?? [dry]) : also,
+      without,
+      going: packed ? "Ask us how this comes packed." : one.going,
       doubt: one.doubt && put(one.doubt),
     };
   };

@@ -13,8 +13,10 @@ import { useAsk, useMenu, useScrolledPast, type Ask } from "./hooks";
 let finding: typeof import("./find") | undefined;
 const loadFinding = async () => (finding ??= await import("./find"));
 const NOT_YET: Found = { request: { raw: "", words: "" } as Found["request"], list: [], near: [] };
-const findItems = (items: Item[] | null, words: string) => (items && finding ? finding.findItems(items, words) : NOT_YET);
+const findItems = (items: Item[] | null, words: string, midWord = false) => (items && finding ? (midWord ? finding.whileTyping(items, words) : finding.findItems(items, words)) : NOT_YET);
 
+/** How long after the last letter before the page says it found nothing. */
+const PAUSE = 800;
 const FIRST = 8;
 /** Rows from each shelf when the whole list opens on a desktop, where the names of the shelves are down the left side. */
 const FIRST_OPEN = 4;
@@ -198,8 +200,15 @@ export function ItemsPage() {
     else next.delete("q");
     setParams(next, { replace: typed, state: { typed: true }, preventScrollReset: true });
   }
+  /** They're still typing, so a word that isn't whole yet is no reason to say we found nothing. */
+  const [midWord, setMidWord] = useState(false);
+  const pause = useRef(0);
+  useEffect(() => () => window.clearTimeout(pause.current), []);
   function type(words: string) {
     setText(words);
+    setMidWord(true);
+    window.clearTimeout(pause.current);
+    pause.current = window.setTimeout(() => setMidWord(false), PAUSE);
     // A new search is a new sentence, so what they opened for the last one closes.
     setOpened((now) => (now.some((id) => id.startsWith("matched:")) ? now.filter((id) => !id.startsWith("matched:")) : now));
     typing.current = true;
@@ -214,7 +223,7 @@ export function ItemsPage() {
   // Every way in starts from what's in the box now, even if the list is a word behind. A row the new words
   // don't list, tapped before the list caught up, is a general question: never one about what they just ruled out.
   const pick = (item: Item) => {
-    const now = findItems(items, text);
+    const now = findItems(items, text, midWord);
     const lists = (one: Found): boolean => [one, ...(one.lines ?? [])].some(({ list, near }) => list.includes(item) || near.some((group) => group.list.includes(item)));
     if (!lists(now) && !(now.doubt && opened.includes(`matched:${text.trim()}`) && lists(now.doubt))) return source();
     ask(askItem(item, text, finding?.isClosest(now, item)));
@@ -239,7 +248,7 @@ export function ItemsPage() {
     [roomId, shelfId],
   );
   // While someone is searching, the closest item comes first, whatever shelf it's on.
-  const read = useMemo(() => findItems(items, asking), [items, asking]);
+  const read = useMemo(() => findItems(items, asking, midWord), [items, asking, midWord]);
   /** "What do you sell" is no search: it's the whole list by shelf, with the office above it. */
   const browsing = Boolean(read.browse);
   /** The words have changed, and the list under them hasn't yet. */
@@ -273,6 +282,7 @@ export function ItemsPage() {
     ? SILENT
     : found.gone && without && !doubt ? `We left out ${listed(without)} by name, and that was all we list for it. Ask us.` : "";
   const none = Boolean(items && count === 0 && (near.length === 0 || everywhere > 0));
+  const waiting = midWord && none && Boolean(query) && !topic && !brand;
   // The whole list is a long way down. On a phone it's names and counts until one is picked, and the range shows at once.
   // On a desktop the names are at the side already, so it opens on a few real items from each.
   const many = byShelf.length > 2;
@@ -355,6 +365,8 @@ export function ItemsPage() {
           data-typing={inBox || undefined}
           onSubmit={(e) => {
             e.preventDefault();
+            window.clearTimeout(pause.current);
+            setMidWord(false);
             toResults();
           }}
         >
@@ -510,12 +522,14 @@ export function ItemsPage() {
               </button>
             </p>
           )}
-          <p className="results-count" role="status" data-none={(none && Boolean(query)) || undefined}>
-            <span className={none && query ? "sr" : undefined}>
+          <p className="results-count" role="status" data-none={(none && Boolean(query) && !waiting) || undefined}>
+            <span className={none && query && !waiting ? "sr" : undefined}>
               {failed
                 ? "The list didn’t load. Reload the page, or call the office."
                 : !items
                   ? "Getting the list…"
+                : waiting
+                  ? "Keep typing, or ask us."
                   : topic && query
                     ? topic.title
                   : brand
@@ -693,7 +707,8 @@ export function ItemsPage() {
               {showAll}
             </div>
           )}
-          {none && query && !brand && !topic && (
+          {waiting && !behind && <Source pick={source} unsure />}
+          {none && query && !waiting && !brand && !topic && (
             <div className="none">
               <h2>{doubt ? DOUBT : unsure ? gone || UNSURE : everywhere + nearElsewhere > 0 ? `We couldn’t match that in ${where ?? "this part"}` : "We couldn’t match that wording. Ask us."}</h2>
               {!unsure && everywhere + nearElsewhere > 0 ? (

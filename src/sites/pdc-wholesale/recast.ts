@@ -10,6 +10,13 @@ const HOW_MANY = "(?:\\d+ ?(?:cs|cases?|lbs?|bags?|box(?:es)?)? (?:of )?)?";
 const WHEN = "(?:time|week|month|order)";
 const HOW = "(?:frozen|fresh|chilled|boneless|bone[- ]in|skinless|skin[- ]on|sliced|shredded|diced|ground|whole|half|large|small|medium|jumbo|xl|sweet|sour|red|green|yellow|white)";
 export const RECASTS: Recast[] = [
+  // "Omit the cilantro from my order: limes, cilantro, garlic"
+  [new RegExp(`^\\W*(?:(?:please|pls|can you|could you) )*(?:omit|drop|remove|cancel|skip|hold|leave out|take out|take off|scratch|delete) (?:the |all |any )?${THING} (?:from|off|out of|on|in) (?:my|the|our|this|that) (?:order|list|usual)\\s*[:,.;-]+\\s*(?=[a-z\\d])`, "gi"), ([, not]) => `no ${not}; `, [1]],
+  // "Drinks, not caffeinated" and "any drinks that aren't caffeinated" are "drinks, no caffeine".
+  [/\b(?:that (?:are|is) |(?:that |which )?(?:are|is)(?=n['\u2019]?t))?(?:no|not|non|n['\u2019]?t)[ -]caffeinated\b/gi, () => "no caffeine", []],
+  // "1½ oz", "1 1/2 oz" and "one and a half oz" are 1.5 oz.
+  [/\b(\d+) ?(?:\u00bd|(?:and )?1\/2|and a half)(?= ?-?(?:fl ?)?(?:oz|ounces?|lbs?|pounds?|g|kg|l|liters?|gal(?:lons?)?)\b)/gi, ([, whole]) => `${whole}.5`, []],
+  [/\bone and (?:a|one) half(?= ?-?(?:fl ?)?(?:oz|ounces?|lbs?|pounds?|g|kg|l|liters?|gal(?:lons?)?)\b)/gi, () => "1.5", []],
   // "Other lettuce than romaine", "any other candy than Skittles"
   [new RegExp(`\\b(?:(?:any|some|an) ?)?other (?:kinds? of |types? of )?${THING}(?: kinds?)? (?:than|besides|except(?: for)?) (?:the )?${THING}${END}`, "gi"), ([, kind, not]) => `${kind}, no ${not}`, [1, 2]],
   [new RegExp(`\\banother ${THING} (?:than|besides) (?:the )?${THING}${END}`, "gi"), ([, kind, not]) => `${kind}, no ${not}`, [1, 2]],
