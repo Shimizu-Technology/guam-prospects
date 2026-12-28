@@ -4659,3 +4659,16 @@ you can skip the cans, pepsi please | ~ pepsi-20oz pepsi-bib
 can i get dew no bottles | ~ dew-cans dew-bib
 I can take pepsi but no cans | ~ pepsi-20oz pepsi-bib
 no cans can i get pepsi | ~ pepsi-20oz pepsi-bib
+skip the water and pepsi 12 oz cans | = 30 rows
+no pepsi 12 oz cans | = 33 rows
+no pepsi 12oz cans, mug please | asks: Did you want Mug? Yes, Mug / No Mug
+no dr pepper 20 oz bottles | = 33 rows
+no pepsi 20 oz | = 33 rows
+skip the pepsi 20oz bottles | = 33 rows
+no pepsi 20 oz, dr pepper 12 oz | asks: Did you want Dr Pepper 12 oz? Yes, Dr Pepper 12 oz / No Dr Pepper 12 oz
+pepsi 12 oz, no pepsi 20 oz | ~ pepsi-cans
+pepsi 12 oz no dew 20 oz | nothing ? no
+no mug 5 gallon | = 33 rows
+no cans, pepsi 20 oz | ~ pepsi-20oz
+pepsi and mug 12 oz, skip the crush 12 oz | ~ pepsi-20oz pepsi-cans pepsi-bib mug-bib
+no pepsi or dew 20 oz | nothing ? no

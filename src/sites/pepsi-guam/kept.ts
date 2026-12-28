@@ -35,6 +35,8 @@ const clearer = (text: string) =>
     .replace(/\b(remove [^,;.!?\n]+?) from /gi, "$1; ")
     // "Pepsi, Dew, no Dew cans" is about the Dew alone, and "no cans of Pepsi or Dew" is about the cans of both.
     .replace(new RegExp(`\\b(?:no|not|without) (?:the )?(${BRAND}) ${PACK}`, "gi"), (whole, brand: string, at: number, all: string) => ((all.slice(0, at) + all.slice(at + whole.length)).toLowerCase().includes(brand.toLowerCase()) ? "" : whole))
+    // "No Pepsi 12 oz cans" is about that size, which reads as one thing with the size first.
+    .replace(new RegExp(`\\b(${BRAND}) (\\d+ ?(?:oz|ounces?|gal(?:lons?)?))\\b`, "gi"), "$2 $1")
     .replace(new RegExp(`\\bno (${PACK}) of (${BRAND}) or (${BRAND})`, "gi"), "no $2 $1 or $3 $1")
     .replace(new RegExp(`(\\bonly \\S+ no ${PACK}) (?=${BRAND})`, "gi"), "$1; ")
     // "Pepsi no cans and Dr Pepper no bottles", "Pepsi (no cans), Dew": each is about the drink before it.
