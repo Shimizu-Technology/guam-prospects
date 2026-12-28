@@ -502,7 +502,9 @@ const HARMLESS = [
   // "4 cases this time, 2 next time"
   /(?<=\d ?(?:cs|cases?|boxes|box|bags?|lbs?|packs?)? ?)next time\b/g,
   // "we dont have any bacon left", not "we dont have any room left"
-  /\b(?:dont|do not) have (?:any|much|many) (?:more )?(?!(?:room|space|use|need|demand|budget|money|patience|interest)\b)(?:\w+ ){1,3}left\b(?! for)/g,
+  /\b(?:dont|do not) have (?:any|much|many) (?:more )?(?!(?:room|space|use|need|demand|budget|money|patience|interest)\b)(?:\w+ ){1,3}left\b(?! for (?!(?:the |this |our )?(?:weekend|week|month|fiesta|party|event|holidays?|christmas|tomorrow|today|tonight)\b))/g,
+  // "not a huge order, just 2 cases X"
+  /\bnot (?:a|that|such a|too) (?:very |too )?(?:huge|big|large|major) (?:of an? )?(?:order|rush|emergency|deal)\b/g,
   // "delivery is free, right?"
   /\b(?:delivery|shipping|parking|pick ?up) (?:is |are |was )?(?:still |also )?free\b/g,
   // "see you next time", "last time and next time"
@@ -521,13 +523,20 @@ const SAYS_NO = new RegExp(
   "\\b(?:wag|no|not|nope|nah|zilch|off limits|without|minus|except|excepting|exclud\\w*|omit\\w*|avoid\\w*|skip(?:s|ped|ping)?|(?:all|any(?:thing)?|every(?:thing)?) bar (?!soap|stools?|mix\\w*|food|snacks?|suppl\\w*)(?=[a-z])|off the table|(?:out of|over|outside|beyond|not in|above) (?:our|my|the|his|her|their) (?:budget|price range)|had enough|(?:just|only) (?:kidding|joking)|jk|cure for|(?<=[a-z] )(?:alternatives?|substitutes?)$|lose (?!weight|track|count|power)(?=[a-z]{3,}(?: |$)(?!weight))|(?:will|would|could|might|can) (?:kill|hurt) (?:me|us|him|her|them|my|our|his|the|someone)|to the (?:hospital|emergency room)|leave (?!it|them|that|this|(?:the |my |our )?(?:order|delivery|boxes))(?:\\w+ ){1,3}at (?:the|your) (?:shop|bakery|warehouse)|never|nothing|none|neither|nor|nix|ditch|sans(?! rival)|hates?|dislikes?|detests?|refuse(?! (?:bags?|sacks?|bins?|liners?|containers?))\\w*|banned|forbidden|cant|cannot|dont|dnt|dosnt|doesnt|wont|isnt|arent|shouldnt|mustnt|" +
     "non[ -](?!(?:stick|fat|dairy|slip|skid|woven|alcohol\\w*|carbonated|absorbent|perishable|food|gmo|toxic|abrasive|scratch\\w*|sterile|medicated|vented|reusable|disposable|profit|military|commercial|sparkling|iodized|refillable|breakable|insulated|exclusive|stop|returnable|drip|glare|corrosive|prescription)\\b)(?=[a-z])|alternatives? (?:to|for)|substitutes? (?:to|for)|different (?:\\w+ )?(?:than|from|to)|" +
     "other than|apart from|aside from|instead of|rather than|(?:any|every)(?:thing|one)? (?:\\w+ ){0,3}but|all (?:\\w+ ){0,3}but|all (?:\\w+ ){1,2}bar(?= [a-z\\d])|unless|barring|exceptions? (?:of|for)|all the (?:\\w+ ){1,4}(?:i|we|you|they) (?:need|want|can use)|stay(?:ing)? away from|not (?:really |exactly )?(?:a )?(?:big |huge )?fans? of|(?:we|i|im|am|are|were|still|all|already) (?:\\w+ )?loaded (?:up )?(?:with|on)(?! (?:orders?|customers?|guests?|work|people|tourists|kids|catering|parties|events?))|(?:got|get|been|were) burned (?:on|by|with)|hold(?:ing)? back on|(?:(?:drowning|swimming) in|up to (?:our|my) (?:ears|eyeballs|necks?) in)(?! (?:orders?|customers?|guests?|work|people|tourists|kids|catering|parties|events?))|(?:steer|steering|stay|staying|keep|keeping) (?:\\w+ )?clear of|turn (?:the |that )?(?!(?:it|this|order|quote|an|a|my|our)\\b)(?:\\w+ ){1,3}around|truck (?:can|should|needs to|has to|better|to) (?:please )?(?:turn (?:around|back)|go back|go home|keep driving)|hold the|forget|(?:sick|tired) of|already (?:have|got|carry|stock)|(?:have|got) (?:plenty|enough)|didnt (?:sell|like|want|move|work|care)|(?<=(?:^|[,;.|] ?|with |want |need |and |have ) ?)zero (?=[a-z])|free|out|leave off|left off|take off|86(?:d| the| on)|(?<![\\d./$-] ?)86 (?!cases?|cs|ctns?|cartons?|box|boxes|bags?|bibs?|doz\\w*|pcs|pieces?|packs?|pks?|pallets?|bottles?|btls?|cans?|tubs?|trays?|flats?|jars?|rolls?|sacks?|pails?|lbs?|pounds?|kg|kilos?|oz|ounces?|gal\\w*|liters?|l|ml|ct|count|proof|more|of|x|in|inch\\w*|ft|each)(?=[a-z])|hold(?:ing)? off on|discontinu\\w*|for(?:e)?go(?:ing|es|ne)?|excl|dropping|(?<=(?:^|[,;.|]|please|now|and) ?)(?:pause|pausing|stopping|ban|banning|stop(?! by| at| in| sign| light| watch)|cut(?= the | out ))(?= [a-z])|eighty[ -]six|cancel\\w*|remove|scratch (?:the|that|those)|(?<=(?:^|[,;.|!?]|and|please|pls|then|actually|just|so) ?)scratch (?=[a-z])(?!(?:pads?|paper|cards?|off|made|resistant|proof|free|and|cook\\w*|bak\\w*|kitchen|dough|bread|recipe)\\b)|(?<=(?:^|[,;.|!?]) ?)not on (?:the |any )?(?!(?:the|any|list|menu|site|website|page|shelf|shelves|account|phone|time|sale|hand|island|guam|base|this|that|your|my|our|it|here|(?:mon|tues?|wednes|wed|thurs?|fri|satur|sat|sun)(?:day)?s?|weekends?|holidays?)\\b)(?=[a-z])|drop (?!off|ship|cloth|(?:the |my |our |it )?(?:\\w+ ){0,3}(?:at|by) (?:the|our|my|your) )|stop (?:sending|the|all|my|our|ordering)|replace|swap|switch(?:ing|ed)? (?:away )?from|switch|(?:done|finished|fed up|through) with|off (?:the|my|our) (?:menu|list|order)|nada|hard pass|stopped (?:using|buying|ordering|carrying|selling|stocking|serving)|(?:lose|strike|void|deduct) (?:the|that|those|all)|negative on|munga|ahe|taya|ti ya-?hu|iranai|irimasen|janai|fuyou|nozoku|nozoite|kirai|nigate|nuite|nuki|pass on|quit|prefer (?:\\w+ ){1,3}(?:to|over)|nobody|no one|save for|(?:were|we are|im|i am) good on|enough (?:\\w+ ){1,3}already|rather (?:\\w+ ){1,5}than|(?:sent|got|received) (?:\\w+ ){1,4}by mistake|scrap (?:the|that|those|all|my|our)|lay off|unacceptable|veto\\w*|deal[ -]?breakers?|(?:have|got) too (?:much|many)|(?:keep|leave) (?:\\w+ ){1,3}away|(?<=\\w )sin (?=[a-z])|ti malago|(?:keep|leave|take) (?:\\w+ ){1,3}(?:off|out)|(?<![.\\d])0 (?!trim)(?=[a-z])|(?<=[,;] ?)bar (?!(?:soaps?|stools?|mix\\w*|foods?|snacks?|suppl\\w*|glass\\w*|mats?|towels?|mops?|rags?|cloths?|sinks?|napkins?|straws?|picks?|spoons?|cadd(?:y|ies)|counters?|tops?|tools?|equipment|fridges?|coolers?|syrups?|area|staff|use|service|orders?|menu|keepers?|friends?|and|cleaners?|detergent|sanitizer)\\b)(?=[a-z])|(?<=[a-z]) x(?= ?(?:[,;|]|$))|boycott\\w*|donot|next time(?= ?(?:$|[,.;]))|walang|wala|bawal|ayaw|huwag|hindi(?! (?:pa|po ba|ba|ko pa|na)\\b)|" +
-    "makes? \\w+ (?:sick|ill)|upsets? (?:my|his|her|their|our)|allerg\\w*|intoleran\\w*)\\b|(?<=\\S )besides\\b|\\? ?no\\b|(?<=[a-z]) ?[-:=] ?0(?![\\d.])|ない|ません|以外|不要|いらな|(?<=[a-z]) ?(?:なし|無し|抜き|ナシ|ﾅｼ|ヌキ)|(?<![日時分月曜朝夜いれ])は(?:もう)?(?:大丈夫|だいじょうぶ)(?:です(?!か)|(?=、|,|。| |$))|自家製(?:です|なので|だから)|(?:地元|現地|他社|他店|別の(?:店|業者))(?:で|から)(?:仕入|買|購入)|自分(?:たち)?で作|(?<=は|も|^ ?|\\s)(?:結構|けっこう)(?=です|でーす| |$)|\\bugh\\b|\\byikes\\b|\\bkekk?ou desu|(?:やっぱり?|やはり).{1,20}だけ|(?<=^ ?|[\\s,;])!(?=[a-z]{3})|🙅|빼고|対象外|を除|(?:では|じゃ)なく|(?<=[^\\s\\d] ?)[×✕✖❌✗✘](?! ?\\d)|^ ?[✕✖❌✗✘]|🚫|👎|🤮|🤢",
+    "makes? \\w+ (?:sick|ill)|upsets? (?:my|his|her|their|our)|allerg\\w*|intoleran\\w*)\\b|(?<=\\S )(?<!^\\W*(?:(?:hi|hello|hey|so|and|please|good (?:morning|afternoon|evening|day)|morning)[\\s,.!]+)+)besides\\b|\\? ?no\\b|(?<=[a-z]) ?[-:=] ?0(?![\\d.])|ない|ません|以外|不要|いらな|(?<=[a-z]) ?(?:なし|無し|抜き|ナシ|ﾅｼ|ヌキ)|(?<![日時分月曜朝夜いれ])は(?:もう)?(?:大丈夫|だいじょうぶ)(?:です(?!か)|(?=、|,|。| |$))|自家製(?:です|なので|だから)|(?:地元|現地|他社|他店|別の(?:店|業者))(?:で|から)(?:仕入|買|購入)|自分(?:たち)?で作|(?<=は|も|^ ?|\\s)(?:結構|けっこう)(?=です|でーす| |$)|\\bugh\\b|\\byikes\\b|\\bkekk?ou desu|(?:やっぱり?|やはり).{1,20}だけ|(?<=^ ?|[\\s,;])!(?=[a-z]{3})|🙅|빼고|対象外|を除|(?:では|じゃ)なく|(?<=[^\\s\\d] ?)[×✕✖❌✗✘](?! ?\\d)|^ ?[✕✖❌✗✘]|🚫|👎|🤮|🤢",
   "u",
 );
 
 /** The slips that turn "leave this out" into a plain search: "other then Dove", "exept Dove", "witout Dove", "insted of Dove". Lowercase. */
 export function spellNo(typed: string): string {
-  return typed.replace(/\b(other|rather) then\b/g, "$1 than").replace(/\b(?:forgt|foget|frget|fogret|forgett|forgat)\b/g, "forget").replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|just|then) )bin (?=(?:the |that |those )?[a-z]{3})(?!(?:liners?|bags?|lids?|covers?|labels?|scoops?|size|number)\b)/g, "$1drop ").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|xecpt|xcept|xept|xcpt|exepted|excep|'?cept|expect(?= for\b))\b/g, "except")
+  return typed.replace(/\b(other|rather) then\b/g, "$1 than")
+    // "don't want to run out of X", "we don't have any X left for the weekend"
+    .replace(/\b(?:don['\u2019]?t|do not) (?:want to|wanna|want) (?:run|be) (?:out of|short on|low on) (?=[a-z\d])/g, "running low on ")
+    .replace(/\b(?:don['\u2019]?t|do not) have any ((?:(?!(?:room|space|use|need|demand|budget|money|patience|interest)\b)[\w&]+ ){1,3})left for (?=(?:the |this |our )?(?:weekend|week|month|fiesta|party|event|holidays?|christmas|tomorrow|today|tonight)\b)/g, "have no $1left for ")
+    // "no problem if you're out of cans, bottles work"
+    .replace(/\bno (?:problem|prob|worries|biggie) if (?:(?:you['\u2019]?re|you are|ur|u r|its|it is) )?(?:all )?out of (?=[a-z\d])/g, "no ")
+    // "other waters than Quench", "another soda than Sprite". Not "another brand cheaper than Sprite", "any other day than Friday".
+    .replace(/\b(?:some |any )?(?:other|another) (?!than\b)((?:(?!(?:and|or|but|than|days?|times?|way|place|reason|address|number)\b)[\w&%'\u2019-]+ ){1,4})(?<!\b(?:cheaper|better|bigger|smaller|larger|stronger|lighter|sweeter|thicker|milder|more|less|worse|later|sooner|rather|faster|newer|lower|higher) )than (?=[a-z\d])/g, "$1other than ").replace(/\b(?:forgt|foget|frget|fogret|forgett|forgat)\b/g, "forget").replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|just|then) )bin (?=(?:the |that |those )?[a-z]{3})(?!(?:liners?|bags?|lids?|covers?|labels?|scoops?|size|number)\b)/g, "$1drop ").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|xecpt|xcept|xept|xcpt|exepted|excep|'?cept|expect(?= for\b))\b/g, "except")
     // "everything exc mug", "all cans ex. dew". Not "ex large", "my ex"
     .replace(/\bexc(?:\. ?|\s)(?=[a-z])/g, "except ").replace(/\b((?:all|any|every|everything|anything)(?: \w+){0,4}) ex\.? (?=[a-z])(?!(?:large|lg|small|sm|strong|hot(?! ?dogs?\b)|long|thin|thick|tender|virgin|wife|husband|boss|employee)\b)/g, "$1 except ")
     // "any cakes accept taro"
@@ -579,7 +588,7 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   // "mentos out of the question, trident ok". Not "out of the question marks".
   if (/\bout of the question\b(?! marks?)/.test(typed)) return true;
   // "no substitutions such as persil", "no alternatives like dentyne". "No substitutions" alone is only a wish.
-  typed = typed.replace(/\bno (?:subs?|substitut\w*|alternativ\w*|replacements?|swaps?|swapping|subbing) (?:such as|like|with|for|using|including|from|eg|to) (?=[a-z])/g, "not no ");
+  typed = typed.replace(/\bno (?:subs?|substitut\w*|alternativ\w*|replacements?|swaps?|swapping|subbing) (?:such as|like|with|using|including|from|eg|to) (?=[a-z])/g, "not no ");
   // "keep the shrimp out of the gyoza". Not "keep the milk out of the sun".
   typed = typed.replace(/\b(?:keep|leave) (?:\w+ ){1,3}out of (?!(?:the |direct )?(?:sun|sunlight|rain|heat|cold|light|reach|way|freezer|fridge)\b)/g, "no ");
   // "need the milk out of my walk-in", "how do we get out of the milk order"
@@ -618,6 +627,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   if (/\d/.test(typed.replace(/\b0\b/g, "")) && /[a-z)] ?x?0(?= ?(?:[,;|]|\/ ?[a-z]|cases?\b|cs\b|and\b|$))/.test(typed.replace(/\d[\d.,]*0\b/g, "9"))) return true;
   // "milk again? really?", "milk? in this economy?"
   if (/\bagain ?\?+ ?(?:really|seriously|come on|smh|ugh|cmon)\b|\bin this economy\b/.test(typed)) return true;
+  // "sprite (x) coke (check)", "[x] coke [ ] sprite": a mark we can't be sure of.
+  if (/[a-z] ?\((?:x|check(?:ed)?)\)|\[ ?\]/.test(typed)) return true;
   // "ultra san x0 oasis x2"
   if (/[a-z)] x ?0(?![\d.])/.test(typed)) return true;
   return SAYS_NO.test(withoutHarmless(typed));
@@ -628,9 +639,11 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
  * "Need bacon next week" on its own is an order, and so is a piece with an amount or an ask in it.
  */
 export function putOff(text: string): string[] {
-  const LATER = /^(?:the |maybe |we can do |ill do |well do )?(?:(?!\d|(?:need|want|send|order|can|could|do|deliver\w*|deliv|ship|pick\w*|quote|price|see|talk|call|get|have|will|are|is|for|by|on|back|open|party|event|wedding|only|just|until|till|til|thanks?)\b)[\w&'\u2019%-]+ |(?<=[a-z] )\d[\d.]*[ -]?(?:gallons?|gal|oz|ounces?|lbs?|pounds?|kg|ct|count|inch|%) ){1,6}(?:later(?: on)?|(?:some )?(?:other|another) (?:time|day)|next (?:month|week|year|time|order))(?: maybe| instead| please| pls| thanks?)?$/;
+  const LATER = /^(?:the |maybe |we can do |ill do |well do )?(?:(?!\d|(?:need|want|send|order|can|could|do|deliver\w*|deliv|ship|pick\w*|quote|price|see|talk|call|get|have|will|are|is|for|by|on|back|open|party|event|wedding|only|just|until|till|til|thanks?|if|its?|dont|worry)\b)[\w&'\u2019%-]+ |(?<=[a-z] )\d[\d.]*[ -]?(?:gallons?|gal|oz|ounces?|lbs?|pounds?|kg|ct|count|inch|%) ){1,6}(?:later(?: on)?|(?:some )?(?:other|another) (?:time|day)|next (?:month|week|year|time|order))(?: maybe| instead| please| pls| thanks?)?$/;
   const NOW = /\b(?:only|(?:for|right) now|now|today|this (?:week|month|time|order))\b|\bjust (?!check\w*|wonder\w*|ask\w*|curious|looking|planning|a |like|in |so |want)/;
   const ASKS = /\d|\b(?:need|want|send|order|get|have|can|could|please|quote|how|price)\b/;
+  // "pita 5 cases. taro later": an amount beside it is what they want now.
+  const AMOUNT = /(?<![\w.])\d{1,3} ?(?:x|cs|cases?|box(?:es)?|bags?|packs?|pcs?|trays?|lbs?|dozen)\b/;
   const late: string[] = [];
   let now = false;
   for (const said of text.toLowerCase().split(/[.;!?|\n]+/)) {
@@ -641,7 +654,7 @@ export function putOff(text: string): string[] {
         // "bacon and ham next month": the ham may bring the bacon with it.
         for (let i = at; i > last && (i === at || !(NOW.test(pieces[i] ?? "") || ASKS.test(pieces[i] ?? ""))); i--) late.push(pieces[i] ?? "");
         last = at;
-      } else if (NOW.test(piece)) now = true;
+      } else if (NOW.test(piece) || AMOUNT.test(piece)) now = true;
     });
   }
   return now ? late : [];
