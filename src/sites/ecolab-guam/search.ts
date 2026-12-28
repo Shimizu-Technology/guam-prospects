@@ -49,7 +49,9 @@ function allowed(p: Product, typed: string, typing = false): Product | null {
   if (names?.length === p.names?.length && models?.length === p.models?.length && packs?.length === p.packs?.length) return p;
   const none = (now?: unknown[], then?: unknown[]) => !!then?.length && now?.length === 0;
   // A name left out of the list has to leave the sentence it's in, and that's for the row's own words to do.
-  if (none(names, p.names) || none(models, p.models) || none(packs, p.packs) || names?.length !== p.names?.length) return null;
+  if (none(names, p.names) || none(models, p.models) || names?.length !== p.names?.length) return null;
+  // "Ultra San smaller than 5 gallons": the item without that pack, and who to ask, as the search does it.
+  if (none(packs, p.packs)) return { ...p, models, packs, packsNote: `Only the ${new Intl.ListFormat("en").format(p.packs!.map((k) => k.size))} ${p.packs!.length > 1 ? "are" : "is"} listed. Ask Harmon about other sizes.` };
   return { ...p, models, packs };
 }
 /**
