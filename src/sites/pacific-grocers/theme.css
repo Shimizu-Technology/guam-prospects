@@ -574,11 +574,17 @@
     & .pg-brand[data-brand="AriZona"] {
       --cm: calc((100vw - 32px) / 35);
     }
-    /* One row of three across the shelf it has to itself. */
+    /* One item, so a short shelf: its name stands beside the row of three. */
     & .pg-brand[data-brand="Clorox"] {
-      --cm: calc((100vw - 32px) / 42);
-      & .pg-brand-goods {
-        justify-content: center;
+      --cm: calc((100vw - 32px) / 58);
+      flex-flow: row wrap;
+      align-items: flex-end;
+      & .pg-brand-name {
+        padding-bottom: 0.2em;
+        font-size: 15.5vw;
+      }
+      & .pg-rail {
+        flex: 0 0 100%;
       }
     }
   }
@@ -765,6 +771,11 @@
   }
   & .pg-island + .pg-island {
     margin-top: 44px;
+  }
+  @media (max-width: 999px) {
+    & .pg-island + .pg-island .pg-rail > .pg-wrap {
+      min-height: 26px;
+    }
   }
   & .pg-island-deck {
     display: flex;
@@ -1000,6 +1011,12 @@
     container-type: inline-size;
     & .pg-solo {
       --c: min(var(--cm), 88cqi / ((var(--w) - 4.8) * var(--k)));
+    }
+    @media (max-width: 699px) {
+      /* Its shadow too, so nothing runs off the side of the screen. */
+      & .pg-solo {
+        --c: min(var(--cm), 88cqi / ((var(--w) - 4.8) * var(--k)), 100cqi / (var(--w) * var(--k)));
+      }
     }
     & .pg-solo + .pg-solo {
       margin-top: calc(-2.05 * var(--k) * var(--c));
@@ -1871,10 +1888,11 @@
       align-items: center;
       justify-content: space-between;
       gap: 28px;
-      /* It hangs from the back of the shelf down over the rail, so the rail beside the one label isn't bare. */
-      align-self: stretch;
-      margin: 16px 0 16px 28px;
-      padding: 20px min(4vw, 56px);
+      /* It stands on the shelf beside the one item, as tall as the space above the rail. */
+      align-self: flex-start;
+      min-height: calc(var(--deck) - 25px);
+      margin: 16px 0 0 28px;
+      padding: 16px min(4vw, 56px);
       & p {
         font-size: min(2vw, 1.375rem);
       }
@@ -2179,7 +2197,8 @@
       translate: 50%;
       white-space: nowrap;
     }
-    & .pg-island + .pg-island .pg-rail-tag {
+    /* It stands between the two of them, so it needn't say it's for both. */
+    & .pg-same-hours {
       display: none;
     }
     & .pg-island:first-of-type .pg-rail {

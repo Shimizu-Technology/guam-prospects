@@ -20,6 +20,7 @@ const without = (answer: Answer): Reading => ({
   // The words stay when a brand is tapped, as they do when there's a "no" in them.
   rulesOut: (typed) => typed.trim() !== "",
   movedOn: () => false,
+  refuses: () => false,
   gapTo: () => ({ near: false, size: "" }),
   pictureFor: () => null,
   pauseFor: () => 250,
@@ -32,7 +33,7 @@ const without = (answer: Answer): Reading => ({
 export const UNREAD = without(waiting);
 
 /** For a line that stops the search: nothing is shown for it, their words stay, and they can still ask. */
-const STOPPED: Reading = { ...without({ kind: "question", said: { lead: "We couldn’t search for that.", more: "Ask us as written." }, aside: true }), askLabel: () => "Ask my question", movedOn: () => true };
+const STOPPED: Reading = { ...without({ kind: "question", said: { lead: "We couldn’t search for that.", more: "Ask us as written." }, aside: true }), askLabel: () => "Ask my question", movedOn: () => true, refuses: () => false };
 /** No search may take the page down, whatever it trips on. Each part answers for itself when it can't. */
 export function guarded(read: Reading): Reading {
   const safe = <A extends unknown[], R>(does: (...given: A) => R, instead: (...given: A) => R) => (...given: A): R => {

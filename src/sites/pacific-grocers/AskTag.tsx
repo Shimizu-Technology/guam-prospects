@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FocusEvent, type FormEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { follow, messageFor, withoutItem, withoutOurs, type AskDraft } from "./ask";
 import { BRANCHES, CONTACT, telHref, type BranchInfo } from "./data";
@@ -8,7 +8,7 @@ import { useReading } from "./reading";
 import { kept as unbroken } from "./Tag";
 
 /** What to say on the phone when they have named nothing yet. It names nothing either. */
-const EXAMPLE = "I’m looking for an item. Can I give you its name, the size and how many cases?";
+const EXAMPLE = "I’m looking for an item. Can I give you its name, the size, and how many cases?";
 
 interface Draft {
   office?: BranchInfo["id"];
@@ -35,8 +35,9 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const own = JSON.stringify(opened);
   const [kept] = useState(() => drafts.get(own));
   // They may write "no treet, just rice" after tapping Treet, so what they tapped can come off the message, and go back.
-  // Opening the sheet from an item is asking about it, so it's always on to begin with, whatever came off last time.
   const [off, setOff] = useState(false);
+  // They took it off, and these are the same words. Tapping the item again may mean they want it after all, so it's asked before it's back in anything.
+  const [again, setAgain] = useState(kept !== undefined && kept.off && kept.text.trim() !== "");
   const ask = off ? withoutItem(opened) : opened;
   const [picked] = opened.about;
   const [branch, setBranch] = useState(() => BRANCHES.find((b) => b.id === (kept?.office ?? ask.office)) ?? null);
@@ -45,8 +46,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const plain = opened.suggest;
   const [ours, setOurs] = useState(kept?.ours ?? -1);
   const [cut, setCut] = useState(kept?.off ? null : (kept?.cut ?? null));
-  // The words that were there when they tapped it again aren't what they think of it now.
-  const [keptAt, setKeptAt] = useState(kept ? (kept.off ? kept.text : kept.keptAt) : null);
+  const [keptAt, setKeptAt] = useState(kept?.keptAt ?? null);
   const [{ business, reply }, setAsker] = useState(asker);
   /** Kept as they type, so Back doesn't lose it. */
   function sign(next: typeof asker) {
@@ -55,8 +55,8 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   }
   const [preview, setPreview] = useState(false);
   useEffect(() => {
-    drafts.set(own, { office: branch?.id, text, off, ours, cut, keptAt });
-  }, [own, branch, text, off, ours, cut, keptAt]);
+    drafts.set(own, { office: branch?.id, text, off: off || again, ours, cut, keptAt });
+  }, [own, branch, text, off, again, ours, cut, keptAt]);
   function write(next: string) {
     if (plain) setOurs(follow(text, next, ours, plain));
     setText(next);
@@ -72,10 +72,14 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
     setSettledOn(mentioned);
   }
   // "No bleach, just paper towels" after tapping Clorox: ask whether it still belongs, and leave it to them.
-  const { movedOn } = useReading(true);
+  const { movedOn, refuses } = useReading(true);
   const theirs = plain ? withoutOurs(text, ours, plain.length) : text;
   function left(words: string): boolean {
-    if (off || opened.item === undefined || words === (opened.question ?? "") || words === keptAt) return false;
+    if (off || opened.item === undefined) return false;
+    if (again) return true;
+    // The search they tapped it from counts too: "Beef stew, no 22 oz cans".
+    if (words === keptAt) return false;
+    if (words === (opened.question ?? "")) return refuses(words, opened.item);
     const since = keptAt !== null && words.startsWith(keptAt) ? words.slice(keptAt.length) : words;
     return movedOn(since, opened.item);
   }
@@ -112,7 +116,17 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const inDoubt = left(theirs);
   const byPhone = branch !== null && !branch.email;
   const verb = byPhone ? "Call" : "Ask";
-  const title = ask.title ?? (ask.subject ? `${verb} ${branch ? `${branch.island} ` : ""}about ${ask.subject}` : opened.question && !branch ? "Ask a question" : `${verb} ${branch?.island ?? CONTACT.businessName}`);
+  // While they haven't said whether they still want it, the title doesn't name it either.
+  const titled = unsure ? withoutItem(opened) : ask;
+  const title = titled.title ?? (titled.subject ? `${verb} ${branch ? `${branch.island} ` : ""}about ${titled.subject}` : opened.question && !branch ? "Ask a question" : `${verb} ${branch?.island ?? CONTACT.businessName}`);
+  // The shorter title keeps the longer one's room, so the box doesn't move under their hands.
+  const room = useRef(0);
+  useLayoutEffect(() => {
+    const heading = officesRef.current?.closest("[role=dialog]")?.querySelector("h2");
+    if (!heading) return;
+    heading.style.minHeight = unsure ? `${room.current}px` : "";
+    if (!unsure) room.current = heading.offsetHeight;
+  }, [unsure, title]);
   const office = `${CONTACT.businessName} ${branch?.island ?? ""}`.trim();
   const message = messageFor(branch?.island ?? "", inDoubt ? [] : ask.about, text, `${business} · ${reply}`);
 
@@ -145,6 +159,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   }
   /** Keep changes nothing they wrote. They go on to Preview if that's what asked. */
   function keep() {
+    setAgain(false);
     setKeptAt(theirs);
     setMustAnswer(false);
     (mustAnswer ? previewButton : box).current?.focus();
@@ -170,6 +185,8 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   /** Our question asks about the item, so it leaves and comes back with it. Their own words never do. Putting it back says they want it, whatever they've written so far. The button they pressed is gone, so they carry on in the box. */
   function takeOff(next: boolean) {
     setOff(next);
+    setAgain(false);
+    if (next) setKeptAt(null);
     if (next && ours >= 0 && plain) {
       const after = withoutOurs(text, ours, plain.length);
       setCut({ before: text, after, ours });
@@ -211,18 +228,18 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
       {label === picked?.[0] && (
         <dd>
           {unsure && (
-            <button ref={keepButton} type="button" className="kit-remove" onClick={keep} aria-label={`Keep ${value} in the message`} aria-describedby={mustAnswer ? answerId : undefined}>
+            <button ref={keepButton} type="button" className="kit-remove" onClick={keep} aria-label={byPhone ? `Keep ${value}` : `Keep ${value} in the message`} aria-describedby={mustAnswer ? answerId : undefined}>
               Keep
             </button>
           )}
-          <button type="button" className="kit-remove" onClick={() => takeOff(true)} aria-label={`Remove ${value} from the message`}>
+          <button type="button" className="kit-remove" onClick={() => takeOff(true)} aria-label={byPhone ? `Remove ${value}` : `Remove ${value} from the message`}>
             Remove
           </button>
         </dd>
       )}
       {mustAnswer && unsure && label === picked?.[0] && (
         <dd id={answerId} className="pg-must">
-          Keep it or remove it first, so the message says what you want.
+          {byPhone ? "Keep it or remove it first, so you ask for what you want." : "Keep it or remove it first, so the message says what you want."}
         </dd>
       )}
     </div>

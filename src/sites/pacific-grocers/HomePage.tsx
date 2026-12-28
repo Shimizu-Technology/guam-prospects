@@ -263,7 +263,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         <h2 id="pg-two-title" className="pg-sr">
           Guam and Saipan
         </h2>
-        {BRANCHES.map((branch) => (
+        {BRANCHES.map((branch, i) => (
           <div key={branch.id} className="pg-island">
             <div className="pg-wrap pg-island-deck">
               <h3>{branch.island}</h3>
@@ -271,9 +271,12 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             </div>
             <div className="pg-rail">
               <div className="pg-wrap">
-                <p className="pg-rail-tag" data-open={status.open}>
-                  <strong>{status.open ? "Usually open now" : "Usually closed now"}</strong> <span className="pg-nowrap">{status.detail}.</span> <span className="pg-nowrap">{status.holidayNote}</span>
-                </p>
+                {i === 0 && (
+                  <p className="pg-rail-tag" data-open={status.open}>
+                    <strong>{status.open ? "Usually open now" : "Usually closed now"}</strong> <span className="pg-nowrap">{status.detail}.</span>{" "}
+                    <span className="pg-nowrap pg-same-hours">Same hours on Guam and Saipan.</span> <span className="pg-nowrap">{status.holidayNote}</span>
+                  </p>
+                )}
               </div>
             </div>
           </div>

@@ -30,12 +30,22 @@ const LEFT_OFF = [
   new RegExp(String.raw`(?<=\S)(?:\s*[,;.–—-]+\s*|\s+)(?:but\s+)?(?:skip|cancel|leave out|hold)(?: the| any| more)+\s+${FOODS}(?=\s*(?:$|[.!;,\n]))`, "gi"),
 ];
 
+const WITH = " and";
+
 export function asAsked(typed: string): string {
   let line = typed;
   for (const way of SWAPPED_IN) line = line.replace(way, (words, thing: string, join: string) => " ".repeat(words.length - thing.length - join.length) + thing + ",nix".padEnd(join.length));
   line = line.replace(WHY_NONE, (words, hi: string) => hi + blank(words.slice(hi.length)));
   line = line.replace(NONE_ASKED, (_, hi: string, none: string) => hi + blank(none));
   for (const way of [...NOT_A_NO, ...LEFT_OFF]) line = line.replace(way, (words) => (/^\s*[,;.]/.test(words) ? words.replace(/^(\s*[,;.])([\s\S]*)$/, (_, stop: string, rest: string) => stop + blank(rest)) : blank(words)));
+  // "Cleaning supplies" are cleaner.
+  line = line.replace(/\bcleaning (?:supplies|supply|products?|stuff|items?|goods)\b/gi, (words) => "cleaner".padEnd(words.length));
+  // "Not only Treet but also stew" is both.
+  line = line.replace(/\bnot (?:only|just)(\s[^.;!?\n]*?)\s+but(?:\s+(?:also|as well))?(?=\s)/gi, (words, thing: string) => " ".repeat(words.length - thing.length - WITH.length) + thing + WITH);
+  // "Stew 3, Treet -": in a list with amounts, a dash with nothing after it is none.
+  if (/\d/.test(line) && /[,;\n]/.test(line)) line = line.replace(/(?<=(?:^|[,;\n])\s*\p{L}[\p{L} ]{1,40}) [-–—](?=\s*(?:$|[,;\n]|(?:please|pls|plz|thanks|thank you|thx|tnx|ty)\b))/giu, " 0");
+  // "Order for Vienna's Kitchen: 3 cs stew": whose order it is.
+  line = line.replace(/^(\W*(?:(?:hi|hey|hello)\b[\s,!.]*)?)((?:(?:this is )?(?:an? |the |my |our )?(?:new )?order (?:for|from)|(?:deliver|ship|bill|invoice|charge|send)(?: it| this)? to|customer|account|acct|store|for|from)\s*:?\s+[^:;,.\n]*?(?:['’]s\b|\b(?:kitchen|store|mart|market|cafe|café|restaurant|hotel|resort|shop|grill|deli|bakery|bar|diner|catering|school|church)\b)[^:;,.\n]*)(?=[:;,.\n])/iu, (_, hi: string, whose: string) => hi + blank(whose));
   // "Need sum Treet n Vienna 4 da weekend"
   line = line.replace(/(?<=\b(?:need|want|get|send|gimme|bring|have)\s+)sum(?=\s+\p{L})/giu, blank).replace(/\s4\s+(?:da|tha|the|my|our|us|me|dis|this)\b/gi, (words) => " for".padEnd(words.length));
   return line;

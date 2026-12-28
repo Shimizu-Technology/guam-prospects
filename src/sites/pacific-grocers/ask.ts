@@ -89,6 +89,8 @@ export function withoutOurs(text: string, start: number, length: number): string
   const after = text.slice(start + length);
   if (!before.trim()) return after.trimStart();
   if (!after.trim()) return before.trimEnd();
+  // "Hey—<ours>—thanks!", "Hey <ours>, thanks": no space where they had none, or before a comma.
+  if (/^\s*[,.;:!?)\]”]/.test(after) || (/[^\s\p{L}\p{N},.;:!?)\]]$/u.test(before) && !/^\s/.test(after)) || (!/\s$/.test(before) && /^[^\s\p{L}\p{N}]/u.test(after))) return before.trimEnd() + after.trimStart();
   return /\n[ \t]*$/.test(before) || /^[ \t]*\n/.test(after) ? `${before.trimEnd()}\n${after.trimStart()}` : `${before.trimEnd()} ${after.trimStart()}`;
 }
 /** The message as Guam's office would read it. */

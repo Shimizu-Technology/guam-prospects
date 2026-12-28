@@ -1,0 +1,22 @@
+import { ruledOut } from "../../kit/guard.ts";
+import { type PublishedItem } from "./data.ts";
+
+/** Everything a row says, in words or in its drawing: all of Armour's come in a can. */
+const printed = (item: PublishedItem) => [item.brand, item.name, item.short, item.rest, item.unitShown, item.category === "Canned Meats" ? "can canned meat goods" : ""].join(" ");
+/** What it shares with others on the shelf: "no Armour, just Treet", "no luncheon, just Treet" and "no Vienna, just the Original". */
+const SHARED = /\b(?:armour|arizona|clorox|canned|can|meat|goods|vienna|sausage|luncheon|tall|boy|juice|cocktail)\b/gi;
+
+/** "Scratch the lemonade can and the watermelon": a can on the shelf, where "can I have" and "can go" aren't. */
+const A_CAN = /(?<=\p{L}\s+)can(?=\s*(?:$|[,.;:!?)\n]|(?:and|or|&|for|from|with|please|pls)(?!\p{L})))/giu;
+
+/** "No Treet? Then Premium" is "if no Treet, Premium": they'd take either. */
+const NO_THEN = /^(\W*)no\s+(?=[^?,;.!\n]{3,40}\?\s*\p{L})/iu;
+/** "No AriZona: Treet, stew": the no is the heading's, and the list after it is what they want. */
+const NO_HEADING = /^(\W*(?:no|not|skip|minus|without|except)\s+(?!(?:more|longer|of)\b)[^:,;.!?\n]{3,30}):/iu;
+
+/**
+ * The last word before an item is shown, tapped or put in a message. The search decides what matches, and this only takes away.
+ * With `byName`, they asked for this very item, so only what's its own can turn it down.
+ */
+export const turnedDown = (typed: string, item: PublishedItem, { byName = false, typing = false } = {}): boolean =>
+  ruledOut(typed.replace(A_CAN, "cans").replace(NO_THEN, "$1if no ").replace(NO_HEADING, "$1;"), byName ? printed(item).replace(SHARED, " ") : printed(item), typing);

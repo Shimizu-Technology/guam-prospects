@@ -160,6 +160,8 @@ const HOME = "home homes house houses apartment apartments condo residence resid
 
 /** "Are you open now", "r u open?", "still open today". Any other day or hour in it, and it's the week they want. */
 const ASKS_NOW = /^(?![^]*\b(?:tomorrow|tonight|until|till?|every|holidays?|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|weekends?|christmas|new year\S*|what|when|hours)\b)(?![^]*\d)[^]*(?:\b(?:are|r|is)\b[^]*\bopen(?:ed)?\b|\b(?:open|closed)\b[^]*\b(?:now|today)\b|\bstill open\b|\b(?:you|u|yall|you guys) (?:open|closed)\b)/i;
+/** "How do I order", "where can we place an order", "can I order online". With an item in it, it's an order. */
+const HOW_TO_ORDER = /^(?!.*\bwhere(?:['’]?s| is| are)\b)\W*(?:(?:hi|hey|hello|ok|so)\b[\s,!.]*)*(?:(?:how|where|who|can|could|may|do|does|is|what|whats|what['’]s)\b[\s']*)+(?:(?:do|does|can|could|would|should|may|to|i|we|you|u|a|the|my|our|store|customer|someone|one|there|way|best|it|possible|need|want|have|like|guys|go|call|contact|talk)\s+)*(?:(?:place|make|put in|send in|submit|start|take|accept|for|about|with|by)\s+)*(?:an?\s+|my\s+|our\s+|the\s+|your\s+)?(?:(?:online|phone|new|first)\s+)?(?:re)?order(?:s|ing)?(?:\s+(?:online|on ?line|by (?:phone|email|text)|over the phone|on (?:the|your|this) (?:website|site|web)|here|from(?: (?:you|u|yall|you guys|pacific grocers|here))?|with (?:you|u)|for (?:my|our|a|the) (?:store|shop|restaurant|hotel|business|kitchen|cafe)|(?:in|on|from) (?:guam|saipan)|please|pls|now|today|stuff|something|products?|items?|supplies|food|groceries))*\W*$/i;
 const TOPICS: Topic[] = [
   {
     name: "base",
@@ -182,9 +184,9 @@ const TOPICS: Topic[] = [
   },
   {
     name: "pickup",
-    is: list("pickup pick walk walkin walkins collect"),
-    may: list(`${AROUND} up in ins order orders myself customer customers welcome allowed warehouse store same come go by`),
-    say: ({ office, abroad }) => (office === "saipan" || abroad ? { lead: "", more: "" } : { lead: "Walk-in and pickup customers are welcome.", more: `Our Guam address is ${GUAM_ADDRESS}` }),
+    is: list("pickup pick walk walkin walkins collect curbside"),
+    may: list(`${AROUND} curbside curb side up in ins order orders myself customer customers welcome allowed warehouse store same come go by`),
+    say: ({ office, abroad, typed }) => (office === "saipan" || abroad ? { lead: "", more: "" } : /\bcurb ?-?side\b/i.test(typed) ? { lead: "Walk-in and pickup customers are welcome on Guam.", more: "Ask us about curbside pickup." } : { lead: "Walk-in and pickup customers are welcome.", more: `Our Guam address is ${GUAM_ADDRESS}` }),
   },
   {
     name: "address",
@@ -246,6 +248,10 @@ const namesTime = (has: Asked["has"]) => has(...[...TIME].filter((word) => !NOT_
  * answers. `known` says yes to the words of a matched item.
  */
 export function publishedFor(words: readonly string[], typed: string, known: (word: string) => boolean): Said | null {
+  if (HOW_TO_ORDER.test(typed)) {
+    const office = placeIn(typed);
+    return { lead: "Order by phone, or through your sales rep.", more: office === "guam" ? "Guam (671) 649-6978." : office === "saipan" ? "Saipan (670) 288-1231." : "Guam (671) 649-6978. Saipan (670) 288-1231." };
+  }
   const has = (...some: string[]) => some.some((word) => words.includes(word));
   let asked = TOPICS.filter((topic) => words.some((word) => topic.is.has(word)));
   // "Do you stock our shelves"
