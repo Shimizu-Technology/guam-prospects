@@ -19,7 +19,7 @@ const NO = new RegExp(
 
 /** Where a no stops: a new wish, an amount, or the end of the sentence. */
 const STOP =
-  /[;!?|\n)]|\.(?!\d)| - (?=\S)|(?:,| and| plus| but)?\s*\b(?:just|only|need|needs|want|wants|wanted|give|gimme|get|send|also|plus|but|instead|looking|look|ill|take|please|pls|plz|thanks|thank|for|is|are|ok|okay|fine|will|works?|then|so|because|cuz|since|we|i|can|could|do|does|add|bring|order|quote|make|with)\b|(?:,| and| or)\s*(?:\d+|an?|one|two|three|four|five|six|ten|dozen|some|more) (?:x |cs\b|cases?\b|cartons?\b|boxe?s?\b(?! )|pallets?\b|dozen\b|dz\b|bags? of\b|packs? of\b|(?!(?:oz|ounces?|fl|g|gram|kg|lbs?|pounds?|ml|l|liters?|litres?|gal|gallons?|in|inch|inches|ct|count|pc|pcs|pk|pack|qt|quart|mm|cm|percent|x)\b)[a-z])/;
+  /[;!?|\n)]|\.(?!\d)|(?<!\d(?:pack|piece|oz)),\s*\d+(?:pack|piece) (?!(?:or|and|nor)\b)[a-z]| - (?=\S)|(?:,| and| plus| but)?\s*\b(?:just|only|need|needs|want|wants|wanted|give|gimme|get|send|also|plus|but|instead|looking|look|ill|take|please|pls|plz|thanks|thank|for|is|are|ok|okay|fine|will|works?|then|so|because|cuz|since|we|i|can|could|do|does|add|bring|order|quote|make|with|prefer|preferably|rather|ideally|lets|switch|go)\b|(?:,| and| or)\s*(?:\d+|an?|one|two|three|four|five|six|ten|dozen|some|more) (?:x |cs\b|cases?\b|cartons?\b|boxe?s?\b(?! )|pallets?\b|dozen\b|dz\b|bags? of\b|packs? of\b|(?!(?:oz|ounces?|fl|g|gram|kg|lbs?|pounds?|ml|l|liters?|litres?|gal|gallons?|in|inch|inches|ct|count|pc|pcs|pk|pack|qt|quart|mm|cm|percent|x)\b)[a-z])/;
 
 /** Too common to set a row apart. */
 const PLAIN = new Set(
@@ -175,8 +175,12 @@ const prints = (printed: string) =>
 /** One search is checked against many rows. */
 let last: { text: string; refused: string[][] } | undefined;
 
-/** True when this row must not be shown for this search. `printed` is everything the row shows: name, brand, size, pack, kind. */
-export function ruledOut(text: string, printed: string): boolean {
+/**
+ * True when this row must not be shown for this search. `printed` is everything the row shows: name, brand, size, pack, kind.
+ * Pass `typing` while they're still typing: "ramen no" may be on its way to "ramen noodles".
+ */
+export function ruledOut(typed: string, printed: string, typing = false): boolean {
+  const text = typing ? typed.replace(/\s+(?:n|no|not|non)$/i, "") : typed;
   if (last?.text !== text) last = { text, refused: refusals(text).refused };
   const { refused } = last;
   if (refused.length === 0) return false;
