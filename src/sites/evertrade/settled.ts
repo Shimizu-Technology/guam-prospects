@@ -235,10 +235,12 @@ const ALSO_NO: [RegExp, string][] = [
 /** A no to one thing, up to where the sentence turns: "no foam cups or paper cups, just clear cups". */
 const TURNED_DOWN = /(?<!\b(?:if|why|say|says|said|there['’]?s|there is|there are|have|has|got) )(?<![\w'’-])(?:(?:we |i |they )?(?:(?:do not|don['’]?t|does not|doesn['’]?t) (?:really )?(?:need|want|use|like|send|order|get|bring|include|give)|(?:would not|wouldn['’]?t|will not|won['’]?t) (?:need|want|take))(?: (?:us|me))?|no|not|without|w\/o|with ?out|except(?:ing)?(?: for)?|excluding|exclude|skip|avoid|minus|omit|cancel|drop|leave out|other than)(?: (?:any|the|those|these|more))? (?!(?:than|sure|only|just|more|less|need|rush|problem|hurry|worries|later|matter|too|so|that|this|if|until|before|after|over|under|bigger|smaller|larger|to)\b)/gi;
 /** Where the no stops and something wanted starts. */
-const NEW_WISH = /^(?:(?:but|and|so|or|then|,)? ?)*(?:just|only|need|want|get|send|give|order|bring|looking|i|we|i['’]?(?:d|ll|m)|we['’]?(?:d|ll|re)|also|plus|instead|please|pls|can|could|do|are|is|yes|rather|give|make|use|take|try|show|if|because|cause|cuz|since|for|with|but|have|has|\d+ ?(?:cs|cases?|ctns?|cartons?|bx|boxes|dz|doz|dozens?|packs?|pks?|rolls?|sleeves?|pcs?|pieces?|ea|each|x)|x ?\d+|a (?:case|box|couple|few|dozen)|some|(?:one|two|three|four|five|six|ten) (?:cs|cases?|boxes|packs?|dozen|rolls?|sleeves?))\b/i;
+const NEW_WISH = /^(?:(?:but|and|so|or|then|,)? ?)*(?:thanks|thank|thx|ok|okay|just|only|need|want|get|send|give|order|bring|looking|i|we|i['’]?(?:d|ll|m)|we['’]?(?:d|ll|re)|also|plus|instead|please|pls|can|could|do|are|is|yes|rather|give|make|use|take|try|show|if|because|cause|cuz|since|for|with|but|have|has|\d+ ?(?:cs|cases?|ctns?|cartons?|bx|boxes|dz|doz|dozens?|packs?|pks?|rolls?|sleeves?|pcs?|pieces?|ea|each|x)|x ?\d+|a (?:case|box|couple|few|dozen)|some|(?:one|two|three|four|five|six|ten) (?:cs|cases?|boxes|packs?|dozen|rolls?|sleeves?))\b/i;
+const SIZED = /^\d[\d./½¼¾ x×-]*\s?(?:oz|ounces?|gal(?:lons?)?|inch(?:es)?|in|mm|qt|″|")(?![a-z])/i;
 /** "No foam cups or paper cups" is no foam cups and no paper cups. The no goes on through every "or", "and" and comma. */
 function carried(text: string, words: Words, off: string[]): string {
-  const noun = (said: string) => (/\b(?:toilet|parchment|deli|wax|butcher|tissue) paper$/i.test(said.trim()) ? "paper" : wordsOf(said).reverse().find((word) => words.kind(word)));
+  // "Glass" alone is what it's made of.
+  const noun = (said: string) => (/^glass$/i.test(said.trim()) ? undefined : /\b(?:toilet|parchment|deli|wax|butcher|tissue) paper$/i.test(said.trim()) ? "paper" : wordsOf(said).reverse().find((word) => words.kind(word)));
   let out = "";
   let from = 0;
   for (const lead of text.matchAll(TURNED_DOWN)) {
@@ -256,6 +258,11 @@ function carried(text: string, words: Words, off: string[]): string {
       if (refused.length && /^\s*(?:instead|only)\b/i.test(text.slice(at + next.length))) break;
       // "12 oz cups no lids, napkins": the no is about the cups, and the comma ends their line.
       if (comma && onLine && !refused.some((one) => noun(one) === noun(next)) && !/^[^;.\n]*?\s(?:or|nor)\s/i.test(text.slice(at))) break;
+      // "No cotton, 12 oz cups, forks": what it's made of, and then the order goes on.
+      if (comma && !refused.some(noun) && !/^[^;.\n]*?\s(?:or|nor)\s/i.test(text.slice(at))) break;
+      // "No black lids, 12 oz cups": a size starts what they do want.
+      if (comma && refused.length && SIZED.test(next) && !refused.some((one) => /\d/.test(one) || noun(one) === noun(next)) && !/^[^;.\n]*?\s(?:or|nor)\s/i.test(text.slice(at))) break;
+      if (refused.length && !noun(next) && !traitsOnly(next) && !words.code(next)) break;
       refused.push(next.trim());
       end = at + next.length;
       const join = /^(?:\s*,\s*(?:and |or |nor )?|\s+(?:or|nor|and)\s+|\s*&\s*)(?:(?:any|the|those|these)(?: other)? )?/i.exec(text.slice(end));
@@ -300,6 +307,7 @@ export function settled(typed: string, words: Words): Settled {
     return put;
   };
   let text = SPELLED.reduce((all, [slip, right]) => all.replace(slip, (was: string, one: unknown) => swap(was, typeof one === "string" ? right.replace("$1", one) : right)), typed);
+  text = text.replace(/^(\s*(?:no|nothing|not) [a-z]+(?: (?:or|and) [a-z]+)?),? (?:please|pls|thanks|thank you)(?=\s*[.!\n]\s*[a-z\d])/i, "$1");
   // "No paper wrapped straws": straws, and only their wrapping is turned down.
   text = text.replace(/\b(no|not|without|except) (?:the |any )?((?:paper|poly|cello|plastic|individually) wrapped) (straws?|stirrers?|toothpicks?|chopsticks?|cutlery|utensils?|forks?|spoons?|napkins?)\b/gi, (all, _no: string, wrap: string, thing: string, at: number) => (words.kind(wordsOf(text.slice(0, at)).at(-1) ?? "") ? all : `${thing} no ${wrap}`));
   text = text.replace(/\b(?:without|w\/o|minus) (?:a |the |any )?wrapp(?:ers?|ings?)\b/gi, "not wrapped").replace(/\b(no|not|except|without|minus) ((?:the |any )?)straw-less sippers?(?: (?:lids?|ones?|kinds?))?\b/gi, "$1 $2straw-less").replace(/\bno (?:the |any )?(?=straw-less\b(?! (?:sipper )?lids?))/gi, "not ");

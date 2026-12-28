@@ -8,8 +8,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-const { outputFiles } = await build({ stdin: { contents: 'export { search, heading, codesLeft, sizeLeft, askAnyway, sameSearch } from "./search"', resolveDir: here, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", external: ["react"] });
-const { search, heading, codesLeft, sizeLeft, askAnyway, sameSearch } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text.replace(/^import .* from "react";$/m, "const createContext = () => ({}), useContext = () => null;")).toString("base64")}`);
+const { outputFiles } = await build({ stdin: { contents: 'export { search, heading, codesLeft, sizeLeft, askAnyway, askFor, sameSearch } from "./search"', resolveDir: here, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", external: ["react"] });
+const { search, heading, codesLeft, sizeLeft, askAnyway, askFor, sameSearch } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text.replace(/^import .* from "react";$/m, "const createContext = () => ({}), useContext = () => null;")).toString("base64")}`);
 const { items } = JSON.parse(readFileSync(`${here}data/items.json`, "utf8"));
 const byId = new Map(items.map((one) => [one.id, one]));
 const say = (one, answer) => `${one.title} | ${sizeLeft(one, answer) ?? ""} | ${codesLeft(one, answer).map(([, code]) => code).join(" ")}`;
@@ -196,6 +196,26 @@ for (const [query, must, not] of [
 ]) check(query, must, not);
 for (const query of ["no forks or spoons", "no forks, spoons and knives", "skip the gloves or napkins", "no foam cups or paper cups, napkins"]) check(query, [], [/./]);
 for (const [query, title] of [["napkins, no foam cups or paper cups", "Napkins, no foam cups or paper cups"], ["no foam cups or paper cups", "Cups, no foam or paper"]]) if (heading(search(query), "").replace(/: \d+ items?$/, "") !== title) wrong.push(`${query}: headed "${heading(search(query), "")}"`);
+
+/* The last check: nothing that prints a refused thing is left, however the no was put. */
+for (const [query, must, not] of [
+  ["burger boxes, no 3 compartment or 6 inch ones", [/^Hinged container/], [/3 compartments/, /\| 6″/]], ["i need trash bags but not 33 gallon and not 55 gallon", [/45 gal/], [/33 gal/, /55 gal/]],
+  ["forks, spoons, no knives or sporks", [/fork/i, /spoon/i], [/knife/i, /spork/i]], ["cold cups 16 oz without lids or straws", [/^Clear plastic cup.*16/], [/\blid/i, /straw/i]],
+  ["hi good morning, looking for hotel pans, no full size, no half size, thanks", [/^Steam table pan/], [/88002|88122/]], ["nothing foam please. soup containers and to go boxes", [/^Fold-To-Go/, /^Gourmet/], [/foam/i]],
+  ["wine glasses no 8 oz nor 10 oz", [/^Wine/], [/\| (?:8|10) oz/]], ["straws except jumbo and paper wrapped", [], [/jumbo/i, /paper wrapped/i]], ["napkins no cocktail or dinner napkins", [/^Dispenser/], [/^Beverage/, /^Dinner/]],
+  ["don't send me black lids or white lids, 12 oz cups with clear lids", [/^Clear plastic cup.*12/], [/black/i, /white/i]], ["aluminum pans, avoid the deep ones and the round ones", [/^Aluminum/], [/deep/i, /round/i]],
+  ["no wooden stirrers or wooden chopsticks, need bamboo skewers", [], [/./]], ["cups no 12oz no 16oz no 20oz", [/^Clear plastic cup/], [/\| (?:12|16|20)/]], ["portion cups not foam or paper and not 2 oz", [/^Portion cup/], [/foam/i, /paper/i, /\| 2 oz/]],
+  ["anything but styrofoam for takeout containers", [/bagasse/], [/foam/i]], ["9x9 boxes no foam or plastic or black", [/bagasse/], [/foam/i, /plastic/i, /black/i]], ["sheet pans, not half and not quarter", [], [/half/i, /quarter/i]],
+  ["we ran out of forks and spoons, no knives needed or napkins", [/fork/i, /spoon/i], [/knife/i, /napkin/i]], ["no foam plates or bowls, 12 oz cups", [/^Paper cup/], [/plate/i, /bowl/i]], ["no black lids, 12 oz cups", [/^Clear plastic cup/], [/\blid/i]],
+  ["no glass, 9x9 boxes, 16 oz cups", [/^Hinged/, /cup/i], [/^Pint|^Mug|^Wine/]], ["gloves if no napkins", [/gloves/i], []], ["no 12 inch wrap, 18 inch", [], [/\| 12(?:,|″)/]],
+]) check(query, must, not);
+/* What they tap goes to Ask without the codes they turned down. */
+for (const [query, off] of [["hotel pans no full size", "88002"], ["steam table pans, no full size pans or half pans", "88122"], ["cutting boards without blue boards, red boards or green boards", "PER1218MB"], ["no small gloves or large gloves", "GN103-BL"]]) {
+  count += 1;
+  const answer = search(query);
+  const codes = answer.found.flatMap((one) => JSON.stringify(askFor(one, answer)).match(/"code":"[^"]+"/g) ?? []);
+  if (!answer.found.length || codes.includes(`"code":"${off}"`)) wrong.push(`${query}: ${off} goes to Ask`);
+}
 
 /* Leaving something out of a heading says the thing once. */
 for (const [query, title] of [

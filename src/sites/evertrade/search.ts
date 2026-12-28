@@ -9,6 +9,7 @@ import { notListed, saysOf, traitAt, wantedIn, type Says, type Trait, type Wante
 import { amountsIn, cutsOf, LIST, stripAmounts, type Cut, type Known } from "./orders";
 import { AFTER_NUMBER, DIVIDED, NO_NUMBER, NO_WALLS, numbersAt, refusedIn, sayRefused, spelled, type Refused, type Unit } from "./numbers";
 import { pairSubject, type CupLids } from "./pairs";
+import { lastCheck, namedNos } from "./lastCheck";
 import { settled } from "./settled";
 import { asWritten, codesJoined, written, type Spelling } from "./written";
 
@@ -2390,7 +2391,7 @@ const resultsFor = (raw: string) => (raw.length < 70 && !/\n/.test(raw) ? `Resul
 function leaving(answer: Answer, gone: ReadonlySet<Item>): Answer | undefined {
   const stays = (one: Item) => !gone.has(one);
   const { chart } = answer;
-  const cups = chart?.cups.map((cup) => ({ ...cup, ids: cup.ids.filter((id) => stays(itemOf(id))), lids: cup.lids.map((ids) => ids.filter((id) => stays(itemOf(id)))).filter((ids) => ids.length) })).filter((cup) => cup.ids.length);
+  const cups = chart?.cups.map((cup) => ({ ...cup, ids: cup.ids.filter((id) => stays(itemOf(id))), lids: cup.lids.map((ids) => ids.filter((id) => stays(itemOf(id)))).filter((ids) => ids.length), ...(cup.ask && { ask: cup.ask.map((ids) => ids.filter((id) => stays(itemOf(id)))).filter((ids) => ids.length) }) })).filter((cup) => cup.ids.length);
   const next: Answer = {
     ...answer,
     found: answer.found.filter(stays),
@@ -2808,6 +2809,36 @@ const searchText = (query: string, group: string): Answer => {
 };
 /** The search as typed, read one way however it's spelled, with one last look at every row it brings back. */
 export const search = (query: string, group = ""): Answer => {
+  const answer = beforeLast(query, group);
+  const { text, asks, off } = settled(query, WORDS);
+  // A question about why there's none, or a line saying they've run out, isn't a no.
+  let typed = asks || (!/\b(?:no|not)\b/i.test(text) && text !== query) ? text : query;
+  // "No black lids, 12 oz cups with clear lids": the wish starts at the size, and it's marked for the check.
+  const wish = off?.length ? new RegExp(`${off.at(-1)!.replace(/[^a-z\d ]/gi, ".")}(, )(?=\\d)`, "i").exec(text) : null;
+  if (wish) typed = `${text.slice(0, wish.index)}${off!.at(-1)}; need ${text.slice(wish.index + wish[0].length)}`;
+  const names = (word: string) => KIND.test(single(word)) || LID_WORD.test(single(word)) || (/\d{3}|[a-z]\d|\d[a-z]/.test(word) && CODES.has(word));
+  return lastLook(answer, typed, namedNos(typed, text, names)) ?? { ...none(read(query)), raw: query.trim(), head: CANT_TELL, left: true };
+};
+/** Nothing that prints what they turned down is shown, in any line, chart or list of codes. Nothing at all when that's every row. */
+function lastLook(answer: Answer, typed: string, nos: ReturnType<typeof namedNos>): Answer | undefined {
+  const held = answer.held && lastLook(answer.held, typed, nos);
+  const next = { ...answer, held };
+  if (!held) delete next.held;
+  if (answer.parts) {
+    const parts = answer.parts.flatMap((part) => {
+      const left = lastLook(part.answer, part.title, nos);
+      return left ? [{ ...part, answer: left }] : [];
+    });
+    // A line that's only a no has nothing to show under it.
+    if (parts.every(({ title }) => /^(?:no|not) [^,;]+$/i.test(title))) return undefined;
+    return parts.length ? { ...next, parts, found: [...new Set(parts.flatMap((part) => part.answer.found))] } : undefined;
+  }
+  if (!some(answer)) return next;
+  const { gone, codes } = lastCheck(next, typed, nos);
+  if (codes.length) next.noCodes = [...new Set([...(answer.noCodes ?? []), ...codes.map(flat)])];
+  return gone.size ? leaving(next, gone) : next;
+}
+const beforeLast = (query: string, group: string): Answer => {
   looksLeft = 60;
   LOOKED.clear();
   const { text, each, joined, gone, swaps, asks, instead, aside, nothing, off } = settled(query, WORDS);
@@ -2818,6 +2849,10 @@ export const search = (query: string, group = ""): Answer => {
   if (nos && wish) {
     const turned = searchText(`${wish.replace(/[\s.!]+$/, "")}, ${nos.replace(/, $/, "")}`, group);
     if (some(turned) && !turned.unclear) answer = { ...turned, raw: answer.raw };
+    else {
+      const kept = searchText(wish.replace(/[\s.!]+$/, ""), group);
+      if (some(kept) && !kept.unclear && !/\b(?:no|not)\b/i.test(wish)) answer = { ...inPlaceOf(kept, off!, group), raw: answer.raw, title: resultsFor(query.trim()) };
+    }
   }
   // "Tumblers, no portion cups": two kinds of cup, and only the rows of the second go.
   const apart = !instead && !some(answer) && !answer.parts ? /^([^,;\n]+?),? (?:no|not) ([a-z][a-z -]+)$/i.exec(text.trim()) : null;
@@ -3526,7 +3561,9 @@ export function codesLeft(one: Item, answer: Answer | null): [string, string][] 
     if (right.length) faces = right;
   }
   const left = faces.map((face) => face.code);
-  return left.length ? codes.filter(([, code]) => left.includes(code)) : codes;
+  // A code they turned down is never offered back.
+  const offered = codes.filter(([, code]) => (left.length ? left.includes(code) : !refused || !saysCode(code, refused)));
+  return offered.length ? offered : codes;
 }
 /** The size printed in a row, from the codes that are left: "S, M" once large is ruled out. */
 export function sizeLeft(one: Item, answer: Answer | null): string | undefined {
@@ -3553,9 +3590,8 @@ export function noteLeft(note: string, answer: Answer | null): string {
 
 /** The codes of an item that a search asked for: "1/3 pan" is the two third-size pans. None when it asked for all of them. */
 export function codesAsked(one: Item, answer: Answer): [string, string][] {
-  if (!answer.asked) return codesFor(one, answer.core);
-  const all = answer.asked.flatMap((text) => codesFor(one, text).map(([, code]) => code));
-  return (one.codes ?? []).filter(([, code]) => all.includes(code));
+  const all = (answer.asked ?? [answer.core]).flatMap((text) => codesFor(one, text).map(([, code]) => code));
+  return all.length ? codesLeft(one, answer).filter(([, code]) => all.includes(code)) : [];
 }
 function codesFor(one: Item, query: string): [string, string][] {
   const codes = one.codes ?? [];
