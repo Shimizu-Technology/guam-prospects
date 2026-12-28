@@ -12266,8 +12266,7 @@ We can’t tell from here. Ask us.
 = Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat
 
 » croutons, no bags
-1 item
-= Croutons
+We may have read that wrong, so we haven’t guessed.
 
 » 3 pita no box
 1 item
@@ -12624,4 +12623,36 @@ We may have read that wrong, so we haven’t guessed.
 » pullman no wheat and hamburger buns no seeds
 These come closest. Your question goes as you typed it.
 If this is for an allergy, ask us: this list doesn’t show ingredients.
-~ Pullman, Regular | Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Hamburger Buns | Wheat Hamburger Buns
+~ Pullman, Regular | Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Hamburger Buns
+
+» white (x wheat)
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» pita (x focaccia)
+1 item
+= Pita Bread
+
+» pita no bags
+1 item
+= Pita Bread
+
+» croutons and pita, no bags
+1 item
+= Pita Bread
+
+» no bags, croutons
+We may have read that wrong, so we haven’t guessed.
+
+» 2 cs croutons, 1 cs pita, no plastic bags
+2 items
+= Croutons | Pita Bread
+
+» rolls no 12 oz
+14 items
+= Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» spanish roll, not the 4 pack
+1 item
+= Spanish Roll

@@ -1,4 +1,5 @@
 import { dietRequest, FOODS, RAN_OUT, saysNo, signature } from "../../kit/diet";
+import { ruledOut } from "../../kit/guard";
 import { splitOrder } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold, searchItems } from "../../kit/search";
@@ -1958,6 +1959,8 @@ const plainlySaid = (typed: string): string => {
 
 /** Read before "today" is dropped. */
 const NOT_NOW: [RegExp, Plainer][] = [
+  // "White (x wheat)"
+  [/\(x (?=\p{L}{3})(?!(?:large|small|long|thick)\b)/giu, "(not "],
   // "Wheat not today, 2 cs white", "pita can wait, focaccia 5 cs friday"
   [new RegExp(`(?<=^\\s*|[;.\\n]\\s*)${UP_TO} (?:not (?:today|now|yet|this (?:time|week|order))|can wait(?: (?:till?|until|for) [^,;.!?\\n]+)?)\\s*[,;.\\n]\\s*([^,;.!?\\n]+)`, "giu"), notThisOne],
   // Something the list doesn't have, turned down beside a bread. "No milk" by itself may be about what's in it.
@@ -2131,8 +2134,39 @@ const counted = (breads: Bread[]) => `${breads.length} ${breads.length === 1 ? "
 /** No bread has a word this long or a gap this wide, and reading one is slow. Only the search sees it shortened. */
 const noRuns = (text: string) => text.replace(/([\p{L}\p{M}]{200})[\p{L}\p{M}]+/gu, "$1").replace(/[^\S\n]{20,}/g, " ").replace(/\n{20,}/g, "\n");
 const OWN_NO = new RegExp(`^\\s*${UP_TO},? (?:no|without|not) (wheat|white|seeds?|slices)\\s*(?:,|;| and | & )\\s*${UP_TO},? (?:no|without|not) (wheat|white|seeds?|slices)(?: please| pls)?[\\s.!?]*$`, "iu");
+/** The check reads single words, so "12 oz", "12 to a pack" and "12 pieces" are three words here, and "small" is one that counts. */
+const SIZE_WORDS: [RegExp, string][] = [
+  [/(\d) ?-?(?:oz|ounces?)\b/gi, "$1ozsize"],
+  [/(\d) ?-?(?:inch(?:es)?|in|")(?![\p{L}])/giu, "$1inchsize"],
+  [/(\d) ?-?(?:to a pack|per pack|packs?|pks?|ct|count)\b(?=\s*(?:[,;.!?)\n]|$|(?:ones?|or|and)\b))/gi, "$1packsize"],
+  [/(\d) ?-?(?:pieces?|slices)\b/gi, "$1cutsize"],
+  [/\bsmall(?:er)?\b/gi, "smallsize"],
+  [/\b(?:big|bigger)\b/gi, "bigsize"],
+];
+const sizeWords = (text: string) => SIZE_WORDS.reduce((t, [from, to]) => t.replace(from, to), text);
+/** Everything a row prints. "Whole loaf, not sliced" doesn't say sliced. */
+const printed = (b: Bread) => sizeWords(`${b.name}, ${b.pack.replace("not sliced", "uncut")}`);
+/** The check takes a "no" to be about the words after it. One about the words before it, a no to a no, and "if no" are left to the search. */
+const noAhead = (typed: string) =>
+  sizeWords(typed)
+    .replace(/(?<=\p{L}\s*)\(\s*no\s*\)/giu, " ")
+    .replace(/(?<=\p{L}\s+)(?:(?:i|we) (?:really )?(?:don['’]?t|do not) (?:want|need|like)|no)\s*(?=[,;.!?\n)]|$)/giu, " ")
+    .replace(/\bif (?:(?:there(?:['’]?s| is| are)|(?:you|u) (?:have|got)) )?not? (?=\p{L})/giu, "or ")
+    .replace(/\bno (?=[^,;.!?\n]+ left\b)/giu, " ")
+    .replace(/\b(?:don['’]?t|do not|never|not)(?: (?:want|need|have) to)? (?=(?:cancel|drop|skip|remove|hold|leave (?:out|off)|exclude|omit|ditch|forget)\b)(?:leave (?:out|off)|\w+)/giu, " ")
+    .replace(/(\b(?:no|not|without)\b[^,;.!?\n]* or [^,;.!?\n]+),(?=\s*\d+ozsize\b[^,]*$)/giu, "$1;");
+/** The last check, after everything else: a row that prints what they said no to never shows. It only takes rows away. */
+const lastCheck = (typed: string, found: Found): Found => {
+  const stays = (b: Bread) => !ruledOut(noAhead(typed), printed(b));
+  const breads = found.breads.filter(stays), near = found.near.filter(stays);
+  if (breads.length === found.breads.length && near.length === found.near.length) return found;
+  if (!breads.length && !near.length) return { line: MISREAD, unsure: true, breads, near };
+  const line = !breads.length && found.breads.length ? CLOSEST : found.line.replace(/^\d+ items?/, counted(breads));
+  return { ...found, line, breads, near };
+};
 /** A search the page can stand behind. A piece that isn't clear is named beside the breads that are, and one that could be about any of them holds everything back. */
-export function find(asked: string): Found {
+export const find = (asked: string): Found => lastCheck(noRuns(asked), findAll(asked));
+function findAll(asked: string): Found {
   const query = noRuns(asked);
   // "Pullman no wheat and hamburger buns no seeds": each keeps its own "no".
   const own = OWN_NO.exec(query);
@@ -2207,7 +2241,7 @@ const BESIDE_IT = /^\W*(?:and|also|plus)\b|\b(?:also|too|as well|along with|on t
  */
 export function movedOn(asked: string, from: Bread): boolean {
   const text = noRuns(asked);
-  if (look(text).out.has(from)) return true;
+  if (look(text).out.has(from) || ruledOut(noAhead(text), printed(from))) return true;
   const { breads, near, unsure } = find(text);
   // Nothing was guessed, but it does name a bread, this one or another.
   if (unsure) return mayRuleOut(text).length > 0;
@@ -2321,6 +2355,10 @@ const begunBy = (text: string): Bread[] => {
  * it may be about an allergy.
  */
 export function soFar(typed: string, search: (text: string) => Found = find): Found | null {
+  const found = begunSoFar(typed, search), checked = found && lastCheck(typed, found);
+  return checked?.unsure ? null : checked;
+}
+function begunSoFar(typed: string, search: (text: string) => Found): Found | null {
   const now = search(typed);
   if (/^We can’t tell/.test(now.line) || now.note?.includes("allergy")) return now;
   let begun = begunBy(typed);

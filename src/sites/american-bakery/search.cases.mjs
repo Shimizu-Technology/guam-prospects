@@ -844,7 +844,9 @@ for (const [a, isA] of PAIRED) {
     for (const no of [next(["no bags", "no boxes", "no labels", "no lids"]), next(["no napkins", "no twist ties", "no plastic bags", "no trays please"])]) {
       const plain = `${a} and ${b}`, t = `${plain}, ${no}`;
       typedAll.push(t);
-      check(t, names(anyRow(find(t))) === names(anyRow(find(plain))) && find(t).line === find(plain).line, "A no about packing changes nothing:");
+      // Croutons and Bread Crumbs print "16 oz bag", so "no bags" turns those down.
+      const bagged = /no bags/.test(t) && anyRow(find(plain)).some((x) => /bag/.test(x.pack));
+      check(t, names(anyRow(find(t))) === names(anyRow(find(plain)).filter((x) => !(bagged && /bag/.test(x.pack)))) && (bagged || find(t).line === find(plain).line), "A no about packing changes nothing:");
     }
   }
   for (const [a, isA] of [["raisin bread", /raisin loaf/i], ["raisin loaf", /raisin loaf/i], ["sourdough", /sourdough/i], ["wheat bread", /wheat/i]]) for (const t of [`${a} not sliced`, `${a}, not sliced please`]) {
