@@ -608,21 +608,24 @@ export const lookFor = (query: string): Found => guardedBy(query, readAll(query)
 /**
  * The kit's last check: the food's name, its kind, or another one-word name for it is something they said no to.
  * Longer names can be only one sort of it: "no skim milk" still leaves milk, and "no pork loin" the pork chops.
+ * "No seafood, just shrimp" asks for the shrimp by name, and the kit can't know that it's seafood.
  */
-export const rulesOut = (food: Food, text: string): boolean =>
-  food.hold !== "paper" && [food.name, food.group ?? "", ...(food.aka ?? "").split(", ").filter((name) => !name.includes(" "))].some((name) => name !== "" && ruledOut(text, name));
+export function rulesOut(food: Food, text: string): boolean {
+  if (food.hold === "paper") return false;
+  const kind = food.group && !food.group.includes(" ") ? food.group : "";
+  const typed = ticksOf(runningOut(text));
+  return [food.name, kind, ...(food.aka ?? "").split(", ").filter((name) => !name.includes(" "))].some((name) => name !== "" && ruledOut(typed, name)) && !(reading(text).spared ?? []).includes(food);
+}
 /** "Fries no, okra yes": nothing but foods, each with a yes or a no after it. */
 function ticksOf(text: string): string {
-  const parts = text.split(/:? \b(yes|no)\b/i);
+  const parts = text.split(/(?:[:=] ?| )\b(yes|no)\b/i);
   const foods = parts.filter((_, i) => i % 2 === 0).map((food) => food.replace(/^[\s,/|;.]+|[\s,/|;.]+$/g, ""));
   if (parts.length < 5 || foods.at(-1) !== "" || foods.slice(0, -1).some((food) => food === "" || /[,;:/|.\n]/.test(food))) return text;
   return foods.slice(0, -1).map((food, i) => `${parts[i * 2 + 1]!.toLowerCase() === "no" ? "no " : ""}${food}`).join(". ");
 }
 /** Whatever was read above, nothing they said no to goes on the page. With nothing left, their words are there to ask with. */
 function guardedBy(text: string, found: Found): Found {
-  // "Fries no, okra yes": the kit looks for a no in front, so that's where it goes.
-  const marked = ticksOf(text);
-  const stays = (food: Food) => !rulesOut(food, marked);
+  const stays = (food: Food) => !rulesOut(food, text);
   if ([...found.foods, ...(found.all ?? []), ...(found.guess?.foods ?? [])].every(stays)) return found;
   const foods = found.foods.filter(stays);
   const guess = found.guess && guardedBy(text, found.guess);
