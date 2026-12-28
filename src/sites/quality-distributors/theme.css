@@ -456,6 +456,13 @@ html:not([data-qd]) body::after {
   .qd-mouse {
     display: none;
   }
+  /* The whole list, for anyone who'd sooner type */
+  .qd-all {
+    order: 2;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+  }
 
   /* Guam and Saipan */
   .qd-isles {
@@ -716,6 +723,16 @@ html:not([data-qd]) body::after {
   }
   .qd-hold .qd-h2 + p {
     margin-top: 6px;
+  }
+  .qd-hold-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 16px;
+  }
+  .qd-hold .qd-count {
+    margin-top: 0;
   }
   .qd-answer {
     display: grid;
@@ -1204,6 +1221,10 @@ html:not([data-qd]) body::after {
     .qd-from-line {
       grid-column: 1 / -1;
     }
+    /* "Show 53 more" is on the same screen here. */
+    .qd-count {
+      display: none;
+    }
     .qd-from-line .qd-long {
       display: inline;
     }
@@ -1465,7 +1486,12 @@ html:not([data-qd]) body::after {
       padding-block: 14px 18px;
     }
     .qd-from-line {
+      grid-area: 2 / 2 / 3 / 4;
       justify-self: end;
+    }
+    .qd-all {
+      grid-area: 2 / 1 / 3 / 2;
+      margin-block: -8px;
     }
     .qd-sea .qd-btn {
       grid-area: auto;

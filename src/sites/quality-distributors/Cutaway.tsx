@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type TouchEvent } from "react";
-import { useLocation, useNavigationType, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { GoodArt } from "./art";
 import { SHIP, ShipDrawing } from "./art/Ship";
 import { askFood, askHold, useAsk } from "./ask";
-import { GOODS, HOLDS, goodOf, holdOf, isHold, many, said, type Good, type HoldId } from "./data";
+import { BASE, GOODS, HOLDS, goodOf, holdOf, isHold, many, said, type Good, type HoldId } from "./data";
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const glide = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -130,7 +130,7 @@ const Swipe = () => (
 const Source = ({ next = false }) => (
   <span className="qd-from-line">
     Food from our 2007 to 2014 military orders<span className="qd-long">, grouped for browsing</span>
-    {next && ". Ask what’s in this week."}
+    {next ? ". Ask what’s in this week." : "."}
   </span>
 );
 /** What a finger does, or a mouse. */
@@ -586,6 +586,9 @@ export function Cutaway() {
           <button type="button" className="qd-btn" onClick={() => ask(mine ? askFood(mine) : askHold(hold))}>
             Ask about {mine ? said(mine.name) : hold.asked}
           </button>
+          <Link to={`${BASE}/holds`} className="qd-link qd-all">
+            Search all 100+ past items
+          </Link>
         </div>
       </div>
     </section>

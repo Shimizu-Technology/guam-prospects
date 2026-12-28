@@ -21,11 +21,11 @@ export function HomePage() {
         <div className="qd-wrap">
           <div>
             <h2 id="qd-isles" className="qd-h2">
-              Restaurants, hotels and shops have bought from us
+              USDA-listed in Harmon for food imports and exports
             </h2>
             <p>
-              <strong>Today the USDA lists us here in Harmon.</strong> Our address has been on its list for imported products since October 2017,
-              and for export certification since August 2018.
+              Today our address is in the USDA’s meat, poultry and egg inspection directory: for imported products since October 2017, and for
+              export certification since August 2018.
             </p>
             <p>
               By 2011, our 23rd year on Guam, we were one of the largest food wholesalers on Guam and Saipan. Island restaurants, hotels, shops,

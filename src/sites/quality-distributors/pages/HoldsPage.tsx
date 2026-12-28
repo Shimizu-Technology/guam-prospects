@@ -7,7 +7,7 @@ import { useSearch } from "../loadSearch";
 import type { Found } from "../search";
 
 /** Drawn foods stand on shelves. The rest are names on the same white boards, folded away when `fold` says so. */
-function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { label: string; open: boolean; toggle: () => void } }) {
+function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { id: HoldId; label: string; open: boolean; toggle: () => void } }) {
   const ask = useAsk();
   const drawn = foods.filter(isGood);
   const named = foods.filter((food) => !isGood(food));
@@ -28,7 +28,7 @@ function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { 
         </ul>
       )}
       {fold && (
-        <button type="button" className="qd-more" aria-expanded={fold.open} onClick={fold.toggle}>
+        <button type="button" className="qd-more" id={`qd-more-${fold.id}`} aria-expanded={fold.open} onClick={fold.toggle}>
           {fold.open ? "Show fewer" : `Show ${named.length} more in ${fold.label}`}
         </button>
       )}
@@ -215,15 +215,37 @@ export function HoldsPage() {
     if (tab !== id) change({ hold: id });
   }
 
+  /** Opens the names under the drawings and goes to them. */
+  function goToRest(id: HoldId) {
+    if (!opened.includes(id)) change({ more: [...opened, id] }, true);
+    window.requestAnimationFrame(() => {
+      const more = document.getElementById(`qd-more-${id}`);
+      if (!more || !bar.current) return;
+      more.focus({ preventScroll: true });
+      window.scrollBy({ top: more.getBoundingClientRect().top - bar.current.getBoundingClientRect().height, behavior: "instant" });
+    });
+  }
+
   const holds = HOLDS.filter((hold) => !tab || hold.id === tab).map((hold) => {
     const foods = inHold(hold.id);
     const rest = foods.filter((food) => !isGood(food)).length;
+    const folds = !tab && rest >= 8;
     return (
       <section key={hold.id} className="qd-hold" data-hold={hold.id} aria-labelledby={`qd-${hold.id}`}>
         <div className="qd-wrap">
-          <h2 id={`qd-${hold.id}`} className="qd-h2">
-            {hold.name}
-          </h2>
+          <div className="qd-hold-top">
+            <h2 id={`qd-${hold.id}`} className="qd-h2">
+              {hold.name}
+            </h2>
+            {folds && (
+              <p className="qd-count">
+                {foods.length - rest} drawn,{" "}
+                <button type="button" className="qd-link" aria-label={`${rest} more in ${hold.name}`} onClick={() => goToRest(hold.id)}>
+                  {rest} more
+                </button>
+              </p>
+            )}
+          </div>
           {hold.id === "paper" ? (
             <Paper found={found} />
           ) : (
@@ -231,9 +253,10 @@ export function HoldsPage() {
               foods={foods}
               found={found}
               fold={
-                tab || rest < 8
+                !folds
                   ? undefined
                   : {
+                      id: hold.id,
                       label: hold.name,
                       open: opened.includes(hold.id),
                       toggle: () => change({ more: opened.includes(hold.id) ? opened.filter((id) => id !== hold.id) : [...opened, hold.id] }, true),
