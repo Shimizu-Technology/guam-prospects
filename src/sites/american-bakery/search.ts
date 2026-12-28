@@ -1991,7 +1991,7 @@ const LAST_WORDS = `(?: (?:please|pls|thanks|thank you|thx|today|instead))*${END
 const turnedRound = (all: string, what: string, not: string) => (isBread(what) && turnsDown(not) ? ` ${what}, no ${not} ` : all);
 const turnedAfter = (all: string, not: string, what: string) => turnedRound(all, what, not);
 /** "Pandesal no 10 pc" is about "10 to a pack". "10 pc pandesal" is how many. */
-const NO_COUNT: Rules[number] = [new RegExp(`(?<![\\p{L}\\p{N}])((?:${NO}|don['’]?t (?:want|need|send|give me|bring)|do not (?:want|need|send|bring))(?: (?:the|any|your|those|in|of|a))*) ?[-:]? ?${COUNT_OF} ?-?(?:pcs?|pieces?|to (?:a|the) pack(?:age)?|(?:in|per) (?:a |each )?pack(?:age)?)(?![\\p{L}\\p{N}])(?:['’]?s)?(?: (?:per|to a|in a|a) pack(?:age)?| packs?(?![\\p{L}]))?`, "giu"), (_: string, no: string, n: string) => `${no} ${inDigits(n)} pack`];
+const NO_COUNT: Rules[number] = [new RegExp(`(?<![\\p{L}\\p{N}])((?:${NO}|don['’]?t (?:want|need|send|give me|bring)|do not (?:want|need|send|bring))(?: (?:the|any|your|those|in|of|a|more))*) ?[-:]? ?${COUNT_OF} ?-?(?:pcs?|pieces?|to (?:a|the) pack(?:age)?|(?:in|per) (?:a |each )?pack(?:age)?)(?![\\p{L}\\p{N}])(?:['’]?s)?(?: (?:per|to a|in a|a) pack(?:age)?| packs?(?![\\p{L}]))?`, "giu"), (_: string, no: string, n: string) => `${no.replace(/ more$/i, "")} ${inDigits(n)} pack`];
 /** Read by the kit's last check too. */
 const LIMITS_FIRST: Rules = [
   NO_COUNT,
@@ -2271,8 +2271,12 @@ const printed = (b: Bread) => `${b.name}, ${b.pack}`;
 const refusal = (asked: string) => {
   const after = afterNo(saidPlainly(asked)), typed = after?.sure ? `${after.start}, ${after.items[0]}, no ${after.not}` : saidPlainly(asked);
   const said = [...new Set([saidFirst(typed), saidFirst(typed, PIECES_TOO)])];
-  return (b: Bread) => said.some((text) => ruledOut(text, printed(b)));
+  return (b: Bread) => said.some((text) => ruledOut(text, printed(b))) || [asked, typed].some((text) => noToCount(text, listedCount(b)));
 };
+/** A look of its own at their words as typed: a no, and then this many with anything like "pc", "to a bag" or "per sleeve" after it. "No 10 packs of pita" is how many. */
+const noToCount = (typed: string, count: number | undefined) =>
+  count !== undefined &&
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:${NO}|don['’]?t (?:want|need|send|bring)|do not (?:want|need|send|bring))(?: (?:the|any|a|your|those|more|in|come|comes|by))*(?:[ -]*(?:${count}|${COUNTS[count]})(?:[ -]?(?:pcs?|pieces?|ct|counts?|pack|pk)(?![\\p{L}\\p{N}])(?! of (?!them|those))| ?(?:per|to an?|to the|in an?|in the|in each|a|each|\\/) ?${HOLDER}(?![\\p{L}\\p{N}]))| ${HOLDER}s? (?:of|with) (?:${count}|${COUNTS[count]})(?![\\p{L}\\p{N}]))`, "iu").test(typed);
 /** Whether a bread prints what they said no to. Asked again before one is put on a message. */
 export const refuses = (typed: string, b: Bread) => refusal(noRuns(typed))(b);
 /** The last check, after everything else: a row that prints what they said no to never shows. It only takes rows away. */
@@ -2291,7 +2295,7 @@ export const find = (asked: string): Found => {
   const { start, not, items, sure } = after;
   if (sure) {
     const found = find(`${start}, ${items[0]}, no ${not}`);
-    return { ...found, line: found.line.replace(/^\d+ items?$/, (n) => `${n}, leaving out ${not.replace(/ (?:for now|today|this (?:week|time|order))$/i, "")}`) };
+    return { ...found, line: found.line.replace(/^\d+ items?$/, (n) => `${n}, leaving out ${not.replace(/^(\d+) pack$/i, "$1 to a pack").replace(/ (?:for now|today|this (?:week|time|order))$/i, "")}`) };
   }
   // What they may not want isn't shown until they say.
   const no = `${start}, ${[not, ...items].map((w) => `no ${w}`).join(", ")}`, found = find(no);
@@ -2308,14 +2312,30 @@ const foodMeant = (w: string) => {
   return [...FOODS].find((v) => v.length > 2 && !v.includes(" ") && ((v.length > 3 && oneSlip(one, v)) || oneSlip(one, `${v}s`))) ?? w;
 };
 const A_NO = "(?:no|not|without|skip|minus|hold|stop|cancel|drop)(?: the| any)?";
-const NOT_ABOUT_FOOD = (reason: string) => !FOR_HEALTH.test(foldWell(reason)) && !/\b(?:eat|have|safe|religio\w*|fast(?:ing)?|lent|pregnan\w*|vegan|vegetarian)\b/i.test(reason);
+/** What bread comes in. */
+const HOLDER = "(bag|pack|package|packet|pkg|pk|sleeve|bundle|tray|wrapper)";
+/** "At least 6 per bag" and "12 per bag max" stay a range. */
+const asCount = (all: string, n: string, _holder: string, at: number, whole: string) =>
+  /(?:at (?:least|most)|min(?:imum)?(?: of)?|max(?:imum)?(?: of)?|(?:fewer|less|more) than|or (?:more|less|fewer|bigger|smaller))\s*$/i.test(whole.slice(0, at)) || /^\s*(?:max|min|or (?:more|less|fewer|up))/i.test(whole.slice(at + all.length)) || /\bor (?:more|less|fewer)\b/i.test(all) ? `${inDigits(n)} per pack` : `${inDigits(n)} pack`;
+const NOT_ABOUT_FOOD = (reason: string) => !FOR_HEALTH.test(foldWell(reason)) && !/\b(?:eat|safe|(?:can|could|should|may)(?:not|n['’]?t| not) have|(?:not|never) have|religio\w*|fast(?:ing)?|lent|pregnan\w*|vegan|vegetarian)\b/i.test(reason);
 /** A bread of ours, or of another bakery's. */
 const aBread = (what: string) => isOurs(what) || new RegExp(`^(?:${ELSEWHERE_BAKED})(?: (?:rolls?|buns?|breads?|loa(?:f|ves)))?$`, "i").test(what.trim());
 /** Why they don't want it isn't part of the order. A reason about someone's health stays. */
 const IN_SHORT: Rules = [
+  // "A dozen to a bag"
+  [new RegExp(`(?<![\\p{L}\\p{N}])(half (?:a )?|(?:a |one )?)dozen(?= ?(?:per|to|in|a|each|\\/) ?(?:(?:a|the|each|every) )?${HOLDER}(?![\\p{L}\\p{N}]))`, "giu"), (_: string, half: string) => (/half/i.test(half) ? "6" : "12")],
+  // However the bag is put, it's how many come in one: "10 pc per bag", "nine to a bag", "9 a bag", "9/bag", "9 count bags". "$5 a bag" is a price.
+  [new RegExp(`(?<![\\p{L}\\p{N}$.])${COUNT_OF}[ -]?(?:(?:pcs?|pieces?|ct|counts?|buns?|rolls?)[ -]?)?(?:(?:per|to|in|to (?:a|the|each|every)|in (?:a|the|each|every|one)|a|an|each|every|come in (?:a|the|each))|\\/) ?${HOLDER}(?![\\p{L}\\p{N}])`, "giu"), asCount],
+  [new RegExp(`(?<![\\p{L}\\p{N}$.])${COUNT_OF}[ -]?(?:pcs?|pieces?|ct|counts?)[ -]?${HOLDER}s?(?![\\p{L}\\p{N}])`, "giu"), (_: string, n: string) => `${inDigits(n)} pack`],
+  // "Not in bags of 9"
+  [new RegExp(`(?<![\\p{L}\\p{N}])(${NO}|don['’]?t (?:want|need|send)|do not (?:want|need|send))(?: (?:in|any|the|by|a|more|your|those))* ${HOLDER}s? (?:of|with) ${COUNT_OF}(?: (?:pcs?|pieces?|buns?|rolls?|each|in (?:it|them)))?(?![\\p{L}\\p{N}])`, "giu"), (_: string, no: string, _holder: string, n: string) => `${no} ${inDigits(n)} pack`],
+  // "Burger buns, the 4 to a bag is too small for us"
+  [new RegExp(`(?<=\\p{L}[^;!?\\n]*?)[\\s,.]+(?:(?:but|and|the|your) )*(\\d+ pack) (?:(?:is|are|was|were) )?(?:(?:way|much|just|a (?:bit|little)|kind of|kinda|really) )*too (?:small|big|large|little|many|few|much)(?: for (?:us|me|our \\p{L}+))?(?=\\s*(?:[,;.!?\\n]|$))`, "giu"), ", no $1 ;"],
+  // "Brioche sliders" are brioche buns, whatever size they have in mind.
+  [/(?<![\p{L}\p{N}])(brioche|king|wheat|seeded) sliders?(?: (?:buns?|rolls?))?(?![\p{L}\p{N}])/giu, "$1 buns for sliders"],
   [/(?<![\p{L}\p{N}])(no|without) (\p{L}{4,})(?![\p{L}'’-])/giu, (_: string, no: string, w: string) => `${no} ${foodMeant(w)}`],
   // "No taro, our customers hate it", "no brioche because it goes stale"
-  [new RegExp(`(?<![\\p{L}\\p{N}])(${A_NO}) ([^,;.!?()\\n]+?)(\\s*[,;.(-]*\\s*(?:(?:because|cuz|coz|cause|since) [^,;.!?()\\n]+|(?:(?:our|my|the|most) )?(?:(?:customers?|guests?|people|kids?|everyone|everybody|staff|boss|chef|they|we|i) (?:(?:just|really|all) )*(?:hates?|(?:don['’]?t|doesn['’]?t|do not|does not|never|won['’]?t) (?:\\p{L}+ )?(?:like|want|buy|order|sell|touch)s?)|(?:nobody|no ?one) (?:(?:here|ever|really) )*(?:buys?|likes?|wants?|orders?|touches)) (?:it|them|that|those|these))\\)?)(?=\\s*(?:[,;.!?\\n]|$))`, "giu"), (all: string, no: string, not: string, why: string) => (aBread(not) && NOT_ABOUT_FOOD(why) ? `${no} ${not} ; ` : all)],
+  [new RegExp(`(?<![\\p{L}\\p{N}])(${A_NO}) ([^,;.!?()\\n]+?)(\\s*[,;.(-]*\\s*(?:(?:because|cuz|coz|cause|since) [^,;.!?()\\n]+|(?:(?:our|my|the|most) )?(?:(?:customers?|guests?|people|kids?|everyone|everybody|staff|boss|chef|they|we|i) (?:(?:just|really|all) )*(?:hates?|(?:don['’]?t|doesn['’]?t|do not|does not|never|won['’]?t) (?:\\p{L}+ )?(?:like|want|buy|order|sell|touch)s?)|(?:nobody|no ?one) (?:(?:here|ever|really) )*(?:buys?|likes?|wants?|orders?|touches)) (?:it|them|that|those|these)|(?:we|i)(?:['’]?ve)? (?:(?:still|already) )?(?:have |got |have got )?(?:enough|plenty|lots|a lot|too many|too much)(?: (?:of (?:it|them|those|that)|already|left|here|now|in stock|on hand|for now|as it is))*)\\)?)(?=\\s*(?:[,;.!?\\n]|$))`, "giu"), (all: string, no: string, not: string, why: string) => (aBread(not) && NOT_ABOUT_FOOD(why) ? `${no} ${not} ; ` : all)],
   // "Taro x, pan de sal 2 cs"
   [/^\s*([^,;.!?()\n]+?) x\s*[,;\n]\s*(?=[^]*\p{L})/iu, (all: string, not: string) => (isBread(not) ? `no ${not} ; ` : all)],
   // "Rolls !taro"
@@ -2342,11 +2362,11 @@ function afterNo(typed: string): { start: string; not: string; items: string[]; 
   const [, start, not, end] = AFTER_NO.exec(typed) ?? [];
   if (!start || !not || !end || /\d(?! ?-?(?:oz|inch|pack))|\b(?:also|plus|just|only|need|want|send|get|give|but|or|nor|instead|for|by|on|is|are|with)\b/i.test(end)) return null;
   const no = new RegExp(`(?<![\\p{L}\\p{N}])(?:${NO})(?![\\p{L}\\p{N}])`, "iu");
-  if (no.test(start) || no.test(end) || /\b(?:and|or|nor)\b/i.test(not) || !isBread(not) || !namesBread(start)) return null;
-  const items = end.split(/\s*,\s*(?:(?:and|&) )?|\s+(?:and|&)\s+|\s*\+\s*/i).map((w) => w.trim()).filter(Boolean);
+  if (no.test(start) || no.test(end) || /\b(?:and|or|nor)\b/i.test(not) || !(isBread(not) || /^\d+ pack$/i.test(not)) || !namesBread(start)) return null;
+  const items = end.replace(/^(?:and|&)\s+/i, "").split(/\s*,\s*(?:(?:and|&) )?|\s+(?:and|&)\s+|\s*\+\s*/i).map((w) => w.trim()).filter(Boolean);
   if (!items.length || items.some((w) => !isBread(w) || ITS_SIZE.test(w))) return null;
   // "Buns, no king, brioche" and "bread, no wheat, sourdough" say which. Beside a pita they're a bread of their own.
-  const which = JUST_WHICH.test(items[0]!) || (/^(?:brioche|sourdough)$/i.test(items[0]!) && /\b(?:buns?|breads?|loa(?:f|ves))\b/i.test(start));
+  const which = /^(?:and|&)\s/i.test(end) || JUST_WHICH.test(items[0]!) || (/^(?:brioche|sourdough)$/i.test(items[0]!) && /\b(?:buns?|breads?|loa(?:f|ves))\b/i.test(start));
   return { start, not, items, sure: items.length === 1 && !which };
 }
 

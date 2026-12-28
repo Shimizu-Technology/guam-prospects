@@ -58,7 +58,8 @@ export function StillAsking({ ask, onPreview, children }: { ask: Ask; onPreview:
   }
 
   return (
-    <div onSubmitCapture={check} onInputCapture={() => at && setAt(null)}>
+    // Remove at the top answers the question too, so the question goes and Preview is back.
+    <div onSubmitCapture={check} onInputCapture={() => at && setAt(null)} onClickCapture={(e) => at && e.target instanceof Element && e.target.closest(".kit-remove, .kit-suggest") && setAt(null)}>
       {children}
       {at &&
         bread &&

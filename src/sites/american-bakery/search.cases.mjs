@@ -1076,7 +1076,7 @@ for (const [a, isA] of PAIRED) {
   const packed = BREADS.filter((b) => / to a pack/.test(b.pack) && !/4-pack/.test(b.name));
   for (const b of packed) {
     const n = /(\d+) to a pack/.exec(b.pack)[1], name = b.name.toLowerCase().replace(/,/g, "");
-    for (const no of [`no ${n} pc`, `no ${n} pcs`, `no ${n}pcs`, `no ${n} pieces`, `not the ${n} piece`, `no ${n} count`, `no ${n} to a pack`, `without the ${n} pack`]) {
+    for (const no of [`no ${n} pc`, `no ${n} pcs`, `no ${n}pcs`, `no ${n} pieces`, `not the ${n} piece`, `no ${n} count`, `no ${n} to a pack`, `without the ${n} pack`, `no ${n} pc per bag`, `no ${n} pcs per bag`, `no ${n} to a bag`, `no ${n} a bag`, `no more ${n} per bag`, `no ${n} in a pack`, `no ${n}/bag`, `no bags of ${n}`, `no ${n}-count`]) {
       const typed = `${name} ${no}`;
       typedAll.push(typed);
       none(typed, (x) => new RegExp(`\\b${n} to a pack`).test(x.pack), `Turned down ${n} to a pack:`);
@@ -1094,11 +1094,11 @@ for (const [a, isA] of PAIRED) {
 /* 10zi. One bread by itself after a "no" and a comma is wanted. A list there, or only a kind, can be read two ways: the page asks, and shows none of it until they say. */
 {
   const rows = (text) => anyRow(find(text)).map((b) => b.name).sort().join(" | ");
-  for (const [text, same] of [["pita, no focaccia, croutons", "pita and croutons"], ["wheat bread, no pita, focaccia", "wheat bread and focaccia"], ["no taro, our customers hate it, 5 pan de sal", "pan de sal"], ["no brioche because it goes stale, hamburger buns", "hamburger buns"], ["taro x, pan de sal 2 cs", "pan de sal"], ["cut the taro, 3 cs pan de sal", "pan de sal"], ["no need taro, pan de sal lang", "pan de sal"], ["is there no more taro?", "taro rolls"]]) {
+  for (const [text, same] of [["pita, no focaccia, croutons", "pita and croutons"], ["wheat bread, no pita, focaccia", "wheat bread and focaccia"], ["no taro, our customers hate it, 5 pan de sal", "pan de sal"], ["no brioche because it goes stale, hamburger buns", "hamburger buns"], ["taro x, pan de sal 2 cs", "pan de sal"], ["cut the taro, 3 cs pan de sal", "pan de sal"], ["no need taro, pan de sal lang", "pan de sal"], ["hamburger buns, no hot dog buns because we have enough, and pita", "hamburger buns and pita"], ["brioche sliders", "brioche buns for sliders"], ["is there no more taro?", "taro rolls"]]) {
     typedAll.push(text);
     check(text, rows(text) === rows(same) && !find(text).either, `The same breads as “${same}”:`);
   }
-  for (const [text, held, list] of [["pita, no focaccia, croutons and taro rolls", /^(?:Focaccia|Croutons|Taro)/, "croutons and taro rolls"], ["buns, no brioche, king", /Brioche|King/, "king"], ["rolls, no taro, raisin", /Taro|Raisin/, "raisin"]]) {
+  for (const [text, held, list] of [["pita, no focaccia, croutons and taro rolls", /^(?:Focaccia|Croutons|Taro)/, "croutons and taro rolls"], ["pan de sal, no Spanish rolls, and taro rolls", /^(?:Spanish|Taro)/, "taro rolls"], ["buns, no brioche, king", /Brioche|King/, "king"], ["rolls, no taro, raisin", /Taro|Raisin/, "raisin"]]) {
     const { either } = find(text);
     typedAll.push(text);
     none(text, (b) => held.test(b.name), "Shown before they said:");
