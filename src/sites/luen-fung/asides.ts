@@ -76,8 +76,19 @@ const CANCEL = /(^|[,;.\n]|\band\b)\s*(?:(?:hi|hey|hello|please|pls|actually|can
 /** "Oyster sauce x, hoisin 2 cs", and "I don't want chicken wings, what about french fries". It's a whole product, by name. */
 const CROSSED = /(^|[,;\n]\s*)([a-z]{3,}(?: [a-z]{3,}){1,2}) x(?=\s*(?:[,;\n]|$))\s*[,;\n]?\s*/gi;
 const SWAPPED = /^\W*(?:sorry,? )?(?:i|we) (?:don['’]?t|do not|dont) (?:want|need)(?: (?:the|any))? ([a-z]{3,}(?: [a-z]{3,}){1,2})(?: any ?more)?\s*[,;.\n]\s*(?:but |and |so )*(?:(?:what|how) about|do you have|give (?:me|us)|send(?: (?:me|us))?|(?:i|we)(?:['’]ll| will) (?:take|have)|can (?:i|we) (?:get|have)|just)\s+(?:some |any |the )?(?=[a-z\d])/i;
-export function cancelled(typed: string): { said: string[]; rest: string } | null {
+/** "Full on cornstarch, need flour": they have the first already. */
+const HAVE_IT = /(^|[,;\n]\s*)\W*(?:(?:i|we)(?:['’]?(?:re|m|ve)| are| am| have)? )?(?:(?:still|already|all|pretty|got|have|has) )*(?:full(?: up)? on|loaded (?:up )?(?:on|with)|(?:plenty|enough|lots|tons|a lot)(?: of)?) (?:the |our )?([a-z][a-z' -]*?)(?: (?:already|left|here|on hand|in stock))*\s*[,.;\n]+\s*(?:(?:but|so|just|only|we|i|and|now) )*(?:need|want|send|get|give)\s+(?:(?:me|us|some|more|just|only) )*(?=[a-z\d])/gi;
+const HAVE_TOO = /[\s,;.]+(?:(?:but|and) )?(?:(?:i|we)(?:['’]?(?:re|m)| are| am) )?(?:(?:still|already|all|pretty) )*full(?: up)? on (?:the |our )?([a-z][a-z' -]*?)[\s.!]*$/i;
+/** "Soy sauce... no wait, oyster sauce": the first is taken back, unless the second is a closer word for it. */
+const NO_WAIT = /(^|[,;\n]\s*)([^,;.…\n]*[a-z][^,;.…\n]*?)[\s,;.…–—-]+(?:no,? ?wait|wait,? no)\b[\s,;:.…–—-]*(?:(?:make (?:it|that)|(?:i|we) (?:need|want|meant)|give (?:me|us)|send|get) )?(?!\d+ ?[a-z]*[\s.!]*$)(?=[a-z\d])([^,;.\n]*)/gi;
+const ITEM = /^\W*(?:(?:hi|hello|please|pls|can|could|i|we|you|need|want|get|send|give|me|us|have|some|the|of|a|an|\d+(?: ?(?:cs|cases?|bags?|box(?:es)?|packs?|cans?|bottles?))?)\b\s*)+/i;
+export function cancelled(typed: string): { said: string[]; rest: string; sure?: true } | null {
   const said: string[] = [];
+  const have = typed
+    .replace(HAVE_IT, (_: string, before: string, one: string) => { said.push(one); return before; })
+    .replace(HAVE_TOO, (_: string, one: string) => { said.push(one); return ""; })
+    .replace(NO_WAIT, (_: string, before: string, one: string, next: string) => { const name = one.replace(ITEM, "").trim(); if (name && !next.toLowerCase().includes(name.toLowerCase())) said.push(name); return before + next; });
+  if (have !== typed) return { said, rest: have, sure: true };
   const rest = typed.replace(SWAPPED, (_: string, one: string) => { said.push(one); return ""; }).replace(CROSSED, (_: string, before: string, one: string) => { said.push(one); return before; }).replace(/[\s,;]+$/, "").replace(CANCEL, (_: string, before: string, one: string) => { said.push(one); return before && !/^\s*$/.test(before) ? `${before} ` : ""; }).replace(/ instead\b/i, "").trim();
   return said.length > 0 ? { said, rest } : null;
 }

@@ -2767,15 +2767,15 @@ function otherBrands(all: Line[], found: Found, typed: string): string | undefin
 /** "Never the pre-cooked" and "but" are no items, so an order never counts them as one. */
 const counted = (found: Found): Found => ({ ...found, parts: found.parts.map((p, i) => (p.lines.length === 0 && p.kind !== "note" && ((i > 0 && NO_FIRST.test(p.typed)) || /^\W*(?:(?:but|leave|out|off|plus|and|also|then)\W*)+$/i.test(p.name)) ? { ...p, kind: "note" as const, missed: undefined, gone: undefined, cant: undefined } : p)) });
 /** "Cancel the shrimp and send 3 cases of squid": the squid, and nothing with shrimp in its name. */
-function withoutCancelled(all: Line[], { said, rest }: { said: string[]; rest: string }, typed: string): Found {
+function withoutCancelled(all: Line[], { said, rest, sure }: { said: string[]; rest: string; sure?: true }, typed: string): Found {
   const pages = bookOf(all);
   const its = said.map((name) => lookUp(all, pages, name, false));
-  if (its.some((one) => !one?.exact) || !/[a-z]{3}/i.test(rest)) return inPieces(all, typed);
+  if ((!sure && its.some((one) => !one?.exact)) || !/[a-z]{3}/i.test(rest)) return inPieces(all, typed);
   const gone = new Set(its.flatMap((one) => one?.found ?? []));
   const names = said.map((name) => `not ${name}`).join(", ");
   const found = inPieces(all, rest);
   const left = lessLines(found, (l) => gone.has(l) || turnedOff(names, rowPrints(l)));
-  return { ...left, parts: left.parts.filter((p, i) => p.lines.length > 0 || found.parts[i]?.lines.length === 0), close: left.lines.length > 0 ? [] : left.close, no: true, leftOut: [...said, ...left.leftOut] };
+  return { ...left, kind: sure && left.lines.length > 0 ? found.kind : left.kind, parts: left.parts.filter((p, i) => p.lines.length > 0 || found.parts[i]?.lines.length === 0), close: left.lines.length > 0 ? [] : left.close, no: true, leftOut: [...said, ...left.leftOut] };
 }
 /** What the list says about two of their words for things. */
 function lookups(all: Line[]) {

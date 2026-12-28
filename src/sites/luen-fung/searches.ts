@@ -2204,4 +2204,15 @@ export const ASKED_FOR: [typed: string, says: string, first: RegExp | null, n: n
   ["961620, 945160 and 306460 but not 306460", "Did you mean 961620 and 945160 only? | 1 item | 1 item", /961620/, 2],
   ["soy sauce and rice but not soy sauce", "Just rice?", /^RICE/, 12],
   ["napkins and forks but no napkins", "Just forks?", /FORK/, 3],
+  // What they have already, and what they took back.
+  ["full on cornstarch, need flour", "21 items | Left out: “cornstarch”.", /FLOUR/, 21],
+  ["need flour, full on cornstarch", "21 items | Left out: “cornstarch”.", /FLOUR/, 21],
+  ["we're full on jasmine rice, need calrose", "1 item | Left out: “jasmine rice”.", /CALROSE/, 1],
+  ["stocked up on napkins, need chopsticks", "3 items | Left out: “napkins”.", /CHOPSTICK/, 3],
+  ["full on soy sauce, need oyster sauce", "10 items | Left out: “soy sauce”.", /^SAUCE OYSTER/, 10],
+  ["got plenty tofu, need noodles", "106 items | Left out: “tofu”.", /NOODLE/, 106],
+  ["soy sauce... no wait, oyster sauce", "10 items | Left out: “soy sauce”.", /^SAUCE OYSTER/, 10],
+  ["noodles... no wait, tofu", "3 items | Left out: “noodles”.", /^TOFU/, 3],
+  ["rice, no wait, flour", "18 items | Left out: “rice”.", /FLOUR/, 18],
+  ["2 cs napkins, no wait, 3 cs forks", "3 items | Left out: “napkins”.", /FORK/, 3],
 ];

@@ -91,11 +91,13 @@ function together(typed: string): string {
     const [mark = "", bit = ""] = [bits[i], bits[i + 1]];
     const before = out.split(/[,;\n]/).at(-1)?.trim() ?? "";
     const said = SAYS_NO.test(before);
-    if (ONLY_AMOUNT.test(bit) && /[a-z]{3}/i.test(item) && !/^\d+$/.test(before)) {
+    // "(8, 12,16OZ)" is all one size.
+    const inside = (out.match(/\(/g) ?? []).length > (out.match(/\)/g) ?? []).length;
+    if (!inside && ONLY_AMOUNT.test(bit) && /[a-z]{3}/i.test(item) && !/^\d+$/.test(before)) {
       if (!said && !DESCRIBES.test(before) && !HAS_AMOUNT.test(before) && /[a-z]{2}/i.test(bit)) out += ` ${bit}`;
       continue;
     }
-    const m = said || /^\d+$/.test(before) || !/[a-z]{3}/i.test(item) || ONLY_AMOUNT.test(item) ? null : bit.match(DESCRIBES);
+    const m = inside || said || /^\d+$/.test(before) || !/[a-z]{3}/i.test(item) || ONLY_AMOUNT.test(item) ? null : bit.match(DESCRIBES);
     const name = item.replace(AMOUNT_FIRST, "").replace(SIZE, "").trim();
     const kinds = m?.[1]?.split(/ (?:and|&|or) /i) ?? [];
     if (m && !DESCRIBES.test(item) && kinds.every((kind) => IS_LOOK.test(kind) || known?.named(`${name} ${kind}`))) {
