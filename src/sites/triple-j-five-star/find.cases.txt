@@ -3605,3 +3605,11 @@ Received: 3 cs fries | none; unclear no
 fries 115 not 140 | none; unclear no
 need everything minus the usual brisket | none; unclear no
 brisket 12 not 15 lb | ~ brisket; can't tell 12 not 15 lb
+hi sorry to bug you but how much is a case of Simplot fries | ~ simplot
+hi ribeye is too expensive, brisket instead | ~ brisket
+Hi, ribeye is too expensive, brisket instead, thank you | ~ brisket
+hi except for the tomahawk i need every cut | ~ tenderloin brisket patties ribeye rib-roast strip tri-tip t-bone short-rib; browsing
+Hi, except for the tomahawk i need every cut, thank you | ~ tenderloin brisket patties ribeye rib-roast strip tri-tip t-bone short-rib; browsing
+Hi, sorry to bug you but how much is a case of Simplot fries, thank you | ~ simplot
+hi sorry brisket | asks first; none
+hello sorry for the late order, 2 cs brisket | = brisket

@@ -1009,7 +1009,7 @@ const NOT_SIZE = new RegExp(`(\\d[\\d./]*[ -]?${MEASURE}?(?: (?:thick|lean|cut))
 const APOLOGY = /\b(?:(?:so|very|really) )?(?:sorry|(?:my )?apolog(?:y|ies|ize|ise)|pardon|excuse)(?: again)?(?:,? (?:for|about|abt|on|4))? (?:the |my |our |this |such (?:a )?|being (?:so )?|it[’']?s (?:so )?|i[’']?m (?:so )?|we[’']?re (?:so )?)*(?:(?:super |really |very |so )?(?:late|last[ -]?min(?:ute)?|short|rushed|rush|messy|long|delayed|slow|double|extra|early|bad|poor)\b ?)+(?:(?:order(?:ing)?|notice|notif\w*|reply|response|text|texts|message|msg|email|e-mail|request|ask|call|spelling|typing|grammar|english|handwriting|list|note|payment|hour)\b)?(?: (?:today|tonight|again|this week|this time))?(?=\s*(?:[-–—.,;:!?\n]|$|\b(?:but|we|i|can|could|please|pls|need|need[s]?|and|\d)))[\s,.;:!-]*/giu;
 
 /** "Ribeye is too expensive, brisket instead": the first is out and the second is what they want. */
-const TOO_MUCH = /^(.{3,40}?)(?: (?:is|are|was|were|got)|[’']s) (?:(?:way|just|a (?:bit|little)) )?too [a-z]+[,.;\s]+(?:(?:so|let[’']?s|we[’']?ll|do|get|send|give (?:me|us)|i[’']?ll|take) )*(.{3,60}?) instead\b(.*)$/is;
+const TOO_MUCH = /^(?:\s*(?:hi|hey|hello|ok|thanks|please)[ ,!]+)*(.{3,40}?)(?: (?:is|are|was|were|got)|[’']s) (?:(?:way|just|a (?:bit|little)) )?too [a-z]+[,.;\s]+(?:(?:so|let[’']?s|we[’']?ll|do|get|send|give (?:me|us)|i[’']?ll|take) )*(.{3,60}?) instead\b(.*)$/is;
 /** "Brisket and ribeye, no lids": this page has none of these, so it's about how the order is packed. */
 const PACKED = "(?:lids?|straws?|utensils?|cutlery|napkins?|forks?|spoons?|knives|chopsticks|(?:plastic |paper |shopping |grocery )?bags|sleeves|stirrers?|carriers?|ice|condiments|menus?|flyers?|labels|stickers)";
 const PACKING = new RegExp(`(?:^|[,.;!\\n]|(?<=[\\p{L}\\d])(?= ))\\s*(?:(?:and|but|also|just|please|pls) )*(?:no|without|w/o|skip|hold|leave out|(?:i |we )?(?:don[\u2019']?t|do not|won[\u2019']?t) (?:need|want|send|include)) (?:the |any |more |extra )*(${PACKED}(?:(?:, | )?(?:or |and |no |& )+${PACKED})*)(?: (?:needed|necessary|required|please|pls|thanks?|this time|with (?:it|that|them|this)))*(?=\\s*(?:[,.;!?\\n]|$|(?:no|and no|just|only) ))`, "giu");
@@ -1048,6 +1048,8 @@ function oneOut(said: string): string {
 function tidy(said: string): string {
   // Nobody's word is a hundred letters long, and reading one is slow.
   let text = said.replace(/(\p{L}{100})\p{L}+/gu, "$1");
+  // "Hi sorry to bug you but": the hello goes with the sorry.
+  text = text.replace(/^\s*(?:(?:hi|hey|hello)[ ,!]+)+(?=sorry\b)/i, "");
   // "Brisket 3 cs / ribeye 2 cs / thx": a slash with room on both sides ends a line.
   if ((text.match(/ \/ /g) ?? []).length > 1 && /\d/.test(text)) text = text.replace(/ +\/ +/g, "\n");
   // "Tyson is out, Hormel is in" answers for each.
@@ -1070,7 +1072,7 @@ function tidy(said: string): string {
     .replace(/\bhold off on (?=\p{L})/giu, "skip ")
     .replace(/(?<=^|[.,;!?\n]\s*|\b(?:and|but|so|hi|hey|hello|please|pls|ok|okay|yo|adai|morning|afternoon|evening|thanks|thank you|tnx|thx|sorry) )(?:we|i) (?:don[’']?t|do not|no longer) (?:carry|sell|use|serve|stock|eat|do) (\p{L}[\p{L}’ -]{2,30}?)(?= ?(?:[.,;!?\n]|$))(?! ?yet)/giu, "no $1")
     .replace(/\b(?:cut|take|remove|drop) (?:the )?(\p{L}[\p{L}’ -]{2,30}?) (?:from|off|out of|off of) (?:my|our|the|that) (?:last |previous |standing |usual )?(?:order|list|ticket|invoice)\b/giu, "no $1")
-    .replace(/^\s*except(?: for)? ([^,.;!?\n]{3,30}?),? (?:i|we)(?:[’']?ll)? (?:need|want|take) ((?:every|all|any)(?: of)?(?: the| your)? (?:cuts?|brands?|steaks?))\b/iu, "$2 except $1")
+    .replace(/^\s*(?:(?:hi|hey|hello|ok|thanks|please)[ ,!]+)*except(?: for)? ([^,.;!?\n]{3,30}?),? (?:i|we)(?:[’']?ll)? (?:need|want|take) ((?:every|all|any)(?: of)?(?: the| your)? (?:cuts?|brands?|steaks?))\b/iu, "$2 except $1")
     .replace(/\b(?:please |pls )?(?:ignore|disregard|forget|scratch) (?:my|the|that|our) (?:last|previous|other|earlier|first) (?:text|message|msg|email|one|order|list)\b[\s,.;:!-]*/giu, "")
     .replace(/\b(?:so )?sorry (?:for|about) (?:the )?(?:texting|messaging|calling|bothering|ordering|emailing|writing|asking|the bother|the trouble|the confusion)(?: (?:you|this|so|too|very|late|early|again|last|minute|tonight|today))*(?=\s*(?:[-–—.,;:!?\n]|$))[\s,.;:!-]*/giu, "")
     .replace(/\b(skip (?:the )?[\p{L}’-]+(?: [\p{L}’-]+)?) (?:until|till?|’til) (?:i|we) (?:call|text|say|know|ask|order)[^.,;!?\n]*/giu, "$1")
