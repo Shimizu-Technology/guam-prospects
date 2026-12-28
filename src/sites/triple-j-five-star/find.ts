@@ -1134,8 +1134,10 @@ const HOW = "(?:(?:extra |very |really |a (?:bit|little) )?(?:thick|thin|small|b
 const CUT_HOW = new RegExp(`\\b(?:cut|slice|dice|cube|portion|chop) (?:all )?(?:the |my |our |that )?(\\p{L}[\\p{L}’'-]*(?: \\p{L}[\\p{L}’'-]*)??)(?= ${HOW})`, "giu");
 /** "Cut the brisket, 3 ribeye", "take off brisket", "pause the brisket", "no need brisket". */
 const STOP_IT = /(?<!\b(?:you|u|they|who|to|i|we|not|can|could) )\b(?:cut(?: out)? (?:the|all the|my|our)|take off(?: the)?|pause(?: the| my| our)?|no need(?: of| for)?(?: the)?|(?:(?:we[’']?re|we are|i[’']?m|i am) )?over ?stocked (?:on|with)(?: the)?) (\p{L}[\p{L}’'-]*(?: \p{L}[\p{L}’'-]*)?)(?=\s*(?:[,.;!?\n]|$|(?:please|pls|and|but|this|for now|from)\b))/giu;
+/** "Tyson 3 cs - no Hormel - fries 2 cs": a dash after an amount ends a line of an order. "Brisket - 0" and "brisket - cancel" are one line each. */
+const dashed = (text: string) => text.replace(/(?<=\bno \p{L}[\p{L}’'-]*(?: \p{L}[\p{L}’'-]*)?) [-–—] (?=\p{L}[^\n]*\d)/giu, "\n").replace(/(?<=^|\n| - )(\p{L}[\p{L}’' -]*?) \d+ ?(?:cs|cases?) [-–—] (?:cancel(?:led)?|skip|none|drop|scratch|not needed)(?: [-–—] |(?=\s*(?:[,.;\n]|$)))/giu, "no $1\n").replace(/(?<=\d ?(?:cs|cases?|box(?:es)?|bags?|packs?|lbs?)| not needed) +[-–—] +(?!(?:cancel|skip|none|not|out|drop|remove|scratch|stop|hold|nah|nope|x)\b)(?=\p{L})/giu, "\n");
 /** "Brisket is out of the question", "brisket won't work". */
-const NOT_WANTED = /(?<=^|[.,;!?\n]\s*|\b(?:and|but) )(?:the )?(\p{L}[\p{L}’'-]*(?: \p{L}[\p{L}’'-]*)?) (?:(?:is|are) (?:out of the question|off the table)|(?:won[’']?t|will not|doesn[’']?t|don[’']?t) work(?: (?:for|with) (?:us|me))?|(?:(?:is |are |was )?not|(?:is|are|was)n[’']?t) selling(?: (?:well|here|now|lately))?)(?=\s*(?:[,.;!?\n]|$))/giu;
+const NOT_WANTED = /(?<=^|[.,;!?\n]\s*|\s[-–—]\s*|\b(?:and|but) )(?:the )?(\p{L}[\p{L}’'-]*(?: \p{L}[\p{L}’'-]*)?) (?:(?:is|are) (?:out of the question|off the table)|(?:won[’']?t|will not|doesn[’']?t|don[’']?t) work(?: (?:for|with) (?:us|me))?|(?:is |are )?(?:not (?:needed|required)|un(?:needed|wanted))|(?:(?:is |are |was )?not|(?:is|are|was)n[’']?t) selling(?: (?:well|here|now|lately))?)(?=\s*(?:[,.;!?\n]|$))/giu;
 /** A comma and then something else, not one more thing under the same no. */
 const ENDS_NO = /^\s*,\s*(?!(?:or|nor|no|not|and|either|also|neither)\b)[\p{L}\d]/iu;
 /** "No brisket this time" is a no to brisket, like "no brisket today". */
@@ -1159,6 +1161,7 @@ function tidy(said: string): string {
   let text = said.replace(/(\p{L}{100})\p{L}+/gu, "$1");
   // "Hi sorry to bug you but": the hello goes with the sorry.
   text = text.replace(/^\s*(?:(?:hi|hey|hello)[ ,!]+)+(?=sorry\b)/i, "");
+  text = dashed(text);
   // "Brisket 3 cs / ribeye 2 cs / thx": a slash with room on both sides ends a line.
   if ((text.match(/ \/ /g) ?? []).length > 1 && /\d/.test(text)) text = text.replace(/ +\/ +/g, "\n");
   // "Tyson is out, Hormel is in" answers for each.
@@ -1457,7 +1460,8 @@ const PICTURES: Record<string, string> = site.imagery.stills;
 const DISH_SAYS = CUTS.flatMap((cut) => cut.dishes.map((d, i) => ({ of: cut, name: d.name, says: `${d.name}, ${d.short ?? ""}, ${inside(d.watch)}, ${i === 0 ? (PICTURES[`row-${cut.id}`] ?? "").replace(/\bcut\b/g, "") : ""}` })));
 /** Four ways of writing a no that the shared check misplaces, put plainly for it: "brisket's not for us", "brisket? no ribeye? yes", "brisket: skip ribeye: 2 cs" and "brisket x ribeye ✓". */
 const forCheck = (said: string) =>
-  said
+  dashed(said)
+    .replace(NOT_WANTED, (all: string, what: string) => (/need|want|requir/i.test(all) && pieces(what).every(NAMED) ? `no ${what}.` : all))
     .replace(/(?:[’']?s| is| are)? not for (?:us|me)(?=\s*(?:[.,;!]|$))/giu, " no")
     .replace(/(?<=\p{L})\? ?(no|nope|yes) (?=[^?.,;!\n]{3,40}\? ?(?:no|nope|yes)\b)/giu, (_, says: string) => (/yes/i.test(says) ? ". " : " no. "))
     .replace(/(:\s*(?:skip|no|cancel)) (?=[^.,;:!?\n]{3,40}:\s*\d)/giu, "$1. ")

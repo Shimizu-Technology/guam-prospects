@@ -4749,3 +4749,25 @@ all brands no hot dogs | none; can't tell
 brisket, no lamb, shrimp or milk | none; can't tell
 brisket, no lamb, soy or nuts | none; can't tell
 tyson, no peanuts or lamb | none; can't tell
+ribeye 2 cs - brisket not needed | ~ ribeye
+brisket x 2, ribeye | = brisket ribeye rib-roast + tomahawk
+ribeye, brisket not needed | ~ ribeye
+tyson 3 cs - hormel not needed - fries 2 cs | ~ tyson simplot
+brisket is not needed, 2 cs ribeye | ~ ribeye
+brisket not needed until friday, 2 cs ribeye | ~ ribeye
+2 cs brisket - lamb not needed | none; unclear no
+tyson 3 cs, no hormel, fries 2 cs | ~ tyson simplot
+tyson 3 cs - no hormel - fries 2 cs | ~ tyson simplot
+tyson 3 cs - no hormel. - fries 2 cs | ~ tyson simplot
+tyson 3 cs, no hormel. fries 2 cs | ~ tyson simplot
+brisket 3 cs - ribeye not needed - fries 2 cs | ~ brisket simplot
+ribeye 2 cs - brisket not needed - kraft 1 cs | ~ ribeye kraft
+tyson 3 cs - fries 2 cs | ~ tyson simplot
+tyson 3 cs - hormel not needed - fries 2 cs - ribeye 1 cs | ~ tyson ribeye rib-roast simplot tomahawk
+brisket 2 cs - cancel | none; for sales; left out brisket
+brisket 2 cs - not needed | none; for sales; left out brisket
+2 cs - brisket | = brisket
+brisket 2 cs - cancel - ribeye 1 cs | ~ ribeye
+brisket 2 cs - skip | none; for sales; left out brisket
+brisket 2 cs - out | none; unclear no
+ribeye 1 cs - brisket 2 cs - cancel - fries 1 cs | ~ ribeye simplot
