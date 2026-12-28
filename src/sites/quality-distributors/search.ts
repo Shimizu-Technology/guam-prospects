@@ -665,8 +665,8 @@ function unknownIn(query: string, { foods, kind, others = [], brands }: Found): 
   return words.length > 0 ? [...new Set(words)] : undefined;
 }
 function notShown(found: Found): string[] | undefined {
-  // What's on the page isn't also "in your question".
-  const item = (one: string) => FOODS.some((food) => food.name.toLowerCase() === one.toLowerCase() && !found.foods.includes(food));
+  // What's on the page isn't also "in your question", and nor is what they took off it.
+  const item = (one: string) => !refused.ruled?.some((words) => words.join(" ") === tokensOf(one).join(" ")) && FOODS.some((food) => food.name.toLowerCase() === one.toLowerCase() && !found.foods.includes(food));
   const others = found.others?.filter((one) => !found.brands?.some((brand) => one.toLowerCase().startsWith(brand.toLowerCase()))).filter((one) => item(one) || !found.foods.some((food) => tokensOf(one).length > 0 && (tokensOf(one).every((word) => tokensOf(food.name).includes(word)) || ENTRIES.some((entry) => entry.food === food && entry.phrases.some((phrase) => phrase.length > 1 && phrase.join(" ") === tokensOf(one).join(" "))))));
   return others && others.length > 0 ? others : undefined;
 }

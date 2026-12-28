@@ -1110,7 +1110,9 @@ function precheck(rows = [...AFTERWARDS, ...NO_WINS, ...ORDERLY, ...ONE_FOR_ANOT
         for (const one of say.includes("sticky") ? "" : shown) if (!(say.includes("the B") && b.name.toLowerCase().includes(a.name.toLowerCase())) && !(say === "2 cs A. no B" && b.name.toLowerCase().includes(a.name.toLowerCase())) && isDropped(by[one], typed)) wrong.push(`asks again about ${by[one].name}`);
         // Everything they named is on the page, left out by name, or in "Also in your question".
         const says = Object.values(sayFound(found)).join(" ").toLowerCase();
-        if (found.foods.length > 0) for (const one of new Set(say.match(/\b[ABC]\b/g))) if (!found.foods.includes(by[one]) && !says.includes(by[one].name.toLowerCase()) && !says.includes("left that out")) wrong.push(`${by[one].name} is gone without a word`);
+        // With liquid eggs on the page, "we've left out eggs" would read wrong, so that one isn't said.
+        const inside = (one) => never.includes(one) && found.foods.some((food) => food.name.toLowerCase().includes(by[one].name.toLowerCase()));
+        if (found.foods.length > 0) for (const one of new Set(say.match(/\b[ABC]\b/g))) if (!inside(one) && !found.foods.includes(by[one]) && !says.includes(by[one].name.toLowerCase()) && !says.includes("left that out")) wrong.push(`${by[one].name} is gone without a word`);
         const { heading, also = "" } = sayFound(found);
         if (say.startsWith("2 cs A") && also.includes("Also in your question") && !(say.includes("no B, and 2 cs C") && c.name.toLowerCase().includes(b.name.toLowerCase()))) wrong.push(`says “${also}”`);
         if (exact) {
