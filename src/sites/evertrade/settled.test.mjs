@@ -1,0 +1,155 @@
+/**
+ * What's turned down stays out of every line, chart, close match and list of codes, whichever way it's said, and a word
+ * finds and refuses the same rows. What's asked for beside it is still there.
+ * Run: node src/sites/evertrade/settled.test.mjs
+ */
+import { build } from "esbuild";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const here = fileURLToPath(new URL(".", import.meta.url));
+const { outputFiles } = await build({ stdin: { contents: 'export { search, heading, codesLeft, sizeLeft, askAnyway, sameSearch } from "./search"', resolveDir: here, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", external: ["react"] });
+const { search, heading, codesLeft, sizeLeft, askAnyway, sameSearch } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text.replace(/^import .* from "react";$/m, "const createContext = () => ({}), useContext = () => null;")).toString("base64")}`);
+const { items } = JSON.parse(readFileSync(`${here}data/items.json`, "utf8"));
+const byId = new Map(items.map((one) => [one.id, one]));
+const say = (one, answer) => `${one.title} | ${sizeLeft(one, answer) ?? ""} | ${codesLeft(one, answer).map(([, code]) => code).join(" ")}`;
+/** Every row a search puts on the page, with the codes in it. */
+const shown = (answer) => answer.parts ? answer.parts.flatMap((part) => shown(part.answer)) : [
+  ...[...answer.found, ...answer.near, ...answer.more.flatMap((part) => part.items)].map((one) => say(one, answer)),
+  ...(answer.chart ? [...answer.chart.sold, ...answer.chart.lids, ...answer.chart.cups.flatMap((cup) => [...cup.ids, ...cup.lids.flat(), ...(cup.ask ?? []).flat()].map((id) => byId.get(id)))].map((one) => say(one, answer)) : []),
+];
+const wrong = [];
+let count = 0;
+/** Each `must` is on some row, and nothing in `not` is on any. */
+function check(query, must, not) {
+  count += 1;
+  const answer = search(query);
+  const rows = shown(answer);
+  for (const each of must) if (!rows.some((row) => each.test(row))) wrong.push(`${query}: nothing for ${each} (${heading(answer, "")})`);
+  for (const each of not) { const bad = rows.find((row) => each.test(row)); if (bad) wrong.push(`${query}: shows ${bad}`); }
+  if (askAnyway(answer).question !== query) wrong.push(`${query}: not sent as typed`);
+  return answer;
+}
+
+const FOAM = /foam/i;
+const CUP = /(?:cup|tumbler).* \| [\d–, .]* ?oz \| (?!.*(?:SL|JL|KDL))/i;
+const SIPPER = /straw-less/i;
+const HOLED = /straw hole/i;
+
+/* A no over the whole order. */
+for (const tail of [" all non foam", ", all non foam", " everything non styrofoam", ", everything no foam please", " (no styrofoam)", " all without foam", ", all foam free", " none of it styrofoam"]) {
+  check(`12 oz cups, 9 inch plates, 9x9 boxes${tail}`, [/^Paper cup.*12/, /^Round plate, bagasse/, /^Hinged container, bagasse/], [FOAM]);
+  check(`12 oz cups 9 inch plates${tail}`, [/^Paper cup.*12/, /^Round plate, bagasse/], [FOAM]);
+  check(`2 cs napkins, 16 oz cups, 9 inch plates${tail}`, [/napkin/i, /^Paper cup.*16/, /^Paper plate/], [FOAM]);
+}
+for (const tail of [" all non plastic", ", all non plastic", " everything non plastic", " (no plastic)"]) check(`forks, spoons, straws${tail}`, [/^Wooden fork/, /^Wooden spoon/, /^Paper stir straw/], [/^Plastic/]);
+check("12 oz cups, 9 inch plates both without foam", [/^Paper cup/, /^Paper plate/], [FOAM]);
+check("no foam: 12 oz cups, 9 inch plates", [/^Paper cup/, /^Paper plate/], [FOAM]);
+check("half pans, foil, film wrap, no cotton", [/^Aluminum pan, half/, /^Aluminum foil/, /film wrap/], []);
+/* Only about one of them. */
+check("beer mugs, glass not plastic", [/^Mug/], [/^Beverage glass/]);
+
+/* Lids, and no cups. */
+for (const [query, extra] of [["98mm lids only no cups"], ["98mm lids no cups"], ["98mm lids only"], ["2 cs forks, 98mm lids only no cups", /fork/i], ["98mm lids, no cups, 2 cs napkins", /napkin/i], ["98 mm lids without cups"], ["98mm lids but no cups please"], ["98mm lids (no cups)"], ["9x9 bagasse boxes, 98mm lids no cups", /bagasse/i]]) {
+  const answer = check(query, [/^Flat lid \| 98/, /^Dome lid, no hole \| 98/, SIPPER, ...(extra ? [extra] : [])], [CUP]);
+  const lids = shown(answer).filter((row) => /lid/i.test(row));
+  if (lids.length !== 5 || new Set(lids).size !== 5) wrong.push(`${query}: ${lids.length} lids`);
+}
+check("12 oz lids, not paper cups", [/^Flat lid/], [/KDL516/, /^Paper cup/]);
+check("12 oz lids no foam cups", [/^Flat lid/], [FOAM]);
+
+/* A word means the same wanted and turned down. */
+for (const word of ["strawless", "straw-less", "straw less"]) {
+  check(`16 oz clear cups and lids except ${word}`, [/^Clear plastic cup \| 16/, /^Flat lid/], [SIPPER]);
+  check(`16 oz clear cups, lids no ${word}`, [/^Flat lid/], [SIPPER]);
+  check(`2 cs napkins, 98mm lids not ${word}`, [/napkin/i, /^Dome lid/], [SIPPER]);
+  check(`${word} lids`, [SIPPER], [/^Flat lid/]);
+}
+check("sipper lid no straw", [SIPPER], [HOLED]);
+check("lids no holeless", [HOLED], [/no hole/]);
+check("holeless lids", [/no hole/], [HOLED]);
+check("16 oz clear plastic cups, lids but no holes", [/^Clear plastic cup \| 16/, /^Flat lid, no hole/], [HOLED, /^Dome lid \|/]);
+check("glasses no hiball", [/^Beverage glass/], [/hi-ball/i]);
+check("pads no heavy", [/^Scouring pad/], [/heavy duty/]);
+check("forks no medium", [/^Wooden fork/], [/^Plastic fork/]);
+
+/* The wrap isn't the straw. */
+for (const query of ["no paper wrapped straws", "straws no paper wrapped", "straws, no paper wrappers", "2 cs spoons, straws no paper wrapped", "straws not paper wrapped, napkins", "straws without paper wrap, 2 cs forks", "9x9 boxes, straws no paper wrap", "jumbo straws no paper wrapped"]) check(query, [/straw.*(?:unwrapped|wrapped, white|poly wrapped)/i], [/paper wrapped/i]);
+check("straws no poly wrapped", [/paper wrapped/], [/poly wrapped/]);
+check("paper wrapped straws", [/paper wrapped/], [/poly wrapped/, /unwrapped/]);
+check("straws no wrapped", [/unwrapped/], [/paper wrapped/, /poly wrapped/]);
+
+/* Sizes and codes. */
+const FULL = /8800[246]|8004P/;
+const HALF = /8812[26]|Aluminum pan, half/;
+for (const query of ["hotel pans no full size or half", "hotel pans no full or half size", "hotel pans, no half nor full", "hotel pans without full or half", "hotel pans no full size or half, gloves", "2 cs napkins, hotel pans no half or full", "hotel pans no full size no half size", "hotel pans no 1/2 or full"]) check(query, [/88134/], [FULL, HALF, /Full to/]);
+for (const query of ['no 88122, half pan 6"', 'half pan 6" not 88122', "2 cs forks, no 88122, steam table pans", "steam table pans but not 88122", "steam table pans, skip 88122", "steam table pans no 88122, napkins", "hotel pans without 88122", "hotel pans minus 88122"]) check(query, [/88126/], [/88122/]);
+for (const query of ["no SJ93, SJ91", "SJ91 but not SJ93", "SJ91 not SJ93", "9 inch foam boxes, no SJ93", "spoons, no SJ93, 9 inch foam boxes", "swap SJ93 for SJ91"]) check(query, [/SJ91/], [/SJ93/]);
+check("item no 5112", [/5112/], []);
+check("no U2005W, forks", [/U2040W/], [/U2005W/]);
+
+/* Sizes that share a unit. */
+for (const [query, ...must] of [
+  ["8 12 and 16 oz paper cups", /Paper cup.*\| 8 oz/, /Paper cup.*\| 12 oz/, /Paper cup.*\| 16 oz/],
+  ["2 cs forks, 8 12 and 16 oz paper cups, 1 cs napkins", /fork/i, /Paper cup.*\| 8 oz/, /Paper cup.*\| 16 oz/, /napkin/i],
+  ["trash bags 33 45 and 55 gal", /\| 33 gal/, /\| 45 gal/, /\| 55 gal/],
+  ["clear cups 12 16 20 24 oz", /\| 12/, /\| 16/, /\| 20/, /\| 24/],
+  ["9x9 bagasse only", /KE-BHC99-1C/], ["alum foil 18", /221/], ["styrofome cups", /^Styrofoam cup/], ["styrophome cups", /^Styrofoam cup/],
+  ["mop heads, dome lids", /mop head/i, /^Dome lid/], ["hotel pans, 2 cs flat lids", /Steam table/, /^Flat lid/],
+]) check(query, must, []);
+check("black garbage bags 45", [/45 gal/], [/33 gal/, /55 gal/, /clear/]);
+check("16oz clear cups only", [/^Clear plastic cup \| 16/], [FOAM, /^Paper/]);
+for (const query of ["plastic tumblers", "plastic only tumblers"]) {
+  const answer = check(query, [/^Tumbler/], []);
+  if (answer.found.length || !/^Material not listed/.test(answer.nearTitle)) wrong.push(`${query}: called a match`);
+}
+
+/* One thing for another, all ways round. */
+const PAIRS = [["napkins", "gloves", /napkin/i, /glove/i], ["foam cups", "paper cups", FOAM, /^Paper cup/], ["latex gloves", "nitrile gloves", /latex/i, /nitrile/i], ["portion cups", "tumblers", /portion cup/i, /tumbler/i], ["88122", "88126", /88122/, /88126/], ["white paper bags", "brown paper bags", /^White/, /^Brown/]];
+const SWAPS = ["swap B in for the A", "swap in 2 cs B for A please", "sub in B for A", "switch B in for A", "substitute A with B", "sub A with 2 cs B", "substitute B for A", "swap A for B", "replace A with B", "not A but B", "2 cs A, scratch the A, get B instead", "already have A. looking for B", "A is a no this week, 3 cs B", "returning 2 cs A, need B", "A not today, 2 cs B", "last time A, this time B"];
+for (const [a, b, isA, isB] of PAIRS) {
+  const put = (text) => text.replace(/\bA\b/g, a).replace(/\bB\b/g, b);
+  for (const swap of SWAPS) check(put(swap), [isB], [isA]);
+  for (const swap of ["swap in B for A, 2 cs mop heads", "2 cs mop heads, substitute A with B please"]) check(put(swap), [isB, /mop head/i], [isA]);
+  for (const asked of ["why is there no B", "how come no B", "you have no B?", "you don't have any B?"]) check(put(asked), [isB], []);
+  for (const off of ["86 list: A, B", "86 list: pizza boxes, B", "banned items: A", "not this week: B"]) check(put(off), [], [/./]);
+  for (const aside of ["A, skip the fries", "A, no milk this week", "A please, don't be late", "2 cs A, no chicken"]) check(put(aside), [isA], []);
+}
+for (const same of ["no scoops, just dishers", "no trash bags, just garbage bags", "no foam cups, just styrofoam cups", "no hotel pans, just steam table pans"]) check(same, [], [/./]);
+check("no cups, just foam cups", [/^Styrofoam cup/], [/^Paper cup/]);
+check("no knives, just steak knives", [/steak knife/i], [/^Bread knife/]);
+check("last time we got black trash bags, this time clear", [/^Trash bag, clear/], [/black/, /natural/]);
+check("need sum napkins n forks 4 da weekend", [/napkin/i, /fork/i], []);
+
+/* Headings in words somebody typed or the list prints. */
+for (const query of ["no paper wrapped straws", "9x9 bagasse only no foam", "9 inch styrofoam 1 compartment not 3", "hotel pans no full size or half", "lids no strawless", "8 12 and 16 oz paper cups", "bagasse boxes no foam"]) {
+  count += 1;
+  const said = heading(search(query), "");
+  if (/wrappeds|styrofoams|box box|\b(\w+?)s? \1s?\b/i.test(said) || (/no 3″/.test(said) && !/3 ?(?:in|″|")/.test(query))) wrong.push(`${query}: headed ${said}`);
+}
+
+/* "All 7 for this" brings back the same rows. */
+for (const query of ["12 oz cups, 9 inch plates all non foam", "forks, spoons, no plastic", "2 cs forks, steam table pans, 9x9 boxes no foam", "trash bags, gloves", "paper cups no 8 or 12 oz, forks", "no U2005W, forks, napkins"]) for (const part of search(query).parts ?? []) {
+  if (part.answer.found.length <= 5) continue;
+  count += 1;
+  const text = sameSearch(part.title, part.answer);
+  if (text && search(text).found.map((one) => one.id).sort().join() !== part.answer.found.map((one) => one.id).sort().join()) wrong.push(`${query}: "${text}" isn't the same rows`);
+}
+
+/* Words printed on the list, one in twelve: whatever a word finds, turning it down takes away. */
+const SKIP = /^(?:and|the|for|with|its|listing|gives|both|per|each|from|not|only|size|assorted|sold|separately|one|two|three|four|five|six|seven|mic|mil|ply|lids?|compartments?|holes?|black|white|blue|red|green|yellow|tan|brown|purple|ice|half|full|cups?|powder|pallet|china|japan)$/;
+const names = ["bags", "cups", "lids", "knives", "forks", "spoons", "straws", "gloves", "napkins", "plates", "boxes", "tongs", "pans", "pads", "glasses", "tumblers", "bowls", "aprons", "brooms", "turners"];
+let turn = 0;
+for (const name of names) {
+  const words = new Set(items.filter((one) => new RegExp(`\\b${name.replace(/ves$/, "f?e?").replace(/es$|s$/, "")}`, "i").test(one.title)).flatMap((one) => one.title.toLowerCase().match(/[a-z][a-z-]{3,}/g) ?? []));
+  for (const word of words) {
+    if (SKIP.test(word) || name.startsWith(word.slice(0, 3)) || (turn += 1) % 12) continue;
+    count += 1;
+    const [yes, no] = [search(`${word} ${name}`), search(`${name} no ${word}`)];
+    const back = shown(no).filter((row) => yes.found.some((one) => row.startsWith(`${one.title} |`)) && new RegExp(`\\b${word}\\b`, "i").test(row));
+    if (yes.found.length && back.length) wrong.push(`${name} no ${word}: shows ${back[0]}`);
+  }
+}
+
+console.log(wrong.length ? `${wrong.join("\n")}\n\n${wrong.length} wrong of ${count}` : `${count} searches, all right.`);
+process.exitCode = wrong.length ? 1 : 0;

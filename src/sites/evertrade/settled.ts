@@ -26,7 +26,7 @@ const SPELLED: [RegExp, string][] = [
 ];
 /** "No holeless" is the lids with a hole. "Holeless" is the ones without. */
 const HOLE = "hole[- ]?less|no[- ]holes?(?: ones?| kinds?)?";
-const NO = "(?:no|not|non|without|w\\/o|with ?out|minus|except(?: for)?|excluding|avoid|skip|nothing|zero|sans|none)";
+const NO = "(?:no|not|non|without|w\\/o|with ?out|minus|except(?: for)?|excluding|avoid|skip|nothing|zero|sans|none of (?:it|them|these|those|this)|none)";
 const SOFT = "(?:\\s+(?:please|pls|plz|thanks|thank you|thx|ok|okay|for (?:me|us)))*[\\s.!)]*";
 /** Everything they asked for, said in a word or two. */
 const EVERY = "(?:all(?: of (?:it|them|these|those|that|this)| (?:three|four|five|\\d|items?|things?|lines?|the above))?|both(?: of (?:them|these|those))?|every ?(?:thing|one)|each(?: one)?|(?:the )?(?:whole|entire) (?:order|thing|lot|list)|(?:for|on) (?:all|both|everything|each))";
@@ -193,6 +193,11 @@ function swapped(text: string, words: Words, instead: string[]): string {
     .join("");
   // "Already have napkins. Looking for gloves", "returning 2 cs napkins, need gloves".
   next = next.replace(new RegExp(`^${ASKED_TO}(?:(?:(?:we|i)(?:['’]ve)? )?(?:already|still) (?:have|got|has)(?: (?:plenty|enough|lots|a lot)(?: of)?)?|(?:(?:we|i)(?:['’]re|['’]m| are| am)? )?(?:returning|sending back|bringing back)) ([^,;.\\n]+?)[,;.]\\s*(?:(?:but|so|and|now|just|we|i|am|are|['’]re|['’]m) ?)*(?:looking for|need|want|get|send)(?: us| me)? ([^\\n]+?)[\\s.]*$`, "i"), (all, goes: string, comes: string) => (clean(comes.split(",")[0]!, goes) ? put(goes, comes) : all));
+  // "Last time 2 cs napkins, this time gloves", "napkins last time, gloves this time".
+  const THEN = "(?:last (?:time|week|month|order)|before|previously)";
+  const NOW_ = "(?:this (?:time|week|month|order)|now|today)";
+  const GOT = "(?:,? ?(?:(?:it|that) was|(?:we|i|you)? ?(?:got|had|ordered|bought|sent)(?: us)?))?";
+  for (const pattern of [new RegExp(`^${ASKED_TO}${THEN}${GOT},? ([^,;.\\n]+?)[,;.] *(?:(?:but|so|and) )?${NOW_},? (?:(?:we|i) )?(?:(?:need|want|send|get|just|only|do) )*([^,;\\n]+?)[\\s.]*$`, "i"), new RegExp(`^${ASKED_TO}([^,;.\\n]+?) ${THEN}[,;.] *(?:(?:but|so|and) )?([^,;\\n]+?) ${NOW_}[\\s.]*$`, "i")]) next = next.replace(pattern, (all, goes: string, comes: string) => (clean(comes, goes) && ours(bare(goes)) ? put(goes, comes) : all));
   // "2 cs napkins, scratch the napkins, get gloves instead".
   next = next.replace(/^([^\n]*?)[,;.]\s*(?:(?:actually|no|sorry|wait|and|but)[ ,]+)*(?:scratch|cancel|forget|nix|drop|skip|scrap|kill|never ?mind) (?:the |that |those )?([^,;.\n]+?)[,;.]\s*(?:(?:and|but|just|please) )*(?:get|send|give|do|make it|need|want)(?: us| me)? ([^,;.\n]+?) instead[\s.]*$/i, (all, before: string, goes: string, comes: string) => {
     if (!clean(comes, goes)) return all;
