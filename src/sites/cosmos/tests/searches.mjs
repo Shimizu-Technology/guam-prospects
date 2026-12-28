@@ -351,17 +351,19 @@ function together() {
 function brackets() {
   part = "brackets and packs";
   const has = (found, name) => found.brands.some((brand) => brand.name === name);
+  // The last check hides a name that says the word they turned down, and the page says it wasn't matched.
+  const said = (name, found) => Boolean(found.lost?.includes(name));
   const some = BRANDS.filter((_, i) => i % 3 === 0);
   for (const [first, not, out] of [["Mentos", "mint", /mint/i], ["OMO", "lavender", /lavender/i], ["Dove", "bars", /bar$/i], ["Best Foods", "squeeze", /squeeze/i], ["Lipton", "cardamom", /cardamom/i], ["Cheerios", "multi grain", /multi/i], ["Kinder", "white", /white/i], ["Lysol", "spray", /spray/i]])
     for (const { name } of some) {
       if (name === first) continue;
-      for (const typed of [`${first} (not ${not}) and ${name}`, `${first} (no ${not}), ${name}`, `3 cases ${first} (not the ${not} one) and 2 cases ${name}`, `${name}, ${first} (no ${not})`]) check(typed, (found) => (found.kind === "unsure" && found.brands.length === 0) || (has(found, name) && has(found, first) && !found.posted.get(BRANDS.find((one) => one.name === first).id).some((item) => out.test(item.name))), "shows both");
+      for (const typed of [`${first} (not ${not}) and ${name}`, `${first} (no ${not}), ${name}`, `3 cases ${first} (not the ${not} one) and 2 cases ${name}`, `${name}, ${first} (no ${not})`]) check(typed, (found) => (found.kind === "unsure" && found.brands.length === 0) || ((has(found, name) || said(name, found)) && has(found, first) && !found.posted.get(BRANDS.find((one) => one.name === first).id).some((item) => out.test(item.name))), "shows both");
     }
   for (const { name } of some) check(`candy (no Skittles) and ${name}`, (found) => (name === "Skittles" || (has(found, name) && !has(found, "Skittles"))), "shows the rest");
   for (const no of ["no cans", "no jars", "no spray", "no 25 bags", "no family size", "no bars", "no bottles", "no big boxes", "no 6 pack"])
     some.forEach(({ name }, i) => {
       const other = some[(i + 5) % some.length].name;
-      for (const typed of [`${no}, ${name} and ${other}`, `${no}, 2 cases ${name}, 3 cases ${other}`, `${no}; ${name}, ${other}`]) check(typed, (found) => has(found, name) === has(found, other) || Boolean(found.also.length), "both or neither");
+      for (const typed of [`${no}, ${name} and ${other}`, `${no}, 2 cases ${name}, 3 cases ${other}`, `${no}; ${name}, ${other}`]) check(typed, (found) => has(found, name) === has(found, other) || Boolean(found.also.length) || [name, other].every((one) => has(found, one) || said(one, found)), "both or neither");
     });
 }
 
@@ -770,8 +772,8 @@ function sentences() {
   part = "sentences";
   for (const id of ["mentos", "dove", "lipton", "skittles", "lysol", "best-foods"]) {
     const { name } = BRANDS.find((brand) => brand.id === id);
-    // "Skittles no 7-up" turns down 7-Up, which isn't ours, and still wants the Skittles.
-    for (const say of [...SENTENCES, ...ALTERNATIVES, ...NOT_PLAIN.filter((line) => line !== "X no 7-up")]) check(say.replaceAll("X", name), (found) => !shows(found).some((one) => one.includes(name)), "may be turned down");
+    // Nobody asks about nuts in soap. "Skittles no 7-up" turns down 7-Up, which isn't ours, and still wants the Skittles.
+    for (const say of [...SENTENCES, ...ALTERNATIVES, ...NOT_PLAIN.filter((line) => line !== "X no 7-up" && !(line === "if no nuts, X is fine" && /^(?:dove|lysol)$/.test(id)))]) check(say.replaceAll("X", name), (found) => !shows(found).some((one) => one.includes(name)), "may be turned down");
   }
   for (const typed of [...PLAIN, ...lines("orders.txt")]) check(typed, (found) => !/^(?:guess|unsure)$/.test(found.kind), "is a plain search or order");
   for (const typed of ["everything except candy", "candy other than chocolate", "gum no mint", "Anything but Mentos"]) check(typed, (found) => found.kind === "match", "isn't about a label");

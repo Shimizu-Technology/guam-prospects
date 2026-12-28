@@ -1,4 +1,5 @@
 import { dietRequest, putOff, RAN_OUT, saysNo, signature, spellNo } from "../../kit/diet";
+import { refusals, ruledOut } from "../../kit/guard";
 import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold } from "../../kit/search";
@@ -1255,6 +1256,19 @@ const rowsOf = kept((text) => {
   const { kind, brands, posted, asked, older } = readAll(text);
   return /^(?:match|close|older)$/.test(kind) ? new Set([...brands.flatMap(({ id }) => (kind === "older" && !asked.has(id) ? [] : (posted.get(id) ?? []).slice(0, asked.get(id)).map(({ name, size }) => `${id} ${name} ${size}`))), ...older]) : new Set<string>();
 });
+/** Puts JUST as what they want, when the second really is one of the first. */
+const justOne = (all: string, start: string, what: string, want: string, at: number) => {
+  const [every, some] = [new Set(pieces(what).flatMap((one) => [...rowsOf(one)])), pieces(want).map(rowsOf)];
+  // "No Lysol spray, just the hand soap" is still about Lysol.
+  const brand = (text: string) => { const name = nameAt(tokens(text), 0)?.name; return Boolean(name && "card" in name); };
+  if (pieces(what).some(brand) && !pieces(want).every(brand)) return all;
+  if (every.size === 0 || some.some((rows) => rows.size === 0) || saysNo(want)) return all;
+  const wanted = new Set(some.flatMap((rows) => [...rows]));
+  const shared = [...wanted].filter((row) => every.has(row)).length;
+  // "No mayo, just mayonnaise" says one thing twice. "No tea, just Lipton" names whose.
+  const same = wanted.size === every.size && !(pieces(want).every(brand) && !pieces(what).some(brand));
+  return shared === 0 || (shared === wanted.size && !same) ? `${start}${at === 0 && start === "" ? "only" : "need"} ${want}` : all;
+};
 /** What an order says about last time, a second choice or something that can wait, put as what they want now. */
 function wanted(whole: string): string {
   // "Soap except Dove or any other bar soap": the kit carries the "no" past the "or". It also reads "out of space for Axe", "my other guy brings the Axe" and "(x Axe)".
@@ -1287,18 +1301,7 @@ function wanted(whole: string): string {
     .replace(NONE_LEFT, (all, what: string, rest: string) => (onlyGoods(what) && !asks(rest) && !wordsIn(rest).some((text) => !talk(text) && (THINGS.has(text) || FOODS.has(text))) && /\d|\b(?:more|some|again|another|re-?stock|re-?order|send|get|order|need)\b/i.test(rest) && !/\b(?:no|not|never|\w+n[’']t|dont)\b/i.test(rest) ? `need ${what}, ` : all))
     .replace(LEAVE_OUT, (all, what: string, at: number, whole: string) => ((onlyGoods(what) || wordsIn(what).every((text) => FLAVORS.has(single(text)) || FLAVORED.has(single(text)) || FORMS.has(single(text)) || KNOWN.has(single(text)))) && asks(`${whole.slice(0, at)} , ${whole.slice(at + all.length)}`) ? `${at > 0 ? ", " : ""}no ${what}` : all))
     .replace(EXCEPTING, (all, after: string, at: number, whole: string) => (starts(after) && asks(whole.slice(0, at)) && !saysNo(whole.slice(0, at)) && !/\b(?:need|want|send|add)\b/i.test(after) ? " except " : /^[ ,;]*(?:with|aside|apart|save)/i.test(all) && at === 0 && starts(after) ? "except " : all))
-    .replace(JUST, (all, start: string, what: string, want: string, at: number) => {
-      const [every, some] = [new Set(pieces(what).flatMap((one) => [...rowsOf(one)])), pieces(want).map(rowsOf)];
-      // "No Lysol spray, just the hand soap" is still about Lysol.
-      const brand = (text: string) => { const name = nameAt(tokens(text), 0)?.name; return Boolean(name && "card" in name); };
-      if (pieces(what).some(brand) && !pieces(want).every(brand)) return all;
-      if (every.size === 0 || some.some((rows) => rows.size === 0) || saysNo(want)) return all;
-      const wanted = new Set(some.flatMap((rows) => [...rows]));
-      const shared = [...wanted].filter((row) => every.has(row)).length;
-      // "No mayo, just mayonnaise" says one thing twice. "No tea, just Lipton" names whose.
-      const same = wanted.size === every.size && !(pieces(want).every(brand) && !pieces(what).some(brand));
-      return shared === 0 || (shared === wanted.size && !same) ? `${start}${at === 0 && start === "" ? "only" : "need"} ${want}` : all;
-    })
+    .replace(JUST, justOne)
     .replace(new RegExp(`\\b(?:(?:we|i)(?:[’']?re| are|[’']?m| am) )?(?:returning|sending back) ([^.,;:!?\\n]{2,60}?)(?= *[.,;!\\n])`, "gi"), (all, what: string, at: number, whole: string) => (onlyGoods(what) && asks(`${whole.slice(0, at)} , ${whole.slice(at + all.length)}`) ? noneOf(what) : all))
     // "Lysol no spray and OMO no lavender": the next brand starts a line of its own when it has a "no" of its own.
     .replace(/(\b(?:no|not|without|minus|except) [^.,;:!?\n]{2,30}?) and (?=([^.,;:!?\n]{2,30}?) (?:no|not|without|minus|except|only)\b)/gi, (all, before: string, after: string) => { const whole = nameAt(tokens(uncounted(after)), 0); return whole && "card" in whole.name && !nameAt(tokens(before.replace(/^\S+ /, "")), 0) ? `${before}, need ` : all; })
@@ -1668,7 +1671,49 @@ function packed(found: Found): Found {
   const rows = found.brands.flatMap(({ id }) => (found.posted.get(id) ?? []).slice(0, found.asked.get(id)));
   return rows.every(({ name, size = "" }) => SAYS_PACK.test(`${name} ${size}`)) ? found : { ...found, left: true, unpacked: true };
 }
-export function find(typed: string): Found {
+/** Everything a row says: whose it is, its name, size, scents and kind. Every Mentos is "mints", whatever its flavor. */
+const says = (brand: Brand, item: Posted) => [brand.name, item.name, item.size, item.kinds, brand.is, brand.id === "mentos" ? "" : item.is].filter(Boolean).join(" ");
+/** What the last check reads: their words, with "no candy, just Skittles" and "Twix, if no Skittles" put as what they'd take, and "Dove I don't need" and "Dove - no" with the "no" in front. */
+const theirWords = (typed: string) =>
+  typed
+    .replace(/\bSt\.(?= ?I)/gi, "St")
+    .replace(JUST, justOne)
+    .replace(/\bif (?:there(?:[’']?s| is| are) |you have |(?:it|its|it[’']s) )?(?:no|not|none)\b/gi, ", need")
+    .replace(/([^–—,;\n]{2,40}?) [-–—:] no\b[ ,;]*([^–—,;\n]{2,40}?) [-–—:] yes\b/gi, "no $1, need $2")
+    .replace(/(^|[.,;!?\n] *)([^.,;!?\n]{2,60}?),? (?:is |are )?(?:the one |what )?(?:i|we) (?:do not|don[’']?t) (?:need|want)(?: *[.;!?\n]+|$)/gi, "$1no $2. ");
+/**
+ * The last step before anything shows. Whatever was read above, no row stays that says something they turned down.
+ * It only takes away. With nothing left, their words go to Cosmos.
+ */
+function lastCheck(found: Found): Found {
+  const text = theirWords(found.typed);
+  if (found.typed === "" || refusals(text).refused.length === 0) return found;
+  const gone = (card: Brand, items: Posted[]) => new Set(items.filter((item) => ruledOut(text, says(card, item))));
+  const [posted, asked] = [new Map(found.posted), new Map(found.asked)];
+  const brands = found.brands.filter((brand) => {
+    const items = found.posted.get(brand.id) ?? brand.posted;
+    const out = gone(brand, items);
+    if (out.size === 0) return true;
+    const wanted = items.slice(0, found.asked.get(brand.id)).filter((item) => !out.has(item));
+    posted.set(brand.id, items.filter((item) => !out.has(item)));
+    asked.set(brand.id, wanted.length);
+    return wanted.length > 0;
+  });
+  const kept = (name: string) => !ruledOut(text, `${BRANDS.find(({ id }) => OLDER.some((one) => one.name === name && one.under === id))?.name ?? ""} ${name}`);
+  const [older, more] = [found.older.filter(kept), found.more.filter(kept)];
+  const guess = found.guess && lastCheck(found.guess);
+  const offered = found.offer && BRANDS.find(({ id }) => id === found.offer!.id);
+  const offer = offered && gone(offered, offered.posted).size === offered.posted.length ? undefined : found.offer;
+  const same = brands.every(({ id }) => posted.get(id) === found.posted.get(id)) && brands.length === found.brands.length && older.length === found.older.length;
+  const rest: Found = { ...found, more, offer, guess: guess?.kind === "unsure" ? undefined : guess };
+  if (same) return rest;
+  if (brands.length + older.length === 0) return { ...START, kind: found.kind === "diet" ? "diet" : "unsure", brands: [], posted: new Map(), left: true, ruled: true, typed: found.typed };
+  // "OMO (not lavender) and Air Wick": Air Wick's one name here says lavender, so it's named as not matched.
+  const lost = found.brands.filter((brand) => !brands.includes(brand) && fold(found.typed).includes(fold(brand.name)) && !ruledOut(text, brand.name)).map(({ name }) => name);
+  return { ...rest, kind: found.kind === "all" ? "match" : brands.length === 0 && found.kind !== "diet" ? "older" : found.kind, brands, posted, asked, older, left: true, ruled: true, named: false, called: undefined, ...(lost.length > 0 && { lost: each([...(found.lost ?? []), ...lost]) }) };
+}
+export const find = (typed: string): Found => lastCheck(settled(typed));
+function settled(typed: string): Found {
   const found = packed(answered(typed));
   // "Snick", "sky": the start of a name here, and nothing else by itself.
   const one = found.typed.toLowerCase();
@@ -1683,7 +1728,8 @@ export function find(typed: string): Found {
  * The same while a word is still being typed. The start of any name here is a match, and nothing says it wasn't found:
  * that waits until they stop. A "no" takes its packs away at once all the same.
  */
-export function soFar(typed: string): Found {
+export const soFar = (typed: string): Found => lastCheck(midway(typed));
+function midway(typed: string): Found {
   const found = answered(typed);
   const brands = starting(found.typed);
   // "Dove no" is as far as "Dove Nourishing Hand Sanitizer" has got. A "no" with something after it starts no name here.
@@ -1967,8 +2013,8 @@ function readAll(raw: string): Read {
   // "No spray, Axe and Air Wick": a brand they named that a word like that would take away whole. Which of the two they mean isn't ours to say.
   const gone = out.words.length + out.sizes.length > 0 ? things.flatMap(({ name }) => (name && "card" in name && !brands.includes(name.card.brand) && !out.names.some((one) => "card" in one && one.card === name.card) ? [name.card.brand.name] : [])) : [];
   if (gone.length > 0 && brands.length === 0) return unsure;
-  // "Lysol no spray and OMO": more of the "no", or the next thing on the list. It isn't shown, and that's said.
-  const next = new Set([...line.matchAll(/\b(?:no|not|without|minus|except) ([^.,;:!?\n]{2,30}?) and (?=([^.,;:!?\n]{2,40}))/gi)].flatMap(([, no = "", after = ""]) => { const name = nameAt(tokens(uncounted(after)), 0)?.name; return name && "card" in name && !nameAt(tokens(no), 0) ? [name.card.brand.name] : []; }));
+  // "Lysol no spray and OMO": more of the "no", or the next thing on the list. It isn't shown, and that's said. In "candy except gum and Mentos" it's more of the "no".
+  const next = new Set([...line.matchAll(/\b(?:no|not|without|minus|except) ([^.,;:!?\n]{2,30}?) and (?=([^.,;:!?\n]{2,40}))/gi)].flatMap(([, no = "", after = ""]) => { const name = nameAt(tokens(uncounted(after)), 0)?.name; return name && "card" in name && !nameAt(tokens(no), 0) && !(KINDS.includes(single(word(tokens(uncounted(no)).at(-1)))) && !/bars?$/i.test(no) && brands.some(({ aisle }) => aisle === name.card.brand.aisle)) ? [name.card.brand.name] : []; }));
   const lost = each([...gone, ...out.names.flatMap((name) => ("card" in name && next.has(name.card.brand.name) && !brands.includes(name.card.brand) ? [name.card.brand.name] : []))]);
   const same = OLDER.filter(({ name }) => key(name) === key(line)).map(({ name }) => name);
   const older = each([...same, ...hits.flatMap((hit) => hit.older.map(({ name }) => name))]);
