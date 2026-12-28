@@ -13,8 +13,11 @@ function Rows({ foods, found }: { foods: Food[]; found: Found }) {
     <ul className="qd-rows" data-big={foods.length < 4 ? "" : undefined}>
       {foods.map((food) => (
         <li key={food.id}>
-          <button type="button" onClick={() => ask(askFood(food, found))} aria-label={`Ask about ${said(food.name)}`}>
-            <span>{food.name}</span>
+          <button type="button" onClick={() => ask(askFood(food, found))} aria-label={`Ask about ${said(food.name)}${found.ways?.[food.id] ? `, ${found.ways[food.id]}` : ""}`}>
+            <span>
+              {food.name}
+              {found.ways?.[food.id] && <small>, {found.ways[food.id]}</small>}
+            </span>
             {isGood(food) && <GoodArt good={food} inside />}
             <strong>Ask</strong>
           </button>

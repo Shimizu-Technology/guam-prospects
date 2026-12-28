@@ -30,7 +30,7 @@ const BY_NAME = /^We left out [^.]+ by name\.(?: Ask us what’s in the rest\.)?
 const fits = (text, want) => (want instanceof RegExp ? want.test(text) : text === want);
 const NOT_SURE = "We may have read that wrong, so we haven’t guessed.";
 const INGREDIENTS = "We can’t confirm ingredients or allergens here. Ask us.";
-const HEADINGS = [/^[A-Z][a-z -]+ (?:is|are) [a-z ]+\. Ask us, and say which you mean\.$/, /^Past orders include raw and breaded (?:shrimp|fish|chicken)\. Ask which is available\.$/, "Here’s our list from past orders.", /^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced)\. Ask us\.$/i, /^\d+ items(?: in past orders)?$/, /^(?:(?:All the|The) [^.]+ we list (?:is|are) in our [A-Z][a-z]+(?:(?:, [A-Z][a-z]+)? and [A-Z][a-z]+)? holds?\. ?)+$/, NO_BRANDS, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", "Here’s where we are.", "Call us for our hours.", "Call or email us.", BY_NAME, CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
+const HEADINGS = [/^[A-Z][a-z -]+ (?:is|are) [a-z ]+\. Ask us, and say which you mean\.$/, /^Past orders include raw and breaded (?:shrimp|fish|chicken)\. Ask which is available\.$/, "Here’s our list from past orders.", /^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced|canned)\. Ask us\.$/i, /^\d+ items(?: in past orders)?$/, /^(?:(?:All the|The) [^.]+ we list (?:is|are) in our [A-Z][a-z]+(?:(?:, [A-Z][a-z]+)? and [A-Z][a-z]+)? holds?\. ?)+$/, NO_BRANDS, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", /^Ask us about \d+ lb (?:bags of )?[a-z -]+\.$/, "Here’s where we are.", "Call us for our hours.", "Call or email us.", BY_NAME, CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
 /** What the Ask sheet's preview shows, put together the way src/kit/AskSheet.tsx does it. */
 const LABEL = "Question from the website:";
 const preview = ({ about, question }) => [...about.map(([label, value]) => `${label}: ${value}`), "", LABEL, question, "", "Test Kitchen · 555-0100"].join("\n").trim();
@@ -690,7 +690,7 @@ chicken, no 8 cut | Chicken, Chicken breasts, Chicken thighs, Chicken wings +3 |
 steak, no bone in | Beef ribeye, Striploin steaks, Swiss steak | Steak
 breaded shrimp, no breading | nothing | Past orders include raw and breaded shrimp. Ask which is available.
 Already have eggs. Looking for milk. | Milk, Chocolate milk, Dry milk | Milk / Left out: eggs.
-2 cases chicken wings, scratch the wings, get thighs instead | Chicken thighs | Chicken thighs come closest. / Left out: wings.
+2 cases chicken wings, scratch the wings, get thighs instead | Chicken thighs | Chicken thighs
 swap 3 cs rice for 2 cs yogurt | Yogurt | Yogurt / Left out: rice.
 swap shrimp for prawns | nothing | We can’t tell from here. Ask us.
 rice please, don't be late | Rice | Rice
@@ -725,7 +725,7 @@ Do you have beef ribeye and lobster tails in stock this week? | Beef ribeye, Lob
 Need chicken breast and some glorpz for Tuesday | Chicken breasts | Chicken breasts come closest.
 hineksa aga ga | Rice | Rice comes closest.
 canned pineapple and rice, no pineapple | Rice | Rice comes closest. / Left out: pineapple.
-canned pineapple, no pineapple | nothing | We’ve left out pineapple. Ask us what else is in.
+canned pineapple, no pineapple | nothing | We can’t tell from here. Ask us.
 canned goods, no pineapple | nothing | We can’t tell from here. Ask us.
 rice, no dragonfruit | Rice | Rice
 2 cs beef pot roast, 3 cs canned pineapple, no dragonfruit | Beef pot roast, Canned pineapple | Beef pot roast and canned pineapple
@@ -853,6 +853,65 @@ function holdsRuledOut() {
       if (shown.length === 0 && !heading.includes(`in our ${hold[0].toUpperCase()}${hold.slice(1)} hold`)) wrong.push(`headed “${heading}”`);
       miss(typed, wrong);
     }
+}
+/** How a food is prepared is a fact about it too. Said any way, with a slip or without, no row shows that only came that way, and one that didn't is still there. */
+const PREPARED = ["breaded", "cooked", "raw", "smoked", "boneless", "bone-in", "sliced", "diced", "canned"];
+const PREPARED_SAID = [(food, how) => `${food}, no ${how} ${food}`, (food, how) => `${food}, no ${how} cuts`, (food, how) => `${food} no ${how} ones`, (food, how) => `${food}, nothing ${how}`];
+const SLIPPED = { breaded: "braded", cooked: "cookd", smoked: "smokd", boneless: "bonless", sliced: "slced", canned: "canend" };
+const cameAs = (food, how) => (food.says ?? "").split(";").every((line) => new RegExp(`(?<![\\w-])${how.replace("-", "[- ]")}(?![\\w-])`, "i").test(`${food.name} ${line}`)) || (how === "bone-in" && /T-bone|spareribs/.test(food.name));
+/** Words said to be left out that are also in a name on the page, or in what they asked for. */
+const wronglyLeft = (found, wanted = []) => {
+  const { heading, line = "" } = sayFound(found);
+  const names = (/^Left out: ([^.]+)\./.exec(line) ?? /^We’ve left out ([^.]+)\./.exec(heading))?.[1]?.split(/, | and (?!sour\b)/) ?? [];
+  const isIn = (one, other) => plainly(one).split(" ").every((word) => plainly(other).split(" ").includes(word));
+  return names.filter((name) => found.foods.some((food) => isIn(name, food.name)) || wanted.some((one) => isIn(name, one)));
+};
+function preparedOut() {
+  const kinds = ["chicken", "turkey", "beef", "steak", "pork", "ham", "bacon", "fish", "shrimp", "beans", "chicken wings", "chicken nuggets", "pineapple", "chicken breasts", "beef patties"];
+  for (const kind of kinds)
+    for (const how of PREPARED)
+      for (const [i, say] of [...PREPARED_SAID, ...(SLIPPED[how] ? [(food) => `${food}, no ${SLIPPED[how]} cuts`] : [])].entries()) {
+        const typed = say(kind, how);
+        checked += 1;
+        const found = find(typed);
+        const shown = [...found.foods, ...(found.all ?? []), ...(found.guess?.foods ?? [])];
+        const bad = shown.filter((food) => cameAs(food, how));
+        const { heading } = sayFound(found);
+        const left = i === 0 && heading.startsWith("We’ve") ? [] : wronglyLeft(found, [kind]);
+        miss(typed, [...rules(typed, found), bad.length > 0 && `shows ${bad.map((food) => food.name).join(", ")}`, shown.length === 0 && find(kind).foods.some((food) => !cameAs(food, how)) && `lists nothing: ${heading}`, left.length > 0 && `says ${left.join(", ")} left out`].filter(Boolean));
+      }
+  for (const food of FOODS.filter((one) => one.hold !== "paper")) {
+    const name = food.name.toLowerCase();
+    for (const typed of [`no ${name}, just ${name}`, `${name}, no ${name.split(" ")[0]}`, `No 10 lb bags of ${name}, 25 lb only`]) {
+      checked += 1;
+      const found = find(typed);
+      const left = wronglyLeft(found, [name]);
+      miss(typed, [...rules(typed, found), left.length > 0 && `says ${left.join(", ")} left out`].filter(Boolean));
+    }
+  }
+}
+/** [typed, foods, heading, line] */
+const PUT_PLAINLY = [
+  ["No 10 lb bags of rice, 25 lb only", "", "Ask us about 25 lb bags of rice.", undefined],
+  ["2 cases chicken wings, scratch the wings, get thighs instead", "Chicken thighs", "Chicken thighs", "Two cases of thighs instead?"],
+  ["2 cases chicken wings, scratch the wings, get 3 cases thighs instead", "Chicken thighs", "Chicken thighs come closest.", "Left out: wings. Your question goes as you typed it."],
+  ["Fish, no seafood", "", "Fish is seafood. Ask us, and say which you mean.", undefined],
+  ["no seafood, just fish", "", "Fish is seafood. Ask us, and say which you mean.", undefined],
+  ["chicken, no fancy cuts", "", CANT_TELL, undefined],
+  ["pineapple, nothing canned", "", "Past orders list pineapple as canned. Ask us.", undefined],
+];
+function putPlainly() {
+  for (const [typed, foods, heading, line] of PUT_PLAINLY) {
+    checked += 1;
+    const found = find(typed);
+    const got = sayFound(found);
+    miss(typed, [...rules(typed, found), found.foods.map((food) => food.name).join(", ") !== foods && `lists ${found.foods.map((food) => food.name)}`, got.heading !== heading && `headed “${got.heading}”`, got.line !== line && `says “${got.line}”`].filter(Boolean));
+  }
+  for (const [how, way] of [["breaded", "unbreaded"], ["cooked", "raw"], ["raw", "cooked"]]) {
+    checked += 1;
+    const { ways } = find(`wings, no ${how}`);
+    miss(`wings, no ${how}`, ways?.["chicken-wings"] === way ? [] : [`named ${ways?.["chicken-wings"]}`]);
+  }
 }
 /** "Ribs, no bacon, shrimp and eggs": [typed, listed first, once they want it, once they don't]. */
 const EITHER = [
@@ -1255,11 +1314,11 @@ function precheck(rows = [...AFTERWARDS, ...NO_WINS, ...ORDERLY, ...ONE_FOR_ANOT
         }
         // Our orders don't say which are sticky, so that one asks.
         for (const one of say.includes("sticky") ? "" : shown) if (!(say.includes("the B") && b.name.toLowerCase().includes(a.name.toLowerCase())) && !(say === "2 cs A. no B" && b.name.toLowerCase().includes(a.name.toLowerCase())) && isDropped(by[one], typed)) wrong.push(`asks again about ${by[one].name}`);
-        // Everything they named is on the page, left out by name, or in "Also in your question".
+        // Everything they named is on the page, left out by name, or in "Also in your question". "Two cases of ham instead?" says it too.
         const says = Object.values(sayFound(found)).join(" ").toLowerCase();
         // With liquid eggs on the page, "we've left out eggs" would read wrong, so that one isn't said.
         const inside = (one) => never.includes(one) && found.foods.some((food) => food.name.toLowerCase().includes(by[one].name.toLowerCase()));
-        if (found.foods.length > 0) for (const one of new Set(say.match(/\b[ABC]\b/g))) if (!inside(one) && !found.foods.includes(by[one]) && !says.includes(by[one].name.toLowerCase()) && !says.includes("left that out")) wrong.push(`${by[one].name} is gone without a word`);
+        if (found.foods.length > 0) for (const one of new Set(say.match(/\b[ABC]\b/g))) if (!inside(one) && !found.foods.includes(by[one]) && !says.includes(by[one].name.toLowerCase()) && !says.includes("left that out") && !found.swap) wrong.push(`${by[one].name} is gone without a word`);
         const { heading, also = "" } = sayFound(found);
         if (say.startsWith("2 cs A") && also.includes("Also in your question") && !(say.includes("no B, and 2 cs C") && c.name.toLowerCase().includes(b.name.toLowerCase()))) wrong.push(`says “${also}”`);
         if (exact) {
@@ -2428,8 +2487,8 @@ fish not frozen | closest | Light tuna, !Haddock, !Cod fillets
 beef not cooked | closest | Beef rib, !Beef top round, !Corned beef
 turkey not sliced | closest | Turkey roast, !Turkey breast
 beef not bone-in | match | Beef ribeye, !Beef short ribs
-wings not raw | need
-meat but nothing smoked | need
+wings not raw | closest | Chicken wings
+meat but nothing smoked | closest
 bone-in | match | Beef short ribs
 bone in beef | match | Beef short ribs
 boneless | match | Beef ribeye
@@ -2515,7 +2574,7 @@ p&d shrimp | match | Shrimp
 2 cases p&d shrimp, 1 case eggs | match | Shrimp, Eggs
 bacon x / eggs ok | closest | Eggs, !Sliced bacon
 # The x could be on either, and that one asks.
-shrimp x lobster ok | need | !Shrimp, !Breaded shrimp
+shrimp x lobster ok | closest | Lobster, !Shrimp, !Breaded shrimp
 wings x 3 | match | Chicken wings
 shrimp x large | match | Shrimp
 kids menu nuggets and fries | closest | Chicken nuggets, French fries
@@ -2671,6 +2730,8 @@ chicken, nothing breaded | closest | Chicken, Chicken breasts, !Chicken nuggets,
 
 for (const { ask, foods } of HINTS) for (const id of foods?.split(" ") ?? []) if (!FOODS.some((food) => food.id === id)) misses.push(`${ask.slice(0, 30)}: no food called ${id}`);
 holdsRuledOut();
+preparedOut();
+putPlainly();
 askedOnce();
 catalog();
 check("rice ".repeat(600).trim(), { kind: find("rice ".repeat(600)).kind });

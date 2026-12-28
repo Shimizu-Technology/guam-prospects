@@ -101,14 +101,17 @@ function Sure({ ask, children }: { ask: Ask; children: ReactNode }) {
     if (!at) return;
     if (keep) kept.current = (at.form.elements.namedItem("question") as HTMLTextAreaElement).value;
     flushSync(() => {
-      if (!keep) at.form.querySelector<HTMLButtonElement>(".kit-remove")?.click();
+      // Kept, it's in the Preview, even if it was taken off some other way since we asked.
+      at.form.querySelector<HTMLButtonElement>(keep ? ".kit-rows + .kit-suggest" : ".kit-remove")?.click();
       setAt(null);
     });
     at.form.requestSubmit();
   }
-  /** Removed and put back, the same "no" is worth asking about again. */
+  /** Removed, there's nothing left to ask about. Put back, the same "no" is worth asking about again. */
   function forget(e: MouseEvent) {
-    if (e.target instanceof Element && e.target.closest(".kit-remove")) kept.current = "";
+    if (!(e.target instanceof Element && e.target.closest(".kit-remove"))) return;
+    kept.current = "";
+    setAt(null);
   }
   return (
     <div ref={sheet} className="qd-sure" onSubmitCapture={check} onClickCapture={forget} onInputCapture={() => at && setAt(null)}>

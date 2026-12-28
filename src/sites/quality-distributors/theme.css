@@ -890,6 +890,10 @@ html:not([data-qd]) body::after {
     font-weight: 700;
     line-height: 1.2;
   }
+  .qd-rows small {
+    font-size: 1em;
+    font-weight: 400;
+  }
   .qd-rows .qd-art {
     flex: none;
     width: 76px;
