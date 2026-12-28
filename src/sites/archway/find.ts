@@ -2204,9 +2204,9 @@ function ownTraits(text: string): string {
   // "Regular only: coffee" is regular coffee. The Original syrups are the "regular" of a syrup.
   const turned = text.replace(/^\s*(reg(?:ular)?) only[\s,:;-]+((?:\p{L}+ )?(?:coffees?|espressos?|teas?))(?=[\s.!]*$|,? (?:please|pls)\b)/iu, "$2 $1 only").replace(/^(\s*(?:\p{L}+ )?(?:coffees?|espressos?|teas?))[\s,.:;(–—-]+(reg(?:ular)?) only\)?/iu, "$1 $2 only");
   if (turned !== text) return turned;
-  if (!/[,;\n]|\s[-–—]\s/.test(text) || text.length > 2000) return text;
+  if (!/[,;\n]|\s[-–—]\s|\/\s*\p{L}{3}/u.test(text) || text.length > 2000) return text;
   const join = (all: string): string => {
-    const pieces = all.split(/\s*[,;\n]+\s*|\s+[-–—]\s+/).map((piece) => piece.trim()).filter(Boolean);
+    const pieces = all.split(/\s*[,;\n]+\s*|\s+[-–—]\s+|\s*\/\s*(?=\p{L}{3})/u).map((piece) => piece.trim()).filter(Boolean);
     if (pieces.length < 2 || pieces.length > 4 || /\b(?:no|not|without|except|minus|or|and|plus|but|instead|\p{L}+n['’]t|dont)\b|&/iu.test(all)) return all;
     const heard = pieces.map((piece) => ((all) => all.filter((w) => !WHICH.has(w) && !(w === "tea" && all.includes("teabag"))))(read(piece).all));
     const brandless = pieces.map((piece) => BRANDS.reduce((left, brand) => left.replace(new RegExp(`(^|\\s)${fold(brand).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=\\s|$)`), " "), fold(piece)).trim());
