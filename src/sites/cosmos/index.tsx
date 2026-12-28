@@ -228,6 +228,22 @@ function BrandEntry(group: Group) {
 function BrandRow(group: Group) {
   const { brand, items } = group;
   const [open, setOpen] = useState(false);
+  const ask = useAsk();
+  // Its one product goes by the same name, so the row asks about it.
+  if (itself(brand, items))
+    return (
+      <li className="cz-fold">
+        <h3>
+          <button type="button" onClick={() => ask(askItem(brand, items[0]!, group.found))}>
+            <span className="cz-thumb" aria-hidden="true">
+              <Pack id={brand.id} />
+            </span>
+            <span>{brand.name}</span>
+            <em>Ask</em>
+          </button>
+        </h3>
+      </li>
+    );
   return (
     <li className="cz-fold" data-open={open || undefined}>
       <h3>

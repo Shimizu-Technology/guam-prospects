@@ -262,6 +262,11 @@
     font: 800 1.125rem/1 var(--d-font-display);
     font-stretch: 92%;
   }
+  /* On a phone with every shelf open, it stays over the yellow bar all the way down. */
+  & .cz-all[aria-expanded="true"] {
+    position: sticky;
+    bottom: var(--counter);
+  }
   & .cz-all:focus-visible {
     outline-color: var(--yellow);
     outline-offset: -5px;
@@ -499,7 +504,10 @@
     min-height: 64px;
     margin: 9px -8px 0;
     padding: 0 4px 0 8px;
-    border-bottom: 4px solid var(--navy);
+    /* An edge all the way around, so it reads as a place to type and not a headline. */
+    border: 3px solid var(--navy);
+    border-radius: 8px;
+    background: #fff3a0;
     cursor: text;
     & > span {
       position: relative;
@@ -511,7 +519,7 @@
     & textarea {
       width: 100%;
       height: 60px;
-      line-height: 56px;
+      line-height: 60px;
       /* Not nowrap: Safari then turns typed spaces into ones that don't break. */
       white-space: pre;
       caret-color: var(--navy);
@@ -532,6 +540,7 @@
     & textarea::placeholder {
       /* Lighter than what they type, and still over 4.5 to 1. */
       color: #36468f;
+      font-weight: 600;
       opacity: 1;
       text-indent: 12px;
     }
@@ -572,7 +581,7 @@
   }
   & .cz-field:focus-within {
     box-shadow: 0 0 0 3px var(--navy);
-    background: #fff6b0;
+    background: #fffbdc;
   }
   & .cz-field:focus-within i {
     display: none;
@@ -734,7 +743,7 @@
   }
   & .cz-find form:focus-within {
     box-shadow: 0 0 0 3px var(--navy);
-    background: #fff6b0;
+    background: #fffbdc;
   }
   & .cz-find textarea {
     flex: 1;
@@ -841,6 +850,11 @@
     }
     & .cz-thumb svg {
       max-height: 46px;
+    }
+    & h3 em {
+      font: 700 1rem/1 var(--d-font-sans);
+      text-decoration: underline;
+      text-underline-offset: 4px;
     }
     & h3 button > svg {
       transition: transform 200ms var(--ease-out);
@@ -965,14 +979,14 @@
       font-weight: 600;
     }
   }
-  /* The display as it stood and as it's drawn, one pair on one floor. */
+  /* Two of the same on a phone read as a repeat, and side by side the names are too small to read. The photo is enough there. */
   & .cz-floor[data-paired] {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: end;
-    gap: 28px 14px;
+    gap: 28px;
     padding-top: 32px;
-    & .cz-said {
-      grid-column: 1 / -1;
+    @media (max-width: 759px) {
+      & :is(.cz-endcap, .cz-detergent) {
+        display: none;
+      }
     }
   }
   & .cz-floor[data-floor="blue"] {
@@ -1163,10 +1177,10 @@
       min-height: 122px;
       margin: 0 -14px;
       padding: 0 8px 0 14px;
-      border-bottom-width: 6px;
+      border-width: 4px;
       & textarea {
         height: 116px;
-        line-height: 108px;
+        line-height: 116px;
       }
       & textarea::placeholder {
         text-indent: 20px;
@@ -1400,7 +1414,8 @@
     /* Beside its own drawing, both on the floor line: the photo stands on it and its caption is on the floor. */
     & .cz-floor[data-paired] {
       --high: clamp(380px, calc(100svh - 360px), 526px);
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      /* As wide as each is for its height, so both come out as tall. */
+      grid-template-columns: minmax(0, 0.99fr) minmax(0, 0.778fr);
       align-items: end;
       gap: 32px 64px;
       padding-block: 44px 36px;
@@ -1422,6 +1437,9 @@
       & :is(.cz-endcap, .cz-detergent) {
         max-height: calc(var(--high) + 52px);
       }
+    }
+    & .cz-floor[data-floor="pale"][data-paired] {
+      grid-template-columns: minmax(0, 1.099fr) minmax(0, 1.46fr);
     }
     & .cz-floor[data-floor="navy"] {
       padding-block: 72px;

@@ -1,4 +1,4 @@
-import { dietRequest, putOff, RAN_OUT, saysNo, signature } from "../../kit/diet";
+import { dietRequest, putOff, RAN_OUT, saysNo, signature, spellNo } from "../../kit/diet";
 import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold } from "../../kit/search";
@@ -1256,7 +1256,9 @@ const rowsOf = kept((text) => {
 });
 /** What an order says about last time, a second choice or something that can wait, put as what they want now. */
 function wanted(whole: string): string {
-  const typed = whole.replace(/\bSt\.(?= ?I)/gi, "St");
+  // "Soap except Dove or any other bar soap": the kit carries the "no" past the "or".
+  const said = /\bor any/i.test(whole) ? spellNo(whole.toLowerCase()) : whole;
+  const typed = said.replace(/\bSt\.(?= ?I)/gi, "St");
   const last = LAST_TIME.exec(typed);
   const before = last?.[2] ?? last?.[3] ?? "";
   const now = last?.[4] ?? last?.[5] ?? "";

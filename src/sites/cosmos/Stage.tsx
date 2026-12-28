@@ -348,7 +348,7 @@ export function Stage() {
   const told = status(found, 3);
   // Who Cosmos supplies stands over the first shelf, where it's read first. A phone on its side has no room for that.
   const above = roomToSay(room.height);
-  const wallLine = `${above ? "Tap a pack or type a name." : "Cosmos supplies Guam’s stores, hotels and kitchens."} ${SOURCE}`;
+  const wallLine = `${above ? "Pick a pack or type a name." : "Cosmos supplies Guam’s stores, hotels and kitchens."} ${SOURCE}`;
   // Once something is typed, the answer is all there is to read: two sentences, wherever they stand.
   const line = answerText && answered ? (found.also.length > 0 || found.lost ? told : "") : only ? (only.last && !isClose(found) ? "" : told || SOURCE) : told || wallLine;
   const pickOne = typed && isClose(found) ? "" : listed > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in.";
@@ -412,7 +412,7 @@ export function Stage() {
           const last = clearing && (wide || tight || brands.length > 1) && i === shown.floors.length - 1;
           return <span key={i} className="cz-ledge" aria-hidden="true" style={{ transform: `translateY(${y ?? shown.height + 40}px)`, opacity: y === undefined || last ? 0 : 1 }} />;
         })}
-        {!clearing && above && <p className="cz-say">Supplying Guam’s stores and hotels</p>}
+        {!clearing && above && <p className="cz-say">{room.width < 760 ? "Supplying Guam’s stores and hotels" : "Supplying Guam’s stores, hotels and kitchens"}</p>}
         <ul ref={list} className="cz-packs" aria-label="Brands">
           {BRANDS.map((brand, i) => {
             const spot = shown.spots.get(brand.id);
