@@ -2549,7 +2549,7 @@ function overAll(typed: string, pages: Book): { items: string[]; no: string } | 
 /** A row that isn't printed as breaded isn't known to be without it. Foam and paper are printed where it matters. */
 function notPrinted(all: Line[], found: Found, over: ReturnType<typeof overAll>): Found {
   if (!over || found.kind !== "order" || found.parts.length !== over.items.length || BODY_PART.test(over.no)) return found;
-  const made = new RegExp(`\\b${MATERIAL}\\b`, "i").test(over.no);
+  const made = new RegExp(`\\b(?:${MATERIAL})\\b`, "i").test(over.no);
   return { ...found, parts: found.parts.map((p, i) => (p.lines.length > 0 && (!made || p.lines.length >= findOnce(all, over.items[i] ?? "").lines.length) ? { ...p, untold: over.no } : p)) };
 }
 /** The list prints these its own way: NO WRAP and PLASTIC WRAP straws, and pans that are FULL or 1/2. */
