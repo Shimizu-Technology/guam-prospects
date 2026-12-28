@@ -1,10 +1,9 @@
 import { useDeferredValue, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Sheet } from "../../kit/AskSheet";
-import { placesIn, saidNoTo, searchProducts, sideFor, sideOf } from "./find";
+import { leavesOut, placesIn, searchProducts, sideFor, sideOf } from "./find";
 import { contactsFor, islandFor, ISLANDS, listed, tel, WHO, whole, type Island } from "./places";
 import { messageOf, sheetFor, type Sheet as Inquiry } from "./sheet";
-import type { Product } from "./data";
 import { cut, decisions, drafts, keepDraft, keptOn, ours, pickPlace, putBack, requestOf, takenOff, usePlace, type Settled } from "./useAsk";
 
 /** Who is asking, so a buyer with three questions types it once. Gone when the page closes. */
@@ -26,14 +25,6 @@ function follow(before: string, after: string, start: number, length: number): n
 
 /** What the buyer wrote, without our own question. */
 const theirs = (text: string, at: number, length: number) => (at < 0 || length === 0 ? text : `${text.slice(0, at)} ${text.slice(at + length)}`).trim();
-/** Their words rule the item out, or say they want only something else. */
-function leavesOut(item: Product, words: string): boolean {
-  if (!words) return false;
-  const f = searchProducts(words);
-  const rows = [...f.items, ...f.close];
-  return f.gone.includes(item) || saidNoTo(words, item) || (/\b(?:only|just|instead|actually|(?:make|change|switch) (?:that|it|this))\b/i.test(words) && rows.length > 0 && !rows.includes(item));
-}
-
 const names = (places: Island[]) => listed(places.map((i) => i.name));
 
 /** One question about one thing. The place decides which office gets it, and the message says so. */
@@ -144,7 +135,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   }
   const choice = doubted && (
     <div className="sent-too">
-      <p>Your question leaves out {whole(item.full ?? item.name)}. Keep it in the message?</p>
+      <p>Still asking about {whole(item.full ?? item.name)}?</p>
       <div className="sent-pick">
         <button type="button" className="kit-suggest" onClick={() => takeOff(true)}>
           Remove it

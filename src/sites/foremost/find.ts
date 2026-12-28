@@ -1,5 +1,5 @@
 import { dietRequest, FIRST_NAMES, FOODS, foodInEnglish, putOff, saysNo, spellNo } from "../../kit/diet";
-import { ruledOut } from "../../kit/guard";
+import { ruledOut, turnsAway } from "../../kit/guard";
 import { splitOrder } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { isCoke, PRODUCTS, type Product } from "./data";
@@ -2236,7 +2236,18 @@ const forRow = (text: string, p: Product) => {
 };
 /** Whether their words say no to something this row prints. A gallon pack is made of quarts, so asking for gallons keeps it. */
 const hides = (text: string, p: Product, typing = false) => ruledOut(forRow(text, p), /gallonsize/.test(text) && p.id.endsWith("-gallon") ? printed(p).replace(/quartsize/g, "") : printed(p), typing);
-export const saidNoTo = (typed: string, p: Product) => hides(meant(typed), p);
+/** In the question box: their words turn down the very row they tapped, or have moved on to something else. */
+export function leavesOut(p: Product, words: string): boolean {
+  if (!words) return false;
+  const f = searchProducts(words);
+  // What they name, without the "instead" or "wrong one" around it.
+  const named = searchProducts(words.replace(/\s+instead(?=[\s.!?]*$)/i, "").replace(/^\s*(?:not (?:this|that)|(?:the )?wrong) (?:one|item)[,.;:]?\s*/i, ""));
+  const rows = [...named.items, ...named.close];
+  const text = meant(words);
+  // "Can I get Coke instead", with a Coke tapped, is still that one, whichever name the row prints.
+  const moved = !rows.includes(p) || /\b(?:not (?:this|that)|never ?mind|nvm|forget|wrong|changed?|different|something else)\b/i.test(words);
+  return f.gone.includes(p) || hides(text, p) || (moved && turnsAway(text, sized(p.name), printed(p))) || (/\b(?:only|just|instead|actually|wrong (?:one|item)|(?:make|change|switch) (?:that|it|this))\b/i.test(words) && rows.length > 0 && !rows.includes(p));
+}
 /** The kit's own last check. It only takes rows away. With none left, their words go to a person. While they're still typing, "coke no" isn't a no yet. */
 export function lastCheck(typed: string, f: Found, typing = false): Found {
   if (!firstOf(f) && !f.held) return f;
