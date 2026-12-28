@@ -1123,7 +1123,7 @@ sabon | - | smartpower, hand-dishwashing, hand-care
 quat 100 ppm | reading | none
 no lease just buy dish machine | - | dishmachines
 got ultra san on skin | hurt | none
-oasis on skin | - | none
+oasis on skin | hurt | none
 Bleach splashed on my arm | hurt | none
 sanitizer burned my hands | hurt | none
 Bleach spilled on floor | spill | none
@@ -1417,7 +1417,10 @@ test("ruled out in any wording, spelled right or wrong, it isn't listed", () => 
         for (const who of ["", " for me", " for us", " please"]) {
           const typed = `${want}, ${way.replace("X", said)}${who}`;
           const found = who ? find(typed) : honest(typed);
-          assert.ok(!found.rows.some((p) => p.id === id), `${typed} lists ${id}`);
+          // "Delimer, no PanTastic" is about one name in the row, and the row stays without it.
+          const names = PRODUCTS.find((p) => p.id === id).names ?? [];
+          const inRow = id === "hand-dishwashing" && names.some((n) => n.toLowerCase() === said.toLowerCase());
+          assert.ok(!found.rows.some((p) => p.id === id && !(inRow && !p.names.some((n) => n.toLowerCase() === said.toLowerCase()) && !p.what.toLowerCase().includes(said.toLowerCase()))), `${typed} lists ${id}`);
           tried += 1;
         }
       }
@@ -2366,4 +2369,126 @@ test("one item turned down beside another, however it's written, and an order wi
   assert.deepEqual(rowsOf(find("besides bleach what do you have")), []);
   // Getting rid of grease is what the cleaner is for.
   for (const [text, id] of [["something to get rid of grease", "orange-force"], ["get rid of grease", "orange-force"], ["get rid of the flies", "pest-elimination"]]) assert.ok(rowsOf(find(text)).includes(id), text);
+});
+
+test("somebody hurt opens first aid, however they say it, with nothing for sale", () => {
+  const hurt = [
+    "he took a drink from a bottle of dish sanitizer", "our dishwasher has chemical burns on both arms", "my kid got into the bleach", "sanitizer in eye", "oasis in eye", "rash on hands from oasis 146", "accidentaly drunk cleaner",
+    "prep guy took a gulp of ultra san thinking it was water", "one of the bussers has degreaser running down her neck", "hostess rubbed her eyes after touching lime a way", "oasis splashed up into the cooks mouth",
+    "toddler was sucking on a sanitizer wipe", "i got a mouthful of rinse aid", "sink and surface dripped on my foot and its peeling", "me cayo cloro en los ojos", "nilunok ng bata yung sabon",
+  ];
+  for (const typed of hurt) {
+    assert.equal(danger(typed)?.need, "hurt", typed);
+    assert.deepEqual([rowsOf(find(typed)), find(typed).maybe.length], [[], 0], typed);
+  }
+  const people = ["he", "she", "my kid", "the baby", "a customer", "our dishwasher", "someone", "i"];
+  const did = ["drank some X", "took a drink of X", "took a sip of X", "took a swig of X", "got into the X", "ate some X", "licked the X", "chugged X", "inhaled X", "breathed in X"];
+  const has = ["burns", "blisters", "a rash"];
+  const where = ["arms", "hands", "face"];
+  const lands = ["splashed", "sprayed", "stings"];
+  const goods = ["bleach", "oasis 146", "degreaser", "sanitizer"];
+  const every = people.flatMap((who) => {
+    const whose = who === "i" ? "my" : who === "she" ? "her" : "his";
+    return [...did.map((d) => `${who} ${d}`), ...has.flatMap((h) => where.map((on) => `${who} ${who === "i" ? "have" : "has"} ${h} on ${whose} ${on} from X`)), ...lands.flatMap((l) => ["in eyes", "in mouth", ...where.map((on) => `on ${on}`)].map((on) => `X ${l} ${on.replace(" ", ` ${whose} `)}`))];
+  }).flatMap((says) => goods.map((x) => says.replace("X", x)));
+  for (const typed of every) assert.ok(danger(typed) || couldBe(typed), typed);
+});
+
+test("a stain, a wrong order and a box of two things aren't accidents", () => {
+  const stains = ["I spilled coffee on my shirt, do you carry StainBlaster?", "red wine on a white chef coat", "blood on the hotel sheets, need laundry detergent", "mustard on my polo, do you have stainblaster", "the baby shower left cake frosting on our linens"];
+  const orders = ["we ordered ultra san by mistake, wanted oasis 146", "ordered oasis 146 by mistake, need sink and surface", "staff got sick of the old soap, need new hand soap", "account number", "everything we got last time minus the stainless polish", "mixed case of ultra san and lime-a-way", "spilled cooking oil by the fryer, need degreaser"];
+  for (const typed of [...stains, ...orders]) assert.ok(!danger(typed) && !couldBe(typed), typed);
+  assert.deepEqual(rowsOf(find(stains[0])), ["stainblaster"]);
+  assert.deepEqual(rowsOf(find(orders[0])), ["oasis-146"]);
+  assert.deepEqual(rowsOf(find(orders[2])), ["hand-care"]);
+  // A real one still is.
+  for (const typed of ["i drank ultra san by mistake", "staff got sick from the old soap", "i mixed a case of ultra san with lime away", "spilled oil and bleach on the floor", "coffee and bleach on my shirt, my arm burns"]) assert.ok(danger(typed) || couldBe(typed), typed);
+});
+
+test("a no or an only reaches the names and packs inside a row", () => {
+  const is = (typed, ...ids) => assert.deepEqual(rowsOf(find(typed)).sort(), ids.sort(), typed);
+  is("hand soap only, no sanitizer or dispensers", "hand-care");
+  assert.deepEqual(find("hand soap only, no sanitizer or dispensers").needs, []);
+  is("can I have low temp dish machines only?", "dishmachines");
+  is("we don't use foam, what hand soap can I get?", "hand-care");
+  is("Oasis 146 not 6 x 64 oz, need 2 x 64 oz", "oasis-146");
+  assert.deepEqual(find("Oasis 146 not 6 x 64 oz, need 2 x 64 oz").rows[0].packs.map((k) => [k.size, k.code]), [["2 × 64 oz", "6102194"]]);
+  for (const typed of ["what can i use to get grease off my skin", "hand cleaner for grease"]) is(typed, "hand-care");
+  assert.ok(rowsOf(find("grill cook needs heavy degreaser and hand cleaner")).includes("orange-force"));
+  for (const typed of ["wala bleach", "sanitizer walang bleach", "hindi chlorine, sanitizer"]) assert.ok(!rowsOf(find(typed)).some((id) => ["ultra-san", "smartpower"].includes(id)), typed);
+  const most = rowsOf(find("all sanitizers except sink & surface"));
+  assert.ok(most.includes("oasis-146") && !most.includes("sink-surface"));
+  assert.ok(find("dish machines except es-2000").rows.find((p) => p.id === "dishmachines").models.every((m) => m !== "ES-2000"));
+  is("pantastic only no lime-a-way", "hand-dishwashing");
+  is("no bugs spray, just roach program", "pest-elimination");
+  assert.ok(!find("hand dispensers only, no soap no sanitizer").needs.includes("repair"));
+  for (const typed of ["bar sink detergent"]) assert.ok(!rowsOf(find(typed)).some((id) => ["oasis-146", "ultra-san", "sink-surface"].includes(id)), typed);
+  assert.ok(rowsOf(find("quaternary ammonia sanitizer")).includes("oasis-146"));
+  is("swap our bleach out for quat", "oasis-146");
+  is("86 list: bleach, degreaser");
+  is("2 cs quat, 3 cs blue towels, no chicken", "oasis-146", "blue-towel");
+  // A fault is still a visit.
+  for (const typed of ["no sanitizer coming out of the dish machine", "no sanitizer in the final rinse", "dispenser wont work"]) assert.equal(find(typed).needs[0], "repair", typed);
+});
+
+test("\"Still asking about\" shows when another listed product is named", () => {
+  assert.ok(search.movedOn("solid-power-xl", "Actually I need Lime-A-Way instead, not this one", "Solid Power™ XL"));
+  assert.ok(!search.movedOn("solid-power-xl", "Need Solid Power XL by Friday", "Solid Power™ XL"));
+});
+
+test("every listed name, one letter at a time, always has its row once it has come up", () => {
+  for (const p of PRODUCTS)
+    for (const name of [p.name, p.name.replace(/[™®]/g, ""), ...(p.names ?? []), ...(p.models ?? []), ...(p.packs ?? []).flatMap((k) => k.code ?? [])]) {
+      let seen = false;
+      for (let i = 1; i <= name.length; i++) {
+        const typed = name.slice(0, i);
+        const found = search.find(typed);
+        const begun = search.begun(typed, found);
+        const rows = begun ? begun.rows : found.unread || found.unsure.length ? [] : found.rows;
+        assert.ok(rows.length > 0 || begun?.strips, `"${typed}" of ${name}`);
+        assert.ok(!danger(typed) && (!couldBe(typed) || begun?.aName), `first aid at "${typed}"`);
+        if (rows.includes(p)) seen = true;
+        else assert.ok(!seen, `${p.id} went away at "${typed}" of ${name}`);
+      }
+      assert.ok(seen, name);
+    }
+  // A no, another script or an accident is never the beginning of a name.
+  for (const typed of ["no oasis 14", "ultra san, no sc", "oasis 146 いりません", "ul in his eye"]) assert.ok(!search.begun(typed, search.find(typed))?.whole, typed);
+});
+
+test("a chemical burn on somebody opens skin or eyes, whatever else is named", () => {
+  const on = (typed, ...routes) => assert.deepEqual([danger(typed)?.need, [...(danger(typed)?.routes ?? [])].sort()], ["hurt", routes.sort()], typed);
+  for (const typed of ["chemical burn on skin from solid power", "chemical burn on hand", "chemical burn on arm and hand", "chemical burns on both feet", "burned my arm with lime-a-way", "burnt my hand with oasis 146", "blister on foot from delimer", "bleach stinging my arm", "my foot is burning from the floor cleaner", "cook burned his fingers on solid power xl", "stinging skin after stainless polish", "rinse aid splashed on my arm", "burn on neck from bleach and lime away", "quat burned her leg", "skin burning, used orange force"]) on(typed, "skin");
+  on("chemical burn on eye", "eyes");
+  on("chemical burn face", "eyes", "skin");
+  on("sanitizer splashed on her face", "eyes", "skin");
+  for (const typed of ["burnt pan, need dish soap", "burn mark on hand soap dispenser"]) assert.ok(!danger(typed), typed);
+});
+
+test("smoke on a bar is something to clean, and smoke from a chemical isn't", () => {
+  for (const typed of ["smoke smell on bar", "smoke on bar", "cigar smoke on bar counter"]) {
+    assert.ok(!danger(typed) && !couldBe(typed), typed);
+    assert.deepEqual(rowsOf(find(typed)), ["orange-force"], typed);
+  }
+  for (const typed of ["smoke coming from the bucket after mixing bleach", "smoke when i mixed bleach and delimer", "smoke smell in the bar from bleach and acid", "yellow smoke on the counter", "smoke in my eyes on the bar side", "bleach smoke on bar"]) assert.ok(danger(typed) || couldBe(typed), typed);
+});
+
+test("what a page doesn't say is kept apart, and only what belongs to the search is said to be left out", () => {
+  for (const [typed, rows] of [["laundry no liquid", ["aquanomic", "biocare"]], ["laundry no solid", ["aquanomic"]]]) {
+    const found = find(typed);
+    assert.deepEqual(rowsOf(found), rows, typed);
+    assert.deepEqual(found.apart.map((p) => p.id), ["stainblaster"], typed);
+    assert.deepEqual(found.cant, [], typed);
+    for (const id of ["ultra-san", "bar-glass", "solid-power-xl", "solid-brilliance"]) assert.ok(!found.refused.has(id) || found.aside.has(id), `${typed} names ${id}`);
+  }
+  assert.ok(!find("laundry no solid").aside.has("biocare"));
+  assert.ok(!find("2 cs quat, no bleach").aside.has("ultra-san"));
+  assert.deepEqual(find("laundry").apart, []);
+});
+
+test("a slip in a name, and the number on a pack, find the item", () => {
+  assert.deepEqual(rowsOf(find("stainless steal")), ["stainless"]);
+  assert.ok(rowsOf(find("oassiss")).includes("oasis-146"));
+  assert.deepEqual(rowsOf(find("150")), ["blue-towel"]);
+  assert.ok(find("150 ppm").needs.includes("reading"));
 });

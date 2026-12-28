@@ -2372,14 +2372,26 @@
     display: grid;
     grid-template-columns: calc(var(--edge) + 116px) minmax(0, 1fr);
   }
-  /* One strip from top to bottom, with no shadow where the groups meet. */
+  /* One strip of paper from the first group to the last, drawn once. */
+  .eg-groups {
+    position: relative;
+  }
+  .eg-groups::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--edge) + 116px);
+    border-radius: 1px;
+    background: var(--fiber), linear-gradient(90deg, #f0ede6, var(--paper) 14% 80%, #e6e2d9);
+    box-shadow: 3px 0 9px rgb(15 25 50 / 0.14);
+    clip-path: inset(0 -16px 0 0);
+  }
   .eg-group-pad {
     height: auto;
     margin: 0;
     padding: 0;
-    background: var(--fiber), linear-gradient(90deg, #f0ede6, var(--paper) 14% 80%, #e6e2d9);
-    box-shadow: 3px 0 9px rgb(15 25 50 / 0.14);
-    clip-path: inset(0 -16px 0 0);
+    background: none;
+    box-shadow: none;
   }
   .eg-group-pad .eg-stop-pad {
     position: sticky;
@@ -2984,10 +2996,25 @@
 .kit-actions:has(.eg-sure) > [type="submit"] {
   display: none;
 }
+/* A corner this slightly round keeps a soft shadow clean in Safari on 2x screens. */
+.eg-paper,
+.eg-long::before,
+.eg-stop-text,
+.eg-sheet,
+.eg-tape,
+.eg-group-pad,
+.eg-office-strip,
+.eg-missing-strip {
+  border-radius: 1px;
+}
 /* The limit on the label, for as long as the item is on the message. */
-.eg-ask-sheet .kit-rows:has([data-remove])::after {
-  content: var(--limit);
-  display: block;
+.eg-apart > p {
+  margin-top: 24px;
+  padding-inline: var(--edge);
+  font-weight: 650;
+}
+.eg-limit {
+  margin: -8px 0 10px;
   padding-block: 8px;
   font-size: 16px;
   line-height: 1.35;

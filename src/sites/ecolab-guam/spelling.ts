@@ -123,7 +123,7 @@ const WRITTEN = new Set(
     // What can happen with a chemical.
     "splash splashed spill spilled swallow swallowed burned burning drank skin eyes accident accidentally",
     "dishwasher dishwashers dishmachine dishwashing undercounter bathroom restroom cockroaches degreaser descaler delimer exterminator",
-  ].flatMap((t) => plain(t).split(" ")).filter((w) => /^[a-z]{4,}$/.test(w)),
+  ].flatMap((t) => plain(t).split(" ")).filter((w) => /^[a-z]{4,}$/.test(w) && w !== "smell"), // "Sell" is no slip for it.
 );
 /** Names in two words that get typed as one, or slipped on in the shorter half. */
 const PAIRS = new Map([["ultrasan", "ultra san"], ["smartpower", "smartpower"], ["solidpower", "solid power"], ["stainblaster", "stainblaster"], ["limeaway", "lime a way"], ["orangeforce", "orange force"], ["biocare", "biocare"]]);
@@ -160,6 +160,10 @@ function nearest(word: string): string {
   if (!/^[a-z]{4,}$/.test(word) || [word, one].some((w) => WRITTEN.has(w) || REAL_WORDS.has(w))) return word;
   // Nothing here is that long, whatever was pasted.
   if (word.length > 24) return word;
+  // "Oassiss": the right letters, some of them twice.
+  const once = (w: string) => w.replace(/(.)\1+/g, "$1");
+  const twice = [...WRITTEN].find((k) => once(k) === once(word));
+  if (twice) return twice;
   const allowed = word.length >= 9 ? 2 : 1;
   const near = [...WRITTEN, ...PAIRS.keys()]
     .filter((k) => k[0] === word[0] && Math.abs(k.length - word.length) <= allowed + 1)
@@ -177,7 +181,7 @@ export function corrected(asked: string): string {
   for (let i = 0; i + 1 < words.length; i += 1) {
     const both = `${bare[i]}${bare[i + 1]}`;
     if (both.length < 7 || PAIRS.has(both)) continue;
-    const name = [...PAIRS.keys()].find((k) => slips(both, k) === 1 && k[0] === both[0]);
+    const name = [...PAIRS.keys()].find((k) => k[0] === both[0] && Math.abs(k.length - both.length) < 2 && slips(both, k) === 1);
     if (name) {
       words.splice(i, 2, PAIRS.get(name)!);
       bare.splice(i, 2, name);

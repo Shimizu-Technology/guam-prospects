@@ -47,8 +47,8 @@ export const WORDS: Record<string, Words> = {
     also: ["detergent", "soap", "warewashing", "3 compartment sink", "manual"],
   },
   "orange-force": {
-    is: ["orange force", "orange force oasis 137", "oasis 137", "137", "degreaser", "grease", "grease remover", "grease cleaner", "multi surface", "multi surface cleaner", "multi purpose cleaner", "all purpose cleaner", "greasy soil", "orange cleaner", "grease buildup"],
-    also: ["cleaner", "oasis", "smoke", "surface", "trash", "trash can", "trash can cleaner", "garbage can", "garbage can cleaner", "trash bin", "trash bin cleaner"],
+    is: ["orange force", "orange force oasis 137", "oasis 137", "137", "degreaser", "grease", "grease remover", "grease cleaner", "multi surface", "multi surface cleaner", "multi purpose cleaner", "all purpose cleaner", "greasy soil", "orange cleaner", "grease buildup", "smoke", "smoke smell", "smoke odor", "smoke stain", "cigar smoke", "cigar smoke smell", "cigarette smoke", "cigarette smoke smell", "tobacco smoke"],
+    also: ["cleaner", "oasis", "surface", "trash", "trash can", "trash can cleaner", "garbage can", "garbage can cleaner", "trash bin", "trash bin cleaner"],
   },
   stainless: {
     is: ["fingerprint", "stainless fridge", "stainless steel cleaner and polish", "stainless", "stainless steel", "stainless cleaner", "stainless polish", "polish", "steel polish", "steel cleaner", "metal polish", "metal cleaner"],

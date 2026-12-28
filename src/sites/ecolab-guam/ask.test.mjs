@@ -35,7 +35,11 @@ async function open(engine, url, width = 390) {
 }
 const box = (page) => page.locator("#product-search");
 const question = (page) => page.getByLabel("Your question");
-const search = (page, typed) => box(page).fill(typed);
+/** Typed, and left to stand for a moment: a search that finds nothing only says so then. */
+const search = async (page, typed) => {
+  await box(page).fill(typed);
+  await page.waitForTimeout(850);
+};
 const heading = (page) => page.locator(".eg-results h2").first();
 async function fillIn(page) {
   await page.getByLabel("Your business").fill("Test Kitchen");
@@ -54,7 +58,7 @@ async function close(page) {
 const BAR = "Never mix chemicals. Mix only with water.";
 const SHORT_BAR = `${BAR} Call 911 1-800-328-0026 First aid steps`;
 const STEPS =
-  "From the Ultra San™, Oasis™ 146 and Sink & Surface labels: Eyes Hold the eye open. Rinse slowly and gently with water for 15 to 20 minutes. Take out contact lenses after the first 5, then keep rinsing. Skin or clothes Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20 minutes. Swallowed (Ultra San™, Oasis™ 146) Don’t induce vomiting unless a poison control center or doctor tells you to. Then call a poison control center or doctor for treatment advice. 1-800-328-0026 is the labels’ emergency medical information line. In an emergency, call 911. Breathed in Get to fresh air. That’s the CDC’s advice for chlorine gas, not from these labels.";
+  "From the Ultra San™, Oasis™ 146 and Sink & Surface labels: Eyes Hold the eye open. Rinse slowly and gently with water for 15 to 20 minutes. Take out contact lenses after the first 5, then keep rinsing. Skin or clothes Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20 minutes. Swallowed (Ultra San™, Oasis™ 146) Call a poison control center or doctor for treatment advice. Don’t induce vomiting unless they tell you to. For eyes and skin, call one too. 1-800-328-0026 is the labels’ emergency medical information line. In an emergency, call 911. Breathed in Get to fresh air. That’s the CDC’s advice for chlorine gas, not from these labels.";
 const COULD_BE = "Did someone swallow it, breathe it in or get it on them? Do this first.";
 const PRODUCT_WORDS = /orange force|ultra san|oasis|sanitizer|\b\d+ items?\b|closest/i;
 const UNSURE = "We may have read that wrong, so we haven’t guessed.";
@@ -353,10 +357,10 @@ for (const engine of ["chromium", "webkit"]) {
     test("the limit on the label is in the form, and not in the message", async () => {
       const page = await open(engine, products("ultra san for 2 machines"));
       await page.getByRole("button", { name: "Ask about Ultra San™", exact: true }).click();
-      const limit = () => page.evaluate(() => getComputedStyle(document.querySelector(".kit-rows"), "::after").content);
+      const limit = () => page.locator(".eg-limit").allInnerTexts().then((said) => said.join(" "));
       assert.match(await limit(), /Label says: For automatic dispensing systems\. Not for silver or silver plate\./);
       await page.getByRole("button", { name: /^Remove .* from the message$/ }).click();
-      assert.equal(await limit(), "none", "it goes with the item");
+      assert.equal(await limit(), "", "it goes with the item");
       await page.getByRole("button", { name: /^Put back/ }).click();
       await fillIn(page);
       assert.doesNotMatch(await preview(page), /label|silver/i);
@@ -680,6 +684,60 @@ for (const engine of ["chromium", "webkit"]) {
       await page.getByRole("button", { name: WHOLE }).click();
       assert.equal(await question(page).inputValue(), typed);
       await page.close();
+    });
+
+    test("a name typed letter by letter is never called a failure, and a failure waits for them to stop", async () => {
+      const page = await open(engine, products());
+      await box(page).focus();
+      await page.waitForTimeout(400);
+      const FAILED = /couldn’t match|can’t tell|read that wrong|don’t list|Also in your question/;
+      const said = async () => `${await page.locator(".eg-results").innerText()} ${await page.locator("[role=status]").innerText()}`;
+      for (const [name, row] of [["Ultra San", "ultra-san"], ["Scout", "hand-dishwashing"], ["stainblaster", "stainblaster"], ["2 cs oasis 146 and orange force", "oasis-146"], ["6117781", "oasis-146"]]) {
+        await box(page).fill("");
+        let seen = false;
+        for (const letter of name) {
+          await box(page).pressSequentially(letter);
+          await page.waitForTimeout(100);
+          assert.doesNotMatch(await said(), FAILED, `${await box(page).inputValue()} on the way to ${name}`);
+          const here = (await page.locator(`.eg-row#${row}`).count()) > 0;
+          if (name !== "2 cs oasis 146 and orange force") assert.ok(here || !seen, `${row} went away at ${await box(page).inputValue()}`);
+          seen ||= here;
+        }
+        assert.ok(seen, name);
+      }
+      // The words that find nothing say so when they stop, or on Enter. A no and an accident don't wait.
+      await box(page).fill("forklift");
+      assert.doesNotMatch(await said(), FAILED);
+      await page.getByRole("heading", { name: "We couldn’t match that wording. Ask us." }).waitFor({ timeout: 2500 });
+      await box(page).fill("forklifts");
+      await box(page).press("Enter");
+      await page.waitForTimeout(50);
+      assert.match(await said(), FAILED);
+      await search(page, "ultra san");
+      await box(page).fill("ultra san, no ultra san");
+      await page.waitForTimeout(50);
+      assert.equal(await page.locator(".eg-row").count(), 0);
+      await box(page).fill("sanitizer in eye");
+      await page.waitForTimeout(50);
+      assert.equal(await page.locator(".eg-never[data-hurt]").count(), 1);
+      await page.close();
+    });
+
+    test("the keyboard's place is never behind the search at the top", async () => {
+      for (const width of [320, 390, 768, 1280]) {
+        const page = await open(engine, products(), width);
+        await page.locator(".eg-ask").nth(14).focus();
+        for (const key of [...Array(6).fill("Tab"), ...Array(24).fill("Shift+Tab")]) {
+          await page.keyboard.press(engine === "webkit" ? `Alt+${key}` : key);
+          const hidden = await page.evaluate(() => {
+            const on = document.activeElement;
+            const bar = [...document.querySelectorAll(".eg-finder, .eg-search")].find((b) => getComputedStyle(b).position === "sticky");
+            return bar.contains(on) || on === document.body ? 0 : bar.getBoundingClientRect().bottom - on.getBoundingClientRect().top;
+          });
+          assert.ok(hidden <= 0, `${width}: ${key} leaves it ${hidden}px behind the search`);
+        }
+        await page.close();
+      }
     });
 
     test("Enter searches, Shift and Enter starts a line, and the box grows to hold an order", async () => {

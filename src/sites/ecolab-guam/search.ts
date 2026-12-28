@@ -2,7 +2,8 @@ import { find as search, namedIn, type Found } from "./find.ts";
 import { needs } from "./needs.ts";
 import { askAboutProduct as ask, type AskAbout, type Pack } from "./questions.ts";
 import { ruledOut } from "./ruled-out.ts";
-import { PRODUCTS, type Product } from "./data.ts";
+import { PADS, PRODUCTS, type Product } from "./data.ts";
+import { STRIPS, WORDS } from "./words.ts";
 
 /*
  * Everything that reads a search for products, in a file of its own that loads after the page. What reads a
@@ -15,7 +16,7 @@ export function find(query: string): Found | null {
     return search(query);
   } catch {
     const asked = query.trim();
-    return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), cant: [], notHere: [], both: [], none: [], others: false, softener: false, skin: false, leftNames: [], inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: true, understood: false, all: false };
+    return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), cant: [], notHere: [], both: [], none: [], others: false, softener: false, skin: false, leftNames: [], apart: [], aside: new Set(), inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: true, understood: false, all: false };
   }
 }
 
@@ -64,4 +65,53 @@ function heard(p: Product, typed: string) {
   } catch {
     return undefined;
   }
+}
+
+/* ---------- A name that isn't finished yet ---------- */
+
+const bare = (text: string) => text.toLowerCase().replace(/[™®]/g, "").replace(/&/g, " and ").replace(/['’]/g, "").replace(/[^a-z0-9ñ]+/g, " ").trim();
+/** Every name on the page, and the words that find it, with the rows each one is for. */
+const NAMES = (() => {
+  const all = new Map<string, Set<string>>();
+  const add = (says: string, id: string) => all.set(bare(says), (all.get(bare(says)) ?? new Set()).add(id));
+  for (const p of PRODUCTS) for (const says of [p.name, ...(p.names ?? []), ...(p.models ?? []), ...WORDS[p.id]!.is, PADS.find((pad) => pad.id === p.pad)!.name, ...(p.packs ?? []).flatMap((k) => k.code ?? [])]) add(says, p.id);
+  for (const says of STRIPS.is) add(says, "strips");
+  return [...all].map(([says, ids]) => ({ says, joined: says.replaceAll(" ", ""), ids }));
+})();
+/** What an order starts with, and how many. */
+const LEADS_IN = /^(?:(?:hi|hello|hey|hafa|adai|i|we|you|u|do|need|want|order|send|get|got|have|carry|sell|me|us|can|could|looking|for|please|pls|some|any|more|a|an|the|of|and|plus|also|cases?|cs|box(?:es)?|pails?|packs?|bottles?|gallons?|gal|x|\d{1,3}) ?)*$/;
+const SAYS_NO = /\b(?:no|not|non|none|never|dont|don['’]t|without|w\/o|skip|except|minus|less|cancel\w*|remove|drop|hold|forget|leave|out|instead|swap|replace|wala|walang|hindi)\b/i;
+
+export interface Begun {
+  rows: Product[];
+  strips: boolean;
+  /** Nothing but the beginning of a name was typed, so this answers it. Otherwise it's an order that's still being typed. */
+  whole: boolean;
+  /** It's also a whole name: "dish", with "dish machine" still possible. Its own answer comes when they stop. */
+  done: boolean;
+  /** Only the beginning of a name of two words or more: "mop he", "hotel she". Or "cloud", on the way to "cloudy glass". No one is meant by it. */
+  aName: boolean;
+}
+/** What a name that's still being typed could be: "ul", "2 cs oasis 146 and ora". Nothing beside a no. */
+export function begun(query: string, found: Found | null): Begun | null {
+  if (!found || found.all || found.needs.length > 0 || (!/^\s*no r(?:i(?:n(?:se?)?)?)?\s*$/i.test(query) && (found.refused.size > 0 || SAYS_NO.test(query)))) return null;
+  // Another script beside a name could say anything: "oasis 146 いりません".
+  if (/[^\p{ASCII}ñÑ™®×‘’“”–—…]/u.test(query)) return null;
+  const words = bare(query).split(" ").filter(Boolean);
+  for (let at = 0; at < words.length; at++) {
+    const head = words.slice(0, at).join(" ");
+    const tail = words.slice(at).join(" ");
+    const starts = NAMES.filter(({ says, joined }) => says.startsWith(tail) || says.includes(` ${tail}`) || (tail.length > 3 && joined.startsWith(tail.replaceAll(" ", ""))));
+    if (starts.length === 0) continue;
+    const ids = new Set(starts.flatMap((n) => [...n.ids]));
+    const whole = LEADS_IN.test(head);
+    const done = whole && NAMES.some(({ says }) => says === tail) && (found.rows.length > 0 || found.strips) && !found.unsure.length;
+    const before = whole ? found : find(head);
+    if (!before || (!whole && (before.unsure.length > 0 || before.unread || before.rows.length === 0))) return null;
+    const sure = before.unsure.length === 0 && !before.unread;
+    // What it already means comes first.
+    const rows = new Set([...(sure ? before.rows : []), ...PRODUCTS.filter((p) => ids.has(p.id))]);
+    return { rows: [...rows], strips: ids.has("strips") || (sure && before.strips), whole, done, aName: whole && !head && (tail.includes(" ") || tail === "cloud") };
+  }
+  return null;
 }

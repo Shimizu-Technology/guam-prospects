@@ -289,6 +289,7 @@ const namesOne = (said: string) => new RegExp(String.raw`\b(?:${IN_FULL}|${GOES_
 export function tidy(query: string): string {
   query = plainly(query)
     .replace(WHY_NO, "do you have ")
+    .replace(/\b(stainless) (?:steal|stell|steele|stele)\b/gi, "$1 steel")
     // "Need sum bleach 4 da weekend".
     .replace(/\b(need|want|get|send) sum (?=[a-z])/gi, "$1 some ")
     .replace(/\b(?:4|for) da (?=[a-z])/gi, "for the ")
@@ -961,7 +962,7 @@ function read(query: string, no: boolean): RuledOut {
       }
       // "2 cs bleach, no chicken": nothing here is food, so nothing here goes. An allergy is another matter.
       const food = says || other ? null : /^(?:(?:the|any|a|an) )?([a-z]{3,})\b/i.exec(after);
-      if (food && (FOODS.has(food[1]!.toLowerCase()) || FOODS.has(food[1]!.toLowerCase().replace(/s$/, "")) || /^(?:fries|chicken|milk|rice|food|drinks?)$/i.test(food[1]!)) && !RULES.has(same(food[1]!)) && !ON_A_DIET.test(query)) {
+      if (food && (FOODS.has(food[1]!.toLowerCase()) || FOODS.has(food[1]!.toLowerCase().replace(/s$/, "")) || /^(?:fries|chicken|milk|rice|food|drinks?)$/i.test(food[1]!)) && !/^(?:(?:pea|tree)? ?nuts?|gluten|latex|soy|shellfish|dairy|wheat|eggs?)$/i.test(food[1]!) && !RULES.has(same(food[1]!)) && !ON_A_DIET.test(query) && !/\bfood[ -](?:safe|grade|contact)/i.test(query)) {
         notHere.push(food[1]!);
         cut = food[0].length;
       }

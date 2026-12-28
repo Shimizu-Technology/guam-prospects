@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { Link, NavLink } from "react-router";
 import { AskSheet } from "../../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../../kit/ConceptShell";
@@ -6,6 +6,7 @@ import { AskContext } from "../ask";
 import { BASE, BRANCH } from "../data";
 import type { AskAbout } from "../questions";
 import { useSiteIcon } from "../../../kit/useSiteIcon";
+import { Limit } from "./Limit";
 import { Sure } from "./Sure";
 
 const NAV = [
@@ -117,6 +118,25 @@ function useSheet() {
 /** The kit's own title once the item is off. */
 const WHOLE = "Ask a question";
 
+/** Tab and Shift+Tab: what has the focus is never behind the search or the reading that stays at the top. */
+function useClearOfTop() {
+  useEffect(() => {
+    const clear = (e: FocusEvent) => {
+      const on = e.target as HTMLElement;
+      if (!on.matches(":focus-visible")) return;
+      for (const bar of document.querySelectorAll<HTMLElement>(".eg-finder, .eg-search, .eg-top")) {
+        if (bar.contains(on) || getComputedStyle(bar).position !== "sticky") continue;
+        const { top, bottom } = bar.getBoundingClientRect();
+        const box = on.getBoundingClientRect();
+        // The finder and the search in it are one bar, wherever the screen has it.
+        if (top <= 1 && box.top < bottom + 6 && box.bottom > 0) window.scrollBy({ top: box.top - bottom - 10, behavior: "instant" });
+      }
+    };
+    document.addEventListener("focusin", clear);
+    return () => document.removeEventListener("focusin", clear);
+  }, []);
+}
+
 /** A test strip with its pad turning, in the chlorine chart's own colors. */
 const ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0062c4"/><path fill="#fdfcf9" d="M9 4h14v28H9z"/><path fill="#b5a8c8" d="M9 7h14v6H9z"/><path fill="#685990" d="M9 13h14v6H9z"/><path fill="#211b44" d="M9 19h14v6H9z"/></svg>';
@@ -124,6 +144,7 @@ const ICON =
 export function Layout({ title, page }: { title?: string; page: ReactNode }) {
   const { current, sheet, open, keep, close } = useSheet();
   useSiteIcon(ICON);
+  useClearOfTop();
 
   return (
     <ConceptShell
@@ -165,19 +186,21 @@ export function Layout({ title, page }: { title?: string; page: ReactNode }) {
       <AskContext value={open}>{page}</AskContext>
       {current && (
         // A limit on the label is for the buyer to read. It shows with the item and stays out of the message.
-        <div ref={sheet} className="eg-ask-sheet" style={{ "--limit": current.note ? JSON.stringify(current.note) : "none" } as CSSProperties} onInput={keep} onClick={keep}>
-          <Sure ask={current}>
-            <AskSheet
-              title={current.title}
-              about={current.about}
-              question={current.question}
-              suggest={current.suggest}
-              typed={current.typed}
-              contact={{ label: BRANCH.name, phone: BRANCH.phone }}
-              messageLabel="Question from the website:"
-              onClose={close}
-            />
-          </Sure>
+        <div ref={sheet} className="eg-ask-sheet" onInput={keep} onClick={keep}>
+          <Limit note={current.note}>
+            <Sure ask={current}>
+              <AskSheet
+                title={current.title}
+                about={current.about}
+                question={current.question}
+                suggest={current.suggest}
+                typed={current.typed}
+                contact={{ label: BRANCH.name, phone: BRANCH.phone }}
+                messageLabel="Question from the website:"
+                onClose={close}
+              />
+            </Sure>
+          </Limit>
         </div>
       )}
     </ConceptShell>

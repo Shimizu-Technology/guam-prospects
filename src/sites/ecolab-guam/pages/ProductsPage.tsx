@@ -326,16 +326,19 @@ function cantTell({ cant, both, softener, skin }: Found): string {
   ].filter(Boolean).join(" ");
 }
 
+/** On a row that's kept apart from the answer. */
+const doesntSay = ({ asked }: Found) => `Its page doesn’t say if it’s ${/\bsolids?\b/i.test(asked) && !/\bliquids?\b/i.test(asked) ? "solid" : /\bsolids?\b/i.test(asked) ? "solid or liquid" : "liquid"}. Ask us.`;
+
 /** What they said no to, so nothing they named is gone without a word. */
-function leftOut(found: Found): string {
+function leftOut(found: Found, typing = false): string {
   const { notHere } = found;
-  return [ruledOut(found), notHere.length > 0 && `We don’t list ${notHere.join(" or ")}.`].filter(Boolean).join(" ");
+  return [ruledOut(found), !typing && notHere.length > 0 && `We don’t list ${notHere.join(" or ")}.`].filter(Boolean).join(" ");
 }
-function ruledOut({ refused, chlorine, needs, leftNames }: Found): string {
+function ruledOut({ refused, chlorine, needs, leftNames, aside }: Found): string {
   if (chlorine) return "SMARTPOWER™’s sanitizer is chlorine too. Ask Harmon what else your machine can use.";
   // "No Scout": that name, and not the whole row it's in.
   const inside = (p: Product) => [...(p.names ?? []), ...(p.models ?? [])].some((name) => leftNames.includes(name));
-  const names = [...leftNames, ...PRODUCTS.filter((p) => refused.has(p.id) && !inside(p) && !(p.id === "filtration" && needs.includes("repair"))).map((p) => p.name), ...(refused.has("strips") ? ["Test strips"] : [])];
+  const names = [...leftNames, ...PRODUCTS.filter((p) => refused.has(p.id) && !aside.has(p.id) && !inside(p) && !(p.id === "filtration" && needs.includes("repair"))).map((p) => p.name), ...(refused.has("strips") ? ["Test strips"] : [])];
   // "No water at the dish machine" is a fault, not a no to a filter.
   if (names.length === 0) return "";
   if (names.length > 3 && FOR_MACHINES.every((id) => refused.has(id)) && names.length === FOR_MACHINES.length) return "We left out everything for dish machines.";
@@ -361,6 +364,8 @@ export function ProductsPage() {
   const [query, setQuery] = useState(() => (location.state as { typed?: string } | null)?.typed ?? params.get("q") ?? "");
   /** What was there at the last pause in the typing. */
   const [rested, setRested] = useState(query);
+  /** The words that have stood still for a moment, or that Enter was pressed on. Until then nothing says the search failed. */
+  const [settled, setSettled] = useState(query);
   const results = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   /** What was typed, letter for letter, spaces and line breaks included. */
@@ -401,11 +406,17 @@ export function ProductsPage() {
   const maybe = !!found && (found.maybe.length > 0 || found.maybeStrips);
   /** Held back: the sentence may say no to something. */
   const held = unsure && !shown;
-  const rows = shown ? (found?.maybe ?? []) : held ? [] : (found?.rows ?? []);
-  const strips = shown ? !!found?.maybeStrips : !held && !!found?.strips;
+  /** "Ul" on the way to Ultra San: what it's the beginning of. */
+  const begins = useMemo(() => (typed && !shown ? (search?.begun(query, found) ?? null) : null), [search, query, typed, found, shown]);
+  const typing = settled !== query;
+  const begun = !hurt && begins && ((begins.whole && !begins.done) || typing) ? begins : null;
+  /** Nothing to show for it yet, and they're still typing. */
+  const wait = typing && !begun && !!found && !found.all && !shown && (held || (found.needs.length === 0 && (found.unread || (found.rows.length === 0 && !found.strips))));
+  const rows = begun ? begun.rows : shown ? (found?.maybe ?? []) : held ? [] : (found?.rows ?? []);
+  const strips = begun ? begun.strips : shown ? !!found?.maybeStrips : !held && !!found?.strips;
   // Something happened, and there's nothing here to show for it. Asked once they've stopped typing.
-  const lost = !!found && !found.all && !maybe && !found.strips && found.rows.length === 0 && found.needs.length === 0;
-  const could = sounds || (lost && rested === typed && couldBeAnything(query));
+  const lost = !!found && !found.all && !maybe && !found.strips && found.rows.length === 0 && found.needs.length === 0 && !begins?.whole;
+  const could = (sounds && !begins?.aName) || (lost && rested === typed && couldBeAnything(query));
   const heard = useRef<HTMLHeadingElement>(null);
   // The button they tapped is gone, so a keyboard or a screen reader goes on from the heading.
   useEffect(() => {
@@ -428,6 +439,7 @@ export function ProductsPage() {
   }, [query]);
   /** The address follows the typing after a pause, not letter by letter. */
   const later = useRef(0);
+  const still = useRef(0);
   const unsaved = useRef<string | null>(null);
   function save() {
     window.clearTimeout(later.current);
@@ -450,6 +462,7 @@ export function ProductsPage() {
     return () => {
       window.removeEventListener("click", now, true);
       window.clearTimeout(later.current);
+      window.clearTimeout(still.current);
     };
   }, []);
 
@@ -481,6 +494,9 @@ export function ProductsPage() {
     unsaved.current = next.trim() ? next : "";
     window.clearTimeout(later.current);
     later.current = window.setTimeout(save, 250);
+    window.clearTimeout(still.current);
+    if (next.trim()) still.current = window.setTimeout(() => setSettled(next), 800);
+    else setSettled(next);
     fresh.current = true;
   }
 
@@ -513,6 +529,8 @@ export function ProductsPage() {
               if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
               e.preventDefault();
               save();
+              window.clearTimeout(still.current);
+              setSettled(query);
               entered.current = !search;
               // The results are already there: a phone's keyboard goes away, and they come up under the search.
               if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
@@ -548,7 +566,7 @@ export function ProductsPage() {
         {aid && [...aid.steps.map(({ from, says }) => `${from}: ${says}`), `Call 911. Call ${EMERGENCY.line}.`, aid.other && OTHER_LABELS, ...aid.steps.map(({ then }) => then)].filter(Boolean).join(" ")}
         {could && !hurt && `${COULD_BE} ${MAY_BE} `}
         {waiting && !hurt && [first && first.need !== "hurt" && SAYS[first.need].title, failed && "The search didn’t load. You can still ask."].filter(Boolean).join(" ")}
-        {found && !hurt && [...found.needs.map((n) => n !== "hurt" && !(unsure && NAMES_ONE.has(n)) && says(n, found)?.title), held ? UNSURE : shown ? CLOSEST : heading(found, could), !held && cantTell(found)].filter(Boolean).join(" ")}
+        {found && !hurt && [...found.needs.map((n) => n !== "hurt" && !(unsure && NAMES_ONE.has(n)) && says(n, found)?.title), wait ? "" : begun || shown ? CLOSEST : held ? UNSURE : heading(found, could), !held && !typing && !begun && cantTell(found), !held && !begun && found.apart.map((p) => `${p.name}: ${doesntSay(found)}`).join(" ")].filter(Boolean).join(" ")}
       </p>
 
       <div ref={results} className="eg-results">
@@ -562,9 +580,9 @@ export function ProductsPage() {
             </button>
           </div>
         )}
-        {waiting && !hurt && (
+        {(waiting || wait) && !hurt && (
           <div className="eg-results-head" data-waiting="">
-            <h2>{failed ? "The search didn’t load. You can still ask." : "Searching…"}</h2>
+            <h2>{waiting && failed ? "The search didn’t load. You can still ask." : "Searching…"}</h2>
             <div className="eg-actions">
               <button type="button" className="eg-button" onClick={() => ask(askAnything(typed))}>
                 Review my question
@@ -575,7 +593,7 @@ export function ProductsPage() {
             </div>
           </div>
         )}
-        {found && held && (
+        {found && held && !wait && !begun && (
           <div className="eg-results-head" data-unsure="">
             <h2>{UNSURE}</h2>
             <div className="eg-actions">
@@ -586,20 +604,20 @@ export function ProductsPage() {
             </div>
           </div>
         )}
-        {found && !hurt && !held && (
+        {found && !hurt && (!held || begun) && !wait && (
           <div className="eg-results-head">
             <h2 ref={heard} tabIndex={-1}>
-              {shown ? CLOSEST : heading(found, could)}
+              {shown || begun ? CLOSEST : heading(found, could)}
             </h2>
-            {found.exact && !found.understood && !shown && <p>Your question goes as you typed it.</p>}
-            {cantTell(found) && <p>{cantTell(found)}</p>}
-            {leftOut(found) && <p>{leftOut(found)}</p>}
-            {!shown && found.unknown.length > 0 && <p>We couldn’t match {found.unknown.join(" or ")}.</p>}
-            {!shown && found.also.length > 0 && <p>Also in your question: {found.also.join(", ")}.</p>}
+            {found.exact && !found.understood && !shown && !begun && <p>Your question goes as you typed it.</p>}
+            {!typing && !begun && cantTell(found) && <p>{cantTell(found)}</p>}
+            {leftOut(found, typing) && <p>{leftOut(found, typing)}</p>}
+            {!shown && !typing && !begun && found.unknown.length > 0 && <p>We couldn’t match {found.unknown.join(" or ")}.</p>}
+            {!shown && !typing && !begun && found.also.length > 0 && <p>Also in your question: {found.also.join(", ")}.</p>}
             {!shown && found.shared && <p>Ecolab’s bar sheet prints {SHARED_CODE.code} for both of these. Tap the pack you mean.</p>}
             {/* The whole request, before any one item in it. */}
             <div className="eg-actions">
-              <button type="button" className={found.understood ? "eg-link" : "eg-button"} onClick={() => ask(askAnything(typed, found.needs.every((n) => n === "delivery") && (rows.length > 0 || strips)))}>
+              <button type="button" className={found.understood || begun ? "eg-link" : "eg-button"} onClick={() => ask(askAnything(typed, found.needs.every((n) => n === "delivery") && (rows.length > 0 || strips)))}>
                 Review my question
               </button>
               {found.all && (
@@ -607,7 +625,7 @@ export function ProductsPage() {
                   Call <span>{BRANCH.phone}</span>
                 </a>
               )}
-              {found.unread && !shown && maybe && showMatched}
+              {found.unread && !shown && !begun && maybe && showMatched}
               {!found.unread && !found.all && (
                 <button type="button" className="eg-link" onClick={() => type("")}>
                   Show everything
@@ -631,7 +649,7 @@ export function ProductsPage() {
           </div>
         )}
 
-        {(!typed || found?.all) &&
+        {(!typed || found?.all) && <div className="eg-groups">{
           PADS.map((pad) => (
             <section key={pad.id} id={pad.id} className="eg-group" style={{ "--pad": pad.color } as CSSProperties}>
               <div className="eg-group-pad">
@@ -648,14 +666,24 @@ export function ProductsPage() {
                 </ul>
               </div>
             </section>
-          ))}
+          ))}</div>}
 
         {found && rows.length > 0 && (
           <ul className="eg-found">
             {rows.map((p) => (
-              <Row key={p.id} p={p} typed={typed} inside={found.inside.get(p.id)} closest={shown || (!found.understood && !found.exact)} hint={p === firstWithPacks(rows)} />
+              <Row key={p.id} p={p} typed={typed} inside={found.inside.get(p.id)} closest={shown || !!begun || (!found.understood && !found.exact)} hint={p === firstWithPacks(rows)} />
             ))}
           </ul>
+        )}
+        {found && found.apart.length > 0 && !begun && !held && !shown && !hurt && (
+          <div className="eg-apart">
+            <p>{doesntSay(found)}</p>
+            <ul className="eg-found">
+              {found.apart.map((p) => (
+                <Row key={p.id} p={p} typed={typed} closest />
+              ))}
+            </ul>
+          </div>
         )}
       </div>
     </div>

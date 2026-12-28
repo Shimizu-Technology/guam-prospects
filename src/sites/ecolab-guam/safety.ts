@@ -109,6 +109,8 @@ const FINE: [RegExp, string][] = [
   [/\b(?:no|non|not|without|zero|free of|never|dont (?:want|use|need)(?: any)?) (?:(?:any|rat|the|toxic|harsh) )?poison(?:s|ous)?\b(?! (?:control|cent|help|hotline))|\bpoison free\b/g, " "],
   [/\bspill (?:kits?|stations?)\b|(?<!\b(?:bleach|chlorine|acid|sanitizer|chemical|146|ultrasan|degreaser|detergent|cleaner|a|the|this|big) )\bspill (?:(?:clean ?up|control|response|absorbent|containment) )*(?:kits?|towels?|wipes?|supplies|absorbents?|powder|granules|socks?|mops?|buckets?|rags?|cloths?)\b/g, " "],
   [/\bburn(?:s|ed|t|ing)? through (?!(?:my|his|her|their|the|our|a) (?:\w+ )?(?:skin|gloves?|hands?|shirt|clothes|shoes?|boots?|sleeves?|pants|apron|floor)\b)|\bcough (?:drops?|syrup|medicine)\b|\b(?:out|off|home|call(?:s|ed|ing)? in) sick\b|\bemergency (?:orders?|deliver(?:y|ies)|restock\w*|refills?|suppl(?:y|ies)|back ?ups?|stock|spares?|quote|reorder|exits?|lights?|kits?)\b/g, " "],
+  // "Cigar smoke on bar counter": something to clean, with no chemical, no mixing and nobody breathing it.
+  [/^(?!.*\b(?:mix\w*|combin\w*|together|chem\w*|bleach\w*|chlor\w*|acid|ammonia|vinegar|sanitizer|quats?|oasis|ultrasan|delimer|limeaway|detergent|fumes?|gas|cough\w*|breath\w*|inhal\w*|dizzy|sick|eyes?|throat|lungs?|burn\w*|fire|flames?|buckets?|sinks?|drains?|machines?|motors?|coming|came|rising|started?|help|911|yellow|green|white|toxic)\b)((?:.* )?)(?:(?:cigars?|cigarettes?|tobacco) smok(?:e|y|ing)(?: (?:smells?|odou?rs?|stains?|film|residue))?|smok(?:e|y)(?: (?:smells?|odou?rs?|stains?|film|residue))?(?= (?:on|off) (?:(?:the|our|my|a) )?(?:\w+ )?(?:bars?|counters?|countertops?|walls?|tables?|ceilings?|windows?|surfaces?|hoods?|stainless|glass|tiles?|chairs?|booths?)\b))/g, "$1"],
   [/\bbaby showers?\b|\b(?:dog|cat|pet) (?:kennels?|food|bowls?|area|friendly|park|shop|store|hotel|wash|grooming|beds?|smells?|hair)\b|\bpet safe\b|\b(?:fingerprints?|crumbs|mess(?:es)?|stains?|spills?|crayon|germs?) (?:left )?(?:from|by) (?:the |our )?(?:kids?|child|children|toddlers?|babies|dogs?|cats?|pets?|hands?|fingers?|hair)\b/g, " "],
   // "My kids used to love those" is about buying it again.
   [/\b(?:my |our |the )?(?:kids|children) used to (?:love|like|enjoy) (?:those|them|it|that|these|this)\b/g, " "],
@@ -431,6 +433,13 @@ function read(query: string): Answer {
   const text = fedUp(onOrder(FINE.reduce((t, [fine, to]) => t.replace(fine, to), withoutStain(reading(inEnglish(query)))))).replace(/\s+/g, " ").trim();
   const { kinds, two, left } = chemicals(besidesTheSmell(query, text));
   const plural = /\b(?:cleaners|chemicals|sanitizers|products|soaps|detergents|them|stuff|bottles|jugs)\b/.test(plain(query));
+
+  // "Chemical burn on hand", "chemical burn on skin from Solid Power": a burn on somebody, whatever else is named.
+  if (/\b(?:chemical|chem|acid|caustic) burn(?:s|ed|t|ing)?\b/.test(text)) {
+    const on = text.replace(/\bhand (?:soaps?|sanitizer|towels?|dish\w*)\b|\bhead (?:chef|cook)\b/g, " ");
+    const eyes = rx(String.raw`\b(?:${EYES}|faces?)\b`).test(on);
+    if (eyes || rx(String.raw`\b${SKIN}\b`).test(on)) return { danger: { need: "hurt", routes: eyes ? (/\beyes?\b/.test(on) ? ["eyes"] : ["eyes", "skin"]) : ["skin"] } };
+  }
 
   // Already together: "mixed the bleach and acid", "poured bleach on delimer".
   const already =
