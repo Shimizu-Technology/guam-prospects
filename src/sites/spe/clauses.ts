@@ -30,12 +30,12 @@ const KIND = "(?:fresh|frozen|raw|large|small|big|medium|organic|regular|usual|e
 const ITEM = `(?:${SO_MANY}\\s*)?(?:(?:the|our|my|your|some|more|any|that|those|these|all|usual|of)\\s+)*(?:${KIND}\\s+)*${G}(?:\\s+(?:powder|paste|mix|flakes?))?(?:\\s*(?:[:=]\\s*)?${SO_MANY}|\\s+${UNIT}(?![a-z]))?(?:\\s*\\((?:${KIND}|${SO_MANY})\\))?`;
 const LIST = `${ITEM}(?:\\s*(?:&|\\+|/|(?<![a-z])(?:and|plus|or|n)(?![a-z]))\\s*${ITEM})*`;
 const WHEN = "(?:this time(?: around)?|this (?:week|month|order|round)|today|tonight|tomorrow|for (?:now|today|this (?:time|week|order)|tomorrow)|right now|now)";
-const LINK = "(?:(?:so|and|also|then|but|ok|okay|yes|yeah|well|oh|please|pls|plz|actually|instead|sorry|maybe)\\s+)*";
+const LINK = "(?:(?:yes to|plus|so|and|also|then|but|ok|okay|yes|yeah|well|oh|please|pls|plz|actually|instead|sorry|maybe)\\s+)*";
 const ASK =
   "(?:(?:(?:can|could|may|would) (?:you|u|we|i|ya)(?: guys)?(?: please| pls)? (?:get|have|send|order|do|bring|add|drop off|make it)(?: (?:me|us|over))?|(?:(?:we|i)(?:['’]?(?:d|ll|re|m))?\\s+)?(?:(?:would|will|do|really|still|are|am|just|only)\\s+)*(?:need|needs|want|wants|like|take|get|getting|order|ordering|have|looking for|go with|going with|stick with|keep|keeping|do)(?: to (?:order|get|have|buy))?|(?:just|only)(?: (?:need|want|send|get|the))?|send(?: (?:me|us|over))?|give (?:me|us)|gimme|bring(?: us| me)?|add|make (?:it|that)|it(?:['’]?s| is)|double|triple)\\s+)";
-const END = `(?:\\s+(?:yes|please|pls|plz|thanks?|thank you|thx|tnx|ty|only|instead|again|asap|too|as well|also|as usual|right|${WHEN}|(?:for|by|on|before) (?:the |our |my )?(?:next )?(?!week\\b|month\\b|later\\b)[a-z0-9'’]+(?: (?!no\\b|not\\b)[a-z0-9]+){0,3}))*`;
+const END = `(?:\\s+(?:(?:is|are) (?:fine|ok|okay|good)|yes|please|pls|plz|thanks?|thank you|thx|tnx|ty|only|instead|again|asap|too|as well|also|as usual|right|${WHEN}|(?:for|by|on|before) (?:the |our |my )?(?:next )?(?!week\\b|month\\b|later\\b)[a-z0-9'’]+(?: (?!no\\b|not\\b)[a-z0-9]+){0,3}))*`;
 const NO =
-  "(?:(?:definitely|absolutely|really|just|def)\\s+)*(?:no need for|no need|no thanks (?:on|to)|no|not(?: any)?|skip|hold off on|hold|cancel|drop|leave (?:out|off)|minus|forget(?: about)?|nix|scratch|ditch|scrap|remove|without|never ?mind|nvm|pass on|instead of|rather than|in place of|in lieu of|(?:(?:we|i)\\s+)?(?:do not|don['’]?t|did not|didn['’]?t|won['’]?t|will not) (?:need|want|send|include|add|bring|order|get)(?: (?:us|me))?(?: any)?|(?:(?:we|i)(?:['’]?(?:re|m))?\\s+)?(?:are\\s+|am\\s+)?(?:good|set|fine|ok|okay|all set) (?:on|for|with)|(?:(?:the|our|my)\\s+)?(?:customers?|guests?|clients?|people|folks) (?:do not|don['’]?t|never|aren['’]?t) (?:really )?(?:like|want|buy|buying|order|ordering)|(?:nobody|no one|no-one) (?:buys|likes|wants|orders|is buying|is ordering)|(?:we|i)(?:['’]?ve)? (?:still )?(?:have|got|have got) (?:enough|plenty of|lots of|too much|too many))\\s+";
+  "(?:(?:definitely|absolutely|really|just|def)\\s+)*(?:no need for|no need|no to|no thanks (?:on|to)|no|not(?: any)?|skip|hold off on|hold|cancel|drop|leave (?:out|off)|minus|forget(?: about)?|nix|scratch|ditch|scrap|remove|without|never ?mind|nvm|pass on|instead of|rather than|in place of|in lieu of|(?:(?:we|i)\\s+)?(?:do not|don['’]?t|did not|didn['’]?t|won['’]?t|will not) (?:need|want|send|include|add|bring|order|get)(?: (?:us|me))?(?: any)?|(?:(?:we|i)(?:['’]?(?:re|m))?\\s+)?(?:are\\s+|am\\s+)?(?:good|set|fine|ok|okay|all set) (?:on|for|with)|(?:(?:the|our|my)\\s+)?(?:customers?|guests?|clients?|people|folks) (?:do not|don['’]?t|never|aren['’]?t) (?:really )?(?:like|want|buy|buying|order|ordering)|(?:nobody|no one|no-one) (?:buys|likes|wants|orders|is buying|is ordering)|(?:we|i)(?:['’]?ve)? (?:still )?(?:have|got|have got) (?:enough|plenty of|lots of|too much|too many))\\s+";
 const WAIT = "(?:(?:can wait|will wait|(?:for |until |till )?(?:next (?:week|month|time|order|year|round)|another (?:time|day|week)|some other time|later(?: on)?)|not (?:now|today|yet|this (?:time|week|order|round)))(?: please| pls| thanks?)?)";
 const BEFORE = "(?:(?:my|our|the|your)\\s+)?(?:last|previous|prior|past) (?:time|order|week|month|one|delivery|shipment|round)";
 const HAD = "(?:had|was|were|got|ordered|sent|bought|did|included|used|took|came with|is)";
@@ -52,7 +52,7 @@ const EN = {
   over: pick(`${LINK}${ASK}?(?<want>${LIST})${END}\\s+(?:instead of|rather than|in place of|in lieu of|not)\\s+(?<no>${LIST})${END}`),
   /** Only for two things on one card. "Noodles except shrimp" may be about what is in them. */
   but: pick(`${LINK}${ASK}?(?:(?:all|any|every)(?: of)?\\s+)?(?<want>${LIST})\\s+(?:except(?: for)?|exclud(?:e|es)|besides|other than|excluding|aside from|apart from|but(?: not)?)\\s+(?<no>${LIST})(?:\\s+(?:one|ones|kind))?${END}`),
-  no: pick(`${LINK}(?:${WHEN}\\s+)?${NO}(?<no>${LIST})(?:\\s+(?:needed|necessary|on (?:it|this|there|this order)))?${END}`, `${LINK}(?:take|leave)\\s+(?<no>${LIST})\\s+(?:off|out)(?: (?:of )?(?:the|this|my|our) (?:order|list))?${END}`, `${LINK}take (?:off|out)\\s+(?<no>${LIST})${END}`, `${LINK}(?<no>${LIST})\\s+(?:(?:is|are|r)\\s+)?(?:not (?:needed|necessary|required|wanted)|no thanks|no thank you|no need|cancel(?:led|ed)?)${END}`, `${LINK}(?<no>${ITEM})\\s+(?:no|nope)${END}`),
+  no: pick(`${LINK}(?:${WHEN}\\s+)?${NO}(?<no>${LIST})(?:\\s+(?:ones?|needed|necessary|on (?:it|this|there|this order)))?${END}`, `${LINK}(?:take|leave)\\s+(?<no>${LIST})\\s+(?:off|out)(?: (?:of )?(?:the|this|my|our) (?:order|list))?${END}`, `${LINK}take (?:off|out)\\s+(?<no>${LIST})${END}`, `${LINK}(?<no>${LIST})\\s+(?:(?:is|are|r)\\s+)?(?:not (?:needed|necessary|required|wanted)|no longer (?:needed|necessary|required|wanted)|no thanks|no thank you|no need|cancel(?:led|ed)?)${END}`, `${LINK}(?<no>${ITEM})\\s+(?:no|nope)${END}`),
   later: pick(`${LINK}(?:we|i) (?:do not|don['’]?t|won['’]?t|will not) need\\s+(?:any\\s+)?(?<later>${LIST})\\s+(?:until|till?|before)(?: [a-z0-9]+){1,3}`, `${LINK}${ASK}?(?<later>${LIST})\\s+${WAIT}`, `${LINK}(?:next (?:week|month|time|order))\\s+${ASK}?(?<later>${LIST})${END}`),
   past: pick(`${LINK}(?:${SO_MANY}\\s*)?(?<past>${LIST})\\s+${BEFORE}`, `${LINK}${BEFORE}\\s+(?:(?:we|i|you|it)\\s+)?(?:${HAD}\\s+)?(?<past>${LIST})`, `${LINK}(?:we|i|you)(?: guys)?\\s+${HAD}\\s+(?<past>${LIST})\\s+${BEFORE}`),
   want: pick(`${LINK}(?<when>${WHEN}\\s+)?(?<ask>${ASK})?(?<want>${LIST})(?<end>${END})`),
@@ -111,7 +111,8 @@ function cut(text: string, japanese: boolean): string[] {
     .replace(new RegExp(`(${G}[^,;.!?\\n]*?)\\s+(?=(?:(?:but|and)\\s+)?(?:(?:definitely|absolutely|def)\\s+)?(?:no|hold|skip|cancel|nix|ditch|drop|scratch|forget)\\s+(?:the\\s+|any\\s+)?${G})`, "gi"), "$1, ")
     .replace(new RegExp(`(${G}[^,;.!?\\n]*?)\\s+(?=(?:but\\s+)?(?:definitely\\s+|absolutely\\s+|def\\s+)not\\s+)`, "gi"), "$1, ")
     .replace(/\s+and\s+(?=(?:please\s+)?(?:send|need|add|keep|bring|get|order|skip|cancel|hold|drop|no|want)\s)/gi, ", ")
-    .split(/[,;!?\n]+|\.(?=\s|$)|\s+but\s+(?=just|only|need|send|want|keep)/i);
+    .replace(/\s+so\s+(?=(?:this|just|only|send|need)\b)/gi, ", ")
+    .split(/[,;!?\n]+|\.(?=[\s,]|$)|\s+but\s+(?=just|only|need|send|want|keep)/i);
 }
 
 /**
@@ -167,10 +168,12 @@ export function readClauses(text: string, japanese: boolean, refuses: (clause: s
       continue;
     }
     const want = find(shapes.want);
-    if (!want || either) return null;
+    // 米、海苔はなし、あと味噌も. "Rice, no nori, plus miso".
+    const added = /^\W*(?:plus|also|yes to)\b|^\s*(?:あと|それと|それから|また)/i.test(clause);
+    if (!want || (either && !added)) return null;
     const asked = Boolean(want.ask || want.end?.trim() || want.when?.trim() || MANY.test(want.want!.replace(letters, "")));
     // "No rice, udon": the udon may be turned down too.
-    if (open && !(want.ask || want.when?.trim() || MANY.test(want.want!.replace(letters, "")))) return null;
+    if (open && !added && !(want.ask || want.when?.trim() || MANY.test(want.want!.replace(letters, "")))) return null;
     // "No shrimp or black cod, just dumplings" chooses between things. One "no" could still be about the recipe.
     const last = said.at(-1);
     if (last?.say === "no" && (last.text.match(letters)?.length ?? 0) > 1 && /^\W*(?:just|only)\b/i.test(clause)) last.line = true;

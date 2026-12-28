@@ -1761,7 +1761,7 @@ function settled(typed: string): string {
     return tail && goodsIn(rest).length && !goodsIn(name).length && !DICTIONARY.has(squeeze(name)) ? rest : text;
   };
   typed = typed.replace(/(味噌|みそ)\s*[（(]\s*([白赤]|合わせ|米|麦|八丁|西京)(?:味噌|みそ)?\s*[）)]/g, "$2$1").replace(/(醤油|しょうゆ)\s*[（(]\s*(濃口|薄口|こいくち|うすくち)\s*[）)]/g, "$2$1");
-  typed = typed.replace(/^\s*no (?:problem|worries|rush|hurry|prob)\b[\s,.!;-]*(?=\S)/i, "").replace(/(?:は|を)(?:抜か|外さ|除か|やめ|キャンセルし)ないで(?:ください|下さい)?/g, "をお願いします").replace(/パスし(?:ます|て(?:ください|下さい)?|たいです)/g, "不要");
+  typed = typed.replace(/^\s*no (?:problem|worries|rush|hurry|prob)\b(?! if\b)[\s,.!;-]*(?=\S)/i, "").replace(/(?:は|を)(?:抜か|外さ|除か|やめ|キャンセルし)ないで(?:ください|下さい)?/g, "をお願いします").replace(/パスし(?:ます|て(?:ください|下さい)?|たいです)/g, "不要");
   let text = drop(typed, signature(typed) || (SIGNED_NAME.exec(typed)?.[0] ?? ""));
   if (isJapanese(text)) text = drop(text, SIGNED_JA.exec(text)?.[0] ?? "");
   text = text.replace(ADDRESS, (said) => (goodsIn(said).length ? said : ""));
@@ -1777,6 +1777,14 @@ function settled(typed: string): string {
   const both = (lead: string, next: string) => goodsIn(lead).length > 0 && goodsIn(next.split(/[.;!\n。]/)[0]!).length > 0;
   text = text
     .replace(/(?<=\d)z\b/gi, " oz")
+    .replace(/\b(?:(?:we|i)\s+)?(?:do not|don['’]?t) want to run out of\s+/gi, "need ")
+    .replace(/\b(?:we|i) (?:do not|don['’]?t) have any ([a-z' ]+?) left(?: (?:for|this) (?:the |this )?[a-z]+)?(?=\s*(?:[,.;!]|$))/gi, (whole, one: string) => (goodsIn(one).length ? `need ${one}` : whole))
+    .replace(/\bno sub(?:s|stitut\w+)\b(?: please)?/gi, "")
+    .replace(/,\s*(?=(?:(?:is|are) )?(?:no longer|not) (?:needed|required|wanted)\b)/gi, " ")
+    .replace(/\bno (?:problem|worries) if (?:(?:you(?:['’]?re| are)?|u r)\s+)?out of\s+/gi, "no ")
+    .replace(/\b(?:any\s+|an)?other\s+([a-z]+(?: [a-z]+)?)\s+than\s+/gi, (whole, one: string) => (goodsIn(one).length ? `${one} other than ` : whole))
+    // "Got rice, wanted udon": they sent the wrong thing.
+    .replace(/^\s*(?:(?:we|i|you)(?: guys)?\s+)?(?:got|sent|received|delivered)(?: (?:us|me))?\s+([^,.;!?\n]+?)\s*(?:[,;.]|\bbut\b)\s*(?:but\s+)?(?:(?:we|i)(?:['’]?d)?\s+)?(?:wanted|ordered|needed|asked for)\s+([^,.;!?\n]+)/i, (whole, one: string, two: string) => (both(one, two) ? `swap ${one} for ${two}` : whole))
     .replace(/^\s*(?:besides|in addition to|on top of|along with)\s+([^,;.!?\n]+?),?\s+(?:(?:we|i)(?:['’]?(?:d|ll))?\s+)?(?:also\s+|still\s+)?(?:need|want|like|will take|send|add)\s+(.+)$/is, (whole, one: string, two: string) => (both(one, two) && !refuses(one) ? `need ${one}, ${two.replace(/\s+(?:too|as well|also)(?=\s*[.!]*\s*$)/i, "")}` : whole))
     .replace(/^([^.;!?\n]+?)\s+if (?:you|u) (?:have|got|have got) (?:it|them|any|some)\s*[,;.]?\s*(?:(?:and|or)\s+)?(?:if not|otherwise|or else|else|or)\s*,?\s+(?:then\s+|just\s+|send\s+)?(.+)$/is, (whole, one: string, two: string) => (both(one, two) ? `${one}, ${two}` : whole))
     .replace(/^([^,.;!?\n]+?)\s+if (?:(?:there(?:['’]?s| is| are)|(?:you|u)(?:['’]?re| are| r| have| got)?)\s+)?(?:no|out of)\s+(.+)$/is, (whole, one: string, two: string) => (both(one, two) ? `${one}, ${two.replace(/\s+left\b/i, "")}` : whole))
