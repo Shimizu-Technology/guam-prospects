@@ -270,6 +270,11 @@ const CASES = {
   "bacon \u2260 hormel": [["Hormel bacon"], ["Bacon"]],
   "3 cs brisket, 2 cs t-bone, no ribeye this time": [["Ribeye"], ["Brisket", "T-bone"]],
   "short rib, t-bone, no tri tip, fries": [["Tri tip"], ["Short rib", "T-bone", "Fries"]],
+  "constructor, toString valueOf __proto__ hasOwnProperty, no taro": [["Taro"], ["Ramen"]],
+  "torani !vanilla": [["Torani vanilla syrup"], ["Torani caramel syrup"]],
+  "hi! need vanilla": [[], ["Vanilla syrup"]],
+  "hamburger buns no 4 pieces": [["King Hamburger Buns, 4 to a pack"], ["Hamburger Buns, 6 to a pack"]],
+  "10 pc pandesal": [[], ["Pan de Sal, 10 to a pack"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };

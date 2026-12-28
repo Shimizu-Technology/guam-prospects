@@ -28,7 +28,7 @@ const PLAIN = new Set(
 
 /** Plurals the endings below get wrong. A cookie isn't cooked and a brownie isn't brown. "Not from Korea" is also about a Korean one; china, chile, turkey and danish are things to buy, so they're left out. */
 const ONE: Record<string, string> = Object.fromEntries("knives knife,loaves loaf,halves half,shelves shelf,leaves leaf,calves calf,hooves hoof,geese goose,buses bus,gases gas,lenses lens,octopuses octopus,teeth tooth,mice mouse,cookies cookie,cookie cookie,brownies brownie,brownie brownie,smoothies smoothie,smoothie smoothie,japanese japan,korean korea,thai thailand,polish poland,vietnamese vietnam,taiwanese taiwan,filipino philippine,filipina philippine,philippines philippine,mexican mexico,italian italy,spanish spain,german germany,brazilian brazil,indonesian indonesia,malaysian malaysia,australian australia,canadian canada,indian india".split(",").map((pair) => pair.split(" ")));
-const stem = (word: string) => ending(ONE[word] ?? word.replace(/(?<=[a-z]{3}[tdgk])oes$/, "o").replace(/(?<=[a-z]{2})ies?$/, "y").replace(/(?<=[a-z]{2}ch)es?$/, ""));
+const stem = (word: string) => ending((Object.hasOwn(ONE, word) ? ONE[word] : undefined) ?? word.replace(/(?<=[a-z]{3}[tdgk])oes$/, "o").replace(/(?<=[a-z]{2})ies?$/, "y").replace(/(?<=[a-z]{2}ch)es?$/, ""));
 const ending = (w: string) =>
   w.startsWith("caffein") ? "caffeine" : /^\d+s$/.test(w) ? w.slice(0, -1) : /^\d/.test(w) || w.length < 4 ? w : w.replace(/(?<=[a-z]{2})ies$/, "y").replace(/(?<=(?:ch|sh|ss|x|z))es$/, "").replace(/(?<=[a-z]{2}[^su])s$/, "").replace(/(?<=[a-z]{3}(?:t|c|k|p|d|g|z|n|l|r))(?:ed|y)$/, "");
 
@@ -68,6 +68,8 @@ const plainly = (text: string) =>
     .replace(/(?=[\u00bc-\u00be])/g, " ")
     // Or "Ultra San\u2122" is spelled "santm".
     .replace(/[\u2122\u00ae\u00a9\u2120]/g, "")
+    // "Torani !vanilla"
+    .replace(/(?<=^|[\s,(])!(?=[a-z]{3})/gi, " no ")
     // "Bacon \u2260 hormel"
     .replace(/\s*(?:\u2260|!=|<>)\s*/g, " no ")
     .normalize("NFKD")
@@ -363,6 +365,8 @@ export function ruledOut(typed: string, printed: string, typing = false): boolea
   const row = new Set(prints(printed));
   if (last.limits.some((limit) => outside([...row], limit))) return true;
   if (/\bflavou?red\b/i.test(printed)) row.add("flavored");
+  // "No 10 pc" is about "10 to a pack" too. "No 12 packs" isn't about 12 pieces.
+  for (const w of [...row]) if (/^\d+pack$/.test(w)) row.add(w.replace("pack", "piece"));
   // "No 22" is about any 22, whatever comes after it.
   const has = (w: string) => row.has(w) || (/^\d+(?:\.\d+)?$/.test(w) && [...row].some((r) => r.startsWith(w) && /^[a-z]/.test(r.slice(w.length))));
   return refused.some((thing, i) => {
