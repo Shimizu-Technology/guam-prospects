@@ -1416,6 +1416,15 @@
   .cb-results {
     padding-block: 18px 0;
   }
+  /* The rows of the search before this one. They're refreshed within a letter, and on a slow phone they go. */
+  .cb-results[data-behind] {
+    animation: cb-behind 0s 120ms forwards;
+  }
+  @keyframes cb-behind {
+    to {
+      visibility: hidden;
+    }
+  }
   .cb-results .cb-note {
     padding-top: 16px;
   }

@@ -191,6 +191,8 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   const phone = useSyncExternalStore(onPhone.watch, onPhone.now);
   const { noun, items, example } = pages[page];
   const words = useDeferredValue(query).trim();
+  /** The list is still the one for the words before these. */
+  const behind = query.trim() !== words;
   const search = useSearch(query !== "");
   const find = search?.find ?? (() => WAITING);
   // When we may have misread them, nothing we matched is shown or named until they tap for it. Another search closes it again.
@@ -276,10 +278,17 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
     save();
     input.current?.focus();
   }
+  function stillThere(about: Exclude<Asking, { kind: "search" }>, typed: string) {
+    const found = find(page, typed, now);
+    if (found.held) return false;
+    return about.kind === "item" ? found.rows.includes(about.item) : about.kind === "size" ? found.sizes.some(({ name }) => name === about.size) : found.regular;
+  }
   /** The address is settled before a sheet adds its own step to the history. */
   function askHere(about: Asking) {
     save();
     const typed = latest.current.trim();
+    // A row, a size or a button from before their last letter may be the very thing they've just ruled out. Then it's their words that go.
+    if (about.kind !== "search" && typed && typed !== words && !stillThere(about, typed)) return ask({ kind: "search", words: typed, page });
     ask(about.kind === "search" ? { ...about, words: typed || about.words } : typed ? { ...about, typed } : about);
   }
   const fold = (title: string, open?: boolean) =>
@@ -383,7 +392,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
         </div>
       )}
       {words && rows.length > 0 && (
-        <div className="cb-wrap cb-results">
+        <div className="cb-wrap cb-results" data-behind={behind || undefined}>
           <ul className="cb-rows">
             {rows.map((item) => (
               <Row key={item.id} found item={item} detail={item.about} closest={close || undefined} />
@@ -403,7 +412,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
             </button>
           )}
           {!held && others.map(({ key, hits }) => (
-            <Link key={key} state={shown ? { matched: words } : undefined} className="cb-elsewhere" to={`${BASE}/${key}?q=${encodeURIComponent(words)}`}>
+            <Link key={key} state={shown ? { matched: words } : undefined} className="cb-elsewhere" to={`${BASE}/${key}?q=${encodeURIComponent(query.trim())}`}>
               {hits.rows.length === 1 ? hits.rows[0]!.name : `${hits.rows.length} items`} on {PAGE_NAME[key]}
               <ChevronRight size={20} aria-hidden="true" />
             </Link>

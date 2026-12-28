@@ -106,6 +106,7 @@ const A_SIZE = `(?:\\d{1,2}\\s*(?:x|×|by)\\s*\\d{1,2}|\\d{1,2}[\\s-]*(?:in(?:ch
 const NO_SIZE = new RegExp(`\\b(?:no|not|without)\\s+(?:an?\\s+|the\\s+)?${A_SIZE}(?:\\s*(?:,|\\bor\\b|\\band\\b)\\s*${A_SIZE}(?=\\s*(?:$|[,;.!?)])))*(?=\\s*(?:$|[,;.!?)]|(?:for|on|by|this|next|please|pls|thanks?|today|tomorrow)\\b))(?![^;.!?)]*\\b(?:or|nor)\\b)`, "gi");
 /** French rolls come by the inch, so there the size is the item. */
 const withoutSizes = (text: string) => (BY_THE_INCH.test(text) ? text : text.replace(NO_SIZE, " ")).replace(/^\s*[,;.]\s*/, "");
+const TURN = "(?:time|week|month|year|order)";
 /** "Rye(no) challah(yes)", "rye: no, challah: yes" and "rye no challah yes" are a list with an answer after each name. */
 const ANSWERED = /\s*([^()=:,;.!?]+?)\s*(?::|=|\(|\s)\s*(yes|yep|yeah|no|nope)\b\s*\)?\s*(?:[,;.]|and\b|but\b)?/giuy;
 function answered(text: string): string {
@@ -121,7 +122,7 @@ function answered(text: string): string {
 export const joined = (text: string) =>
   withoutSizes(figures(answered(unsigned(text)).replace(/\s*\n+\s*/g, "\n").trim().replace(/(?<![,;.!?])\n/g, ", ")))
     // "Challah, if not hoagies" is two things they'd take.
-    .replace(/,?\s*\bif not\b,?\s+(?:then )?(?=(\p{L}+))/giu, (all: string, next: string) => (learn(), foodWords.has(singular(next.toLowerCase())) || kindOf(next.toLowerCase()) ? " or " : all))
+    .replace(/,?\s*\bif (?:not?|(?:there(?:['’]?s| is)|you have|you['’]?re out of) no)\b,?\s+(?:then )?(?=(\p{L}+))/giu, (all: string, next: string) => (learn(), foodWords.has(singular(next.toLowerCase())) || kindOf(next.toLowerCase()) || /^half$/i.test(next) ? " or " : all))
     // How to pack it. A box is also the Half-Half dozen, and a twist tie isn't a Twist Donut.
     .replace(/\s*[,;]?\s*\b(?:(?:and|but)\s+)?(?:no|without|skip the)\s+(?:(?:boxes|box|bags?|twist(?:ie|y)?[ -]ties|ice(?! cream))(?:\s*(?:,|or|and|\/)\s*(?=boxe?s?\b|bags?\b|twist|ice\b))?)+\b(?:\s+(?:please|pls|needed))?/gi, " ")
     .replace(/\bno (?:problems?|worries|biggie|pressure|stress|big deal)\b/gi, " ")
@@ -140,6 +141,12 @@ export const joined = (text: string) =>
     .replace(/^\s*([^:,.;!?]+?)\s+only\s*:\s*(.+)$/isu, (all: string, kind: string, list: string) => (learn(), onlyNames(kind) && !tokens(kind).every(kindOf) ? list.split(/\s*(?:,|;|\band\b)\s*/i).filter(Boolean).map((one) => `${kind} ${one}`).join(", ") : all))
     .replace(/^\s*(?:no|not|minus|without|w\/o|w\/out|except|skip|hold)\s+(?:the )?([^:,.;!?]+?)\s*:\s*(.+?)[\s.]*$/isu, (all: string, food: string, list: string) => (learn(), onlyNames(food) ? `${list}, not ${food}` : all))
     .replace(/\b(?:swap(?: out)?|switch|replace|trade)\s+(?:the |my |our )?([^,.;!?]+?)\s+(?:for|with|to)\s+(?=\p{L}|\d)/giu, (all: string, name: string) => (learn(), onlyNames(name) ? `no ${name}; ` : all))
+    // "Last time rye, this time challah" is for the challah.
+    .replace(new RegExp(`(?<=^|[,.;!?]\\s*)last ${TURN}\\s*,?\\s*(?:(?:we|i) (?:got|had|ordered|bought)\\s+)?([^,.;!?]+?)\\s*[,.;]\\s*(?:(?:but|and|so)\\s+)?this ${TURN}\\b\\s*,?\\s*(?=\\S)`, "giu"), (all: string, name: string) => (learn(), onlyNames(name.replace(AMOUNTS, "")) ? `no ${name.replace(AMOUNTS, "")}; ` : all))
+    .replace(new RegExp(`(?<=^|[,.;!?]\\s*)([^,.;!?]+?) last ${TURN}\\s*[,.;]\\s*(?:(?:but|and|so)\\s+)?([^,.;!?]+?) this ${TURN}\\b`, "giu"), (all: string, name: string, wanted: string) => (learn(), onlyNames(name.replace(AMOUNTS, "")) ? `no ${name.replace(AMOUNTS, "")}; ${wanted}` : all))
+    // "Besides rye we also need challah" wants both. "Don't include rye with my challah" wants one.
+    .replace(/\bbesides\s+(?:the |some )?([^,.;!?]+?)\s*,?\s+(?=(?:we|i)(?:['’](?:d|ll))?\s+(?:also\s+|still\s+)?(?:need|want|would like|like|take)\b)/giu, (all: string, name: string) => (learn(), onlyNames(name) ? `${name}, ` : all))
+    .replace(/\b(?:do not|don['’]?t)\s+(?:include|send|bring|add|put)\s+(?:any |the )?([^,.;!?]+?)\s+with\s+(?:my|our|the)\s+([^,.;!?]+)/giu, (all: string, name: string, wanted: string) => (learn(), onlyNames(name) && onlyNames(wanted) ? `${wanted}, no ${name}` : all))
     .replace(/^make (?:that|it)\s+(?=\d|an?\b|half\b)/i, "")
     .replace(/\b((?:can|could|will|would) you|please|pls)((?: please| pls)?) drop(?: off)?\s+(?=(?:(?:us|me)\s+)?(?:\d|an?\s|some\s))(?=[^.;]*\b(?:today|tonight|tomorrow|tmrw?|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?|by|to|at|here|this week|next week)\b)(?![^.;]*\b(?:from|off)\b)/gi, "$1$2 send ")
     // "No rye left, send 4" is an order for rye.
@@ -714,7 +721,7 @@ function turnedDownAfter(typed: string): { out: string[]; keep: string; unsure: 
 }
 /** Said before the names, these turn them down. A bare "no" or "not" may be about a food, so it's read here only when the same thing is named beside it. */
 const BEFORE =
-  /(?:^|(?<=[,.;!?)]\s*)|\b(?:but|and|so|then|actually|please|pls)\s+)(?:(?:no thanks (?:on|to)|not a (?:big |huge )?fan of|(?:we['’]?re|we are|i['’]?m|i am) (?:loaded|good|set|stocked|overstocked) (?:up )?(?:with|on|for)|(?:(?:i|we|he|she|they|everyone|everybody|(?:the|my|our) \p{L}+)(?: here)?(?:['’]?(?:re|m|s|ve)| are| am| is| have| has)?\s+(?:(?:so|all|kinda|really|just)\s+)*(?:over|done with|sick of|tired of|bored of|never (?:use|order|buy)|hates?|dislikes?|can['’]?t stand|not feeling|had enough(?: of)?|(?:still )?(?:have|got) (?:plenty|enough|lots|tons)(?: of)?|(?:don['’]?t|doesn['’]?t|do not|does not) care for))|(?:had )?enough(?: of)?|not feeling|no need for|(?:hard |gonna |i['’]?ll |we['’]?ll )?pass on|hard no on|(?:please |pls )?forget(?: about)?|(?:get|getting) rid of|never (?:use|order|buy)|ditch|scrap|lose|86|scratch|drop|skip|cancel|remove|nix|hold|take off|leave (?:off|out))|(no|not|without|minus))\s+([^,.;!?()]+?)(?:\s+(?:off|from) (?:my|our|the) (?:list|order))?(?:\s+(?:please|pls|thanks|for now|today|this (?:time|round)(?: around)?|again|anymore|stuff))*(?=\s*(?:$|[,.;!?)]|[-–—]\s|\b(?:so|but|(?:and )?(?:just|only|send|add|give|bring|keep|double))\b))/giu;
+  /(?:^|(?<=[,.;!?)]\s*)|\b(?:but|and|so|then|actually|please|pls)\s+)(?:(?:no thanks (?:on|to)|(?:nobody|no one)(?: here)? (?:buys?|bought|likes?|liked|eats?|wants?|orders?|ordered)|not a (?:big |huge )?fan of|(?:we['’]?re|we are|i['’]?m|i am) (?:loaded|good|set|stocked|overstocked) (?:up )?(?:with|on|for)|(?:(?:i|we|he|she|they|everyone|everybody|(?:the|my|our) \p{L}+)(?: here)?(?:['’]?(?:re|m|s|ve)| are| am| is| have| has)?\s+(?:(?:so|all|kinda|really|just)\s+)*(?:over|done with|sick of|tired of|bored of|never (?:use|order|buy)|hates?|dislikes?|can['’]?t stand|not feeling|had enough(?: of)?|(?:still )?(?:have|got) (?:plenty|enough|lots|tons)(?: of)?|(?:don['’]?t|doesn['’]?t|do not|does not) care for))|(?:had )?enough(?: of)?|not feeling|no need for|(?:hard |gonna |i['’]?ll |we['’]?ll )?pass on|hard no on|(?:please |pls )?forget(?: about)?|(?:get|getting) rid of|never (?:use|order|buy)|ditch|scrap|lose|86|scratch|drop|skip|cancel|remove|nix|hold|take off|leave (?:off|out))|(no|not|without|minus))\s+([^,.;!?()]+?)(?:\s+(?:off|from) (?:my|our|the) (?:list|order))?(?:\s+(?:please|pls|thanks|for now|today|this (?:time|round)(?: around)?|again|anymore|stuff))*(?=\s*(?:$|[,.;!?)]|[-–—]\s|\b(?:so|but|(?:and )?(?:just|only|send|add|give|bring|keep|double))\b))/giu;
 const PIECES = new RegExp(`${JOINT.source.slice(0, -1)}|[.;!?]+\\s+)`, "i");
 const AMOUNTS = /^\s*(?:(?:\d+(?![\s-]*grain)|an?|one|two|three|four|five|six|half a|a few|some)\s+)?(?:(?:x|dz|doz|dozens?|cases?|box(?:es)?|packs?|loaf|loaves|pcs?|pieces?|trays?)\s+)?(?:of\s+)?/i;
 /** A printed name with a number in it, held as one plain word while the amounts are read: "rye 3 9-grain 1", "2 half-half dozen". */
