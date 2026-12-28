@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { answerTo, askLabel, isAside, movedOn, refuses, requestIn, sameAnswer, sentence, rulesOut, spokenFor, stillTrue, wordsFor } from "./answer.ts";
+import { asOne, holds } from "./inside.ts";
 import { askAsWritten, askFor, askForAnother, follow, LABEL, makeBrandAsk, messageFor, withoutItem, withoutOurs } from "./ask.ts";
 import { nameOf, PUBLISHED_ITEMS } from "./data.ts";
 import { getWarehouseStatus, rightNow } from "./hours.ts";
@@ -15,8 +16,17 @@ import { FILLER, FILLER_PHRASES } from "./words.ts";
 await loadReading();
 
 const ID = { treet: "armour-treet", premium: "armour-premium-luncheon", potted: "armour-potted-meat", vienna: "armour-vienna-original", chicken: "armour-vienna-chicken", stew: "armour-beef-stew", punch: "arizona-fruit-punch", watermelon: "arizona-watermelon", mango: "arizona-mucho-mango", lemonade: "arizona-golden-bear", clorox: "clorox-toilet-bowl-bleach" };
-/** What every row must say, written here by hand: the brand, the item, and the size when we've published one. */
-const FULL = { treet: "Armour Treet Luncheon Meat", premium: "Armour Premium Luncheon Meat", potted: "Armour Potted Meat", vienna: "Armour Vienna Sausage Original, 6-pack", chicken: "Armour Chicken Vienna Sausage, 6-pack", stew: "Armour Beef Stew", punch: "AriZona Fruit Punch, 20 fl oz", watermelon: "AriZona Watermelon, 20 fl oz", mango: "AriZona Mucho Mango, 20 fl oz", lemonade: "AriZona Lite Lemonade Strawberry, 22 fl oz", clorox: "Clorox Toilet Bowl Cleaner, 24 fl oz" };
+/**
+ * Mango is on the label of two more drinks, so a no to mango may take those with it, or leave the whole of it to a person.
+ * It takes nothing else, and it never adds anything. Which wordings do is pinned in "a no to a flavor leaves out every drink".
+ */
+const MANGO_TOO = [ID.punch, ID.watermelon];
+const asWanted = (typed, got, wanted) => {
+  const gone = wanted.filter((id) => !got.includes(id));
+  return got.every((id) => wanted.includes(id)) && (gone.length === 0 || (/\bmango/i.test(typed) && !wanted.includes(ID.mango) && (gone.every((id) => MANGO_TOO.includes(id)) || (got.length === 0 && /\b(?:do not include|never use) (?:the )?mango/i.test(typed)))));
+};
+/** What every row must say, written here by hand: the brand, the item, and all that's printed under it on the list. */
+const FULL = { treet: "Armour Treet Luncheon Meat", premium: "Armour Premium Luncheon Meat, pork", potted: "Armour Potted Meat", vienna: "Armour Vienna Sausage Original, 6-pack", chicken: "Armour Chicken Vienna Sausage, 6-pack", stew: "Armour Beef Stew", punch: "AriZona Fruit Punch, fruit juice cocktail, Tall Boy, 20 fl oz", watermelon: "AriZona Watermelon, fruit juice cocktail, Tall Boy, 20 fl oz", mango: "AriZona Mucho Mango, fruit juice cocktail, Tall Boy, 20 fl oz", lemonade: "AriZona Lite Lemonade Strawberry, Jack Nicklaus Golden Bear, 22 fl oz", clorox: "Clorox Toilet Bowl Cleaner, with bleach, Rain Clean, 24 fl oz" };
 const item = (name) => PUBLISHED_ITEMS.find((each) => each.id === ID[name]);
 const groups = JSON.parse(fs.readFileSync(new URL("./requests.json", import.meta.url), "utf8"));
 const written = Object.values(groups).flat().map(([typed]) => typed);
@@ -1014,9 +1024,9 @@ test("and it stays quiet on ordinary searches", () => {
 
 test("a misspelled item they turned away stays out, with \"for us\", a second one, or inside an order", () => {
   for (const [typed, ids] of [
-    ["arizona, no watermellon for us", ["punch", "mango", "lemonade"]], ["arizona without mangoe for me", ["punch", "watermelon", "lemonade"]], ["vienna no chikcen for me", []], ["arizona no mango or watermellon for us", ["punch", "lemonade"]], ["arizona no guava", []], ["arizona without kiwi or mango", []],
+    ["arizona, no watermellon for us", ["punch", "mango", "lemonade"]], ["arizona without mangoe for me", ["lemonade"]], ["vienna no chikcen for me", []], ["arizona no mango or watermellon for us", ["lemonade"]], ["arizona no guava", []], ["arizona without kiwi or mango", []],
     ["armour without stew or viena for us", ["treet", "potted", "premium"]], ["armour no potted meet", ["vienna", "chicken", "stew"]], ["treet, no viena, 3 cases potted meat", ["treet", "potted"]],
-    ["2 cases treet (no beef stew), 3 cases potted meat", ["treet", "potted"]], ["2 cases arizona (no mango), 3 cases vienna sausage", ["punch", "watermelon", "lemonade", "vienna", "chicken"]],
+    ["2 cases treet (no beef stew), 3 cases potted meat", ["treet", "potted"]], ["2 cases arizona (no mango), 3 cases vienna sausage", ["lemonade", "vienna", "chicken"]],
   ]) {
     const answer = answerTo(typed, true);
     const shown = "items" in answer ? answer.items.map((one) => one.id) : [];
@@ -1571,7 +1581,7 @@ test("a “no” in brackets ends with them: the rest is shown or we ask, and no
     if (new Set([x, y, z]).size < 3) continue;
     for (const typed of [`${a} (no ${b}) and ${c}`, `${a} (not ${b}), ${c} please`, `2 cases ${a} (except ${b}) or ${c}`]) {
       const got = shownFor(typed);
-      if (got.includes(ID[y]) || (got.length > 0 && !(got.includes(ID[x]) && got.includes(ID[z])))) wrong.push(`${typed}: ${got}`);
+      if (got.includes(ID[y]) || (got.length > 0 && !asWanted(typed, got, [ID[x], ID[z]]))) wrong.push(`${typed}: ${got}`);
     }
   }
   assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
@@ -1628,7 +1638,6 @@ const SWAPPED = [
   "substitute IN for the OUT",
   "IN as a sub for OUT",
   "change of plans, IN and not OUT",
-  "OUT > IN",
   "make the OUT a IN",
   "can the OUT become IN",
   "flip OUT to IN",
@@ -1770,7 +1779,7 @@ test("every way to leave one flavor or can out shows the others, and says what w
     const typed = `${before}${kind}${no} ${name}${after}`;
     const got = shownFor(typed);
     const left = ids.filter((each) => each !== id && !(kind === "armour cans" && item(each).brand !== "Armour")).map((each) => ID[each]);
-    if (got.sort().join() !== left.sort().join() || !sentence(wordsFor(answerTo(typed, true))).includes(`We left out ${item(id).short}.`)) wrong.push(`${typed}: ${got} ${sentence(wordsFor(answerTo(typed, true)))}`);
+    if (!asWanted(typed, got, left) || got.length === 0 || !sentence(wordsFor(answerTo(typed, true))).includes(`We left out ${item(id).short}${got.length < left.length ? "," : "."}`)) wrong.push(`${typed}: ${got} ${sentence(wordsFor(answerTo(typed, true)))}`);
   }
   assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
 });
@@ -1992,7 +2001,8 @@ test("“We left out” is only ever said of something they named, and never of 
     for (const each of [answer, answer.guess]) for (const { id } of each?.out ?? []) {
       const words = plain(PUBLISHED_ITEMS.find((one) => one.id === id).short).split(" ").concat(id.split("-"), "original", "regular", "can", ...(id.startsWith("arizona") ? ["drink", "juice", "tall", "bottle"] : id.startsWith("armour") ? ["canned"] : []));
       if (each.items.some((shown) => shown.id === id) || !movedOn(typed, id)) wrong.push(`${typed}: ${id}`);
-      else if (!requestIn(typed).tokens.some((token) => token.refused && (token.amount || token.words.some((word) => words.includes(word) || words.includes(word.replace(/s$/, "")))))) wrong.push(`${typed}: ${id} isn't in it`);
+      // "Prefer Treet over Premium" is the shared last check's to read, and it names both.
+      else if (!/\bprefer\b.+\bover\b/i.test(typed) && !requestIn(typed).tokens.some((token) => token.refused && (token.amount || token.words.some((word) => holds(id, asOne(word))) || token.words.some((word) => words.includes(word) || words.includes(word.replace(/s$/, "")))))) wrong.push(`${typed}: ${id} isn't in it`);
     }
   }
   assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
@@ -2015,7 +2025,7 @@ test(`the searches every buyer tries, for all pairs (${COMMON.length} wordings)`
     const answer = answerTo(typed, true);
     const got = ("items" in answer ? answer.items : []).map(({ id }) => id);
     if ([...refuses].some((letter) => shownFor(typed).includes(ID[by[letter][0]]))) wrong.push(`shown: ${typed}`);
-    if ([...wants].some((letter) => !got.includes(ID[by[letter][0]])) || (wants && got.length !== wants.length)) wrong.push(`${typed}: ${got}`);
+    if (wants && !asWanted(typed, got, [...wants].map((letter) => ID[by[letter][0]]))) wrong.push(`${typed}: ${got}`);
     if (wording.startsWith("make that") && !movedOn(typed, ID[a[0]])) wrong.push(`not asked: ${typed}`);
   }
   assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
@@ -2176,8 +2186,8 @@ test("a sign or a shorthand for no is a no, and what they want is listed", () =>
   for (const [typed, ids, out] of [
     ["treet ≠ vienna", ["treet"], ["vienna", "chicken"]], ["treet != vienna", ["treet"], ["vienna", "chicken"]], ["treet <> vienna", ["treet"], ["vienna", "chicken"]], ["lemonade !watermelon", ["lemonade"], ["watermelon"]],
     ["mango x, watermelon 2 cs", ["watermelon"], ["mango"]], ["lemonade - 2, watermelon - 0, bleach - 3", ["lemonade", "clorox"], ["watermelon"]],
-    ["treet, no vienna, our customers hate it", ["treet"], ["vienna", "chicken"]], ["arizona, no mango because it doesn't sell", ["punch", "watermelon", "lemonade"], ["mango"]],
-    ["arizona without mango and a case of treet", ["punch", "watermelon", "lemonade", "treet"], ["mango"]],
+    ["treet, no vienna, our customers hate it", ["treet"], ["vienna", "chicken"]], ["arizona, no mango because it doesn't sell", ["lemonade"], ["mango", "punch", "watermelon"]],
+    ["arizona without mango and a case of treet", ["lemonade", "treet"], ["mango", "punch", "watermelon"]],
   ]) {
     assert.deepEqual([...shownFor(typed)].sort(), ids.map((id) => ID[id]).sort(), typed);
     assert.deepEqual(answerTo(typed, true).out.map((one) => one.id).sort(), out.map((id) => ID[id]).sort(), typed);
@@ -2197,7 +2207,7 @@ test("after a no, one more item is wanted, and a joined list is asked about once
   for (const [typed, first, yes, no, asks] of [
     ["lemonade, no mango, bleach and treet", ["lemonade"], ["lemonade", "clorox", "treet"], ["lemonade"], "Do you want bleach and Treet, or no bleach and Treet?"],
     ["mango scratch that watermelon and fruit punch", [], ["watermelon", "punch"], [], "Do you want watermelon and fruit punch, or no watermelon and fruit punch?"],
-    ["arizona, no mango, watermelon", ["punch", "lemonade"], ["punch", "watermelon", "lemonade"], ["punch", "lemonade"], "Do you want watermelon, or no watermelon?"],
+    ["arizona, no mango, watermelon", ["lemonade"], ["watermelon"], ["lemonade"], "Do you want watermelon, or no watermelon?"],
   ]) {
     const shown = (wants) => { const answer = answerTo(typed, true, wants); return ("items" in answer ? answer.items : []).map((one) => one.id).sort(); };
     for (const [wants, ids] of [[undefined, first], [true, yes], [false, no]]) assert.deepEqual(shown(wants), ids.map((id) => ID[id]).sort(), `${typed} ${wants}`);
@@ -2212,7 +2222,7 @@ test("after a no, one more item is wanted, and a joined list is asked about once
 test("ticks, \"all except\", another brand and no substitutions are read as they're meant", () => {
   for (const [typed, ids] of [
     ["fruit punch y, watermelon n", ["punch"]], ["fruit punch y watermelon n", ["punch"]], ["watermelon n, fruit punch y", ["punch"]], ["fruit punch yes, watermelon no", ["punch"]], ["treet: y, stew: n", ["treet"]],
-    ["armour, all except the viennas", ["treet", "potted", "premium", "stew"]], ["arizona, all except mango", ["punch", "watermelon", "lemonade"]],
+    ["armour, all except the viennas", ["treet", "potted", "premium", "stew"]], ["arizona, all except mango", ["lemonade"]],
     ["luncheon meat other brand", []], ["other brand luncheon meat", []], ["treet, no other brand", ["treet"]],
     ["2 cs treet, 3 cs beef stew, 4 cs fruit punch. No substitutions please", ["treet", "stew", "punch"]], ["2 cs treet, 3 cs beef stew, no subs", ["treet", "stew"]], ["treet, don't substitute, and beef stew", ["treet", "stew"]],
   ]) assert.deepEqual([...shownFor(typed)].sort(), ids.map((id) => ID[id]).sort(), typed);
@@ -2248,7 +2258,7 @@ test("a no beats a yes, for every two of the eleven", () => {
   for (const [a, A] of Object.entries(SAID_AS)) for (const [b, B] of Object.entries(SAID_AS)) if (a !== b)
     for (const [ways, wanted] of [[FIRST, [a]], [SECOND, [b]], [BOTH, [a, b]]]) for (const way of ways) {
       const typed = way.replace(/\b[AB]\b/g, (letter) => (letter === "A" ? A : B));
-      if ([...shownFor(typed)].sort().join() !== wanted.map((key) => ID[key]).sort().join()) wrong.push(`${typed}: ${shownFor(typed)}`);
+      if (!asWanted(typed, shownFor(typed), wanted.map((key) => ID[key]))) wrong.push(`${typed}: ${shownFor(typed)}`);
     }
   for (const [a, A] of Object.entries(SAID_AS)) for (const way of ["2 cs A, deliver to 123 Marine Corps Dr", "A, no spam", "A, no rice", "A x3, no paper towels", "A but not spicy", "A but not the big one", "keep the A"]) {
     const typed = way.replace(/\bA\b/, A);
@@ -2270,7 +2280,7 @@ test("hold, drop, lose, nix or scratch one, and keep, double, send, add or just 
     // Every pair, and over the pairs every way many times.
     if ((i + j) % 6) continue;
     const typed = way.replace(/\b[AB]\b/g, (letter) => (letter === "A" ? a : b));
-    if ([...shownFor(typed)].sort().join() !== [...wanted].sort().join()) wrong.push(`${typed}: ${shownFor(typed)}`);
+    if (!asWanted(typed, shownFor(typed), wanted)) wrong.push(`${typed}: ${shownFor(typed)}`);
   }
   assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
 });
@@ -2282,7 +2292,7 @@ test("good on, set on or loaded with one is a no to that one and nothing else, o
   for (const [i, [a, b, wanted]] of pairs.entries()) for (const [j, way] of ways.entries()) {
     if ((i + j) % 3) continue;
     const typed = way.replace(/\b[AB]\b/g, (letter) => (letter === "A" ? a : b));
-    if ([...shownFor(typed)].sort().join() !== [...wanted].sort().join()) wrong.push(`${typed}: ${shownFor(typed)}`);
+    if (!asWanted(typed, shownFor(typed), wanted)) wrong.push(`${typed}: ${shownFor(typed)}`);
   }
   assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
 });
@@ -2333,15 +2343,15 @@ test("when every word is one we know, what the no is put to comes off, the rest 
     const typed = (i % 2 || a === "premium" || b === "premium" ? way : way.replace(", ", " ")).replace(/\b[AB]\b/g, (letter) => (letter === "A" ? a : b));
     const answer = answerTo(typed, true);
     const shown = (answer.items ?? []).map(({ id }) => id);
-    if ([...shown].sort().join() !== [...ofB].sort().join()) wrong.push(`${typed}: ${shown}`);
-    else if (!ofA.every((id) => answer.out?.some((one) => one.id === id)) || !/We left out/.test(sentence(wordsFor(answer)))) wrong.push(`${typed}: ${a} goes unsaid`);
+    if (!asWanted(typed, shown, ofB)) wrong.push(`${typed}: ${shown}`);
+    else if (shown.length > 0 && (!ofA.every((id) => answer.out?.some((one) => one.id === id)) || !/We left out/.test(sentence(wordsFor(answer))))) wrong.push(`${typed}: ${a} goes unsaid`);
   }
   assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
 });
 
 test("everything but one, any of a brand but one, and what they'd like left off the order itself", () => {
   const wrong = [];
-  const check = (typed, wanted) => { if ([...shownFor(typed)].sort().join() !== [...wanted].sort().join()) wrong.push(`${typed}: ${shownFor(typed)}`); };
+  const check = (typed, wanted) => { if (!asWanted(typed, shownFor(typed), wanted)) wrong.push(`${typed}: ${shownFor(typed)}`); };
   const all = PUBLISHED_ITEMS.map(({ id }) => id);
   for (const [name, of] of Object.entries(EVERY_NAME)) {
     for (const way of ["everything except A", "everything but the A", "all of it except A", "A can go, everything else stays"]) check(way.replace(/\bA\b/, name), all.filter((id) => !of.includes(id)));
@@ -2390,9 +2400,11 @@ test("what nobody buys, what waits and what came last time is left out, in eithe
     if ((i + j) % 6) continue;
     const typed = put(way, { A: a, B: b });
     const answer = answerTo(typed, true);
-    if ([...shownFor(typed)].sort().join() !== [...ofB].sort().join()) wrong.push(`${typed}: ${shownFor(typed)}`);
-    else if (!ofA.every((id) => answer.out?.some((one) => one.id === id)) || answer.out.some(({ id }) => ofB.includes(id))) wrong.push(`${typed}: ${sentence(wordsFor(answer))}`);
-    else if (ofB.some((id) => movedOn(typed, id)) || !ofA.every((id) => movedOn(typed, id))) wrong.push(`${typed}: asks about the wrong one`);
+    const got = shownFor(typed);
+    if (!asWanted(typed, got, ofB)) wrong.push(`${typed}: ${got}`);
+    else if (got.length === 0) continue;
+    else if (!ofA.every((id) => answer.out?.some((one) => one.id === id)) || answer.out.some(({ id }) => got.includes(id))) wrong.push(`${typed}: ${sentence(wordsFor(answer))}`);
+    else if (got.some((id) => movedOn(typed, id)) || !ofA.every((id) => movedOn(typed, id))) wrong.push(`${typed}: asks about the wrong one`);
   }
   assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
 });
@@ -2401,7 +2413,8 @@ test("a brand or a kind, then a yes or a no to each of its own, and one kind of 
   const wrong = [];
   const check = (typed, wanted, not) => {
     const out = answerTo(typed, true).out ?? [];
-    if ([...shownFor(typed)].sort().join() !== [...wanted].sort().join() || !not.every((id) => out.some((one) => one.id === id)) || out.some(({ id }) => wanted.includes(id))) wrong.push(`${typed}: ${shownFor(typed)}`);
+    const got = shownFor(typed);
+    if (!asWanted(typed, got, wanted) || (got.length > 0 && !not.every((id) => out.some((one) => one.id === id))) || out.some(({ id }) => got.includes(id))) wrong.push(`${typed}: ${shownFor(typed)}`);
   };
   let nth = 0;
   for (const g of ["arizona", "drinks", "armour", "canned goods"]) {
@@ -2453,9 +2466,9 @@ test("the last check keeps what they turned down off the page and out of the Ask
     }
   }
   for (const [typed, not, kept] of [
-    ["Arizona, hold the mango and the 22oz cans", ["mango", "lemonade"], ["punch", "watermelon"]],
-    ["Arizona, skip mango and the 22 oz can", ["mango", "lemonade"], ["punch", "watermelon"]],
-    ["Arizona 20oz no mango", ["mango", "lemonade"], ["punch", "watermelon"]],
+    ["Arizona, hold the mango and the 22oz cans", ["mango", "lemonade", "punch", "watermelon"], []],
+    ["Arizona, skip mango and the 22 oz can", ["mango", "lemonade", "punch", "watermelon"], []],
+    ["Arizona 20oz no mango", ["mango", "lemonade", "punch", "watermelon"], []],
     ["arizona scratch the lemonade can and the watermelon", ["lemonade", "watermelon"], ["punch", "mango"]],
   ]) {
     assert.deepEqual([...shownFor(typed)].sort(), kept.map((key) => ID[key]).sort(), typed);

@@ -1475,11 +1475,11 @@
       outline: none;
     }
   }
-  /* Our example with an item's name in it is a line longer than most of what they'd write. */
+  /* All of the item stands over our example, which is longer than most of what they'd write. This is room for the longest, so nothing moves. */
   & .pg-callup[data-item="true"] {
-    --lines: 4;
+    --lines: 4.8;
     @media (max-width: 359px) {
-      --lines: 5;
+      --lines: 6.6;
     }
   }
   /* Said first, in the plain face, so it reads as our cue and not as their words. */

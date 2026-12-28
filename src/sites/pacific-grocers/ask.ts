@@ -22,8 +22,11 @@ export interface AskDraft {
   office?: BranchInfo["id"];
 }
 
-/** The whole name on every row, so the office never has to ask which one: "AriZona Watermelon, 20 fl oz". */
-export const fullName = (item: PublishedItem) => [nameOf(item), item.unitShown.replace(/ (?:can|bottle)$/, "")].filter(Boolean).join(", ");
+/**
+ * The name and everything the listing prints under it, on every row, so the office never has to ask which one:
+ * "Clorox Toilet Bowl Cleaner, with bleach, Rain Clean, 24 fl oz". Only a word that isn't a name loses its capital.
+ */
+export const fullName = (item: PublishedItem) => [nameOf(item), ...item.rest.replace(/\u00a0/g, " ").replace(/^(?:Pork|With|Fruit)\b/, (word) => word.toLowerCase()).split(" · ")].filter(Boolean).join(", ");
 /** The item they picked. When what they wrote is another thing or another size, its name says it only comes close. */
 function rowsFor(item: PublishedItem, typed: string): AskDraft["about"] {
   const { near, size } = reading().gapTo(typed, item);

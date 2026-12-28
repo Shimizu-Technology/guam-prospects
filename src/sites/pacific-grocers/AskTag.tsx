@@ -331,8 +331,8 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
           <div className="pg-callup" data-item={picked !== undefined && !off}>
             <p>Call our {branch.island} office. {text.trim() ? "You could say:" : "For example:"}</p>
             <blockquote>
-              {/* "2 cases by Friday" says nothing on its own. The item goes beside their words, never in them. */}
-              {picked && !off && !inDoubt && text.trim() && !(plain && text.includes(plain)) && <span className="pg-callup-item">About {unbroken(picked[1])}:</span>}“{text.trim() || ask.suggest || EXAMPLE}”
+              {/* "2 cases by Friday" says nothing on its own, and our own question leaves out the size. All of the item goes beside the words, never in them. */}
+              {picked && !off && !inDoubt && <span className="pg-callup-item">About {unbroken(picked[1])}:</span>}“{text.trim() || ask.suggest || EXAMPLE}”
             </blockquote>
             <div className="kit-actions">
               <a className="kit-button" href={telHref(branch.primaryPhone)}>
