@@ -20,9 +20,8 @@ function search(products: readonly Product[], text: string): Found {
 
 /** "Ice cream no chip" is about the chocolate chip. */
 const CHIP_INSIDE = /\b(?:ice ?cream|cookies?|frozen|desserts?|sandwich(?:es)?)\b.*\bchips?\b/i;
-/** Printed words that name another thing altogether, unless they're the very words typed: full cream milk isn't cream. */
+/** Printed words that name another thing altogether, unless they're the very words typed: peanut butter isn't butter. */
 const OTHER_THINGS: [RegExp, string][] = [
-  [/full cream/gi, "fullcream"],
   [/chocolate chip/gi, "chocolate"],
   [/(?:peanut|brown) butter/gi, "peanut"],
 ];
@@ -62,7 +61,9 @@ export function lastCheck(text: string, found: Found, typing = false): Found {
   };
   const [items, like] = [check(found.items), check(found.like)];
   if (items === found.items && like === found.like) return found;
-  return { ...found, items, like, refused: true, ...(items.length + like.length === 0 && { whole: false, known: false, part: undefined }) };
+  // "Milk no cream" took the full cream off, so the line above the rows says so.
+  const said = found.left.length > 0 || items.length + like.length === 0 ? found.left : refusals(text).refused.map((thing) => thing.join(" ")).filter((name) => ` ${flat(text)} `.includes(` ${name} `));
+  return { ...found, items, like, left: said, refused: true, ...(items.length + like.length === 0 && { whole: false, known: false, part: undefined }) };
 }
 
 const flat = (text: string) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();

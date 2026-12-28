@@ -1192,6 +1192,12 @@ test("round 9: “only” in number words, one way of packing, and a no the sear
   without("juice no premium", /premium/, "sunkist-juice-small-carton");
   without("ice cream no chip", /chip/, "nestle-ice-cream");
   without("chips, not the doritos, our kids hate them", /doritos/, "lays-potato-chips");
+  // The full cream kinds go from the printed rows too, and the line says what was left out.
+  for (const typed of ["milk no cream", "2 cs milk, not cream, thanks"]) {
+    without(typed, /full.cream/i, "anchor-uht-milk Low fat Skim", "anchor-milk-small-carton Low fat");
+    assert.deepEqual(find(products, typed).left, ["cream"], typed);
+  }
+  assert.ok(rows("milk, no cream cheese").some((row) => /Full cream/.test(row)));
   // What's inside a food is still MBI's to check.
   for (const typed of ["chocolate no peanut", "ice cream no dairy", "tea, no bottles because my kid is allergic"]) assert.deepEqual(rows(typed), [], typed);
 });
