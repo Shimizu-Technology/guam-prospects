@@ -13,6 +13,8 @@ export interface PrintedNo {
   /** A pack or a length has one meaning. The rest is tried when the search as typed finds nothing. */
   only: boolean;
   pack?: number;
+  /** What it stands beside: "paper cups", in "paper cups no 12 oz and foam cups". */
+  beside?: string;
   has: (line: Line) => boolean;
 }
 export interface Line {
@@ -73,7 +75,11 @@ const PACKS = KINDS.find((kind) => kind.unit.includes("per|"))!;
 /** Before it, and after it. */
 const NO = /(?:[\s,;.(–—-]+(?:(?:but|and|please|pls) )*|^)(?:no|not|without|w\/o|except(?: for)?|minus|skip|non|(?:i |we )?(?:do not|don['’]?t|dont) (?:want|need)(?: any)?)(?: (?:the|any|an?|in|with|at|those|these))* /gi;
 const AFTER = /^(?: (?:ones?|rolls?|size|is|are))* (?:no good|not (?:needed|wanted|ok|okay|good)|won['’]?t work|(?:does|do)(?: not|n['’]?t) work|a no go)\b[,;.]?(?: (?:so|we|i|and))*/i;
-const TAIL = /^(?: (?:ones?|rolls?|size[ds]?|long|lengths?|boxes|packs?|please|pls|plz|thanks))*(?=\s*(?:$|[,;.!?)\n]| (?:and|but|or|nor) ))/i;
+const TAIL = /^(?: (?:ones?|rolls?|size[ds]?|long|lengths?|boxes|packs?|please|pls|plz|thanks))*(?=\s*(?:$|[,;.!?)\n]| (?:and|but) ))/i;
+/** "No 12 oz or 16 oz", "not 216, 221 or 244". */
+const MORE = /^(?:,? (?:or|nor|and|&) | ?\/ ?|, )(?:no |not |the )*/i;
+/** "Item no 5112", "PO no 88002": a number of that name. */
+const NUMBERED = /\b(?:item|code|part|model|stock|cat(?:alog)?|sku|ref|style|product|scoop|disher|po|p\.?o\.?|order|invoice|account|acct|phone|tel|room|unit|store|table)s?\.?$/i;
 
 /** Every code as the list prints it. */
 const LISTED = new Map(ITEMS.flatMap((one) => (one.codes ?? []).flatMap(([, code]) => [code, ...code.split(/, | or |_/)].map((part) => [flat(part), part] as const))));
@@ -109,7 +115,7 @@ function printedAt(text: string, beside: string, thing: (word: string) => boolea
     const said = words.slice(0, many).join(" ").replace(/[,;.!?]+$/, "");
     const code = flat(said);
     // "Not 1000 ft" is a length, and a code that's all numbers has to stand alone.
-    if ((code.length < 3 && !named(code, beside)) || !/\d|-/.test(said) || !LISTED.has(code) || (/^\d+$/.test(code) && (!TAIL.test(text.slice(said.length)) || (ROLLED.test(beside) && LONG.has(code))) && !AFTER.test(text.slice(said.length)))) continue;
+    if ((code.length < 3 && !named(code, beside)) || !/\d|-/.test(said) || !LISTED.has(code) || (/^\d+$/.test(code) && (!(TAIL.test(text.slice(said.length)) || MORE.test(text.slice(said.length))) || (ROLLED.test(beside) && LONG.has(code))) && !AFTER.test(text.slice(said.length)))) continue;
     return { length: said.length, nos: [{ said: said.toUpperCase() === said ? said : (LISTED.get(code) ?? said), sure: true, only: false, has: (line) => saysIt(line, code) }] };
   }
   const sides = /^(\d+(?:\.\d+)?|\d*[½¼¾⅓⅔⅛⅜⅝⅞]) ?[″"]? ?[x×] ?(\d+(?:\.\d+)?|\d*[½¼¾⅓⅔⅛⅜⅝⅞]) ?[″"]?(?: ?[x×] ?(\d*(?:\.\d+)?|\d*[½¼¾⅓⅔⅛⅜⅝⅞])(?![\d/.½]))?[″"]?(?! ?[x×\d/])(?: ?(?:in(?:ch(?:es)?)?|ft)\b)?/i.exec(text);
@@ -128,7 +134,7 @@ function printedAt(text: string, beside: string, thing: (word: string) => boolea
       const nos = numbers.map((n) => read(n, hit[1] ?? "")).map(({ said, text: has, pack }): PrintedNo => ({ said, sure: true, only: unit.includes("gauge") || unit.includes("ft") || pack !== undefined, pack, has: (line) => has.test(line.text) }));
       return { length: list.length + hit[0].length, nos };
     }
-    if (!TAIL.test(after) || numbers.length > 3) return undefined;
+    if (!(TAIL.test(after) || MORE.test(after)) || numbers.length > 3) return undefined;
     // "Gloves 100 per box not 500", "foil 12 not 200".
     const packed = new RegExp(`\\d${PACKS.unit}`, "i").exec(beside);
     const rolled = ROLLED.test(beside) && numbers.every((n) => LONG.has(n));
@@ -154,6 +160,21 @@ function printedAt(text: string, beside: string, thing: (word: string) => boolea
   return undefined;
 }
 
+/** One of them, or a list. Nothing when the list goes on to something else: "no paper or plastic". */
+function allAt(text: string, beside: string, thing: (word: string) => boolean): Hit | undefined {
+  const first = printedAt(text, beside, thing);
+  if (!first) return undefined;
+  const all: Hit = { length: first.length, nos: [...first.nos] };
+  for (;;) {
+    const more = MORE.exec(text.slice(all.length));
+    const next = more && printedAt(text.slice(all.length + more[0].length), beside, thing);
+    if (!next || (!next.nos.every((no) => no.sure) && !first.nos.every((no) => !no.sure && /^\d/.test(no.said)))) break;
+    if (!TAIL.test(text.slice(all.length + more[0].length + next.length)) && !MORE.test(text.slice(all.length + more[0].length + next.length))) break;
+    all.length += more[0].length + next.length;
+    all.nos.push(...next.nos);
+  }
+  return all;
+}
 const READ = new Map<string, { rest: string; nos: PrintedNo[] }>();
 /** Every no of that kind in a sentence, and the sentence without them. */
 export function printedNos(typed: string, thing: (word: string) => boolean): { rest: string; nos: PrintedNo[] } {
@@ -178,13 +199,14 @@ export function printedNos(typed: string, thing: (word: string) => boolean): { r
       if (!no) break;
       const at = no.index + no[0].length;
       const line = [...rest.slice(0, no.index).split(/[;\n]|,(?!\d{3})/)].at(-1)!;
-      const hit = printedAt(rest.slice(at), line, thing);
+      const hit = NUMBERED.test(rest.slice(0, no.index)) && !/,/.test(no[0]) ? undefined : allAt(rest.slice(at), line, thing);
       const tail = hit && TAIL.exec(rest.slice(at + hit.length));
       if (!hit || !tail) {
         from = at;
         continue;
       }
-      nos.push(...hit.nos);
+      const own = line.split(/\band\b|&/i).at(-1)!;
+      nos.push(...hit.nos.map((one) => ({ ...one, beside: own.split(/\s+/).some(thing) ? own : line })));
       rest = `${rest.slice(0, no.index)}${rest.slice(at + hit.length + tail[0].length)}`;
       from = no.index;
     }

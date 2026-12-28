@@ -66,8 +66,9 @@ export function afterNo(typed: string, known: Known): AfterNo | undefined {
     if (!open.length || like === undefined) return undefined;
     const also = each.slice(open.length);
     const rest = lines.slice(at + 1).join("").replace(/^[;\n.\s]+/, "");
-    // One thing, or things after a no to what something is made of, start a new line of the order.
-    if (!like && (open.length === 1 || !words(off).some(known.thing))) return { wish, off, also: [...open, ...also], rest };
+    // "Cups, no foam, napkins and gloves": the no says what they're made of, so it's no list of things.
+    if (!like && !words(off).some(known.thing)) return undefined;
+    if (!like && open.length === 1) return { wish, off, also: [...open, ...also], rest };
     return { wish, off, also, open: { said: listed(open.map((part) => part.replace(new RegExp(`${NO.source}.*$`, "i"), "").trim())), each: open, like }, rest };
   }
   return undefined;
@@ -80,11 +81,22 @@ export const ways = ({ wish, off, also, open, rest }: AfterNo, thing: (word: str
   // "Cups no foam" is about those cups. "Forks, no knives" is about the order.
   const no = wish.includes(",") || words(off).some(thing) ? `, no ${off}` : ` no ${off}`;
   const first = `${wish}${no}`;
-  if (!open) return { yes: lines(first), no: lines(first), before: lines(first) };
+  // "Trash bags, no 55 gal trash bags, 33 gal trash bags and 45 gal trash bags": the sizes say it all.
+  const shed = (part: string) => {
+    const all = part.split(" ");
+    const at = all.findIndex((_, i) => i > 0 && /\d/.test(all.slice(0, i).join(" ")) && ` ${wish}`.toLowerCase().endsWith(` ${all.slice(i).join(" ").toLowerCase()}`));
+    return at < 0 ? part : all.slice(0, at).join(" ");
+  };
+  if (!open) {
+    // "Napkins, no clear bags, black bags": the black ones are said first, so the no isn't read into them.
+    const same = !wish.includes("\n") && also.length > 0 && words(off).some((word) => thing(word) && words(also[0]!).includes(word));
+    const all = same ? [`${wish}${words(wish).some((word) => thing(word) && words(off).includes(word)) ? "," : "\n"} ${also[0]}, no ${off}`, ...also.slice(1), rest].filter(Boolean).join("\n") : lines(first);
+    return { yes: all, no: all, before: all };
+  }
   const bare = open.each.map((part) => part.replace(new RegExp(`${NO.source}.*$`, "i"), "").trim());
   return {
     before: lines(first),
     yes: open.like ? lines(`${open.each.join(" or ")} ${first}`) : lines(first, ...open.each),
-    no: lines(`${first}${bare.map((part) => `, no ${part}`).join("")}`),
+    no: lines(`${wish}${/^ no/.test(no) ? "" : ","} no ${[off, ...bare].map(shed).join(", no ")}`),
   };
 };

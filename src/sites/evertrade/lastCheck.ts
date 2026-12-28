@@ -105,13 +105,23 @@ interface No {
   text: string;
   words: string[];
 }
+/** A page of pasted text is read a few lines at a time, so none of it is missed and it's read quickly. */
+const inPieces = (said: string): string[] => {
+  if (said.length <= 1500) return [said];
+  const out = [""];
+  for (const some of said.split(/(?<=[,;\n])|(?= (?:no|not|without) )/)) {
+    if (out.at(-1)!.length + some.length > 400) out.push("");
+    out[out.length - 1] += some;
+  }
+  return out.filter((one) => one.trim());
+};
 /** One search asks this of the same text a few times. */
 const READ = new Map<string, { nos: No[]; wanted: Set<string> }>();
 export const nosIn = (said: string): { nos: No[]; wanted: Set<string> } => {
   const known = READ.get(said);
   if (known) return known;
-  const { refused, wanted } = refusals(oneWay(said));
-  const next = { wanted, nos: refused.map((words) => ({ text: `no ${words.join(" ")}`, words })) };
+  const read = inPieces(oneWay(said)).map((piece) => refusals(piece));
+  const next = { wanted: new Set(read.flatMap(({ wanted }) => [...wanted])), nos: read.flatMap(({ refused }) => refused.map((words) => ({ text: `no ${words.join(" ")}`, words }))) };
   if (READ.size > 20) READ.clear();
   READ.set(said, next);
   return next;
@@ -183,7 +193,7 @@ export function onlyNos(typed: string, names: (word: string) => boolean, one: (w
   return !wanted.size && new Set(nos.flatMap(({ words }) => words.filter(names).slice(-1).map(one))).size > 1;
 }
 
-const NO = /\b(?:no|not|without|except|skip) [^,;.\n]+/gi;
+const NO = /\b(?:no|not|without|except|skip) [^,;.\n]{1,300}/gi;
 /** The nos that name a thing of their own: "no foam cups". They hold for every line of an order, unless it's all they asked for. */
 export const namedNos = (typed: string, text: string, names: (word: string) => boolean): No[] => {
   const { wanted } = nosIn(typed);
@@ -194,20 +204,23 @@ type Line = ReturnType<typeof printed>[number];
 const rowsIn = ({ found, near, more, chart }: Answer): Item[] => [
   ...new Set([...found, ...near, ...more.flatMap(({ items }) => items), ...(chart ? [...chart.sold, ...chart.lids] : []), ...(chart?.cups.flatMap((cup) => [...cup.ids, ...cup.lids.flat(), ...(cup.ask ?? []).flat()].map(item)) ?? [])]),
 ];
-const hits = (texts: string[], lines: Line[]) => texts.flatMap((said) => lines.filter(({ text }) => ruledOut(said, text)));
+const hits = (texts: string[], lines: Line[]) => texts.flatMap(inPieces).flatMap((said) => lines.filter(({ text }) => ruledOut(said, text)));
 /** All they said, held against every row of every line of an order at once. A size or a color turned down on one line ("paper cups no 12 oz and foam cups no 16 oz") is left to that line. */
-export function struckIn(answer: Answer, whole: string, names: (word: string) => boolean): (part: Answer) => Set<Line> {
+export function struckIn(answer: Answer, whole: string, names: (word: string) => boolean, named: No[] = []): (part: Answer) => Set<Line> {
   const parts = answer.parts ?? [];
   const lines = (one: Answer) => rowsIn(one).flatMap((row) => linesOf(row, whole));
-  const all = new Set(hits([oneWay(whole)], [...new Set(parts.flatMap((part) => lines(part.answer)))]));
-  if (!all.size) return () => all;
+  const every = [...new Set(parts.flatMap((part) => lines(part.answer)))];
+  const all = new Set(hits([oneWay(whole)], every));
+  // The nos that hold for every line are read once here, not once a line.
+  const always = hits([...new Set(named.map(({ text }) => text))], every);
+  if (!all.size) return () => new Set(always);
   const said = nosIn(whole).nos;
   const own = new Map(parts.map((part) => [part.answer, new Set(nosIn(part.title).nos.map((no) => no.text))]));
   return (part) => {
     const mine = own.get(part);
     const others = new Set([...own].flatMap(([one, nos]) => (one === part ? [] : [...nos])));
     const theirs = said.filter((no) => !mine?.has(no.text) && others.has(no.text) && !no.words.some(names));
-    return theirs.length ? new Set(hits(said.filter((no) => !theirs.includes(no)).map((no) => no.text), lines(part))) : all;
+    return theirs.length ? new Set(hits(said.filter((no) => !theirs.includes(no)).map((no) => no.text), lines(part)).concat(always)) : new Set([...all, ...always]);
   };
 }
 /** The rows and codes that can't be shown. `typed` is what was said on one line of an order, and `struck` what all of it takes away. */
