@@ -12,12 +12,18 @@ import { KEEP_GOING } from "./search";
 const SUPPLIED = "These sizes have been supplied before. Ask which are available now.";
 const ordered = (p: Product) => (p.group === "fountain" || p.group === "packaged") && /\d/.test(p.pack);
 
-function Address({ office }: { office: OfficeAddress }) {
+function Address({ office, fax = false }: { office: OfficeAddress; fax?: boolean }) {
   return (
     <p>
       {office.town}: {office.address.join(", ")}
       <br />
       <a href={tel(office.phone)}>{whole(office.phone)}</a> ({whole(office.letters)})
+      {fax && (
+        <>
+          <br />
+          Fax {whole(office.fax)}
+        </>
+      )}
     </p>
   );
 }
@@ -138,7 +144,7 @@ export function Results({ found: f, typed, typing, place, onAll, onShow }: { fou
             She’s the Foremost cow. <Link to={cow}>Read how she got her name</Link>.
           </p>
         ) : f.offices ? (
-          [GUAM, SAIPAN].map((office) => <Address key={office.town} office={office} />)
+          [GUAM, SAIPAN].map((office) => <Address key={office.town} office={office} fax={/\bfax\b/i.test(typed)} />)
         ) : (
           <p>
             {f.say === MISREAD && f.places.length === 0 && (sideOf(f) ?? "both") === "both" ? (

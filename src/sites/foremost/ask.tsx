@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Sheet } from "../../kit/AskSheet";
-import { leavesOut, placesIn, searchProducts, sideFor, sideOf } from "./find";
+import { leavesOut, noToAnIngredient, placesIn, searchProducts, sideFor, sideOf } from "./find";
 import { contactsFor, islandFor, ISLANDS, listed, tel, WHO, whole, type Island } from "./places";
 import { messageOf, sheetFor, type Sheet as Inquiry } from "./sheet";
 import { cut, decisions, drafts, keepDraft, keptOn, ours, pickPlace, putBack, requestOf, takenOff, usePlace, type Settled } from "./useAsk";
@@ -47,6 +47,10 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const opener = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const seen = useRef(false);
+  const still = useRef<HTMLDivElement>(null);
+  /** Preview was tapped while "Still asking about ...?" waits for an answer. */
+  const [asked, setAsked] = useState(0);
+  const shownFor = useRef(0);
   const picker = useId();
 
   useEffect(() => {
@@ -60,14 +64,27 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
     shown.current?.focus({ preventScroll: true });
   }, [preview]);
 
+  useEffect(() => {
+    // The question may come up a moment after the tap.
+    if (asked === shownFor.current || !still.current) return;
+    shownFor.current = asked;
+    still.current.scrollIntoView({ block: "center" });
+    still.current.querySelector("button")?.focus({ preventScroll: true });
+  });
+
   const place = islandFor(placeId);
   /** "No brisket, just Kraft": they can take the item they tapped off the message, and put it back. */
   const [off, setOff] = useState(() => takenOff.has(request));
   const item = off ? undefined : inquiry.product;
   const words = useDeferredValue(text);
-  // "Make that 2 cases of Sprite only", or "no Quench" after tapping Quench: they decide, and until then the item isn't in the message.
+  // "Make that 2 cases of Sprite only", or "no Quench" after tapping Quench: they decide, and the item stays in the message until they do.
   const [kept, setKept] = useState(() => keptOn.has(request));
-  const doubted = item !== undefined && !kept && leavesOut(item, theirs(words, ours.get(request) ?? (inquiry.ours ? 0 : -1), inquiry.suggest?.length ?? 0));
+  const suggested = inquiry.suggest?.length ?? 0;
+  const doubts = (now: string) => {
+    const at = ours.get(request) ?? (inquiry.ours ? 0 : -1);
+    return item !== undefined && !kept && leavesOut(item, theirs(now, at, suggested), now !== inquiry.question && (at < 0 || suggested === 0));
+  };
+  const doubted = doubts(words);
   const about = off ? [] : inquiry.about;
   // Once the item is off, the company follows the words that are left, until they pick one.
   const left = off && sideOf(searchProducts(words)) ? words : settled.read;
@@ -75,7 +92,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const several = settled.heard.length > 1 ? names(settled.heard) : undefined;
   const contacts = contactsFor(place ?? (several ? settled.heard : undefined), side);
   const offices = contacts.length > 1 ? `${whole(WHO[side])}, ${contacts.map((c) => c.office).join(" or ")}` : whole(contacts[0]?.label ?? "");
-  const message = messageOf(doubted ? [] : about, place?.name ?? several, text, `${business} · ${reply}`);
+  const message = messageOf(about, place?.name ?? several, text, `${business} · ${reply}`);
 
   // What their edits seem to change, read without holding up the typing. It's offered under the box, and nothing moves until they tap.
   const now = searchProducts(words);
@@ -96,8 +113,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   function keep() {
     keptOn.add(request);
     setKept(true);
-    if (preview) shown.current?.focus({ preventScroll: true });
-    else box.current?.focus();
+    box.current?.focus();
   }
   function takeOff(next: boolean) {
     setOff(next);
@@ -133,15 +149,16 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
     if (preview) shown.current?.focus({ preventScroll: true });
     else box.current?.focus();
   }
-  const choice = doubted && (
-    <div className="sent-too">
-      <p>Still asking about {whole(item.full ?? item.name)}?</p>
+  const inside = item !== undefined && !doubted && noToAnIngredient(words) && <p className="sent-too">Ingredients aren’t listed on this site. Check with the office before you order.</p>;
+  const choice = doubted && item && (
+    <div className="sent-too" ref={still}>
+      <p id={`${picker}-still`}>Still asking about {whole(item.full ?? item.name)}?</p>
       <div className="sent-pick">
-        <button type="button" className="kit-suggest" onClick={() => takeOff(true)}>
-          Remove it
-        </button>
-        <button type="button" className="kit-suggest" onClick={keep}>
+        <button type="button" className="kit-suggest" aria-describedby={`${picker}-still`} onClick={keep}>
           Keep it
+        </button>
+        <button type="button" className="kit-suggest" aria-describedby={`${picker}-still`} onClick={() => takeOff(true)}>
+          Remove it
         </button>
       </div>
     </div>
@@ -163,6 +180,11 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const blank = tried && !text.trim();
   function submit(e: FormEvent) {
     e.preventDefault();
+    // Every tap asks again until they answer, so the item never leaves by itself.
+    if (text.trim() && doubts(text)) {
+      setAsked((n) => n + 1);
+      return;
+    }
     if (text.trim()) return setPreview(true);
     setTried(true);
     box.current?.focus();
@@ -175,7 +197,6 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
           <p>
             <strong>Demo only. Nothing was sent.</strong> This is your message for {whole(WHO[side])}. {contacts.length > 0 ? `Suggested office${contacts.length > 1 ? "s" : ""}: ${offices}.` : "Pick your place to see which office to call."}
           </p>
-          {choice}
           {forOther && (
             <div className="sent-too">
               <p>{wanted === "both" ? <>Your question also names something from {other}.</> : <>Your question only names things from {whole(WHO[wanted])}.</>}</p>
@@ -191,6 +212,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
               </button>
             </div>
           )}
+          {inside}
           <p className="kit-message">{message}</p>
           <div className="kit-actions">
             {contacts.map((c) => (
@@ -304,6 +326,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
           )}
           <div role="status">
             {choice}
+            {inside}
             {offers.map(([label, tap]) => (
               <button
                 key={label}
