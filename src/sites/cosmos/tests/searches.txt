@@ -1374,7 +1374,7 @@ candy without mentos or mint | match (more said) | Skittles [Skittles], M&M’s 
 Hi, 3 cases Nutella and 2 cases Best Foods mayo, please advise if anything is not available | match (part missed) | Nutella, Best Foods [Real Mayonnaise, squeeze bottle; Real Mayonnaise, jar] |  |  | Ask Cosmos
 Hafa adai! We need 3 cases Best Foods mayo, 2 cases Lipton tea bags, and 4 cases Lysol spray for Tumon hotel housekeeping. Can you deliver Thursday? | match (more said) | Best Foods [Real Mayonnaise, squeeze bottle; Real Mayonnaise, jar], Lipton, Lysol [Disinfectant Spray] |  |  | Ask Cosmos
 nutella | match | Nutella |  | Nutella | Ask about Nutella
-OMO (not lavender) and Air Wick | match (more said) | OMO [Ultrafast Cleaning Liquid 98.15 oz] |  |  | Ask Cosmos
+OMO (not lavender) and Air Wick | match (more said) | OMO [Ultrafast Cleaning Liquid 98.15 oz], Air Wick |  |  | Ask Cosmos
 too much Dove here, need Lysol | match (more said) | Lysol |  |  | Ask Cosmos
 swap Dove for Lifebuoy | match (more said) | Lifebuoy |  |  | Ask Cosmos
 Lipton. Need it Friday;  thanks  a lot | match (more said) | Lipton |  |  | Ask about Lipton
@@ -2334,3 +2334,49 @@ all your candy apart from trident and mentos | match (more said) | Skittles [Ski
 candy no gum and OMO | match (more said) | Skittles [Skittles], Mentos [Mint; Strawberry; Green Apple; Rainbow], M&M’s [Chocolate; Peanut], Snickers [Snickers bar], Trolli [Classic Bears], Kinder [Bueno; Bueno White], Starburst [Original; Tropical, Sharing Size], Sour Patch Kids [Watermelon], Hershey’s [Chocolate bar], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy], Mars [Mars bar; Milky Way] |  |  | Ask Cosmos
 lysol no spray and OMO | match (more said) | Lysol [Hand soap] |  |  | Ask Cosmos
 soap no bars and axe | match (more said) | Lysol [Hand soap], Dove [Hand wash], Lifebuoy [Hand wash] |  |  | Ask Cosmos
+# Kinder and Snickers
+kinder no, snickers | match (more said) | Snickers |  |  | Ask Cosmos
+kinder not today, 2 cs snickers | match (more said) | Snickers |  |  | Ask Cosmos
+snickers no kinder 28 oz | match (more said) | Snickers |  |  | Ask Cosmos
+snickers no kinder 6 pack | match (more said) | Snickers |  |  | Ask Cosmos
+send snickers, NOT the kinder ones, those are too big | match (more said) | Snickers |  |  | Ask Cosmos
+10 snickers no kinder 5 skyflakes | match (more said) | Snickers, SkyFlakes |  |  | Ask Cosmos
+dont cancel the snickers | match | Snickers |  | Snickers | Ask about Snickers
+sub snickers for kinder | guess (more said) |  |  |  | Ask Cosmos
+we ordered kinder by mistake, wanted snickers | guess (more said) |  |  |  | Ask Cosmos
+no Kinder, if not Comfort | match (more said) | Comfort |  |  | Ask Cosmos
+snickers no, kinder | match (more said) | Kinder |  |  | Ask Cosmos
+dove no, lysol and omo | match (more said) | Lysol, OMO |  |  | Ask Cosmos
+candy no, dove | unsure (more said) |  |  |  | Ask Cosmos
+kinder no, snickers no, dove | unsure (more said) |  |  |  | Ask Cosmos
+kinder not today, snickers no kinder 28 oz | unsure (more said) |  |  |  | Ask Cosmos
+snickers, kinder no, omo | unsure (more said) |  |  |  | Ask Cosmos
+kinder bueno no kinder joy 28 oz | unsure (more said) |  |  |  | Ask Cosmos
+omo no omo 98 oz | unsure (more said) |  |  |  | Ask Cosmos
+lysol no, spray | match (more said) | Lime-A-Way [Trigger spray cleaner] |  |  | Ask Cosmos
+no kinder, those are too sweet | unsure (more said) |  |  |  | Ask Cosmos
+snickers, those are too small, need twix | guess (more said) |  |  |  | Ask Cosmos
+dont cancel the snickers, cancel the kinder | match (more said) | Snickers |  |  | Ask Cosmos
+dont forget snickers and dove | match | Snickers, Dove |  |  | Ask Cosmos
+dont drop the kinder on the way in | unsure (more said) |  |  |  | Ask Cosmos
+dont cancel it, 2 cs dove | unsure (more said) |  |  |  | Ask Cosmos
+snickers no kinder 28 | match (more said) | Snickers |  |  | Ask Cosmos
+dove no axe 24 oz and omo | unsure (more said) |  |  |  | Ask Cosmos
+snickers no kinder 6 pack, omo | unsure (more said) |  |  |  | Ask Cosmos
+no snickers, not the kinder ones either | unsure (more said) |  |  |  | Ask Cosmos
+dove no lever 2000 | match (more said) | Dove |  |  | Ask Cosmos
+lipton no trident 100 bags | match (more said) | Lipton |  |  | Ask Cosmos
+kinder not this week and snickers | unsure (more said) |  |  |  | Ask Cosmos
+skyflakes no, trix no | unsure (more said) |  |  |  | Ask Cosmos
+air wick, no lavender | unsure (more said) |  |  |  | Ask Cosmos
+air wick not lavender, omo not lavender | match (more said) | OMO [Ultrafast Cleaning Liquid 98.15 oz] |  |  | Ask Cosmos
+kinder not today and 2 cs snickers | match (more said) | Snickers |  |  | Ask Cosmos
+kinder not today | unsure (more said) |  |  |  | Ask Cosmos
+kinder not this week | unsure (more said) |  |  |  | Ask Cosmos
+snickers and kinder not today | unsure (more said) |  |  |  | Ask Cosmos
+snickers, kinder not this week | unsure (more said) |  |  |  | Ask Cosmos
+kinder not needed, just snickers | match (more said) | Snickers |  |  | Ask Cosmos
+kinder no, send snickers | match (more said) | Snickers |  |  | Ask Cosmos
+kinder no but snickers yes | match (more said) | Snickers |  |  | Ask Cosmos
+kinder not for now, snickers and dove | match (more said) | Snickers, Dove |  |  | Ask Cosmos
+is kinder no longer available, need snickers | unsure (more said) |  |  |  | Ask Cosmos

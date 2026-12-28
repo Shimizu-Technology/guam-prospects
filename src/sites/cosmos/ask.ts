@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import { olderOf, samePack, type Found } from "./found";
-import { fullName, type Brand, type Posted } from "./names";
+import { BRANDS, fullName, says, type Brand, type Posted } from "./names";
 
 export interface Question {
   title: string;
@@ -12,6 +12,8 @@ export interface Question {
   suggest?: string;
   /** The question is their own words, so Remove leaves it whole. */
   typed?: boolean;
+  /** Everything the tapped item says, or each of a brand's, to check against the words they send. */
+  rows?: string[];
 }
 
 export const AskContext = createContext<(question: Question) => void>(() => {});
@@ -32,17 +34,20 @@ const about = (close: boolean, label: string, name: string): Row[] => [[close ? 
 /** More words around a name change nothing about the match. A slip, or a part of it we don't have, does. */
 const near = (found: Found, brand?: Brand) => found.typed !== "" && (found.kind === "close" || found.read || (brand ? found.kind === "older" || found.short?.includes(brand.id) : found.missed) || Boolean(found.none ?? found.untold ?? found.unsaid ?? found.unpacked));
 
-export const askBrand = (brand: Brand, found: Found) =>
-  sheet(found.typed, about(near(found, brand), "Brand", brand.name), brand.last ? "Do you still carry this, and what does it cost?" : "Which products are in stock, and what do they cost?", `Ask about ${brand.name}`);
+export const askBrand = (brand: Brand, found: Found): Question => ({
+  ...sheet(found.typed, about(near(found, brand), "Brand", brand.name), brand.last ? "Do you still carry this, and what does it cost?" : "Which products are in stock, and what do they cost?", `Ask about ${brand.name}`),
+  rows: brand.posted.flatMap((item) => says(brand, item)),
+});
 /** A tapped row. When they asked for a different size or flavor, it's only the closest. */
-export const askItem = (brand: Brand, item: Posted, found: Found, size = item.size) => {
+export const askItem = (brand: Brand, item: Posted, found: Found, size = item.size): Question => {
   const asked = found.asked.get(brand.id);
   const other = found.typed !== "" && asked !== undefined && !(found.posted.get(brand.id) ?? []).slice(0, asked).includes(item);
   const name = fullName(brand, item);
-  return sheet(found.typed, about(near(found, brand) || other, "Item", size ? `${name}, ${size}` : name), brand.last || item.last ? "Do you still carry this, and how much is a case?" : "Is this in stock, and how much is a case?", `Ask about ${item.own ? item.name : brand.name}`);
+  const question = sheet(found.typed, about(near(found, brand) || other, "Item", size ? `${name}, ${size}` : name), brand.last || item.last ? "Do you still carry this, and how much is a case?" : "Is this in stock, and how much is a case?", `Ask about ${item.own ? item.name : brand.name}`);
+  return { ...question, rows: says(brand, item) };
 };
 /** Only ever a full name from the old catalog, because the row says it was in there. */
-export const askOlder = (name: string, found: Found) => sheet(found.typed, near(found) ? about(true, "", `${name} (older catalog)`) : about(false, "Older catalog", name), "This was in an older catalog of yours. Do you still carry it?", `Ask about ${name}`);
+export const askOlder = (name: string, found: Found): Question => ({ ...sheet(found.typed, near(found) ? about(true, "", `${name} (older catalog)`) : about(false, "Older catalog", name), "This was in an older catalog of yours. Do you still carry it?", `Ask about ${name}`), rows: [`${BRANDS.find((brand) => olderOf(brand).includes(name))?.name ?? ""} ${name}`] });
 export const askText = (typed: string, ours = "What’s in stock, and what does it cost?") => sheet(typed, [], ours);
 const a = (what: string) => `${/^[aeiou]/i.test(what) ? "an" : "a"} ${what} display`;
 export const askDisplay = (typed = "", subject?: string) => sheet(typed, typed ? [] : [["About", "A display for our store"]], "Which brands could we put on display, and what would you need from us?", subject ? `Ask about ${a(subject)}` : typed ? undefined : "Ask about a display");

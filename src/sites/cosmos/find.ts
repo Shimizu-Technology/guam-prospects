@@ -3,7 +3,7 @@ import { refusals, ruledOut } from "../../kit/guard";
 import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold } from "../../kit/search";
-import { BRANDS, fullName, type AisleId, type Brand, type Posted } from "./names";
+import { BRANDS, fullName, says, type AisleId, type Brand, type Posted } from "./names";
 import { samePack, START, type Found, type Kind } from "./found";
 import { companyOf, makerOf, makerOfOlder } from "./makers";
 import { OLDER } from "./older";
@@ -1269,6 +1269,16 @@ const justOne = (all: string, start: string, what: string, want: string, at: num
   const same = wanted.size === every.size && !(pieces(want).every(brand) && !pieces(what).some(brand));
   return shared === 0 || (shared === wanted.size && !same) ? `${start}${at === 0 && start === "" ? "only" : "need"} ${want}` : all;
 };
+/** The brands in a few plain words, when there's nothing in them but names. */
+const namesIn = (text: string) => { const all = pieces(text).map((one) => nameAt(tokens(one), 0)?.name); return onlyGoods(text) && all.every((name) => name && "card" in name) ? all.flatMap((name) => (name && "card" in name ? [name.card.brand.id] : [])) : []; };
+const AWAY = "(?:no|not (?:today|now|needed|this (?:time|week|month|round|order)|for (?:now|us)))";
+/** "Kinder no, Snickers", "Kinder not today, 2 cs Snickers". Not "Skittles, Kinder not needed, 2 cs Snickers", which may be about both. */
+const NAME_NO = new RegExp(`(?<=^|[.;!?\\n] *)([^ .,;:!?\\n][^.,;:!?\\n]{1,39}?) ${AWAY} *([.,;!?\\n]|(?:and|but)\\b) *(?=\\S)`, "gi");
+/** "Snickers no Kinder 28 oz", "10 Snickers no Kinder 5 SkyFlakes": what follows the name is about the rest. */
+const NO_THEN = /(\bno (?:the |any )?)([^.,;:!?\n\d]{2,40}?) (\d[^.,;:!?\n]*)$/i;
+/** "Snickers, not the Kinder ones, those are too big". */
+const WHY_NOT = /(\b(?:no|not|without|skip)\b[^.,;!?\n]{2,40}?)(?: ones?)?,? +(?:those|these|they|that|it)(?:[’']?(?:s|re)| is| are| was| were)? (?:way |just |a bit |much )*too [a-z]+(?= *(?:[.;!?\n]|$))/gi;
+const DONT_CANCEL = /\b(?:(?:please|pls) )?(?:do not|don[’']?t) (?:cancel|skip|drop|remove|forget|leave (?:out|off)|scratch) (?:the |my |our )?([^.,;:!?\n]{2,40}?)(?= *(?:[.,;!?\n]|$)| (?:please|pls)\b)/gi;
 /** What an order says about last time, a second choice or something that can wait, put as what they want now. */
 function wanted(whole: string): string {
   // "Soap except Dove or any other bar soap": the kit carries the "no" past the "or". It also reads "out of space for Axe", "my other guy brings the Axe" and "(x Axe)".
@@ -1280,6 +1290,20 @@ function wanted(whole: string): string {
   const same = /\b(?:same|again|repeat|more|another|usual)\b/i.test(typed);
   const both = pieces(now).map(key);
   return (last && !same && onlyGoods(before) && asks(now) ? `${typed.slice(0, last.index)}${last[1]}${now}${noneOf(before).split(",").filter((one) => !both.includes(key(one.replace(/^ *no /, "")))).join(",")}${typed.slice(last.index + last[0].length)}` : typed)
+    .replace(DONT_CANCEL, (all, what: string) => (namesIn(what).length > 0 ? `need ${what}` : all))
+    .replace(WHY_NOT, "$1")
+    .replace(NAME_NO, (all, what: string, end: string, at: number, whole: string) => {
+      // "Lysol no, spray" may be "Lysol, no spray", so the next thing has to be a brand.
+      const rest = whole.slice(at + all.length);
+      if (new RegExp(`^[^.;!?\\n]* ${AWAY} *(?:[.,;!?\\n]|$)`, "i").test(rest)) return all;
+      const [next = ""] = rest.replace(/^(?:(?:and|but|just|only|we|i|need|want|send|get|please|pls)\b *)*/i, "").split(/[.,;!?\n]| (?:no|not|without)\b/);
+      return namesIn(what).length > 0 && namesIn(next).length > 0 ? `no ${what}${/\w/.test(end) ? "," : end} need ` : all;
+    })
+    .replace(NO_THEN, (all, no: string, what: string, rest: string, at: number, whole: string) => {
+      const [out, before] = [namesIn(what), namesIn(whole.slice(0, at).replace(/[ ,]+$/, ""))];
+      if (out.length === 0 || before.length === 0 || before.some((id) => out.includes(id))) return all;
+      return namesIn(rest).length > 0 ? `${no}${what}, need ${rest}` : new RegExp(`^${MANY}$`, "i").test(rest) || /^\d[\d.]* ?-?(?:fl )?(?:oz|ounces?|g|grams?|kg|lbs?|ml|l|ct|count|pk|packs?|pcs?)$/i.test(rest) ? `${no}${what}` : all;
+    })
     // "We run a mini mart": who's asking, and no Mini Burger.
     .replace(/\bmini[ -]?marts?\b/gi, "store")
     // "We don't have time to call", "don't have a PO yet".
@@ -1671,10 +1695,10 @@ function packed(found: Found): Found {
   const rows = found.brands.flatMap(({ id }) => (found.posted.get(id) ?? []).slice(0, found.asked.get(id)));
   return rows.every(({ name, size = "" }) => SAYS_PACK.test(`${name} ${size}`)) ? found : { ...found, left: true, unpacked: true };
 }
-/** Everything a row says: whose it is, its name, size, scents and kind. Every Mentos is "mints", whatever its flavor. */
-const says = (brand: Brand, item: Posted) => [brand.name, item.name, item.size, item.kinds, brand.is, brand.id === "mentos" ? "" : item.is].filter(Boolean).join(" ");
+/** "Skittles" is some of "candy". "Dove" is none of "Axe", and there the "no" has to stay. */
+const sameThing = (what: string, want: string) => { const every = new Set(pieces(what).flatMap((one) => [...rowsOf(one)])); return pieces(want).some((one) => [...rowsOf(one)].some((row) => every.has(row))); };
 /** What the last check reads: their words, with "no candy, just Skittles" put as what they'd take. */
-const theirWords = (typed: string) => typed.replace(/\bSt\.(?= ?I)/gi, "St").replace(JUST, justOne);
+const theirWords = (typed: string) => typed.replace(/\bSt\.(?= ?I)/gi, "St").replace(JUST, (...at: Parameters<typeof justOne>) => (sameThing(at[2], at[3]) ? justOne(...at) : at[0]));
 /**
  * The last step before anything shows. Whatever was read above, no row stays that says something they turned down.
  * It only takes away. With nothing left, their words go to Cosmos.
@@ -1682,30 +1706,38 @@ const theirWords = (typed: string) => typed.replace(/\bSt\.(?= ?I)/gi, "St").rep
 function lastCheck(found: Found, typing = false): Found {
   const text = theirWords(found.typed);
   if (found.typed === "" || refusals(text).refused.length === 0) return found;
-  const gone = (card: Brand, items: Posted[]) => new Set(items.filter((item) => ruledOut(text, says(card, item), typing)));
+  const out = (row: string) => ruledOut(text, row, typing);
+  // Air Wick comes in five scents under one name. "OMO (not lavender) and Air Wick" leaves the other four.
+  const left = (card: Brand, item: Posted): Posted[] => {
+    const rows = says(card, item);
+    const kinds = item.kinds?.split(", ").filter((_, i) => !out(rows[i]!));
+    return rows.every(out) ? [] : kinds && kinds.length < rows.length ? [{ ...item, kinds: kinds.join(", ") }] : [item];
+  };
   const [posted, asked] = [new Map(found.posted), new Map(found.asked)];
   const brands = found.brands.filter((brand) => {
     const items = found.posted.get(brand.id) ?? brand.posted;
-    const out = gone(brand, items);
-    if (out.size === 0) return true;
-    const wanted = items.slice(0, found.asked.get(brand.id)).filter((item) => !out.has(item));
-    posted.set(brand.id, items.filter((item) => !out.has(item)));
-    asked.set(brand.id, wanted.length);
+    const rest = items.flatMap((item) => left(brand, item));
+    if (rest.length === items.length && rest.every((item, i) => item === items[i])) return true;
+    const wanted = items.slice(0, found.asked.get(brand.id)).flatMap((item) => left(brand, item));
+    posted.set(brand.id, rest);
+    if (rest.length < items.length) asked.set(brand.id, wanted.length);
     return wanted.length > 0;
   });
-  const kept = (name: string) => !ruledOut(text, `${BRANDS.find(({ id }) => OLDER.some((one) => one.name === name && one.under === id))?.name ?? ""} ${name}`, typing);
+  const kept = (name: string) => !out(`${BRANDS.find(({ id }) => OLDER.some((one) => one.name === name && one.under === id))?.name ?? ""} ${name}`);
   const [older, more] = [found.older.filter(kept), found.more.filter(kept)];
   const guess = found.guess && lastCheck(found.guess, typing);
   const offered = found.offer && BRANDS.find(({ id }) => id === found.offer!.id);
-  const offer = offered && gone(offered, offered.posted).size === offered.posted.length ? undefined : found.offer;
+  const offer = offered?.posted.every((item) => says(offered, item).every(out)) ? undefined : found.offer;
   const same = brands.every(({ id }) => posted.get(id) === found.posted.get(id)) && brands.length === found.brands.length && older.length === found.older.length;
   const rest: Found = { ...found, more, offer, guess: guess?.kind === "unsure" ? undefined : guess };
   if (same) return rest;
   if (brands.length + older.length === 0) return { ...START, kind: found.kind === "diet" ? "diet" : "unsure", brands: [], posted: new Map(), left: true, ruled: true, typed: found.typed };
-  // "OMO (not lavender) and Air Wick": Air Wick's one name here says lavender, so it's named as not matched.
-  const lost = found.brands.filter((brand) => !brands.includes(brand) && fold(found.typed).includes(fold(brand.name)) && !ruledOut(text, brand.name, typing)).map(({ name }) => name);
+  // A brand they named that's gone for some other word on it is named as not matched.
+  const lost = found.brands.filter((brand) => !brands.includes(brand) && fold(found.typed).includes(fold(brand.name)) && !out(brand.name)).map(({ name }) => name);
   return { ...rest, kind: found.kind === "all" ? "match" : brands.length === 0 && found.kind !== "diet" ? "older" : found.kind, brands, posted, asked, older, left: true, ruled: true, named: false, called: undefined, ...(lost.length > 0 && { lost: each([...(found.lost ?? []), ...lost]) }) };
 }
+/** Whether the words now in the message turn down what they tapped. `rows` is everything it says. */
+export const refuses = (typed: string, rows: string[]) => rows.length > 0 && rows.every((row) => ruledOut(theirWords(typed), row));
 export const find = (typed: string): Found => lastCheck(settled(typed));
 function settled(typed: string): Found {
   const found = packed(answered(typed));

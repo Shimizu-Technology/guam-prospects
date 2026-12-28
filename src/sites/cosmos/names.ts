@@ -46,6 +46,10 @@ const BANNER = { last: "On Cosmos’s home page, fall 2025" };
 const HOME_PAGE = { last: "On Cosmos’s home page" };
 const b = (id: string, name: string, aisle: AisleId, about: Partial<Pick<Brand, "also" | "slips" | "is" | "last">>, ...posted: Posted[]): Brand => ({ id, name, aisle, also: "", slips: "", is: "", ...about, posted });
 
+/** Everything a row says: whose it is, its name, size, scent and kind. One that comes in several scents is a row for each. Every Mentos is "mints", whatever its flavor. */
+export const says = (brand: Brand, item: Posted): string[] =>
+  (item.kinds?.split(", ") ?? [""]).map((kind) => [brand.name, item.name, item.size, kind, brand.is, brand.id === "mentos" ? "" : item.is].filter(Boolean).join(" "));
+
 const CEREAL = "cereal breakfast";
 
 /** In the order they stand on the wall: mixed, so any screenful shows the range. */

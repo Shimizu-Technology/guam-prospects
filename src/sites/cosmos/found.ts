@@ -92,6 +92,8 @@ type Find = (typed: string) => Found;
 interface Reader {
   find: Find;
   soFar: Find;
+  /** Whether these words turn down everything in `rows`. */
+  refuses: (typed: string, rows: string[]) => boolean;
 }
 let loaded: Reader | undefined;
 let loading: Promise<void> | undefined;
@@ -111,8 +113,8 @@ const safely = (find: Find): Find => (typed) => {
 };
 const load = () =>
   (loading ??= again().then(
-    ({ find, soFar }) => {
-      loaded = { find: safely(find), soFar: safely(soFar) };
+    ({ find, soFar, refuses }) => {
+      loaded = { find: safely(find), soFar: safely(soFar), refuses };
     },
     () => {
       // The next letter typed tries again.
@@ -121,7 +123,7 @@ const load = () =>
     },
   ));
 const waiting = (why: Found["waiting"]): Find => (typed) => (typed ? { ...START, waiting: why, left: !BRANDS.some(({ name }) => name === typed), typed } : START);
-const both = (find: Find): Reader => ({ find, soFar: find });
+const both = (find: Find): Reader => ({ find, soFar: find, refuses: () => false });
 const wait = both(waiting("loading"));
 const failed = both(waiting("failed"));
 /** This long without a new letter, and they've stopped typing. */
@@ -152,6 +154,16 @@ export function useFind(typed: string): { find: Find; done: (typed?: string) => 
   }, [typed]);
   const done = useCallback((words = typed) => setStill(words), [typed]);
   return { find: still === typed ? reader.find : reader.soFar, done };
+}
+
+/** For the message: it's asked again whenever they go to the preview, so it only needs the search to be in by then. */
+export function refused(typed: string, rows: string[]): boolean {
+  void load();
+  try {
+    return loaded?.refuses(typed, rows) ?? false;
+  } catch {
+    return false;
+  }
 }
 
 /** Enter pressed before the search was in: the button it moved to is about to change, so it moves again once the answer is there. */

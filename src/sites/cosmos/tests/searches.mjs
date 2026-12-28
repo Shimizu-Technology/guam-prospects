@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { answer, site } from "./load.mjs";
 
-const { find, soFar, said, fullName, drawingOf, only, mainAsk, askItem, askOlder, askBrand, status, BRANDS, OLDER, OTHERS, fold } = site;
+const { find, soFar, refuses, said, fullName, drawingOf, only, mainAsk, askItem, askOlder, askBrand, status, BRANDS, OLDER, OTHERS, fold } = site;
 const lines = (file) => readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf8").split("\n").filter((line) => line && !line.startsWith("# "));
 
 const wrong = [];
@@ -1251,6 +1251,19 @@ function carriesOn() {
   }
 }
 
+/** Words changed in the message after a tap: the sheet asks again when they turn down what was tapped, and not otherwise. */
+function tapped() {
+  part = "turned down after a tap";
+  counts[part] = 0;
+  const same = (text, rows, right) => { counts[part] += 1; if (refuses(text, rows) !== right) wrong.push(`${part}: ${text}: should ${right ? "" : "not "}ask again about ${rows[0]}`); };
+  for (const brand of BRANDS) {
+    const { rows } = askBrand(brand, find(""));
+    const other = brand.id === "dove" ? "Lysol" : "Dove";
+    for (const text of [`no ${brand.name}, just ${other}`, `not ${brand.name} please, send ${other}`]) same(text, rows, true);
+    for (const text of ["2 cases by Friday", `3 cases ${brand.name} please`, "no rush", `no ${other}`]) same(text, rows, false);
+  }
+}
+
 /** By every way in, the question is exactly what was typed. And no answer claims a match. */
 function exact() {
   part = "exact words";
@@ -1323,6 +1336,7 @@ if (asked) {
   kindsToo();
   long();
   exact();
+  tapped();
   for (const line of new Set(wrong)) console.error(`${line}\n`);
   for (const [name, count] of Object.entries(counts)) console.log(`${name}: ${count - wrong.filter((line) => line.startsWith(`${name}: `)).length} of ${count}`);
   if (wrong.length > 0) process.exitCode = 1;

@@ -11,7 +11,7 @@ import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loo
 import { DetergentDisplay, Endcap } from "./Displays";
 import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
-import { only, shownIf, useEntered, useFind, type Found } from "./found";
+import { only, refused, shownIf, useEntered, useFind, type Found } from "./found";
 import { AISLES, byId, CONTACT, type AisleId, type Brand, type Posted } from "./names";
 import { NumberShelf, Pack, PackDefs } from "./Packs";
 import { drawingOf, sizeOf } from "./sizes";
@@ -99,7 +99,7 @@ function Frame({ children }: { children: ReactNode }) {
       </ConceptShell>
       {question && (
         <div data-site="cosmos" className="cz-ask">
-          <AskSheet key={question.title} title={question.title} about={question.about} question={question.question} messageLabel={question.label} suggest={question.suggest} typed={question.typed} contact={CONTACT} onClose={() => setQuestion(null)} />
+          <AskSheet key={question.title} title={question.title} about={question.about} question={question.question} messageLabel={question.label} suggest={question.suggest} typed={question.typed} refused={(text) => refused(text, question.rows ?? [])} contact={CONTACT} onClose={() => setQuestion(null)} />
           <PutBack key={JSON.stringify(question)} />
         </div>
       )}
