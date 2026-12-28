@@ -2903,6 +2903,8 @@ const WHY = new RegExp(
 );
 /** "100 per box" is one way to pack, not a thing of its own, and "foil pans full deep, lids for them" is pans with their lids. */
 const JOINED: [RegExp, string][] = [
+  // Two words for one thing, so a no takes both.
+  [/(?<=\b(?:no|not|without|skip|on)\b[^\n]*)\bhair net(s?)\b|\bhair net(s?)\b(?=[^\n]*\b(?:no|not)\b)/gi, "hairnet$1$2"],
   [/\bnot needed (?:this time|this week|this month|right now|for now|today)\b/gi, "not needed"],
   [/(^|[.;\n]\s*)no,? thanks? (?:on|to|for) ([^,;.\n]+), ([^,;.\n]+?) (?:please|pls|plz)(?=\s*(?:$|[.;\n]))/gi, "$1$3, no $2"],
   [/\bno,? thanks? (?:on|to|for) (?=[a-z])/gi, "no "],
