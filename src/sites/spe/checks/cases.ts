@@ -3078,7 +3078,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["2 cs panko - my partner says no tempura flour", "nothing · left out"],
   ["chopsticks yes, bento boxes nah", "kitchen"],
   ["soy sauce 4, ponzu 0", "soy"],
-  ["we stopped selling natto, tofu 6 cs still good", "nothing · left out"],
+  ["we stopped selling natto, tofu 6 cs still good", "tofu as Tofu"],
   ["need slippers and towels, rooms don't need shampoo anymore", "nothing · left out"],
   ["drop soba from the standing order, keep ramen", "nothing · left out"],
   ["shrimp 2 cs no wait make that scallops", "nothing · left out"],

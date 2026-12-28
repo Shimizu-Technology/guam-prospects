@@ -1635,26 +1635,19 @@ export function search(query: string): Result {
   }
 }
 
-/** A "no" the kit's net would hang on the wrong word, put where it belongs: list dashes, "if not udon", "natto no, miso yes", and the の in "Marukome no miso". */
-function forGuard(typed: string): string {
-  const lines = typed.split("\n").filter((row) => row.trim());
-  const text = lines.length > 1 && lines.every((row) => /^\s*[-–—•*]\s*\S/.test(row)) ? lines.map((row) => row.replace(/^\s*[-–—•*]\s*/, "")).join("\n") : typed;
-  return text
-    .replace(/\bif (?:not|no)\b/gi, "or")
-    .replace(/(^|[,;.\n]\s*)([a-z][a-z' ]*?) no(?=\s*[,;.\n])/gi, (whole, lead: string, name: string) => (goodsIn(name).length && !refuses(name) ? `${lead}no ${name}` : whole))
-    .replace(/([a-z]+) no (?=[a-z])/gi, (whole, name: string) => (MAKERS.has(squeeze(name)) ? `${name} ` : whole));
-}
+/** "Marukome no miso" is Marukome's miso, and the kit's net would read a no in it. */
+const forGuard = (typed: string) => typed.replace(/([a-z]+) no (?=[a-z])/gi, (whole, name: string) => (MAKERS.has(squeeze(name)) ? `${name} ` : whole));
 /**
  * The kit's net, after everything of ours: no card, picture or name that a no in their words covers, one kind at a time.
  * A card with a wanted kind on it too goes by that one. It reads English only; the Japanese is all above.
  */
-export function lastCheck(typed: string, result: Result): Result {
+export function lastCheck(typed: string, result: Result, typing = false): Result {
   if (!(result.found.length || result.held?.length)) return result;
   const said = forGuard(typed);
   if (!refusals(said).refused.length) return result;
   const keep = (rows: Found[]) => rows.flatMap((one) => {
     const own = "line" in one.subject ? one.subject : undefined;
-    const no = (text: string) => ruledOut(said, text);
+    const no = (text: string) => ruledOut(said, text, typing);
     const kinds = (text?: Pair) => (text ? printed(text.en).split(/,|&|\band\b/).map((kind) => kind.trim()).filter(Boolean) : []);
     const name = own?.bare ? "" : printed(one.line.name.en);
     const names = [...(own?.as?.split(", ") ?? []), ...(own?.bare ? [] : [name, ...kinds(one.line.name)])];

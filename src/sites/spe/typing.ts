@@ -55,7 +55,7 @@ export function soFar(query: string): Result {
   const read = search(query);
   const together = (rows: Found[], lines: Listed[], text?: string): Result => {
     const more = lines.filter((line) => !rows.some((one) => one.line.id === line.id)).map((line) => ({ line, subject: { line: line.id, ...(text ? { text } : {}) } as Subject }));
-    return lastCheck(typed, { found: [...rows, ...more], other: read.other, exact: true });
+    return lastCheck(typed, { found: [...rows, ...more], other: read.other, exact: true }, true);
   };
   // "-udon" is a no.
   const whole = /(?:^|\s)[-–−]/.test(typed) ? [] : startsWith(typed);
