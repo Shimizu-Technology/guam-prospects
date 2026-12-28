@@ -162,6 +162,12 @@ const CASES = {
   "taro 10, matcha 20": [[], ["Taro", "Matcha"]],
   "sprite, fanta not needed": [["Fanta"], ["Sprite"]],
   "ribeye and tri tip, no ground beef. brisket not needed": [["Ground beef", "Brisket"], ["Ribeye", "Tri tip"]],
+  "lysol 12 cans by dec 30": [[], ["Lysol spray"]],
+  "dove no lever 2000": [["Lever 2000"], ["Dove"]],
+  "matcha 5 lb by 10": [[], ["Matcha"]],
+  "coke 0, sprite": [[], ["Coke Zero", "Sprite"]],
+  "drop off 4 cs napkins": [[], ["Off-fold napkins"]],
+  "gloves, no large": [["Gloves, large"], ["Gloves, X-Large", "Gloves, extra large", "Gloves, medium"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };

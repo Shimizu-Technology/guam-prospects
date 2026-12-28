@@ -12,7 +12,7 @@ import { spellNo } from "./diet.ts";
 const NO = new RegExp(
   "\\b(?:(?<!\\b(?:have|has|had|got|is|are|theres|there was) )no(?= more\\b)|no(?! (?:more\\b|rush|hurry|problem|prob|worries|biggie|idea|clue|matter|thanks|thank|later|need to|more than|less than|longer|one|preference|time|reply|answer|response)\\b)|" +
     "not(?! (?:sure|only|just|certain|too|so|much|later|before|until|yet|picky|urgent|a rush|in a|bad|a problem|have|get|got|a big|a huge|a large)\\b)|none of|never|without|w o|except(?:ing)?(?: for)?|excluding|exclude|" +
-    "minus|hold(?: off(?: on)?)?(?: the| all)(?= )|hold off on|skip(?:ping)?|leave (?:out|off)|leaving out|omit|nix|scratch|ditch|drop|remove|cancel|avoid|other than|instead of|rather than|in place of|" +
+    "minus|hold(?: off(?: on)?)?(?: the| all)(?= )|hold off on|skip(?:ping)?|leave (?:out|off)|leaving out|omit|nix|scratch|ditch|drop(?! off)|remove|cancel|avoid|other than|instead of|rather than|in place of|" +
     "(?:any|every|all)(?:thing)?(?: \\w+){0,2} but|(?:do not|dont|does not|doesnt|cant|cannot|wont)(?: (?:want|need|like|send|include|add|bring|give|use|take|eat|do|carry|stock|sell))+(?: (?:me|us|any|the|more))*)\\b",
   "g",
 );
@@ -74,6 +74,7 @@ const clean = (text: string) =>
     spellNo(text)
       .replace(/['\u2019\u2018`\u00b4]/g, "")
       .replace(/\bnon[ -]fat\b/g, "nonfat")
+      .replace(/\b(x{1,3}|extra)[ -]?(large|small)\b/g, "$1$2")
       .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
       .replace(/(^|[\s(,;:])[-\u2212\u2013](?=[a-z]{3})/g, "$1no ")
       .replace(/(?<=[a-z])[-/&+](?=[a-z])/g, " ")
@@ -101,7 +102,7 @@ const unsaid = (text: string) => {
   return text
     .replace(/\b(?:(?:i|we) (?:have|got) )?no (?:need|use|room|space) for (?=[a-z])/g, "no ")
     // "Taro not today", "taro is a no", "taro - 0"
-    .replace(/([^,;.!?()]*[a-z]{3}[^,;.!?()]*?)(?: not (?:today|tomorrow|now|yet|this (?:week|month|time|order))|(?: (?:is|are))? not (?:needed|wanted|required)(?: (?:today|this (?:week|month|time)))?| (?:is|are) (?:a )?no(?: go)?(?: (?:today|this (?:week|month|time)))?| ?[-:x]? ?0)(?=\s*(?:[,;.!?()]|$))/g, (all, about: string) => (/\b(?:why|is|are|do|did|have|can|if)\b/.test(about) ? all : no(about)))
+    .replace(/([^,;.!?()]*[a-z]{3}[^,;.!?()]*?)(?: not (?:today|tomorrow|now|yet|this (?:week|month|time|order))|(?: (?:is|are))? not (?:needed|wanted|required)(?: (?:today|this (?:week|month|time)))?| (?:is|are) (?:a )?no(?: go)?(?: (?:today|this (?:week|month|time)))?| ?[-:=] ?0)(?=\s*(?:[,;.!?()]|$))/g, (all, about: string) => (/\b(?:why|is|are|do|did|have|can|if)\b/.test(about) ? all : no(about)))
     .replace(/(^|[,;.!?] ?)already (?:have|got) (?!(?:to|no|been|a|an)\b)([^,;.!?()]+?)(?= (?:and|but|so) (?:i |we )?(?:need|want|just|only|send)|[,;.!?()]|$)/g, (_, start: string, about: string) => `${start}${no(about)}`)
     .replace(/([^,;.!?()]*[a-z][^,;.!?()]*?) (?:can|could|will have to|has to|have to) wait\b/g, (_, about: string) => no(about))
     .replace(new RegExp(`\\b(?:${SELF} )?(?:accidentally |already )?(?:ordered|got|bought|sent|sent us|sent me) ([^,;.!?()]+?) by (?:mistake|accident)\\b`, "g"), (_, about: string) => no(about))
