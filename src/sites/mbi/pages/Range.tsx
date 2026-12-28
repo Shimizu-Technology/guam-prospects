@@ -366,9 +366,9 @@ export function RangePage() {
 
   return (
     <div className="mbi-range">
-      {/* The picture shows pizza and tea, whatever they ruled out, so a search is on plain yellow. */}
+      {/* The picture shows pizza and tea, whatever they ruled out, so a search closes it. */}
       <div className="mbi-band" data-search={typed !== "" || undefined}>
-        <Painting name="range" width={1600} height={160} priority="high" />
+        <Painting name="range" narrow="range-phone" width={1600} height={160} priority="high" />
       </div>
       <h1 className="mbi-title">
         <span className="mbi-wrap">What we carry</span>

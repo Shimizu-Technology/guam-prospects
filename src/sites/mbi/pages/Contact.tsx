@@ -12,7 +12,7 @@ export function ContactPage() {
   return (
     <>
       <div className="mbi-band" data-shows="contact">
-        <Painting name="contact" width={1600} height={267} priority="high" />
+        <Painting name="contact" narrow="contact-phone" width={1600} height={267} priority="high" />
       </div>
       <h1 className="mbi-title">
         <span className="mbi-wrap">Call the island you’re on</span>
