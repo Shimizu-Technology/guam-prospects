@@ -32,7 +32,7 @@ await build({
     },
   ],
 });
-const { partsToShow, splitOrder, withoutHeading, findWanted, safely, caught, hidden, lessRefused, turnsDown, asTyped, alsoCalled, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, openNow, daySays, goneSays, unclearSays, unlistedSays, oneOf, catalog } = await import(pathToFileURL(file).href);
+const { partsToShow, splitOrder, withoutHeading, findWanted, safely, caught, hidden, lessRefused, turnsDown, asTyped, alsoCalled, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, openNow, daySays, goneSays, unclearSays, unlistedSays, askToo, othersSay, tornSays, oneOf, catalog } = await import(pathToFileURL(file).href);
 rmSync(path.dirname(file), { recursive: true });
 const all = catalog.items.map((item) => {
   const words = wordsFor(item);
@@ -125,19 +125,22 @@ let answered = 0;
 function spoken(typed, a) {
   answered += 1;
   const n = a.lines.length;
-  const says = heading(a);
-  const allowed = [`${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}`, ...(a.browse ? [WHOLE_LIST(n)] : []), ...HEADINGS];
+  // What's for a person to answer comes after the count, word for word, and so does an item they both asked for and left out.
+  const after = [a.ask && askToo(a.ask), a.torn && tornSays(a.torn)].filter(Boolean);
+  const says = after.reduce((s, end) => (s === end ? "" : s.endsWith(` ${end}`) ? s.slice(0, -end.length - 1).replace(/(items?|brands?)\.$/, "$1") : s), heading(a));
+  if (a.torn && (says === "" || /^(?:[\d,]+ items?|Lines for (?:one item|both of the others|the others)\.)$/.test(says))) return a.torn.every((name) => typed.includes(name)) ? "" : `asks about “${a.torn}”`;
+  const allowed = [`${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}`, ...(a.browse ? [WHOLE_LIST(n)] : []), ...(a.others ? [othersSay(n, a.others)] : []), ...HEADINGS];
   const clear = letters(a.unclear ?? "").every((w) => letters(typed).includes(w)) && a.unclear && [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].some((k) => says.replace(/^(?:Lines for (?:one item|both items|all (?:\w+)|\d+ of \d+)|[\d,]+ items?)\. /, "") === unclearSays(a.unclear, k));
   if (a.gone ? says !== goneSays(a.gone) : clear ? false : a.kind === "order" ? !ORDER.test(says) && !HEADINGS.includes(says) && !(a.parts.length === 1 && MISSED.test(says)) && !(a.parts.filter((p) => p.kind !== "note").length === 1 && /^[\d,]+ items?$/.test(says)) : !allowed.includes(says) && !(a.missed && MISSED.test(says))) return `says “${says}”`;
   if (a.facts.some((f) => !FACTS.includes(f))) return `says “${a.facts.join(" ")}”`;
   if (a.kind === "all" && n === 0) return "no items, and says it understood";
   if (new Set([...a.lines, ...a.close]).size < a.lines.length + a.close.length) return "a line twice";
   if (a.kind === "order") {
-    const odd = a.parts.find((p) => (p.gone ? partSays(p) !== goneSays(p.gone) : !PARTS.test(partSays(p))) || !p.typed.trim() || new Set(p.lines).size < p.lines.length);
+    const odd = a.parts.find((p) => (p.gone ? partSays(p) !== goneSays(p.gone) : !PARTS.test(p.ask && p.lines.length > 0 ? partSays(p).replace(` ${askToo(p.ask)}`, "").replace(/(items?)\.$/, "$1") : partSays(p))) || !p.typed.trim() || new Set(p.lines).size < p.lines.length);
     if (odd) return `part “${odd.typed}” says “${partSays(odd)}”`;
     const has = new Set([...a.parts.map((p) => p.typed), ...a.leftOut].flatMap(letters));
     // "Fruit platter:" is what it's for, and "both frozen" is said of each. Both are in the message.
-    const lost = letters(withoutHeading(typed.replace(/ 4 da weekend$|, [a-z ]+ - 0(?=,)|, don't be late$/, "").replace(/ if you have them$|^not a huge order,? (?:just )?|\bin (?=12oz$)/, "").replace(/^besides (.+?),? we (?:also )?need (.+?)(?: too)?$/, "$1, $2").replace(/^(.+) if you have it, if not |^(.+) if no (?=[a-z])/, "$1$2, ")).replace(/^(?:Mosa's|P\.O\. 4471|Guam Reef Hotel) - |\bnot just\b/g, "").replace(/^good afternoon! /, "").replace(/, call before delivery - ask for Joe$|\. Invoice to Joe's Diner$| Call Mike\.$|, no substitutes$/, "").replace(/ ?Opening Jan 15\.| - Ben$| ?-? ?\(?Joe(?: (?:@|at) Proa\)?)?$|(?:, deliver)? to 123 Marine Corps Dr(?: Tamuning\. -Ann)?$|\bcouple\b|\bsend over\b|\bguys\b|\bmorning\b| to our restaurant tomorrow morning\?|\bqty:? /g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
+    const lost = letters(withoutHeading(typed.replace(/ 4 da weekend$|, [a-z ]+ - 0(?=,)|, don't be late$/, "").replace(/ if you have them$|^not a huge order,? (?:just )?|\bin (?=12oz$)/, "").replace(/, if none then/, "").replace(/^besides (.+?),? we (?:also )?need (.+?)(?: too)?$/, "$1, $2").replace(/^(.+) if you have it, if not |^(.+) if no (?=[a-z])/, "$1$2, ")).replace(/^(?:Mosa's|P\.O\. 4471|Guam Reef Hotel) - |\bnot just\b/g, "").replace(/^good afternoon! /, "").replace(/, call before delivery - ask for Joe$|\. Invoice to Joe's Diner$| Call Mike\.$|, no substitutes$/, "").replace(/ ?Opening Jan 15\.| - Ben$| ?-? ?\(?Joe(?: (?:@|at) Proa\)?)?$|(?:, deliver)? to 123 Marine Corps Dr(?: Tamuning\. -Ann)?$|\bcouple\b|\bsend over\b|\bguys\b|\bmorning\b| to our restaurant tomorrow morning\?|\bqty:? /g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
     // When it may have been read wrong, only the pieces that read plainly are there to see.
     // A no that ruled nothing out isn't on the page. It's in the message, which is checked below.
     // "Napkins and forks are sold out here, send 2 cs" is an order for both.
@@ -650,8 +653,8 @@ group("a no still takes its rows away at once", PAIRS.flatMap(([y, x]) => [`${y}
 
 // Each against the exact row they tapped: what it's called, another thing, its size and another size.
 const TAPPED = [["102502", "jasmine rice", "coconut milk", "50 lb", "25 lb"], ["102252", "jasmine rice", "forks", "25 lb", "50 lb"], ["379802", "cocktail napkins", "forks", "60/100 ct", "40/250 ct"], ["379802", "napkins", "lunch napkins", "", ""], ["009398", "white vinegar", "jasmine rice", "128 oz", "32 oz"], ["639863", "foam cups", "forks", "16 oz", "12 oz"], ["228100", "chicken wings", "pork belly", "60 lb", "10 lb"], ["228100", "chicken wings", "chicken thighs", "", ""], ["102502", "rice", "brown rice", "", ""], ["753577", "forks", "spoons", "", ""], ["937190", "shrimp", "squid", "", ""], ["909454", "oxtail", "short ribs", "50 lb", "10 lb"]];
-const ASKS = ["I don't want X anymore", "forget X. I need 2 Y", "forget the X, 2 cases Y", "never mind the X, 2 cases Y", "actually I want the Y instead", "not this one, do you have Y?", "I changed my mind, how do I open an account instead?", "no longer need X", "no S please", "no S, just the T"];
-const STAYS = ["can I get X instead", "2 cases of X for Friday", "how much is this one", "can I get the S", "do you have X in stock", "X please, no rush", "is the S the biggest you have", "just the S, no T"];
+const ASKS = ["I don't want X anymore", "forget X. I need 2 Y", "forget the X, 2 cases Y", "never mind the X, 2 cases Y", "actually I want the Y instead", "not this one, do you have Y?", "I changed my mind, how do I open an account instead?", "no longer need X", "no S please", "no S, just the T", "2 cases of Y by Friday", "how much for Y?"];
+const STAYS = ["can I get X instead", "2 cases of X for Friday", "how much is this one", "can I get the S", "do you have X in stock", "X please, no rush", "is the S the biggest you have", "just the S, no T", "will this go with Y", "also 2 cases Y", "do you deliver to Dededo", "2 cs X"];
 const fill = (s, [, x, y, size, other]) => s.replace(/\b[XYST]\b/g, (m) => ({ X: x, Y: y, S: size, T: other })[m]);
 group("the question box asks whether they still want it, only when they've turned it down or moved on", TAPPED.flatMap((t) => [...ASKS.map((s) => [t, s, true]), ...STAYS.map((s) => [t, s, false])]).filter(([t, s]) => t[3] || !/\b[ST]\b/.test(s)), ([t, s, asks]) => {
   const line = all.find((l) => l.itemNumber === t[0]);

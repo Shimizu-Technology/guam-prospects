@@ -278,7 +278,7 @@ const SAME: Names[] = [
   [/^CORN (WHOLE|CREAM)/, "canned corn"],
   [/^CORN (YOUNG|WHOLE BABY)/, "baby corn"],
   [/^CORN CREAM/, "creamed corn, cream corn"],
-  [/^TUNA (?!SNACK)/, "canned tuna"],
+  [/^TUNA (?!SNACK)/, "canned tuna, ahi, ahi tuna"],
   [/^SARDINE/, "canned sardines"],
   [/^SALMON (PINK|RED)/, "canned salmon"],
   [/ANCHOVIE/, "anchovy"],

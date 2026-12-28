@@ -1,4 +1,4 @@
-import type { Found, Gone, OrderPart } from "./find";
+import type { AskToo, Found, Gone, OrderPart } from "./find";
 
 /**
  * Everything the search can say. The rows show what's printed, so nothing here says what an item is, isn't,
@@ -48,8 +48,16 @@ export const othersSay = (n: number, name: string) => `${n} ${n === 1 ? `${oneOf
 /** The brand they don't want isn't one of ours. */
 export const unlistedSays = (brands: string[]) => `We don’t see ${brands.length < 2 ? brands.join("") : `${brands.slice(0, -1).join(", ")} or ${brands.at(-1)}`} on our list.`;
 
+/** What the rows can't settle. */
+export const askToo = ({ from, word, state }: AskToo) =>
+  [from ? "The list doesn’t print where these come from. Ask us." : "", word ? `The rest don’t print “${short(word)}”. Ask us to be sure.` : "", state ? `Ask us about “${short(state)}”.` : ""].filter(Boolean).join(" ");
+const ended = (text: string) => (/[.?!]$/.test(text) ? text : `${text}.`);
 /** What a part of an order that isn't just a count of lines says under its heading. */
-export function partSays({ kind, lines, missed, gone, cant, untold }: OrderPart): string {
+export function partSays(part: OrderPart): string {
+  const { ask } = part;
+  return ask && part.lines.length > 0 && askToo(ask) ? `${ended(sayPart(part))} ${askToo(ask)}` : sayPart(part);
+}
+function sayPart({ kind, lines, missed, gone, cant, untold }: OrderPart): string {
   if (untold && lines.length > 0 && !missed && !gone && !cant) return `${kind === "closest" ? "These come closest." : `${items(lines.length)}.`} Our list doesn’t say “${untold}” for ${lines.length === 1 ? "it" : "them"}.`;
   if (cant) return `${cantSays(cant)} It goes with your question.`;
   if (gone) return goneSays(gone);
@@ -95,7 +103,11 @@ function order(parts: OrderPart[]): string {
 }
 
 /** What the list says about the thing that was asked for. */
-export function heading({ kind, lines, parts, produce, missed, browse, gone, cant, unclear, torn, others }: Found): string {
+export function heading(found: Found): string {
+  const { ask } = found;
+  return ask && found.lines.length + found.parts.length > 0 && askToo(ask) ? `${ended(says(found))} ${askToo(ask)}` : says(found);
+}
+function says({ kind, lines, parts, produce, missed, browse, gone, cant, unclear, torn, others, ask }: Found): string {
   if (torn) {
     const got = parts.filter((p) => p.lines.length > 0).length;
     return `${lines.length > 0 ? `${items(lines.length)}. ` : got === 0 ? "" : got === 1 ? "Lines for one item. " : got === 2 ? "Lines for both of the others. " : "Lines for the others. "}${tornSays(torn)}`;
@@ -113,7 +125,7 @@ export function heading({ kind, lines, parts, produce, missed, browse, gone, can
   if (browse) return WHOLE_LIST(lines.length);
   if (kind === "order") return parts.some((p) => p.kind === "unsure") && parts.every((p) => p.lines.length === 0) ? CANT_TELL : order(parts);
   if (kind === "all") return others ? othersSay(lines.length, others) : items(lines.length);
-  if (kind === "closest") return CLOSEST;
+  if (kind === "closest") return ask ? items(lines.length) : CLOSEST;
   if (kind === "none") return produce ? PRODUCE_TOO : CANT_MATCH;
   return CANT_TELL;
 }

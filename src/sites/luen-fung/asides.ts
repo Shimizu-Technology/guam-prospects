@@ -1,0 +1,69 @@
+/** What's said around an item that isn't the item: where it's from, the state it should come in, and what to cancel. */
+
+/** Every way a country is typed, and every way a row prints it. "American" and "Italian" are kinds of cheese and dressing. */
+const COUNTRIES: [typed: string, from: string, prints: RegExp][] = [
+  ["china|chinese|prc|p\\.r\\.c\\.?", "", /\b(?:CHINA|CHINESE)\b/i],
+  ["japan|japanese", "", /\bJAPAN(?:ESE)?\b/i],
+  ["korea|korean|south korea", "", /\bKOREAN?\b/i],
+  ["taiwan|taiwanese", "", /\bTAIWAN(?:ESE)?\b/i],
+  ["thailand|thai", "", /\bTHAI(?:LAND)?\b/i],
+  ["the philippines?|philippines?|filipino", "", /\b(?:PHILIPPINES?|FILIPINO)\b/i],
+  ["vietnam|vietnamese", "", /\bVIETNAM(?:ESE)?\b/i],
+  ["poland|polish", "", /\b(?:POLAND|POLISH)\b/i],
+  ["canada|canadian", "", /\bCANAD(?:A|IAN)\b/i],
+  ["denmark|danish", "", /\b(?:DENMARK|DANISH)\b/i],
+  ["norway|norwegian", "", /\bNORW(?:AY|EGIAN)\b/i],
+  ["australia|australian", "", /\bAUSTRALIAN?\b/i],
+  ["new zealand|nz", "", /\b(?:NZ|NEW ZEALAND)\b/i],
+  ["indonesia|indonesian", "", /\bINDONESIAN?\b/i],
+  ["malaysia|malaysian", "", /\bMALAYSIAN?\b/i],
+  ["", "india|indian", /\bINDIAN?\b/i],
+  ["", "(?:the )?(?:usa|u\\.s\\.a?\\.?|us|states|united states|america)|american", /\b(?:USA|US|AMERICAN?)\b|\bU\.S\./i],
+  ["", "mexico|mexican", /\bMEXIC(?:O|AN)\b/i],
+  ["", "italy|italian", /\bITAL(?:Y|IAN)\b/i],
+  ["", "france|french", /\b(?:FRANCE|FRENCH)\b/i],
+  ["", "spain|spanish", /\b(?:SPAIN|SPANISH)\b/i],
+  ["", "germany|german", /\bGERMANY?\b/i],
+  ["", "brazil|brazilian", /\bBRAZIL(?:IAN)?\b/i],
+  ["", "chile|chilean", /\bCHILEAN\b/i],
+  ["", "ecuador", /\bECUADOR\b/i],
+];
+const ANY = COUNTRIES.map(([typed]) => typed).filter(Boolean).join("|");
+const ANY_FROM = COUNTRIES.map(([typed, from]) => from || typed).join("|");
+const OUT = "\\b(?:but +)?(?:(?:(?:that|which|whichever|as long as|if)(?: it)?(?: +(?:one|ones))? *(?:is|are|['’]s)?n?['’]?t? +)?not|(?:that|which|whichever|as long as|if)?(?: +(?:it|they))? *(?:isn['’]?t|aren['’]?t)|(?:from )?any ?(?:where|place|country) (?:but|except)|no|none|nothing|never|without|except|avoid(?:ing)?|skip|other than|anything but|any but|(?:we |i )?(?:don['’]?t|do not) (?:want|need|send|like))(?: +(?:any(?:thing)?|the|it|them|to be|being|if))*";
+const FROM = "(?: +(?:ones?|stuff|products?|brands?|things?))?(?: +(?:that(?: is|['’]s| are)?|its?|it['’]s))?(?: +(?:made|produced|grown|packed|imported|sourced|coming|product|products))* +(?:from|in|of|by)(?: +the)?";
+const AFTER = "(?: +(?:ones?|brands?|kinds?|types?|stuff|made|origin|imports?|products?|please))*";
+const STOP = "(?=\\s*(?:$|[,.;!?)\\n]|(?:and|plus|also|or|please|pls|thanks?|only)\\b))";
+const more = (one: string) => `(?:(?:\\s*,\\s*|\\s+)(?:or|nor|and|\\/)\\s+(?:from )?(?:${one})(?:[- ]made)?\\b)*`;
+const NOT_FROM = new RegExp(`[\\s,;(–—-]*${OUT}${FROM} +((?:${ANY_FROM})\\b${more(ANY_FROM)})${AFTER}\\)?${STOP}|[\\s,;(–—-]*${OUT} +((?:${ANY})(?:[- ]made)?\\b${more(ANY)})${AFTER}\\)?${STOP}`, "gi");
+/** "Non-Chinese soy sauce". */
+const NON = new RegExp(`\\bnon[- ]((?:${ANY}))(?:[- ]made)?\\b\\s*`, "gi");
+
+/** Where they don't want it from: the words, and how a row prints it. */
+export function notFrom(typed: string): { said: string[]; prints: RegExp[]; rest: string } | null {
+  const said: string[] = [];
+  const names: string[] = [];
+  const take = (all: string, a?: string, b?: string) => { said.push(all.replace(/^[\s,;(–—-]+(?:but +)?|(?: please)?[\s)]+$|(?: please)$/gi, "")); names.push(a ?? b ?? ""); return " "; };
+  const rest = typed.replace(NOT_FROM, take).replace(NON, take).replace(/ {2,}/g, " ").replace(/ +(?=[,;.])/g, "").trim();
+  if (names.length === 0) return null;
+  const prints = COUNTRIES.filter(([one, from]) => names.some((name) => new RegExp(`\\b(?:${[one, from].filter(Boolean).join("|")})(?![a-z])`, "i").test(name))).map(([, , is]) => is);
+  return { said, prints, rest };
+}
+/** Whether a row prints any country at all. */
+export const printsFrom = (row: string) => COUNTRIES.some(([, , is]) => is.test(row));
+
+/** "No broken bags" is how it should arrive, and no list can say so. It's something to ask. */
+const CONDITION = /[\s,;(–—-]*\b(?:but +)?((?:no|not|without|nothing|don['’]?t (?:send|want|give)(?: (?:me|us))?)(?: +(?:any|the))? +(?:broken|torn|ripped|damaged|leak(?:ing|y)|smashed|crushed|opened|open|spoiled|rotten|moldy|dirty|wet|bent|freezer[- ]?burn(?:ed|t)?|thawed)(?: +(?:up|or [a-z]+))?(?: +(?:bags?|sacks?|box(?:es)?|cases?|cartons?|cans?|packs?|packages?|packaging|bottles?|ones?|items?|products?|stuff|goods))?)\)?(?=\s*(?:$|[,.;!?)\n]|(?:and|plus|also|please|pls|thanks?)\b))/gi;
+export function condition(typed: string): { said: string[]; rest: string } | null {
+  const said: string[] = [];
+  const rest = typed.replace(CONDITION, (_: string, one: string) => { said.push(one); return " "; }).replace(/ {2,}/g, " ").replace(/ +(?=[,;.])/g, "").trim();
+  return said.length > 0 ? { said, rest } : null;
+}
+
+/** "Cancel the shrimp and send 3 cases of squid". */
+const CANCEL = /(^|[,;.\n]|\band\b)\s*(?:(?:hi|hey|hello|please|pls|actually|can you|could you|also|and)\s+)*(?:cancel|scratch|nix|drop|remove|forget)\s+(?:the |my |our |that |those )?([a-z][a-z' -]{1,30}?)(?: order)?(?:\s*[,;.\n]\s*(?:and |but |then )*|\s+(?:and|but|then)\s+)(?:(?:just |please |instead )?(?:send|need|give|get|bring|want|add|make it)(?: (?:me|us))?\s+)?(?=\S)/gi;
+export function cancelled(typed: string): { said: string[]; rest: string } | null {
+  const said: string[] = [];
+  const rest = typed.replace(CANCEL, (_: string, before: string, one: string) => { said.push(one); return before && !/^\s*$/.test(before) ? `${before} ` : ""; }).replace(/ instead\b/i, "").trim();
+  return said.length > 0 ? { said, rest } : null;
+}

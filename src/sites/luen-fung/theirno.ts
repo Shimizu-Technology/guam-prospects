@@ -3,6 +3,8 @@ import { refusals } from "../../kit/guard";
 /** How people say no, put the way the search and the last check both read it, and where a no ends in a longer order. */
 
 const END = "(?=\\s*(?:$|[,.;!?\\n]|(?:and|plus|also|please|pls|thanks?|thank you)\\b))";
+/** The kit's word for a thing, as a pattern for however they typed it: "knife" for knives, "fry" for fries. */
+export const asTypedWord = (w: string) => { const s = w.replace(/[^a-z0-9]/g, ""); return s.length > 3 && /fe?$/.test(s) ? `${s.replace(/fe?$/, "")}(?:fe?|ve)[a-z]*` : s.length > 2 && s.endsWith("y") ? `${s.slice(0, -1)}(?:y|ie)[a-z]*` : `${s}[a-z]*`; };
 /** "Leave Kikkoman out". Never "leave it out", or "leave the rice out front". */
 const LEAVE_OUT = new RegExp(`(?<=[a-z\\d)]|[,.;\\n])[ \\t]*,?[ \\t]*\\b(?:but +)?(?:(?:please|pls) +)?leave +(?:the +|any +|all +)?(?!(?:it|that|this|them|those|these|me|us)\\b)([a-z][^,.;!?\\n\\d]{1,38}?) +(?:out|off)\\b${END}`, "gi");
 const HOT = new RegExp(`\\b(?:hold|lose|skip|minus) +(?:the +)?((?:hot|spicy)(?: +(?:ones?|kind|stuff))?)${END}`, "gi");
@@ -12,14 +14,29 @@ const IS_OUT = /, *([a-z][a-z' ]{2,30}?) +out(?=\s*(?:,|$|(?:and|plus|also)\b))/
 /** The list prints "IN TOMATO" for the sauce they come in. */
 const TOMATO = /\b(sardines?|mackerel)( [^,;\n]*?)?(,?) (?:no|without|not in|minus)(?: the| any)? tomato sauce\b/gi;
 
+/** "Need the following:", "Order for Friday:". Only what comes after it is the order. */
+const OPENING = /^\W*(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening)|please|pls|i|we|can|could|may|you|u|guys|would|like|to|need|want|send|order|orders|get|have|us|me|the|following|items?|things?|below|our|my|a|an|new|for|this|next|today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day(?:['’]?s)?|week(?:end)?|morning|delivery|pick ?up|here|here['’]s|is|are|list|as follows|and)\b[\s,.!]*)+(?::\s*[-*•]?\s*|\n\s*)(?=\S)/i;
+const FOLLOWING = /\b(?:the )?following(?: items?)?(?= \d)/i;
+const COUNTS = "cases?|cs|ctns?|cartons?|box(?:es)?|bx|bags?|sacks?|packs?|pails?|cans?|bottles?|tubs?|rolls?";
+const ABOUT = "(?:at least|at most|a minimum(?: of)?|minimum(?: of)?|min\\.?|no (?:less|fewer|more) than|up to|about|around|approx(?:\\.|imately)?|roughly|maybe|~)";
+/** "At least 5 cases" is how many of the item beside it. */
+const AT_LEAST = new RegExp(`(?:\\s*,\\s*|\\b| )${ABOUT} *(\\d{1,4} ?(?:${COUNTS}))\\b`, "gi");
+/** "About 60 lbs" is how much in all. The list sells by the case, so there's nothing to match it with. */
+const POUNDS = new RegExp(`(?:\\s*,\\s*|\\s+|^)${ABOUT} *\\d{1,4} ?(?:lbs?|pounds?|kgs?|kilos?)\\b(?: (?:total|in all|or so|worth))?(?: (?:of|worth of) )?`, "gi");
+/** "Jasmine rice, if none then calrose": they'd take either. */
+const IF_NONE = /\s*,?\s*\b(?:(?:and|or) )?if (?:none|there(?:['’]?s| is| are) (?:none|no more)|not(?: available| in stock)?|no more|out(?: of stock)?|unavailable|you(?:['’]re| are) out(?: of (?:it|them|that|stock))?(?! of)|you (?:don['’]?t|do not) have (?:it|any|that|them)|it['’]?s out)\s*,?\s*(?:(?:then|just|please|send|get|give|do|i['’]?ll take|we['’]?ll take|make it|me|us)\s+)*(?=[a-z\d])/gi;
+
 interface Known {
   brand: (name: string) => boolean;
   /** The word a misspelled one stands for, or nothing when it's a word already. */
   spelled: (word: string) => string | undefined;
+  /** The item numbers of everything on the list by that name, or nothing when it names no listed thing. */
+  named: (name: string) => Set<string> | null;
 }
 let known: Known | null = null;
 /** The list says which words it knows. Until it has, nothing is taken for a misspelling. */
 export const learn = (from: Known) => void (known = from);
+export const named = (name: string) => known?.named(name) ?? null;
 
 /** `back` puts their own words in again. */
 export interface Plainly {
@@ -37,7 +54,14 @@ export function plainly(typed: string): Plainly {
     put.push([to.trim(), all.replace(/^[\s,]+(?:but +)?/i, "")]);
     return to;
   };
-  let text = typed.replace(TOMATO, (all: string, fish: string, more = "", comma = "") => { put.push([`${fish}${more}${comma} not tomato`, all], ["not tomato", all.slice(fish.length + String(more).length + String(comma).length + 1)]); return `${fish}${more}${comma} not tomato`; }).replace(LEAVE_OUT, no((name) => ` no ${name}`)).replace(HOT, no((name) => `not ${name}`)).replace(IS_OUT, (all: string, name: string) => (known?.brand(name) ? no((n) => ` no ${n}`)(all, name) : all));
+  const amount = (all: string, count: string) => { const lead = /^\s/.test(all) || all.startsWith(",") ? " " : ""; put.push([`${lead}${count}`, all]); return `${lead}${count}`; };
+  let text = typed.replace(OPENING, "").replace(FOLLOWING, "").replace(/\baji[ -]no[ -]moto\b/gi, (all: string) => { put.push(["ajinomoto", all]); return "ajinomoto"; }).replace(AT_LEAST, amount).replace(POUNDS, (all: string, at: number, whole: string) => {
+    if (at === 0) return "";
+    if (/ (?:of|worth of) $/i.test(all)) return `${all.trimStart().startsWith(",") ? "," : ""} `;
+    const item = whole.slice(0, at).split(/[,;\n]|\band\b/).at(-1)?.trim() ?? "";
+    if (item.length > 2) put.push([item, `${item}${all}`]);
+    return "";
+  }).replace(IF_NONE, ", ").replace(TOMATO, (all: string, fish: string, more = "", comma = "") => { put.push([`${fish}${more}${comma} not tomato`, all], ["not tomato", all.slice(fish.length + String(more).length + String(comma).length + 1)]); return `${fish}${more}${comma} not tomato`; }).replace(LEAVE_OUT, no((name) => ` no ${name}`)).replace(HOT, no((name) => `not ${name}`)).replace(IS_OUT, (all: string, name: string) => (known?.brand(name) ? no((n) => ` no ${n}`)(all, name) : all));
   // "No porck" is a no to pork, and everything that goes with one.
   for (const word of new Set(refusals(text).refused.flat())) {
     const theirs = /^[a-z]{4,}$/.test(word) ? text.match(new RegExp(`\\b${word}[a-z]{0,2}\\b`, "i"))?.[0] : undefined;
@@ -78,7 +102,7 @@ export function piecesOf(typed: string, { listed, same, alike }: { listed: (piec
   const pieces: Piece[] = [];
   let from = 0;
   const say = (to: number) => typed.slice(from, to).trim();
-  const itemOf = (text: string) => { const at = text.search(SAYS_NO); return (at < 0 ? text : text.slice(0, at)).replace(/[\s,;:–—-]+(?:but\s*)?$/i, "").trim(); };
+  const itemOf = (text: string) => { const at = text.search(SAYS_NO); return (at < 0 ? text : text.slice(0, at)).replace(/[\s,;:(–—-]+(?:but\s*)?$/i, "").trim(); };
   const push = (to: number) => { const text = say(to); if (text) pieces.push({ typed: text, item: itemOf(text), no: SAYS_NO.test(text) }); };
   for (const m of typed.matchAll(BETWEEN)) {
     const next = typed.slice(m.index + m[0].length);
@@ -139,5 +163,5 @@ export function tornNames(typed: string): string[] {
   const asked = typed.slice(0, Math.max(at, 0)).split(BETWEEN).map((piece) => piece.trim().replace(AMOUNT_FIRST, "").replace(/^(?:of |the |some |need |want |send )+/i, "").trim()).filter(Boolean);
   if (asked.length < 2) return [];
   const twice = (name: string) => typed.toLowerCase().split(name.toLowerCase()).length > 2;
-  return asked.filter((name) => twice(name) && refused.some((stems) => new RegExp(`^${stems.map((w) => `${w.replace(/[^a-z0-9]/g, "")}[a-z]{0,3}`).join("\\W+")}$`, "i").test(name.replace(/ies$/i, "y"))));
+  return asked.filter((name) => twice(name) && refused.some((stems) => new RegExp(`^${stems.map(asTypedWord).join("\\W+")}$`, "i").test(name)));
 }

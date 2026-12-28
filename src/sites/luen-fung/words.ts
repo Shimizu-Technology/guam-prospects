@@ -192,6 +192,8 @@ export const SHORT = table({
 /** Slips so common they're worth knowing by heart, where the letters alone would be too far off. */
 export const SLIPS = table({
   oxtale: "oxtail",
+  prwans: "prawns",
+  prwan: "prawn",
   tounge: "tongue",
   donni: "donne",
   doni: "donne",

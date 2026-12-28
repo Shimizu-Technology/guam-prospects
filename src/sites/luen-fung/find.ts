@@ -1,5 +1,5 @@
 import { foodInEnglish, putOff, saysNo, signature } from "../../kit/diet";
-import { refusals } from "../../kit/guard";
+import { refusals, ruledOut as turnedOff } from "../../kit/guard";
 import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { claimsIn, claimsOn, needIn, type Need } from "./claims";
@@ -33,8 +33,9 @@ import { alsoMeans, mustSay, PLAIN_OF, saysHow, UN } from "./means";
 import { Reworded, noesIn, saidAgain, thingsIn, type Again } from "./kinds";
 import { readNoes, type Is, type No } from "./noes";
 import { asTyped, opposites, withoutParts } from "./trade";
-import { lessRefused } from "./lastcheck";
-import { AMOUNT_FIRST, NO_FIRST, learn, piecesOf, plainly, tornNames, tornNumbers, type Piece } from "./theirno";
+import { cancelled, condition, notFrom, printsFrom } from "./asides";
+import { lessRefused, printed as rowPrints } from "./lastcheck";
+import { AMOUNT_FIRST, NO_FIRST, asTypedWord, learn, piecesOf, plainly, tornNames, tornNumbers, type Piece } from "./theirno";
 import { ANIMALS, CARTON, CUTS, HOLDS, HOW, SHORT, SLIPS, VAGUE, isEveryday, isRealWord, isWholeWord, PLACES_NAMED } from "./words";
 
 export type { Line } from "./read";
@@ -90,13 +91,22 @@ export interface Found {
   torn?: string[];
   /** All of one thing but the brands they don't want: its name. */
   others?: string;
+  /** What the rows can't settle, for a person to answer. */
+  ask?: AskToo;
 }
 /** What there's nothing left of, and its one brand if that's all there is. */
 export interface Gone {
   name: string;
   brand?: string;
 }
+/** Where it's from, a word the rest don't print, and how it should arrive. */
+export interface AskToo {
+  from?: true;
+  word?: string;
+  state?: string;
+}
 export interface OrderPart {
+  ask?: AskToo;
   /** The buyer's own text for it. */
   typed: string;
   /** The thing itself, to name it in a sentence. */
@@ -334,14 +344,16 @@ function bookOf(all: Line[]): Book {
     for (const w of r.brand) brands.add(w);
   }
   const names = new Set(all.map((l) => l.brand.toLowerCase()).filter(Boolean));
+  const made: Book = { every: all, words, brands };
   learn({
+    named: (name) => { const its = lookUp(all, made, name, false); return its?.exact && its.found.length > 0 ? new Set(its.found.map((l) => l.id)) : null; },
     brand: (name) => names.has(name.toLowerCase().trim()),
     spelled: (word) => {
-      if (word.length < 5 || words.has(word) || words.has(single(word)) || brands.has(word) || isRealWord(word) || isEveryday(word) || FOODS_REFUSED.some((food) => food === single(word))) return undefined;
-      return FOODS_REFUSED.find((food) => food[0] === word[0] && Math.min(slips(word, food), slips(single(word), food)) === 1) ?? meant({ every: all, words, brands }, word)[0];
+      if (word.length < 5 || /(?:ing|ed|ly)$/.test(word) || words.has(word) || words.has(single(word)) || brands.has(word) || isRealWord(word) || isEveryday(word) || FOODS_REFUSED.some((food) => food === single(word))) return undefined;
+      return FOODS_REFUSED.find((food) => food[0] === word[0] && Math.min(slips(word, food), slips(single(word), food)) === 1) ?? meant(made, word)[0];
     },
   });
-  return (book = { every: all, words, brands });
+  return (book = made);
 }
 
 /** Letters added, dropped, changed or swapped with a neighbor to turn one word into the other. */
@@ -2632,7 +2644,7 @@ function saidPlainly(typed: string, pages: Book): { text: string; loosely: boole
   return { text: `${[yes, ...sizes].join(" ")} no ${noes.join(" or ")}`, loosely: false };
 }
 /** The buyer's own spelling of what the kit read. */
-const inFull = (typed: string, stems: string[]) => typed.match(new RegExp(`\\b${stems.map((w) => `${w.replace(/[^a-z0-9]/g, "")}[a-z]*`).join("\\W+")}`, "i"))?.[0];
+const inFull = (typed: string, stems: string[]) => typed.match(new RegExp(`\\b${stems.map(asTypedWord).join("\\W+")}`, "i"))?.[0];
 /** Things to eat with or off, and to clean up with. A no to one is never about what's in the food, or what it's packed in. */
 const TABLEWARE = new RegExp(`[a-z]\\W+(?:cups?|plates?|spoons?|forks?|sporks?|knife|knives|napkins?|towels?|cutlery|utensils?|straws?|gloves?|aprons?|toothpicks?|chopsticks?|placemats?|tablecloths?)$|^(?:${MATERIAL}) (?:bowls?|trays?|lids?|containers?)$`, "i");
 /** A dish or a snack of its own, whether or not it's on the list. */
@@ -2683,7 +2695,8 @@ export function findWanted(all: Line[], typed: string): Found {
   const { text, back } = plainly(typed);
   const numbers = tornNumbers(text);
   if (numbers) return { ...(/[a-z\d]/i.test(numbers.rest) ? inPieces(all, numbers.rest) : { ...NOTHING, kind: "unsure" }), no: true, torn: numbers.torn };
-  const found = inPieces(all, text);
+  const off = cancelled(text);
+  const found = off ? withoutCancelled(all, off, text) : inPieces(all, text);
   const torn = tornNames(text);
   const own = torn.length > 0 ? { ...found, torn, leftOut: found.leftOut.filter((out) => !torn.some((name) => out.toLowerCase().includes(name.toLowerCase()))) } : { ...found, others: otherBrands(all, found, text) };
   return text === typed ? own : inTheirWords(own, back);
@@ -2697,7 +2710,7 @@ const inTheirWords = (found: Found, back: (said: string) => string): Found => ({
 });
 /** "Soy sauce, no Kikkoman": the thing's name, when all that's gone is a brand and every line left prints another one. */
 function otherBrands(all: Line[], found: Found, typed: string): string | undefined {
-  if (found.kind !== "all" || found.guess || found.parts.length > 0 || found.lines.length === 0 || found.lines.some((l) => !l.brand)) return undefined;
+  if (found.kind !== "all" || found.guess || found.ask || found.parts.length > 0 || found.lines.length === 0 || found.lines.some((l) => !l.brand)) return undefined;
   const brands = new Set(all.map((l) => l.brand.toLowerCase()));
   const noes = refusals(typed).refused.map((stems) => inFull(typed, stems)?.toLowerCase());
   if (noes.length === 0 || !noes.every((no) => no && brands.has(no))) return undefined;
@@ -2706,6 +2719,17 @@ function otherBrands(all: Line[], found: Found, typed: string): string | undefin
 }
 /** "Never the pre-cooked" and "but" are no items, so an order never counts them as one. */
 const counted = (found: Found): Found => ({ ...found, parts: found.parts.map((p, i) => (p.lines.length === 0 && p.kind !== "note" && ((i > 0 && NO_FIRST.test(p.typed)) || /^\W*(?:(?:but|leave|out|off|plus|and|also|then)\W*)+$/i.test(p.name)) ? { ...p, kind: "note" as const, missed: undefined, gone: undefined, cant: undefined } : p)) });
+/** "Cancel the shrimp and send 3 cases of squid": the squid, and nothing with shrimp in its name. */
+function withoutCancelled(all: Line[], { said, rest }: { said: string[]; rest: string }, typed: string): Found {
+  const pages = bookOf(all);
+  const its = said.map((name) => lookUp(all, pages, name, false));
+  if (its.some((one) => !one?.exact) || !/[a-z]{3}/i.test(rest)) return inPieces(all, typed);
+  const gone = new Set(its.flatMap((one) => one?.found ?? []));
+  const names = said.map((name) => `not ${name}`).join(", ");
+  const found = inPieces(all, rest);
+  const left = lessLines(found, (l) => gone.has(l) || turnedOff(names, rowPrints(l)));
+  return { ...left, parts: left.parts.filter((p, i) => p.lines.length > 0 || found.parts[i]?.lines.length === 0), close: left.lines.length > 0 ? [] : left.close, no: true, leftOut: [...said, ...left.leftOut] };
+}
 /** Everything a search came up with. */
 const rowsIn = (found: Found) => [...found.lines, ...found.close, ...found.parts.flatMap((p) => p.lines)];
 /**
@@ -2714,18 +2738,18 @@ const rowsIn = (found: Found) => [...found.lines, ...found.close, ...found.parts
  */
 function inPieces(all: Line[], typed: string): Found {
   const whole = counted(oneByOne(all, typed));
-  if (whole.guess || whole.facts.length > 0 || whole.browse || typed.length > 600 || ABOUT_THEM.test(typed.toLowerCase()) || NO_SWAP.test(typed) || HANGS.test(typed)) return whole;
+  if (whole.guess || whole.facts.length > 0 || whole.browse || typed.length > 600 || ABOUT_THEM.test(typed.toLowerCase()) || NO_SWAP.test(typed) || HANGS.test(typed.replace(/\bif none\b/gi, ""))) return whole;
   const pages = bookOf(all);
   const linesOf = (piece: string) => { const its = lookUp(all, pages, hear(piece).core, false); return its?.exact ? its.found : []; };
   const same = (a: string, b: string) => { const its = linesOf(a); return linesOf(b).some((l) => its.includes(l)); };
   const pieces = piecesOf(typed, { listed: (piece) => linesOf(piece).length > 0, same, alike: (a, b) => (thingsNamed(a, pages) ?? []).length > 0 && (same(a, b) || linesOf(a).some((l) => linesOf(b).some((o) => l.places.some((p) => o.places.includes(p))))) });
   if (!pieces || pieces.length > 8) return whole;
-  // What could make someone ill is a question about the whole order.
-  if (pieces.some((p) => p.no && refusals(p.typed).refused.some((stems) => mayHurt(inFull(p.typed, stems) ?? stems.join(" "))))) return whole;
-  const shown = new Set(rowsIn(lessRefused(whole, typed)));
   const each = pieces.map((piece) => ({ piece, found: counted(lessRefused(oneByOne(all, piece.typed), piece.typed)) }));
+  // What could make someone ill is a question about the whole order.
+  if (pieces.some((p, i) => p.no && rowsIn(each[i]?.found ?? NOTHING).length === 0 && refusals(notFrom(p.typed)?.rest ?? p.typed).refused.some((stems) => mayHurt(inFull(p.typed, stems) ?? stems.join(" "))))) return whole;
+  const shown = new Set(rowsIn(lessRefused(whole, typed)));
   if (each.some(({ found }) => found.guess || found.kind === "service")) return whole;
-  const lost = each.some(({ piece, found }) => { const its = rowsIn(found); return its.length > 0 ? !its.some((l) => shown.has(l)) : !whole.unclear && !whole.missed?.some((name) => piece.item.includes(name)) && !whole.parts.some((p) => p.typed.includes(piece.item)); });
+  const lost = each.some(({ piece, found }) => { if (found.ask) return true; const its = rowsIn(found); return its.length > 0 ? !its.some((l) => shown.has(l)) : !whole.unclear && !whole.missed?.some((name) => piece.item.includes(name)) && !whole.parts.some((p) => p.typed.includes(piece.item)); });
   if (!lost) return whole;
   return { ...NOTHING, kind: "order", no: true, produce: each.some(({ found }) => found.produce), leftOut: [...new Set(each.flatMap(({ found }) => found.leftOut))], parts: each.flatMap(({ piece, found }) => (found.parts.filter((p) => p.kind !== "note").length > 1 ? found.parts : [asPart(piece, found)])) };
 }
@@ -2737,8 +2761,40 @@ const asPart = ({ typed, item }: Piece, found: Found): OrderPart => ({
   missed: found.missed,
   gone: found.gone,
   cant: found.cant,
+  ask: found.ask,
 });
+/** One item, read without what's said around it: where it isn't to be from, and how it should arrive. */
 function oneByOne(all: Line[], typed: string): Found {
+  if (ABOUT_THEM.test(typed.toLowerCase())) return readOne(all, typed);
+  const from = notFrom(typed);
+  const state = condition(from?.rest ?? typed);
+  const rest = state?.rest ?? from?.rest ?? typed;
+  if (rest === typed || !/[a-z]{3}/i.test(rest)) return byWord(all, typed);
+  const found = byWord(all, rest);
+  if (found.guess || rowsIn(found).length === 0) return found;
+  const is = (l: Line) => (from?.prints ?? []).some((country) => country.test(`${l.description} ${l.brand}`));
+  const gone = rowsIn(found).some(is);
+  const left = gone ? lessLines(found, is) : found;
+  const unsaid = from && rowsIn(left).some((l) => !printsFrom(`${l.description} ${l.brand}`));
+  return { ...left, kind: found.kind, close: left.lines.length > 0 ? [] : left.close, no: true, leftOut: gone && from ? [...left.leftOut, ...from.said] : left.leftOut, ask: { ...left.ask, ...(unsaid ? { from: true as const } : {}), ...(state ? { state: state.said.join(", ") } : {}) } };
+}
+/**
+ * "Tortillas not corn", "foam trays not 3 compartment": the list prints that word on some of them, so those go and the
+ * rest are shown. The rest may be the same and not say so, so where it's a food that's for a person to answer.
+ */
+function byWord(all: Line[], typed: string): Found {
+  const found = readOne(all, typed);
+  if (found.guess || !cameToNothing(found) || found.facts.length > 0) return found;
+  const { item, no } = typed.match(/^\W*(?<item>[^,.;!?\n]+?),? (?:but )?not (?:the |any )?(?<no>[a-z\d][a-z\d -]*?)(?: (?:ones?|kinds?|types?))?(?: (?:please|pls|thanks))?[\s.!]*$/i)?.groups ?? {};
+  if (!item || !no || saysNo(item) || thingsIn(no).some((w) => ALWAYS_ASK.test(w) || /^(?:msg|dairy|milk|sugar|salt|latex|powder|powdered|meat)$/.test(w))) return found;
+  const its = readOne(all, item);
+  if (its.kind !== "all" || its.parts.length > 0 || its.guess) return found;
+  const word = `not ${no.replace(/\bcomp(?:artments?)?\b/gi, "comp")}`;
+  const left = its.lines.filter((l) => !turnedOff(word, rowPrints(l).replace(/(\d) ?- ?COMP/g, "$1 COMP")));
+  if (left.length === 0 || left.length === its.lines.length) return found;
+  return { ...its, lines: left, close: [], no: true, leftOut: [no], ask: mayHurt(no) ? { word: no } : undefined };
+}
+function readOne(all: Line[], typed: string): Found {
   const other = standIn(typed, bookOf(all));
   const found = other && wantedIn(all, other.text);
   if (!found || found.guess || cameToNothing(found) || ![...found.lines, ...found.close, ...found.parts.flatMap((p) => p.lines)].every(other.fits)) return wantedIn(all, typed);

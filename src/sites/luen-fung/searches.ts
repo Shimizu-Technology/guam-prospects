@@ -14,6 +14,8 @@ export interface Expect {
   count?: number;
   /** Not what was asked for, only near it: these lead under "Closest matches". */
   near?: true;
+  /** "12 soy sauces from other brands". */
+  others?: true;
   /** What leads under "Closest matches", with or without matches above it. */
   close?: RegExp;
   /** What the message has to say. */
@@ -129,7 +131,7 @@ const KEPT: Search[] = [
   ["tocino", null],
   ["titiyas", null],
   ["lettuce", null],
-  ["ahi", null],
+  ["ahi", /^TUNA/],
   ["ribeye", /^BEEF.*RIBEYE/, { every: /RIBEYE/ }],
   ["rib eye", /^BEEF.*RIBEYE/, { every: /RIBEYE/ }],
   ["short rib", /SHORTRIB/, { every: /SHORT ?RIB/ }],
@@ -534,9 +536,9 @@ const ROUND_6: Search[] = [
   ["oxtail @ 4.99", /TAILS/, { near: true, n: 1, asks: /\n\noxtail @ 4\.99$/ }],
   ["oxtail $5", /TAILS/, { near: true, n: 1, asks: /\n\noxtail \$5$/ }],
   ["3 cases oxtail 5 cases rice", /TAILS/, { near: true, asks: /\n\n3 cases oxtail 5 cases rice$/ }],
-  ["soy sauce not kikkoman", /^SOY SAUCE.*\|(?! KIKKOMAN)/, { near: true, every: /\| (?!KIKKOMAN)/, asks: /\n\nsoy sauce not kikkoman$/ }],
-  ["ketchup no heinz", /KETCHUP.*\|(?! HEINZ)/, { near: true, asks: /\n\nketchup no heinz$/ }],
-  ["any ketchup but heinz", /KETCHUP.*\|(?! HEINZ)/, { near: true, asks: /\n\nany ketchup but heinz$/ }],
+  ["soy sauce not kikkoman", /^SOY SAUCE.*\|(?! KIKKOMAN)/, { others: true, every: /\| (?!KIKKOMAN)/, asks: /\n\nsoy sauce not kikkoman$/ }],
+  ["ketchup no heinz", /KETCHUP.*\|(?! HEINZ)/, { others: true, asks: /\n\nketchup no heinz$/ }],
+  ["any ketchup but heinz", /KETCHUP.*\|(?! HEINZ)/, { others: true, asks: /\n\nany ketchup but heinz$/ }],
   ["we don't serve pork", null, { asks: /^\s*we don't serve pork$/ }],
   ["rice and 3 cases oxtail for 300 people", /^RICE/, { near: true, asks: /\n\nrice and 3 cases oxtail for 300 people$/ }],
   ["3 cases oxtail and rice for 300 people", /TAILS/, { near: true, asks: /\n\n3 cases oxtail and rice for 300 people$/ }],
@@ -544,7 +546,7 @@ const ROUND_6: Search[] = [
   ["6 boxes gloves large 2 boxes medium", /GLOVES LARGE/, { near: true, asks: /\n\n6 boxes gloves large 2 boxes medium$/ }],
   ["rice for the jan 5 party", /RICE JASMINE/, { near: true, asks: /\n\nrice for the jan 5 party$/ }],
   ["is $45 ok for the chicken thighs", /CHICKEN THIGH/, { near: true, asks: /\n\nis \$45 ok for the chicken thighs$/ }],
-  ["mayo but not best foods", /MAYONNAISE.*\|(?! BEST FOODS)/, { near: true, asks: /\n\nmayo but not best foods$/ }],
+  ["mayo but not best foods", /MAYONNAISE.*\|(?! BEST FOODS)/, { others: true, asks: /\n\nmayo but not best foods$/ }],
   ["do you have an office on rota", null],
   ["where are you in saipan", null],
   ["saipan address", null],
@@ -2084,4 +2086,52 @@ export const ITS_OWN: [typed: string, firsts: (RegExp | null)[], never?: RegExp]
   ["we got shrimp last week so this week only tilapia", [/TILAPIA/], /^SHRIMP/],
   ["foam cups 12z", [/FOAM CUP 12/i], /(?:8|16) ?oz/i],
   ["kikkoman teriyaki", [/TERIYAKI/], /SOY SAUCE -/],
+  // Asked for and left out in one breath: the rest of it, and a question about that one.
+  ["961620 and 945160 but not 961620", [/945160$/], /961620/],
+  ["961620 and 945160, not 961620", [/945160$/], /961620/],
+  ["2 cs 961620, 1 cs 945160, not 945160, 3 cs rice", [/961620$/, /^RICE/], /945160/],
+  ["961620 but not 961620", [null]],
+  ["rice and napkins but not rice", [/NAPKIN/], /^RICE/],
+  ["rice, napkins and forks but not rice", [/NAPKIN/, /FORK/], /^RICE/],
+  // A no ends where the next amount or item starts.
+  ["can I get two cases of chicken wings without breading and a case of fries", [/CHICKEN WING/, /FRIES/], /BREADED/],
+  ["Chamorro sausage no hot, plus lumpia wrappers", [/CHAMORRO MILD/, /WRAPPER LUMPIA/], /CHAMORRO HOT/],
+  ["Chamorro sausage hold the hot, plus lumpia wrappers", [/CHAMORRO MILD/, /WRAPPER LUMPIA/], /CHAMORRO HOT/],
+  ["Chamorro sausage without the hot kind, lumpia wrappers and rice", [/CHAMORRO MILD/, /WRAPPER LUMPIA/, /^RICE/], /CHAMORRO HOT/],
+  ["sardines no tomato sauce plus corned beef", [/^SARDINES/, /CORNED BEEF/], /TOMATO/],
+  ["chicken thighs, hold the bone, and 10 cases of eggs", [null, /^EGG/]],
+  ["a case of paper towels minus the brown ones and a case of toilet paper", [/PAPER TOWEL/, /BATHROOM TISSUE/], /BROWN/],
+  ["ketchup, everything but heinz, and mustard", [/KETCHUP/, /MUSTARD/], /HEINZ/],
+  ["salt, not iodized, and black pepper and 2 cs sugar", [/SALT/, /BLACK PEPPER/, /SUGAR/], /IODIZED/],
+  ["ice cream, except vanilla, and cones", [/ICE BAR|ICE CREAM/, null], /VANILLA/],
+  ["beef patties, never the pre-cooked, plus hamburger buns", [null, /BUN/]],
+  ["napkins no cocktail + trash bags + forks", [/NAPKIN/, /TRASH BAG/, /FORK/], /COCKTAIL/],
+  ["Soy sauce, but leave Kikkoman out", [/^SOY SAUCE/], /KIKKOMAN/],
+  ["soy sauce, kikkoman out, and rice", [/^SOY SAUCE/, /^RICE/], /KIKKOMAN/],
+  ["rice, no hoagie rolls, and 2 cs napkins", [/^RICE/, /NAPKIN/]],
+  ["sausage no porck", [null]],
+  // Where it's from.
+  ["soy sauce not japanese", [/^SOY SAUCE/], /JAPAN/],
+  ["pork belly not polish", [/^PORK BELL/], /POLAND/],
+  ["gloves not from korea", [/GLOVE/], /KOREA/],
+  ["rice not from thailand", [/^RICE/], /THAI/],
+  ["soy sauce not from china", [/^SOY SAUCE/], /\bCHIN(?:A|ESE)\b/],
+  ["vinegar not chinese", [/^VINEGAR/], /\bCHIN(?:A|ESE)\b/],
+  ["2 cs napkins, soy sauce not japanese, and 3 cs rice", [/NAPKIN/, /^SOY SAUCE/, /^RICE/], /JAPAN/],
+  ["2 cs forks, vinegar not from china, and 2 cs napkins", [/FORK/, /^VINEGAR/, /NAPKIN/], /\bCHIN(?:A|ESE)\b/],
+  // How much of it, and how it should arrive.
+  ["shrimp 21/25 at least 5 cases", [/^SHRIMP.*21\/25/]],
+  ["rice, pork belly, about 60 lbs, and napkins", [/^RICE/, /^PORK BELL/, /NAPKIN/], /^HAM/],
+  ["rice, forks minimum 5 cs, 2 cs napkins", [/^RICE/, /FORK/, /NAPKIN/]],
+  ["2 cs rice, 2 cs shrimp 16/20, no broken bags, and 1 cs napkins", [/^RICE/, /^SHRIMP.*16\/20/, /NAPKIN/]],
+  // A word some of the rows print.
+  ["tortillas not corn", [/^TORTILLA FLOUR/], /CORN/],
+  ["rice, vienna sausage not chicken, 2 cs napkins", [/^RICE/, /^VIENNA/, /NAPKIN/], /CHICKEN/],
+  ["2 cs forks, foam trays not 3 compartment, plus napkins", [/FORK/, /^FOAM TRAY/, /NAPKIN/], /3[- ]COMP/],
+  ["2 cs rice, cancel the shrimp and send 3 cases of squid, plus napkins", [/^RICE/, /^SQUID/, /NAPKIN/], /SHRIMP/],
+  ["napkins, jasmine rice, if none then calrose, and forks", [/NAPKIN/, /JASMINE/, /CALROSE/, /FORK/]],
+  ["aji no moto", [/AJINOMOTO/], /PLUM|KIMCHEE|MACKEREL/],
+  ["prwans", [/^SHRIMP/]],
+  ["Need the following:\n2 cs jasmine rice\n1 cs soy sauce no kikkoman\n3 cs napkins", [/JASMINE/, /^SOY SAUCE/, /NAPKIN/], /KIKKOMAN/],
+  ["Order for Friday: 2 cs jasmine rice, 1 cs napkins", [/JASMINE/, /NAPKIN/]],
 ];
