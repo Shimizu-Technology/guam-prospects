@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSPro
 import { Link, useSearchParams } from "react-router";
 import { ASKED, askOwn, askPartner, askProduct, askThis, useAsk } from "../ask";
 import { Pack } from "../art/Packs";
-import { countIn, LAYERS, PARTNERS, product, PRODUCTS, warnings, type Layer, type Product } from "../data";
+import { countIn, LAYERS, NOT_SURE, PARTNERS, product, PRODUCTS, warnings, type Layer, type Product } from "../data";
 import { DrinkFilter } from "../Drink";
 import type { Found, Lead } from "../find";
 import { loadSearch, searching } from "../search";
@@ -66,7 +66,7 @@ function Described({ items, q, said = "" }: { items: NonNullable<Found["describe
 }
 
 /** What a sentence we may have misread shows: no name, no count and no kind. */
-const UNSURE: Found = { items: [], related: [], leads: [], understood: false, heading: "We may have read that wrong, so we haven’t guessed." };
+const UNSURE: Found = { items: [], related: [], leads: [], understood: false, heading: NOT_SURE };
 
 const EVERYTHING: Found = { items: PRODUCTS, related: [], leads: [], understood: true };
 /** Their words are in the box and the address already, so nothing is lost while the search loads, or if it never does. */
@@ -88,7 +88,7 @@ function meanwhile(search: { soFar: (q: string) => Product[] }, q: string, answe
   const more = search.soFar(q).filter((p) => !plain.items.includes(p));
   const items = more.length > 0 ? PRODUCTS.filter((p) => plain.items.includes(p) || more.includes(p)) : plain.items;
   const related = plain.related.filter((p) => !items.includes(p));
-  return { ...answer, ...plain, items, related, relatedTitle: "Related", heading: items.length === 0 && !plain.leads.some((lead) => lead.to) ? "Searching…" : undefined, unsure: undefined, shown: undefined, missing: [], respelled: [], described: [], source: false, unread: false, understood: answer.understood && more.length === 0, sure: answer.sure && more.length === 0 };
+  return { ...answer, ...plain, items, related, relatedTitle: "Related", heading: answer.caution ? answer.heading : items.length === 0 && !plain.leads.some((lead) => lead.to) ? "Searching…" : undefined, unsure: undefined, shown: undefined, missing: [], respelled: [], described: [], source: false, unread: false, understood: answer.understood && more.length === 0, sure: answer.sure && more.length === 0 };
 }
 
 /** True when the business lists no size for anything in the group. */
@@ -258,7 +258,7 @@ export function RangePage() {
   const typing = rested !== q && search !== null && q !== "";
   const read = useMemo(() => (q === "" ? EVERYTHING : search ? answerTo(search, q) : failed ? FAILED : LOADING), [search, failed, q]);
   const answer = useMemo(() => (typing && search ? meanwhile(search, q, read) : read), [typing, search, q, read]);
-  // A sentence that may mean anything shows nothing of what it matched until they ask, and then only the parts that read plainly on their own. A new search closes it again.
+  // A sentence that may mean anything shows only the parts that read plainly on their own: at once when they named an item, and otherwise when they ask. A new search closes it again.
   const [opened, setOpened] = useState<string>();
   if (opened !== undefined && opened !== q) setOpened(undefined);
   useEffect(() => {
@@ -266,7 +266,7 @@ export function RangePage() {
     return () => window.clearTimeout(timer);
   }, [q]);
   const unsure = answer.unsure !== undefined && opened !== q;
-  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], none = [], respelled = [], unsized = [], careful, unroasted, byName, named, described = [], sure = false } = unsure ? UNSURE : opened === q && answer.shown ? answer.shown : answer;
+  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], none = [], respelled = [], whole = false, unsized = [], careful, unroasted, byName, named, described = [], sure = false } = unsure ? (answer.clear && answer.shown ? { ...answer.shown, heading: NOT_SURE } : UNSURE) : opened === q && answer.shown ? answer.shown : answer;
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const close = layer ? related.filter((p) => p.layer === layer.id) : related;
@@ -412,7 +412,7 @@ export function RangePage() {
                   <button type="button" className="tbs-button" onClick={() => ask(only ? askPartner(only, q) : askThis(q))}>
                     {only ? `Ask about ${only}` : "Ask us about this"}
                   </button>
-                  {unsure && answer.shown && (
+                  {unsure && answer.shown && !answer.clear && (
                     <button
                       type="button"
                       className="tbs-inline"
@@ -425,7 +425,7 @@ export function RangePage() {
                       Show what we matched
                     </button>
                   )}
-                  {unread && (
+                  {(unread || whole) && (
                     <button type="button" className="tbs-inline" onClick={() => setTyped("")}>
                       Show all {PRODUCTS.length} items
                     </button>

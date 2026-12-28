@@ -16,13 +16,14 @@ const READY: Record<Need, string[]> = {
 export function MachinesPage() {
   const ask = useAsk();
   const { hash } = useLocation();
-  // A search arrives with the maker and the words they typed. What they need stays open until they tap it.
+  // A search arrives with the maker and the words they typed.
   const [params] = useSearchParams();
   const found = ROWS.find((r) => `#${r.id}` === hash)?.id;
   const typed = params.get("for") ?? "";
   // The makers their search said no to.
   const refused = params.get("not")?.split(" ") ?? [];
-  const [label, setLabel] = useState<Need | undefined>(typed ? undefined : "Quote");
+  // Nothing is chosen for them, and a second tap takes it back.
+  const [label, setLabel] = useState<Need>();
   const need = NEEDS.find((n) => n.label === label);
 
   // Coming from a search for one maker: bring that row into view after the page has settled at the top.
@@ -54,7 +55,7 @@ export function MachinesPage() {
             <h2 id="makers-title">What do you need?</h2>
             <div role="group" aria-labelledby="makers-title">
               {NEEDS.map((n) => (
-                <button key={n.label} type="button" aria-pressed={n === need} onClick={() => setLabel(n.label)}>
+                <button key={n.label} type="button" aria-pressed={n === need} onClick={() => setLabel(n === need ? undefined : n.label)}>
                   {n.label}
                 </button>
               ))}

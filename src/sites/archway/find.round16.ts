@@ -92,7 +92,7 @@ export const ROUND_16: Case[] = [
   [{ items: "mango-passion-lotus-fruit-fusion-concentrate strawberry-lotus-fruit-fusion-concentrate" }, "1/2 gallon lotus", "half gallon lotus", "½ gallon lotus"],
   [{ items: "taro" }, "dont want to run out of taro this weekend", "we dont have any taro left for the weekend", "taro, no honeydew please", "4 cs taro no subs for Tumon cafe Friday"],
   // What's under a heading like these isn't an order
-  [{ items: "", related: "", heading: "We can’t tell what to leave out. Ask us." }, "not this week: tea", "not this week: taro", "not today: tea", "not today: taro", "86 list: taro, java chip", "86 list: tea", "cancelled items: taro", "canceled items: tea", "removed: tea", "banned items: taro", "out: taro", "out: tea", "5 cs taro\nnot this week: tea", "Hi, not this week: tea, coffee"],
+  [{ items: "", related: "", heading: "We’re not sure we read that right. Send it to us as you wrote it." }, "not this week: tea", "not this week: taro", "not today: tea", "not today: taro", "86 list: taro, java chip", "86 list: tea", "cancelled items: taro", "canceled items: tea", "removed: tea", "banned items: taro", "out: taro", "out: tea", "5 cs taro\nnot this week: tea", "Hi, not this week: tea, coffee"],
   [{ items: "gran-espresso super-crema".replace(/(\S+)/g, "lavazza-$1"), left: "decaf" }, "decaf not today, 2 cs espresso", "decaf is a no this week, espresso 2 cs"],
   [{ items: "honeydew-creme", left: "Taro" }, "taro not today, 2 cs honeydew", "taro is a no this week, honeydew 2 cs"],
   [{ items: "java-chip taro", left: "honeydew" }, "taro - 2, honeydew - 0, java chip - 3"],
@@ -113,7 +113,7 @@ export const ROUND_16: Case[] = [
   [{ never: /^taro$/ }, "substitute honeydew for taro", "sub honeydew for taro"],
   [{ items: "taro" }, "why is there no taro", "how come no taro", "you have no taro?", "you don't have any taro?"],
   [{ items: "100-crushed-mango" }, "why is there no 100% crushed mango", "how come no 100% crushed mango"],
-  [{ items: "", related: "", heading: "We can’t tell what to leave out. Ask us.", left: "" }, "no decaf espresso, just dek", "no dek, just decaf espresso", "no pb2, just peanut butter powder", "no dark italian, just french roast", "no dr smoothie mango, just crushed mango", "no chai, just tiger spice"],
+  [{ items: "", related: "", heading: "We’re not sure we read that right. Send it to us as you wrote it.", left: "" }, "no decaf espresso, just dek", "no dek, just decaf espresso", "no pb2, just peanut butter powder", "no dark italian, just french roast", "no dr smoothie mango, just crushed mango", "no chai, just tiger spice"],
   [{ items: "kona-fancy", related: "", left: "" }, "no coffee, just kona fancy", "no coffee, only kona fancy please"], [{ items: "organic-earl-grey", related: "", left: "" }, "no tea, just earl grey"], [{ items: "hot-cocoa", related: "", left: "" }, "no hot chocolate, just hot cocoa"],
   [{ items: "honeydew-creme taro" }, "2 cs taro, 3 cs honeydew, no chicken", "need sum taro n honeydew 4 da weekend"],
   [{ items: "taro" }, "taro, skip the fries", "taro, no milk this week", "taro please, don't be late", "taro fresh, never frozen"],

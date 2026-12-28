@@ -4,11 +4,12 @@ import { partsToShow, unsureWords } from "../../kit/plain";
 import { canLookUp, foodOf, holds, inEnglish, LABEL_WORDS, mentions, noInEnglish, onLabel, printedFact, printsAll, tastes, onlyDescribed } from "./contents";
 import { passing, passLine, plainOnes } from "./asides";
 import { ASKED, askThis, makerId, type Ask } from "./ask";
-import { LAYERS, MACHINE_BRANDS, PARTNERS, PRODUCTS, type LayerId, type Product } from "./data";
+import { LAYERS, MACHINE_BRANDS, NOT_SURE, PARTNERS, PRODUCTS, type LayerId, type Product } from "./data";
 import { EVERYDAY } from "./everyday";
 import { lastCheck, notThese, refuses } from "./last";
 import { comesIn, packed, packsRefused, reworded, type Refused } from "./packs";
 import { PRINTABLE } from "./print";
+import { bestSellers, saidPlainly, spelled } from "./spelled";
 import { fold } from "../../kit/search";
 import { closest, isSize, mannerly, SAME, single, slips, table, thing, tidy, unit, visible } from "./words";
 
@@ -70,6 +71,12 @@ export interface Found {
   shown?: Found;
   /** Items they named whose pages only mention what they'd rather not have, as a flavor or a tasting note. Never listed, but each has its own way to ask. */
   described?: [Product, line: string][];
+  /** With `unsure`: they named what's in `shown`, so it's listed without a tap. */
+  clear?: boolean;
+  /** The heading is a caution about what's listed, so it's there from the first letter. */
+  caution?: boolean;
+  /** Offers the whole list: there's no part of it to point to. */
+  whole?: boolean;
   /** Each part of the order has had its own last check. A no about one item isn't about the others. */
   checked?: boolean;
   /** Nothing in it could be read as a word: an emoji, or punctuation. */
@@ -240,11 +247,11 @@ const UNKNOWN_FOOD = "We can’t tell from here. Ask us.";
 const ADD_ITEM = "Add an item or a brand, or ask us.";
 /** What it is we can't say, so they know what to ask. */
 const cantCheck = (what: string) => `We can’t check ${what} from here. Ask us.`;
-const NOT_READ = "We can’t tell what to leave out. Ask us.";
+const NOT_READ = NOT_SURE;
 const NOTHING_LEFT = "That leaves nothing on this list. Ask us.";
 const COUNTS = ["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 /** The same words the page has for a sentence it can't be sure of. */
-const MISREAD = "We may have read that wrong, so we haven’t guessed.";
+const MISREAD = NOT_SURE;
 const ONLY_NO = "Now add what you do want, or ask us.";
 const DIET_FACTS = words("allergen allergens allergy allergies ingredient ingredients nutrition nutritional calorie calories caffeine sugarcontent");
 
@@ -908,12 +915,12 @@ function refusal(typed: string[], raw: string, allergic: boolean, strict = aller
   const food = (what: string, long: number) => found({ label: /^berry$/.test(what) ? "berries" : what === "flavor" ? "flavorings" : what === "caramel" ? "caramel and caramel color" : /^(?:pepper|spear)mint$/.test(what) ? "mint" : /^red 40?$/.test(what) ? RED : /^(?:nut|tree nut|peanut|egg|dye|additive|preservative)$/.test(what) ? `${what}s` : proper(what), food: what, ...(!strict && isFlavor(what) ? { mild: true, is: (p) => tastes(p, what) || inOwn(p, what) } : { is: (p) => holds(p, what) || inOwn(p, what) || !printsAll(p) }) }, long);
   // With an allergy, a flavor is a food. The diet words read those.
   // "Dark roast" is one thing.
-  const roast = allergic ? null : (/^(dark|medium|light)(?:[- ]roast(?:ed|s)?\b| (?:one|ones)\b)/i.exec(text) ?? (/\b(?:coffees?|espresso|beans?)\b/i.test(raw) ? /^(dark|medium|light)\b(?! (?:choc|cocoa|ital))/i.exec(text) : null));
+  const roast = allergic ? null : (/^(dark|medium|light|italian)(?:[- ]roast(?:ed|s)?\b| (?:one|ones)\b)/i.exec(text) ?? (/\b(?:coffees?|espresso|beans?)\b/i.test(raw) ? /^(dark|medium|light)\b(?! (?:choc|cocoa|ital))/i.exec(text) : null));
   if (roast) {
     const how = roast[1]!.toLowerCase();
     const prints = (p: Product) => hit(tokens(p).own, "roast", true);
-    const is = (p: Product) => prints(p) && (hit(tokens(p).own, how, true) || (how === "dark" && p.id === "french-roast-dark-italian"));
-    return found({ label: `${how} roast`, trait: true, is, unsaid: (p) => KINDS.coffee!(p, true) > 0 && !prints(p) }, roast[0].split(" ").length);
+    const is = (p: Product) => prints(p) && (hit(tokens(p).own, how, true) || (how !== "medium" && how !== "light" && p.id === "french-roast-dark-italian"));
+    return found({ label: `${how === "italian" ? "Italian" : how} roast`, trait: true, is, unsaid: (p) => KINDS.coffee!(p, true) > 0 && !prints(p) }, roast[0].split(" ").length);
   }
   if (/^whole ?beans?\b/i.test(text)) return found({ label: "whole bean only", trait: true, is: (p) => hit(tokens(p).pack, "wholebean", true) && !tokens(p).pack.includes("ground") }, /^whole /i.test(text) ? 2 : 1);
   if (/^(?:iced|hot) teas?\b/i.test(text)) return found({ label: `${typed[0]!.toLowerCase()} tea`, is: (p) => p.layer === "tea" && hit(tokens(p).own, "iced", true) === /^iced/i.test(text) }, 2);
@@ -2033,6 +2040,29 @@ function attached(text: string, typed: string): Found | undefined {
   // Said as theirs alone: something of that name may well be in the rest of the order.
   return { ...one, items, related: [], top: undefined, named: undefined, heading: undefined, relatedTitle: undefined, left: rest.left, none: rest.none, missing: [...(one.missing ?? []), ...(rest.missing ?? [])], notes: [...(only ? [`We read “${no}” as only about the ${item.trim()}.`] : []), ...(one.notes ?? []), ...(rest.notes ?? [])], understood: one.understood && rest.understood, sure: true, careful: one.careful || rest.careful, checked: true };
 }
+const ITS_OWN = /^([^;.\n]{3,80}?)[\s,(]+(?:but )?((?:not|no|without|minus) (?:the |any )?([^,;.()\n]{3,30}?))\)?(\s*[,;.]\s*(?:(?:and|plus|also|then|&) )?|\s+(?:and|plus|&) )(?!(?:not|no|or|nor|and|without|just|only)\b)(?=\S)([\s\S]{3,})$/iu;
+const A_NO = /\b(?:not|no|without|minus)\b/i;
+/** "Taro, not matcha, and coffee, not decaf": each no is about the item before it. One that takes nothing from its own item is about the rest too. */
+function apiece(text: string, typed: string): Found | undefined {
+  const [, item = "", no = "", what = "", join = "", more = ""] = ITS_OWN.exec(text) ?? [];
+  if (!item || ALLERGIC.test(text) || A_NO.test(item) || !things(item) || FOODS.has(single(fold(what)))) return undefined;
+  const [next = ""] = more.split(/[,;.\n]|\b(?:not|no|without|minus|and|plus)\b/i);
+  if (!things(next)) return undefined;
+  const own = sought(item, typed);
+  const there = sought(next.trim(), typed).items;
+  // "Frappe, no taro, and matcha": that may be two they don't want. "Taro, not matcha, and coffee" isn't.
+  const each = A_NO.test(more) && new RegExp(`^${next.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s,(]*(?:but )?${A_NO.source}`, "i").test(more);
+  if (there.length === 0 || (!each && (!/[,;.]/.test(join) || !/\b(?:and|plus|also|then)\b|&/i.test(join) || (there.some((p) => own.items.includes(p)) && !own.items.every((p) => there.includes(p)))))) return undefined;
+  const one = lastCheck(`${item}, ${no}`, sought(`${item}, ${no}`, typed));
+  const only = own.items.length > one.items.length;
+  const others = only ? more : `${more.replace(/[\s.!,;]+$/, "")}, ${no}`;
+  const said = sought(others, typed);
+  const rest = said.checked ? said : lastCheck(others, said);
+  if (one.unsure || rest.unsure || one.items.length === 0 || rest.items.length === 0) return undefined;
+  const all = <T,>(...lists: (T[] | undefined)[]) => [...new Set(lists.flatMap((list) => list ?? []))];
+  const items = PRODUCTS.filter((p) => one.items.includes(p) || rest.items.includes(p));
+  return { ...one, items, related: [], top: undefined, named: undefined, heading: undefined, relatedTitle: undefined, left: all(one.left, rest.left), none: [], missing: all(one.missing, rest.missing), notes: all(one.notes, rest.notes), respelled: all(one.respelled, rest.respelled), described: [...(one.described ?? []), ...(rest.described ?? [])].filter(([p]) => !items.includes(p)), understood: one.understood && rest.understood, sure: true, careful: one.careful || rest.careful, unroasted: one.unroasted || rest.unroasted, checked: true };
+}
 const NO_BUTTER = /\b(?:no|not|without|minus|except(?: for)?|hold the|skip the) (?:any |the )?(?:powdered )?peanut ?butters?\b(?! ?(?:cups?|cookies?|crackers?))/gi;
 /** "Frappe powder, no peanut butter": not that powder. It's no allergy, and the rest say nothing either way about peanuts. */
 function butter(text: string, typed: string): Found | undefined {
@@ -2062,8 +2092,36 @@ function robusta(text: string, typed: string): Found | undefined {
 
 /** What the page shows for a search. Nothing gets past the last check, however the rest of this read them. */
 export function find(asked: string): Found {
-  const found = sought(asked);
-  return found.checked ? found : lastCheck(asked, found);
+  const { text, read } = spelled(asked, (word) => EVERYDAY.has(word));
+  const words = saidPlainly(text);
+  const typed = asked.trim();
+  const best = bestSellers(words);
+  const found = best ? sellers(best, typed) : listed(words, typed);
+  if (read.length > 0) {
+    const say = (one: Found): Found => (one.items.length + one.related.length > 0 ? { ...one, respelled: [...read, ...(one.respelled ?? [])] } : one);
+    return { ...say(found), shown: found.shown && say(found.shown) };
+  }
+  return found;
+}
+/** The search, and then the last check on what it found. */
+function listed(words: string, typed: string): Found {
+  const said = sought(words, typed);
+  const found = said.checked ? said : lastCheck(words, said);
+  if (found.unsure) {
+    const heard = read(visible(words)).all;
+    return found.shown && found.shown.items.some((p) => isNamedIn(p, heard)) ? { ...found, clear: true } : found;
+  }
+  // "Monin caramel syrup": Torani's is the closest here, and isn't that.
+  return found.items.length > 0 && ANOTHERS.test(fold(words)) ? { ...found, understood: false, sure: false } : found;
+}
+const ANOTHERS = new RegExp(`^(?!.*\\b(?:not|no|instead of|rather than|without|except|from|like|replac\\w+|used to \\w+|use|using|out of) (?:\\w+ )?(?:${[...RIVALS].join("|")}|da vinci)\\b).*\\b(?:${[...RIVALS].filter((one) => one !== "swiss").join("|")}|da vinci)\\b`);
+const NO_SELLERS = "We don’t list best sellers. Ask us.";
+/** Nobody here can say what sells. What else they asked is still answered. */
+function sellers({ rest, asks }: { rest: string; asks: boolean }, typed: string): Found {
+  const found = isOurs(rest) ? listed(rest, typed) : undefined;
+  if (found && !asks) return found;
+  if (found && !found.unsure && found.items.length + found.related.length > 0) return { ...found, notes: [NO_SELLERS, ...(found.notes ?? [])], understood: false };
+  return { items: [], related: [], leads: [], understood: false, heading: NO_SELLERS, whole: true };
 }
 export { refuses };
 /** `typed` is what the message will say. It's the whole search, even when this is one part of it. */
@@ -2071,7 +2129,7 @@ function sought(asked: string, typed = asked.trim()): Found {
   // "Thanks, please remove…" is worded the same without the thanks.
   const polite = mannerly(asked);
   const read = reworded(polite, (size) => PRINTED_SIZES.has(size), isOurs);
-  const own = attached(read, typed) ?? butter(read, typed) ?? robusta(read, typed);
+  const own = attached(read, typed) ?? apiece(read, typed) ?? butter(read, typed) ?? robusta(read, typed);
   if (own) return own;
   const refused = packsRefused(read);
   return (refused && isOurs(refused.rest) ? unpacked(refused, typed) : undefined) ?? looked(read === polite ? asked : read, typed);
@@ -2897,6 +2955,7 @@ function search(query: string, typed = query.trim()): Found {
   let relatedTitle: string | undefined;
   let missing: string[] | undefined;
   let nearly = false;
+  let decaf = false;
   if (diabetic) {
     // Show the ones sold as sugar free, under the name they're sold by, and pass the question on.
     const light = PRODUCTS.filter((p) => p.group === "Sugar Free Syrups" || p.group === "Puremade Zero Sugar");
@@ -2919,6 +2978,7 @@ function search(query: string, typed = query.trim()): Found {
     if (items.length === 0 && diets.length === 1 && diets[0] === "caffeinefree" && foods.length === 0 && facts.length === 0) {
       items = near.items.filter((p) => p.layer === "coffee" && hit(tokens(p).name, "decaf", true) && !out(p));
       nearly = items.length > 0;
+      decaf = nearly;
     }
     related = [];
     if (items.length === 0) {
@@ -2949,7 +3009,7 @@ function search(query: string, typed = query.trim()): Found {
     const named = core.filter((w) => !GOODS.has(w) && !MACHINES.has(w) && !kindOf(w));
     if (!wholeTopic && !(goodsOrMachine && (goodsOnly || machineOnly || named.length === 0))) related = nearest(loose(core).length > 0 ? loose(core) : core, forms, source);
     // "milk white chocolate sauce" may be an allergy or an order. "Closest" is no word for something that lists milk.
-    if (inside) relatedTitle = ASKED;
+    if (inside && !/^(?:coconut|almond|oat|soy|rice|cashew|macadamia) ?milk\b/i.test(raw.trim())) relatedTitle = ASKED;
   }
   // "Sugar free chai": nothing is sold as that here, so there's nothing to show.
   if (items.length === 0 && !diabetic && !restricted && !contents && core.some((w) => SUGARLESS.has(w))) {
@@ -3048,7 +3108,8 @@ function search(query: string, typed = query.trim()): Found {
     leads: once,
     understood: !nearly && accounts(items),
     sure: items.length > 0 && !nearly && !heading && (exact.length > 0 || core.some(names)) && core.every((w) => around(w) || items.some((p) => fits(p, w))),
-    heading,
+    heading: heading ?? (decaf && items.length > 0 ? (items.length === 1 ? "This is decaf. Its page doesn’t confirm zero caffeine." : `These are decaf. ${items.length === 2 ? "Neither page confirms" : "Their pages don’t confirm"} zero caffeine.`) : undefined),
+    caution: (decaf && items.length > 0) || undefined,
     ...told,
     careful: careful([...fitting, ...near]),
     unroasted: unroasted([...fitting, ...near]),

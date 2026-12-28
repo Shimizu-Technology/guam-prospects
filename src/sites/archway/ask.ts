@@ -20,6 +20,9 @@ export interface Ask {
   fields?: Field[];
   /** What to write, said beside the box and never in it. */
   hint?: string;
+  /** The same message with another need, or none. The sheet lets them change it. */
+  need?: Need;
+  withNeed?: (need?: Need) => Ask;
 }
 
 /** Outside their words, so it's plain what the note is and that the rest is theirs. */
@@ -47,7 +50,7 @@ export const opening = (typed: string, usual: string): Pick<Ask, "question" | "s
 
 /** What the item's page warns of goes with it. */
 const warned = ({ warns: { lists, facility, askMilk } }: Product): Ask["about"] => [
-  ...(lists ? [["Its page lists", lists] as [string, string]] : []),
+  ...(lists ? [["Supplier lists", lists] as [string, string]] : []),
   ...(facility ? [["Facility", `Processes ${facility}`] as [string, string]] : []),
   ...(askMilk ? [["Milk", "Its page doesn’t list ingredients"] as [string, string]] : []),
 ];
@@ -87,6 +90,8 @@ export function askMaker(maker: string, label?: Need, typed = ""): Ask {
     about,
     fields: quote && !other ? [] : [field],
     hint: need?.hint,
+    need: label,
+    withNeed: (next) => askMaker(maker, next, typed),
     ...opening(typed, other && quote ? "Can you get this machine, and what does it cost?" : (need?.question ?? "")),
   };
 }

@@ -39,7 +39,7 @@ const NOTHING: Warns = { foods: [] };
 
 /** Said on the item, wherever it's listed. What's in it and where it's made are two lines. */
 export const warnings = ({ warns: { lists, facility, askMilk } }: Product): string[] =>
-  [lists && `Its page lists ${lists}`, facility && `Made in a facility that processes ${facility}`, askMilk && "Ask about milk"].filter((line) => typeof line === "string");
+  [lists && `Supplier lists ${lists}`, facility && `Made in a facility that processes ${facility}`, askMilk && "Ask about milk"].filter((line) => typeof line === "string");
 
 /** Keep "3-gallon" and "8 oz" in one piece when a line wraps. */
 const hold = (size: string) => size.replace(/(\d)-(?=gallon)/g, "$1-\u2060").replace(/(\d)–(?=\d)/g, "$1–\u2060").replace(/(\d+) per case/, "$1\u00a0per\u00a0case").replace(/(\d) (?=(?:lb|oz|kg|g|gallon)\b)/g, "$1\u00a0");
@@ -162,6 +162,9 @@ export const BUSINESS = {
   town: "Tamuning, Guam 96913",
   map: "https://www.google.com/maps/search/?api=1&query=147%20Serenu%20Avenue%2C%20Tamuning%2C%20Guam%2096913",
 } as const;
+
+/** Said whenever a sentence may mean something else, wherever it was caught. */
+export const NOT_SURE = "We’re not sure we read that right. Send it to us as you wrote it.";
 
 export const MACHINE_BRANDS = ["Rancilio", "Egro", "Wilbur Curtis", "Robot Coupe", "Turbo Chef", "Turbo Air"];
 

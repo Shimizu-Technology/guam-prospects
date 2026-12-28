@@ -725,11 +725,6 @@ html:has([data-site="archway"] .tbs-drink) {
       color: var(--gold);
     }
   }
-  .tbs-machine-art img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
   .tbs-machine-drawing {
     display: block;
     width: 100%;
@@ -1474,10 +1469,31 @@ html:has([data-site="archway"] .tbs-drink) {
       padding-block: 2px;
       border: 0;
     }
+  }
+  .tbs-ask-need {
+    --group: 0;
+    margin: 4px 0 18px;
+    p {
+      display: flex;
+      align-items: center;
+      gap: 0.3em;
+      min-height: 44px;
+      font-weight: 700;
+      .kit-remove {
+        margin-left: auto;
+      }
+    }
+    small {
+      font-size: 0.9375rem;
+      font-weight: 400;
+    }
+  }
+  .tbs-need,
+  .tbs-ask-need {
     > [role="group"] {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      margin: 20px 0 16px;
+      margin: var(--group, 20px 0 16px);
       border: 2px solid var(--espresso);
       border-radius: 10px;
       overflow: hidden;
@@ -1722,7 +1738,7 @@ html:has([data-site="archway"] .tbs-drink) {
       }
     }
     .tbs-row {
-      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 3rem;
+      grid-template-columns: minmax(0, 0.68fr) minmax(0, 1fr) 3rem;
       align-items: center;
       min-height: 56px;
     }
@@ -1968,23 +1984,18 @@ html:has([data-site="archway"] .tbs-drink) {
     }
     .tbs-machine {
       display: grid;
-      /* Never drawn wider than the photo is. */
       grid-template-columns: minmax(0, 1fr) min(43.82%, 896px);
     }
     .tbs-machine-art {
       grid-area: 1 / 2;
       position: relative;
-      /* The badge, the sign and three cups. */
-      min-height: clamp(480px, 39vw, 800px);
-      picture,
-      img,
+      min-height: clamp(400px, 36vw, 740px);
       svg {
         position: absolute;
         inset: 0;
-        width: 100%;
+        width: calc(100% - var(--side));
         height: 100%;
-        object-fit: cover;
-        object-position: 45% 50%;
+        padding: 40px 0;
       }
     }
     .tbs-machine-copy {

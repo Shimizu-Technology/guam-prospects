@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { messageFor, QUESTION, type Ask } from "./ask";
+import { messageFor, NEEDS, QUESTION, type Ask, type Need } from "./ask";
 import { BUSINESS } from "./data";
 
 /** Who's asking, kept for the visit so they type it once. Never stored. */
 let sender: { business: string; reply: string } | undefined;
 /** A question they changed, kept for the visit. A new search or another item starts with its own words. */
 const drafts = new Map<string, { question: string; values: Record<string, string> }>();
+/** What they need from a machine, when they changed it here. */
+const picks = new Map<string, Need | undefined>();
 /** The messages whose item was taken off, kept the same way. */
 const takenOff = new Set<string>();
 /** Where our plain question starts in each box, or -1 once they change it. It's followed by place, because they can type the same words. */
@@ -47,12 +49,15 @@ function reopen(key: string, question: string) {
  * The kit's Ask sheet, with what this business's own machine form has and the kit's doesn't: a box for the model, and a hint beside the question.
  * One question about one thing. Nothing is sent.
  */
-export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
-  const { title, about, fields = [], hint, question, suggest, ours } = ask;
-  const [key] = useState(() => JSON.stringify([title, about, question]));
+export function AskForm({ ask: first, onClose }: { ask: Ask; onClose: () => void }) {
+  const { question, suggest } = first;
+  const [key] = useState(() => JSON.stringify([first.title, first.about, question]));
+  const [need, setNeed] = useState(() => (picks.has(key) ? picks.get(key) : first.need));
+  const ask = first.withNeed?.(need) ?? first;
+  const { title, about, fields = [], hint, ours } = ask;
   const [draft, setDraft] = useState(() => {
     reopen(key, question);
-    if (!drafts.has(key) && ours !== undefined && suggest === undefined && !spot.has(key)) spot.set(key, question.lastIndexOf(ours));
+    if (!drafts.has(key) && first.ours !== undefined && suggest === undefined && !spot.has(key)) spot.set(key, question.lastIndexOf(first.ours));
     return drafts.get(key) ?? { question, values: {} };
   });
   const [business, setBusiness] = useState(() => sender?.business ?? "");
@@ -74,7 +79,7 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
     ...(reply.trim() ? {} : { reply: "Add a phone number or an email, so we can answer." }),
   };
   /** The message beside a box that's still empty after they asked for the preview. */
-  const need = (name: string) =>
+  const blank = (name: string) =>
     asked && needs[name] ? (
       <small id={`tbs-need-${name}`} className="tbs-blank">
         {needs[name]}
@@ -142,6 +147,27 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
     box.current?.focus();
   }
 
+  /** A need of their own to pick, change or drop, with or without the maker. Our question about the old one goes, and what they wrote stays. */
+  function changeNeed(next: Need | undefined) {
+    const usual = first.withNeed?.(next).ours;
+    const said = draft.question;
+    const at = start();
+    if (off) cut.delete(key);
+    else if (ours && at >= 0) {
+      const text = usual ? said.slice(0, at) + usual + said.slice(at + ours.length) : [said.slice(0, at).trimEnd(), said.slice(at + ours.length).trimStart()].filter(Boolean).join(" ");
+      keep(text, usual ? at : -1);
+    } else if (usual && !said.trim()) keep(usual, 0);
+    setNeed(next);
+    picks.set(key, next);
+    setAsked(false);
+  }
+  function keep(text: string, at: number) {
+    const next = { ...draft, question: text };
+    setDraft(next);
+    drafts.set(key, next);
+    spot.set(key, at);
+  }
+
   function dropName(next: boolean) {
     setNameless(next);
     box.current?.focus();
@@ -187,6 +213,7 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
               data-quiet=""
               onClick={() => {
                 drafts.delete(key);
+                picks.delete(key);
                 takenOff.delete(key);
                 spot.delete(key);
                 cut.delete(key);
@@ -201,7 +228,7 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
       ) : (
         <form ref={form} onSubmit={submit} noValidate>
           <dl className="kit-rows">
-            {[...rows, ["Goes to", `${BUSINESS.name} · ${BUSINESS.email}`] as const].map(([label, value], i) => {
+            {[...rows.filter(([label]) => label !== "Need"), ["Goes to", `${BUSINESS.name} · ${BUSINESS.email}`] as const].map(([label, value], i) => {
               const isName = label === "Name to print";
               const removable = isName || (i === 0 && !off && picked !== undefined);
               return (
@@ -229,6 +256,35 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
               Put back “{toPrint}”
             </button>
           )}
+          {first.withNeed && (
+            <div className="tbs-ask-need">
+              <p>
+                <span id="tbs-ask-need">
+                  What do you need?<small> (optional)</small>
+                </span>
+                {need && (
+                  <button
+                    type="button"
+                    className="kit-remove"
+                    aria-label={`Clear ${need}`}
+                    onClick={() => {
+                      changeNeed(undefined);
+                      box.current?.focus();
+                    }}
+                  >
+                    Clear
+                  </button>
+                )}
+              </p>
+              <div role="group" aria-labelledby="tbs-ask-need">
+                {NEEDS.map(({ label }) => (
+                  <button key={label} type="button" aria-pressed={label === need} onClick={() => changeNeed(label === need ? undefined : label)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {fields.map(({ label, required }) => (
             <label className="kit-field" key={label}>
               <span>
@@ -236,14 +292,14 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
                 {!required && <small> (optional)</small>}
               </span>
               <input type="text" name={label.toLowerCase()} autoComplete="off" {...(required ? marks(label) : {})} value={draft.values[label] ?? ""} onChange={(e) => write({ ...draft, values: { ...draft.values, [label]: e.target.value } })} />
-              {need(label)}
+              {blank(label)}
             </label>
           ))}
           <label className="kit-field">
             <span>Your question</span>
             {hint && <small>{hint}</small>}
             <textarea ref={box} name="question" rows={3} {...marks("question")} value={draft.question} onChange={(e) => write({ ...draft, question: e.target.value })} />
-            {need("question")}
+            {blank("question")}
           </label>
           {ours && !off && !draft.question.includes(ours) && (
             <button
@@ -270,7 +326,7 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
             <label className="kit-field">
               <span>Phone or email for the reply</span>
               <input type="text" name="reply" {...marks("reply")} autoComplete="email" value={reply} onChange={(e) => from({ business, reply: e.target.value })} />
-              {need("reply")}
+              {blank("reply")}
             </label>
           </div>
           <p className="tbs-needed">{listNeeds(fields.filter(({ required }) => required).map(({ label }) => `the ${label.toLowerCase()}`))}</p>

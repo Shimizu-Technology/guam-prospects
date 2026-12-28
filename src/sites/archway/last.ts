@@ -1,5 +1,5 @@
 import { refusals, ruledOut } from "../../kit/guard";
-import { layerById, PRODUCTS, type Product } from "./data";
+import { layerById, NOT_SURE, PRODUCTS, type Product } from "./data";
 import type { Found } from "./find";
 import { table } from "./words";
 
@@ -64,7 +64,7 @@ export function lastCheck(text: string, found: Found): Found {
   };
   const before = found.items.length + found.related.length;
   if (items.length + related.length === before) return kept;
-  if (items.length + related.length === 0) return { ...kept, heading: "We can’t tell what to leave out. Ask us.", relatedTitle: undefined, understood: false, sure: false, source: false, left: undefined, careful: undefined, unroasted: undefined, byName: undefined };
+  if (items.length + related.length === 0) return { ...kept, heading: NOT_SURE, relatedTitle: undefined, understood: false, sure: false, source: false, left: undefined, careful: undefined, unroasted: undefined, byName: undefined };
   return found.left?.length ? kept : { ...kept, notes: [...(found.notes ?? []), "We left out what you said no to."] };
 }
 

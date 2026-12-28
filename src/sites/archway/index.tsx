@@ -108,18 +108,18 @@ function Header() {
 }
 
 function Footer() {
-  // The contact page has the phone, address and hours at the top already.
+  // The contact page has the email, address and hours at the top already.
   const there = useLocation().pathname.replace(/\/$/, "").endsWith("/contact");
   return (
     <footer className="tbs-footer" data-short={there || undefined}>
       <div className="tbs-wrap tbs-footer-grid">
         <div className="tbs-footer-main">
           <h2>Running low?</h2>
+          <a className="tbs-footer-phone" href={BUSINESS.tel}>
+            {BUSINESS.phone}
+          </a>
           {!there && (
             <>
-              <a className="tbs-footer-phone" href={BUSINESS.tel}>
-                {BUSINESS.phone}
-              </a>
               <a className="tbs-footer-mail" href={`mailto:${BUSINESS.email}`}>
                 {BUSINESS.email}
               </a>

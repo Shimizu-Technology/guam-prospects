@@ -1,6 +1,5 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { SitePhoto } from "../../../kit/SitePhoto";
 import { useAsk } from "../ask";
 import { MachineDrawing } from "../art/Machine";
 import { PrintedSet } from "../art/Printed";
@@ -8,7 +7,6 @@ import { BUSINESS, MACHINE_BRANDS, PRODUCTS } from "../data";
 import { Drink } from "../Drink";
 import { SearchBox } from "../SearchBox";
 import { SyrupShelf } from "../SyrupShelf";
-import site from "../site.json";
 
 function FindItem() {
   const navigate = useNavigate();
@@ -38,19 +36,15 @@ function FindItem() {
 
 /** Where the search sits beside the cup, and so comes before it. Below that it sits underneath. */
 const BESIDE = "(min-width: 1024px)";
-/** The photo is a close look at one machine's back panel, which says little at the width of a phone. The drawing shows the whole machine. */
-const PHOTO = "(min-width: 768px)";
-const watch = (wide: string) => (change: () => void) => {
-  const query = window.matchMedia(wide);
+const besideChanges = (change: () => void) => {
+  const query = window.matchMedia(BESIDE);
   query.addEventListener("change", change);
   return () => query.removeEventListener("change", change);
 };
-const [besideChanges, photoChanges] = [watch(BESIDE), watch(PHOTO)];
 
 export function HomePage() {
   const ask = useAsk();
   const beside = useSyncExternalStore(besideChanges, () => window.matchMedia(BESIDE).matches);
-  const photo = useSyncExternalStore(photoChanges, () => window.matchMedia(PHOTO).matches);
   const drink = <Drink key="drink" />;
   const more = (
     <div key="more" className="tbs-hero-more">
@@ -112,17 +106,7 @@ export function HomePage() {
 
       <section className="tbs-machine" aria-labelledby="machine-title">
         <div className="tbs-machine-art">
-          {photo ? (
-            <SitePhoto
-              slug={site.slug}
-              name={site.imagery.machine.image}
-              alt={site.imagery.machine.alt}
-              sizes="(min-width: 2045px) 896px, max(44vw, 560px)"
-              fallback={<MachineDrawing className="tbs-machine-drawing" />}
-            />
-          ) : (
-            <MachineDrawing className="tbs-machine-drawing" />
-          )}
+          <MachineDrawing className="tbs-machine-drawing" />
         </div>
         <div className="tbs-machine-copy">
           <h2 id="machine-title">And the machine that makes it.</h2>
