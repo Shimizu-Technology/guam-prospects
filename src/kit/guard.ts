@@ -87,7 +87,8 @@ const clean = (text: string) =>
 const yesAndNo = (text: string) =>
   /^\W*(?:yes|no)\b/.test(text) || !/\byes\b/.test(text) || !/\w[\s:(-]*\bno\b/.test(text) ? text : text.replace(/[\s:(-]*\b(yes|no)\b\)?/g, " $1 ; ");
 
-/** "Taro can wait", "we still got tons of taro", "ordered taro by mistake": a no without the word. */
+/** Each pattern starts at a clause or a set word and has one open-ended part, or a long message without punctuation takes seconds.
+ *  "Taro can wait", "we still got tons of taro", "ordered taro by mistake": a no without the word. */
 const PLENTY = "(?:(?:tons|plenty|lots|loads|enough|too many|too much|a lot)(?: of)?)";
 const unsaid = (text: string) => {
   if (/\b(?:match|same|beat|like that|again)\b/.test(text)) return text;
@@ -105,12 +106,14 @@ const unsaid = (text: string) => {
   return text
     .replace(/\b(?:(?:i|we) (?:have|got) )?no (?:need|use|room|space) for (?=[a-z])/g, "no ")
     // "Taro not today", "taro is a no", "taro - 0"
-    .replace(/([^,;.!?()]*[a-z]{3}[^,;.!?()]*?)(?: not (?:today(?!,? (?:but )?(?:tomorrow|next|on|mon|tue|wed|thu|fri|sat|sun))|tomorrow|now|yet|this (?:week|month|time|order))|(?: (?:is|are))? not (?:needed|wanted|required)(?: (?:today|this (?:week|month|time)))?| (?:is|are) (?:a )?no(?: go)?(?: (?:today|this (?:week|month|time)))?| ?[-:=] ?0)(?=\s*(?:[,;.!?()]|$))/g, (all, about: string) => (/\b(?:why|is|are|do|did|have|can|if)\b/.test(about) ? all : no(about)))
+    .replace(/(?<![^,;.!?()])([^,;.!?()]+?)(?: not (?:today(?!,? (?:but )?(?:tomorrow|next|on|mon|tue|wed|thu|fri|sat|sun))|tomorrow|now|yet|this (?:week|month|time|order))|(?: (?:is|are))? not (?:needed|wanted|required)(?: (?:today|this (?:week|month|time)))?| (?:is|are) (?:a )?no(?: go)?(?: (?:today|this (?:week|month|time)))?| ?[-:=] ?0)(?=\s*(?:[,;!?()]|\.(?!\d)|$))/g, (all, about: string) => (!/[a-z]{3}/.test(about) || /\b(?:why|is|are|do|did|have|can|if)\b/.test(about) ? all : no(about)))
     .replace(/(^|[,;.!?] ?)already (?:have|got) (?!(?:to|no|been|a|an)\b)([^,;.!?()]+?)(?= (?:and|but|so) (?:i |we )?(?:need|want|just|only|send)|[,;.!?()]|$)/g, (_, start: string, about: string) => `${start}${no(about)}`)
-    .replace(/([^,;.!?()]*[a-z][^,;.!?()]*?) (?:can|could|will have to|has to|have to) wait\b/g, (_, about: string) => no(about))
+    .replace(/(?:(?<![^,;.!?()])|(?<= wait))([^,;.!?()]+?) (?:can|could|will have to|has to|have to) wait\b/g, (all, about: string) => (/[a-z]/.test(about) ? no(about) : all))
     .replace(new RegExp(`\\b(?:${SELF} )?(?:accidentally |already )?(?:ordered|got|bought|sent|sent us|sent me) ([^,;.!?()]+?) by (?:mistake|accident)\\b`, "g"), (_, about: string) => no(about))
-    .replace(new RegExp(`([^,;.!?()]*[a-z][^,;.!?()]*?),? ${SELF} (?:(?:still|already) )?(?:have|got)(?: still)? ${PLENTY}(?: already| still| here| left)?(?=\\s*(?:[,;.!?()]|$))`, "g"), (_, about: string) => no(about))
-    .replace(new RegExp(`\\b${SELF} (?:(?:still|already) (?:have|has|got)(?: ${PLENTY})?|(?:have|got)(?: got)?(?: still)? ${PLENTY}) (?!(?:no|to|not|a|an|been|had|for|tons|plenty|lots|loads|enough)\\b)([^,;.!?()]*?[a-z]{3}[^,;.!?()]*?)(?= (?:and|but|so) ${SELF}?\\b ?(?:need|want|just|only|send)|[,;.!?()]|$)`, "g"), (_, about: string) => no(about))
+    .replace(new RegExp(`(?<![^,;.!?()])([^,;.!?()]+?),? ${SELF} (?:(?:still|already) )?(?:have|got)(?: still)? ${PLENTY}(?: already| still| here| left)?(?=\\s*(?:[,;.!?()]|$))`, "g"), (all, about: string) => (/[a-z]/.test(about) ? no(about) : all))
+    .replace(new RegExp(`\\b${SELF} (?:(?:still|already) (?:have|has|got)(?: ${PLENTY})?|(?:have|got)(?: got)?(?: still)? ${PLENTY}) (?!(?:no|to|not|a|an|been|had|for|tons|plenty|lots|loads|enough)\\b)([^,;.!?()]+?)(?= (?:and|but|so) ${SELF}?\\b ?(?:need|want|just|only|send)|[,;.!?()]|$)`, "g"), (all, about: string) => (/[a-z]{3}/.test(about) ? no(about) : all))
+    // "Dove, we have bars, need other options", "we have jars, what else is there"
+    .replace(new RegExp(`\\b${SELF} (?:already |still )?(?:have|got|stock|carry|use) (?!(?:no|to|not|been|had|a|an)\\b)([^,;.!?()]+?)(?=,? (?:(?:and|but|so) )?(?:(?:i |we )?(?:need|want|looking for|show us|show me|any|got any) (?:some )?(?:other|another|different|alternatives?|something (?:else|other|different))\\b|what else\\b|anything else\\b))`, "g"), (all, about: string) => (/[a-z]{3}/.test(about) ? no(about) : all))
     .replace(/\b(?:returning|sending back) ([^,;.!?()]+?)(?= (?:and|but|so) (?:i |we )?(?:need|want|just|only|send)|[,;.!?()]|$)/g, (_, about: string) => no(about))
     .replace(/\b(?:my |our |the )?(?:other|last|old|regular|usual) (?:guy|vendor|supplier|company|distributor|place)s? (?:already |still |always )?(?:sent|sends?|brings?|brought|gave|gives|covers)(?: us| me)? ([^,;.!?()]+?)(?= (?:and|but|so) (?:i |we )?(?:need|want|just|only|send)|[,;.!?()]|$)/g, (_, about: string) => no(about));
 };
