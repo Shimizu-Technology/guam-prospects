@@ -37,7 +37,7 @@ const YES = {
   "乳製品を避けたい": "乳製品", "豚肉不可": "豚肉", "豚肉NG": "豚肉", "魚以外": "魚", "卵除去": "卵", "えび無": "えび", "コシャー": "", "ハラーム": "", "はらる": "", "ハラール": "", "ムスリム向け": "", "精進料理": "", "アレルゲン": "", "ノンエッグ": "えっぐ",
   "卵は入っていますか": "卵", "ナッツは使われていますか？": "なっつ", "ｸﾞﾙﾃﾝﾌﾘｰ": "", "ｴﾋﾞ抜き": "えび", "ＧＬＵＴＥＮ ＦＲＥＥ": "gluten", "えびアレルギー": "えび", "エビなしの寿司": "えび", "牛乳が飲めない、乳糖不耐症": "",
 };
-const NO = [
+const NO = ["juice no guava", "no calamansi", 
   "Friday instead of Monday, chicken", "pickup rather than delivery",
   "drop off chicken at the back", "86 cases chicken", "do you have pork or no", "switch plates", "quit claim", "drop 5 cases chicken at Harmon", "trigger spray bottle",
   "coca-cola", "chips - large", "shrimp 16-20", "chicken -10 cases",
@@ -57,7 +57,7 @@ const NO = [
   "栓抜き", "型抜き", "骨抜き", "骨なしの魚", "種なしの梅干し", "取っ手なしの鍋", "蓋なし", "袋なし", "氷なし", "在庫なし", "問題なし", "無塩バター", "バター無塩", "卵", "卵が入った麺", "いかがですか", "魚の骨抜き", "無洗米", "鍋", "えびと豚肉",
 ];
 /** Worded in ways no list of foods will ever cover. A site lists nothing for these unless it can read them. */
-const SAYS_NO = ["shrimp, no 16/20", "beer, take out stout", "actually take out stout. just the lager please", "take out gin and rum", "rice no 50#", "rice no 25 lb", "米は結構です", "soap other then dove", "soap rather then dove", "soap exept dove", "soap witout dove", "soap insted of dove", "soap beside dove", "ube x0 taro x2", "no need for ube", "vodka, rum, !gin", "!gin vodka", "海苔は大丈夫です、米だけお願いします", "魚は地元で仕入れています。米が必要です", "麺は自家製です。醤油をください", "kome wa kekkou desu", "米と海苔、やっぱり海苔だけ", 
+const SAYS_NO = ["get rid of the rice, add tofu", "getting rid of the mtn dew", "shrimp, no 16/20", "beer, take out stout", "actually take out stout. just the lager please", "take out gin and rum", "rice no 50#", "rice no 25 lb", "米は結構です", "soap other then dove", "soap rather then dove", "soap exept dove", "soap witout dove", "soap insted of dove", "soap beside dove", "ube x0 taro x2", "no need for ube", "vodka, rum, !gin", "!gin vodka", "海苔は大丈夫です、米だけお願いします", "魚は地元で仕入れています。米が必要です", "麺は自家製です。醤油をください", "kome wa kekkou desu", "米と海苔、やっぱり海苔だけ", 
   "bagels with the exception of blueberry", "I have all the bagels I need, just muffins please", "we've got all the rice we can use",
   "all rolls bar raisin", "rolls unless raisin", "cakes barring chocolate",
   "latex free gloves", "latex-free gloves", "latexfree gloves", "powder free gloves", "powder-free gloves", "powderless gloves", "no latex gloves", "gloves without powder", "sausage pork-less",
@@ -73,7 +73,7 @@ const SAYS_NO = ["shrimp, no 16/20", "beer, take out stout", "actually take out 
   "rolls without pan de sal for me", "bagels no 4 oz", "no cheese sheet", "tacos skip the taro", "my boss refuses ube", "rye is banned here", "anything aside from rye", "donuts besides maple", "none of the ube ones", "nix the taro", "drinks that aren't grape", "it shouldn't have taro", "ube makes me sick",
   "bread, never rye", "not the rye", "I can't do ube", "we don't want the taro one", "everything but the rye", "instead of rye", "taro free", "ube is out", "nothing ube", "walang ube", "no eggs", "allergic to taro", "chicken, not frozen", "ube is a no", "muffins w/o batter", "タロ以外",
 ];
-const SAYS_NOTHING_OF_THE_KIND = [
+const SAYS_NOTHING_OF_THE_KIND = ["rice 2 cs, no alternatives", "something to get rid of grease", "get rid of the smell",
   "strip loin 0 x 1", "ribeye 0 x 0, 3 cs",
   "hopefully you can send me a price", "we will send our driver", "Dave's Killer bread", "leave it at the shop", "leave the order at the warehouse", "bread to help lose weight", "Skippy peanut butter", "skipjack tuna", "refuse bags 55 gal", "any bar soap", "candy bar", "bar stools", "drop the ube at our store", "drop it at the back", "non-slip mats", "non-stick pan", "non-dairy creamer", "nonfat milk", "non-alcoholic beer", "non-woven bags", "Nong Shim", "two different sizes", "foregost ube", "eggs ×5", "3×5 cards", "ube × 10 cases", "2 cases ube, no substitutions", "ube, don't call before 8", "is shipping free on ube", "do you have enough bacon for 200 people", "sin city ube", "お米の在庫がないので急ぎです", "we have no soap left, send dove", "other than that, 2 cs dove", "the store beside the church needs ube", "2 cases of ube and no delivery", "ube, pickup not delivery", "3 cases ube, not 2", "not 2 but 3 cases of ube", "ube x 10", "two cases of ube, no need for delivery", "ube x3, no need to call", "ube!", "ube! taro! bread!", "hello!ube please", "米は金曜日で大丈夫ですか", "配達は金曜日は大丈夫です、米10袋", "支払いは現金で大丈夫ですか", "no preference on shipping, just need ube", "ube, take out containers", "take out boxes and ube", "do you do take out", "we do take out orders, need ube", "2 cases no 10 cans of ube", "うどんはありませんか", "醤油が足りない", "すみません、うどん10箱", "うどんはないですか", "見積もりをいただけませんか", "keep the milk out of the sun",
   "I'm done with my order, 5 cases ube", "granada syrup", "Canada dry", "strike anywhere matches", "ube sold 5 off the truck",
@@ -112,7 +112,7 @@ if (saysNo("2 cs PORK HOCK REGULAR -CANADA", ["PORK HOCK REGULAR -CANADA"])) say
 if (!saysNo("pork hock regular -canada, no beef", ["PORK HOCK REGULAR -CANADA"])) say("a no beside a printed name with a dash was missed");
 if (foodInEnglish("leche") !== "milk" || foodInEnglish("huevos") !== "egg" || foodInEnglish("shrimp") !== "shrimp") say("a food word has the wrong English");
 // Item codes in capitals aren't a signature.
-for (const [typed, want] of Object.entries({ "FP-P100TALL-PP with C-KC107TS": "", "2 taro - Kalani at Proa": " - Kalani at Proa", "2 taro (Joe @ Proa)": " (Joe @ Proa)", "2 taro, Maria from Hyatt": ", Maria from Hyatt" }))
+for (const [typed, want] of Object.entries({ "FP-P100TALL-PP with C-KC107TS": "", "2 taro -- Vic": " -- Vic", "2 taro - Ray, Harbor Grill": " - Ray, Harbor Grill", "2 taro thanks! Mia @ Blue Reef Cafe": "! Mia @ Blue Reef Cafe", "2 taro (Pat, Reef Hotel)": " (Pat, Reef Hotel)", "2 taro -Al": " -Al", "taro (Rose, Pink)": "", "rice -Milk": "", "2 taro - Kalani at Proa": " - Kalani at Proa", "2 taro (Joe @ Proa)": " (Joe @ Proa)", "2 taro, Maria from Hyatt": ", Maria from Hyatt" }))
   if (signature(typed) !== want) { console.log(`signature: ${typed} => ${JSON.stringify(signature(typed))}`); process.exit(1); }
 console.log(bad ? `${bad} problems` : `diet: ${Object.keys(YES).length + NO.length + SAYS_NO.length + SAYS_NOTHING_OF_THE_KIND.length + 12} searches read correctly`);
 process.exit(bad ? 1 : 0);
