@@ -267,6 +267,16 @@ function attached(typed: string, words: Words, { thing, elsewhere }: Spelling): 
   const named = (part: string) => part.toLowerCase().split(/[^a-z]+/).some((word) => word && (words.kind(word) || thing(word))) || part.split(/\s+/).some((word) => /\d/.test(word) && words.code(word));
   typed = typed.replace(/\bhow many ([a-z][a-z -]{2,30}?) (?:do (?:you|i|we) get |are there |are |come |comes )(?:in|per) (?:a |the |each |one )?(?:box|case|pack|carton|sleeve|bag|roll|bundle)\b(?! of)/gi, "$1");
   typed = typed.replace(/(?<=\b[a-z]{5,}) (?:pattern|line|collection)(?=\s*(?:$|[,;.!?\n]))/gi, (all, at: number) => (words.tells(/[a-z]+$/i.exec(typed.slice(0, at))?.[0].toLowerCase() ?? "") || words.names(/[a-z]+$/i.exec(typed.slice(0, at))?.[0] ?? "") ? "" : all));
+  // "A red cutting board for raw meat and a green one for veggies": the green one is a cutting board too.
+  typed = typed.replace(/(?:,| and|, and| &| plus) (?:a|an|another|one|\d+) ([a-z]+) ones?\b/gi, (all, tell: string, at: number) => {
+    const before = typed.slice(0, at);
+    if (!traitAt(tell.toLowerCase()) || /\b(?:no|not|never|without|skip|except|instead)\b|n['’]t\b|[.;!?\n]/i.test(before)) return all;
+    const said = before.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    const last = said.map((word) => words.kind(word)).lastIndexOf(true);
+    if (last < 0) return all;
+    const from = last > 0 && !words.tells(said[last - 1]!) && words.names(said[last - 1]!) ? last - 1 : last;
+    return `, ${tell} ${said.slice(from, last + 1).join(" ")}`;
+  });
   let text = named(typed.replace(EVERY_SORT, " ")) ? typed.replace(EVERY_SORT, " ").replace(/^[\s,;]+/, "").replace(/ +(?=,)/g, "") : typed;
   text = text.replace(/\b(?:soup|family|party|regular|lunch|dinner|bar|takeout) size (?=\d)/gi, "");
   if (!/[,;]/.test(text) || text.length > 1500) return text;
@@ -318,6 +328,12 @@ function attached(typed: string, words: Words, { thing, elsewhere }: Spelling): 
         // "Napkins white not brown, dinner size": it goes with what they want, never with what they don't.
         const no = out[last]!.search(/[\s,]+(?:no|not)\b/i);
         out[last] = no > 0 ? `${out[last]!.slice(0, no)}${more}${out[last]!.slice(no)}${end}` : `${out[last]}${more}${end}`;
+        continue;
+      }
+      // "Aprons, red or blue", "serving trays, square or rectangle not round".
+      const either = /^([a-z]+) or ([a-z]+)(?:,? not ([a-z]+))?$/i.exec(plain);
+      if (alone && i === 2 && either && either.slice(1).every((word) => !word || traitAt(word.toLowerCase())?.length === word.length) && !/\b(?:no|not|non|without|none|only|just|or|but|skip|never)\b|n['’]t\b/i.test(out[last]!)) {
+        out[last] += ` ${plain}${end}`;
         continue;
       }
       const size = traitAt(plain.toLowerCase());

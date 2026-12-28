@@ -68,9 +68,9 @@ export function traded(typed: string, words: Words): string {
   for (const pattern of [...THEN_NOW, NOT_LIKED]) text = text.replace(pattern, (all: string, one: string, two: string) => (clean(one, two) ? `${bare(two)}. No ${bare(one).replace(COUNT, "")}` : all));
   // "I need gloves. Please leave out napkins and candles", "no napkins or candles just gloves": the one that isn't sold here says nothing.
   const sold = (list: string) => {
-    const all = list.split(/,? (?:and|or|&) |, /i);
+    const all = list.split(/ (?:and|or|&) /i);
     const ours = all.filter((one) => words.names(one));
-    return all.length > 1 && ours.length && ours.length < all.length && all.every((one) => /^[a-z][a-z -]{2,}$/i.test(one)) ? ours.join(" or ") : list;
+    return all.length > 1 && ours.length && ours.length < all.length && all.every((one) => ours.includes(one) || !one.toLowerCase().split(/[ -]/).some((word) => words.tells(word) || words.kind(word))) && all.every((one) => /^[a-z][a-z -]{2,}$/i.test(one) && !/\b(?:left|more|need|want|send|get|give|just|only|please|pls|thanks|we|i|you|it|them|the rest|yes|no|not)\b/i.test(one)) ? ours.join(" or ") : list;
   };
   text = text.replace(/(?<=^|[.;!\n] ?)((?:(?:please|pls|and|but|also|just|so) )*(?:leave out|leave off|skip|no|without|hold|drop|cancel|minus|do not send|don['’]?t send) (?:the |any )?)([a-z][a-z ,&-]{5,60}?)(?= (?:just|only) |\s*[.!]*\s*(?:$|\n))/gi, (_all, no: string, list: string) => `${no}${sold(list)}`);
   // "No napkins just gloves".

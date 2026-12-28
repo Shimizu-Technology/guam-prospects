@@ -36,6 +36,17 @@ const SHORT: [RegExp, string | ((all: string, word: string) => string)][] = [
   [/(?<=(?:\bneed |^)(?:(?:our|my|the|some|those|these|a|an|\d+|two|three|four|five|six|all) ){0,3})(?:old|broken|busted|cracked|chipped|worn[- ]?out|damaged|missing|lost|stolen|melted|beat[- ]up) (?=[a-z]{2})(?!fashioned)/gi, ""],
   // "A thermometer to check chicken": which food doesn't tell one from another.
   [/(\bthermometers?\b(?: \w+)?),? (?:to|for) (?:check(?:ing)?|test(?:ing)?|temp(?:ing)?|prob(?:e|ing)|measur(?:e|ing)|tak(?:e|ing) (?:the )?temp(?:erature)?s?(?: of)?)(?: (?:the|our|my))?(?: temps?(?: of)?)?(?: (?!(?:fridge|refrigerator|freezer|cooler|walk|oven|oil|no|not)\b)[a-z]+){1,2}(?=\s*(?:$|[,.;!?\n]))/gi, "$1 for meat"],
+  [/ for (?:our |my |the |about )?\d+ (?:tables?|booths?|seats?|stations?|rooms?)(?=\s*(?:$|[,.;!?\n]))/gi, ""],
+  [/\bsalt (?:and|&|n|\+|\/) pepper (?=shakers?\b)/gi, "salt pepper "],
+  // "Wine glasses 16 oz or close to it".
+  [/(?<=\d ?(?:oz|ounces?|in|inch|inches|gal|gallons?|″|"|qt|quarts?)),? (?:or (?:so|close(?: to (?:it|that))?|near(?: it| that)?|similar|thereabouts|around (?:there|that)|the closest(?: you have| to it)?|something (?:close|similar)(?: to (?:it|that))?)|give or take|ish)(?=\s*(?:$|[,.;!?\n]))/gi, ""],
+  [/\b(?:hoagie|sub|hero|grinder)(?: sandwich)? bags?\b/gi, "sandwich bags"],
+  [/\bbutter kni(fe|ves)\b/gi, "dinner kni$1"],
+  [/\b(?:long|wooden|kitchen|safety|(?:box(?:es)?|books?) of) matches\b|^matches\b(?=\s*(?:$|,|or\b|and\b))/gi, "matchsticks"],
+  // "Beer mugs, glass not plastic".
+  [/^((?:(?!(?:no|not|skip|without|cancel|never|hold)\b)[a-z\d]+ )*?)(mugs?|pitchers?|tumblers?|cups?|bowls?|plates?|ashtrays?|shakers?),? glass(?= (?:not?|only|please|pls)\b|\s*$)/gi, "$1glass $2"],
+  // "Large bibs for crab night".
+  [/ for (?:a |an |the |our |my )?[a-z]+ (?:night|day|party|event|season|fiesta|week)(?=\s*(?:$|[,.;!?\n]))/gi, ""],
   // "Foam cups 12z".
   [/(?<=(?:^|[^\w.-])\d{1,2}) ?z(?![\w-])/gi, " oz"],
   // "Cleaning supplies: broom, mop".

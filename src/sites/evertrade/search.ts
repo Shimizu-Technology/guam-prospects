@@ -358,7 +358,7 @@ const COLOR = /^(black|white|red|blue|green|yellow|tan|beige|brown|clear|gr[ae]y
 const ECO = /^(compostable|biodegradable|eco|recyclable|recycled|bio)$/;
 /** Real things a kitchen asks for that aren't on the list. They're never read as a misspelling of something that is. */
 const REAL = new Set(
-  ("squeegee ladle packet tub shrimp egg pizza cutter rolling pin peeler zester mandoline sieve funnel corkscrew dishwasher whisk wool fuel scale platter saucer candle kettle mixer blender grater greater basket scissor shear sterno pizza cake carrier sleeve holder coat shoe mat rag soap bleach sanitizer degreaser bucket cart table chair wok burner stove oven toaster " +
+  ("squeegee matchstick pie skewer ladle packet tub shrimp egg pizza cutter rolling pin peeler zester mandoline sieve funnel corkscrew dishwasher whisk wool fuel scale platter saucer candle kettle mixer blender grater greater basket scissor shear sterno pizza cake carrier sleeve holder coat shoe mat rag soap bleach sanitizer degreaser bucket cart table chair wok burner stove oven toaster " +
     "teapot thermos cooler ice machine rice cooker juicer sieve colander funnel tray plate rack shelf timer torch lighter label tape marker pen towel cloth linen menu sign syrup sugar salt pepper sauce soup salad sandwich burger bread butter beef pork " +
     "fish chicken noodle pasta coffee tea water wine beer soda milk cream dixie rubbermaid hobart vitamix parking saran solo ziploc glad charger bowl dish mug pot stock mask goggle vest boot trap filter battery bulb wax butcher waffle crepe donut cookie cone cork opener corkscrew " +
     "flour sifter offset pancake silicone cooling jigger muddler strainers cloche carafe decanter chafer chafing slicer dicer pitter baster timer apple whisky dough batter spreader spurtle trivet placemat runner centerpiece vase tealight lantern bench cutters sifters jiggers bussing gloveboxes hotplate griddles smoker rotisserie spatter splatter peelers zester masher tenderizer tablecloth doily skewer potato sushi hood vent sink faucet drain grease freezer refrigerator fridge wire cable paint hammer drill screw nail wrench ladder hose spray bottle jar tin box crate pallet bin").split(" ").flatMap((word) => [word, single(word)]),
@@ -2689,14 +2689,19 @@ function missingToo(answer: Answer, query: string): Answer {
 function askedTraits(text: string): { trait: Trait; words: string; at: number }[] {
   const out: { trait: Trait; words: string; at: number }[] = [];
   const low = text.toLowerCase();
+  /** Where the last one ended, and whether they turned it down. "No red, blue or clear" turns down all three. */
+  let end = -1;
+  let refused = false;
   for (let i = 0; i < low.length; i += 1) {
     if (!/[a-z\d]/.test(low[i]!) || (i && /[a-z\d″"./-]/.test(low[i - 1]!))) continue;
     const hit = traitAt(low.slice(i));
     if (!hit) continue;
-    const last = out.at(-1);
-    const either = last && /^ or $/.test(low.slice(last.at + last.words.length, i));
-    if (either || !/\b(?:no|not|non|without|nor|neither|or|and|except|but)\s+(?:the |any |a )?$/.test(low.slice(0, i))) out.push({ trait: hit.trait, words: text.slice(i, i + hit.length), at: i });
+    const before = low.slice(0, i);
+    const joined = end >= 0 && /^(?:[\s,&/]|\b(?:or|and|nor)\b)+$/.test(low.slice(end, i));
+    refused = /\b(?:no|not|non|without|nor|neither|except|but|skip|than|avoid|minus|never|none|hold|w\/o)\s+(?:the |any |a )?$/.test(before) || (joined && refused) || (!joined && /\b(?:or|and)\s+$/.test(before));
+    if (!refused) out.push({ trait: hit.trait, words: text.slice(i, i + hit.length), at: i });
     i += hit.length - 1;
+    end = i + 1;
   }
   return out;
 }
@@ -2715,11 +2720,23 @@ function without(query: string, group: string): Answer | undefined {
   if (!asked.length || asked.length > 2) return undefined;
   let text = query;
   for (const { words, at } of [...asked].reverse()) text = `${text.slice(0, at)}${text.slice(at + words.length)}`;
+  // The paper in "deli paper" is the thing, and not what it's made of.
+  if (asked.some(({ words }) => /^(?:paper|glass|foil)$/i.test(words))) return undefined;
   const rest = answered(text.replace(/^[\s,]+|\b(?:only|just)\b/gi, "").replace(/(?:,\s*)? or (?=\s|$|,)/gi, " ").replace(/\s+(?=[,.;])|,\s*(?=not?\b)/g, " ").replace(/ {2,}/g, " ").trim(), group);
   if (!shows(rest) || rest.unclear || rest.parts || rest.chart || rest.held || rest.go) return undefined;
   const all = [...rest.found, ...rest.near, ...rest.more.flatMap(({ items }) => items)];
   if (!all.length || all.some((one) => asked.some(({ trait }) => saysOf(one, trait, false) !== "unsaid"))) return undefined;
-  return { ...rest, title: undefined, found: [], near: all, more: [], nearTitle: notListed(asked[0]!.trait.what), say: rest.say ?? `None of these say “${asked.map(({ words }) => words).join("” or “")}”.`, left: true };
+  return { ...rest, title: undefined, found: [], near: all, more: [], nearTitle: notListed(asked[0]!.trait.what), say: rest.say && rest.say !== rest.head ? rest.say : `None of these say “${asked.map(({ words }) => words).join("” or “")}”.`, left: true };
+}
+/** "Hair nets, brown or black": one that's black is one of the two they asked for. */
+function eitherOne(query: string, group: string): Answer | undefined {
+  if (query.length > 200 || !/ or /i.test(query)) return undefined;
+  const [one, two, ...rest] = askedTraits(query).filter(({ trait }) => trait.what !== "Size");
+  if (!one || !two || rest.length || one.trait.what !== two.trait.what || !/^,? or $/i.test(query.slice(one.at + one.words.length, two.at))) return undefined;
+  const tries = [one, two].map(({ words }) => answered(`${query.slice(0, one.at)}${words}${query.slice(two.at + two.words.length)}`, group));
+  const right = tries.filter((answer) => answer.found.length && !answer.unclear && !answer.held && !answer.parts && !answer.chart);
+  if (NEGATED.test(query.slice(0, one.at)) || !right.length || tries.some((answer) => answer.unclear)) return undefined;
+  return { ...right[0]!, title: undefined, found: [...new Set(right.flatMap((answer) => answer.found))] };
 }
 const shows = (answer: Answer) => some(answer) || Boolean(answer.parts);
 export const search = (query: string, group = ""): Answer => {
@@ -2729,6 +2746,8 @@ export const search = (query: string, group = ""): Answer => {
   const longer = HANDLED.test(query) ? plainer(query) : undefined;
   const instead = longer && answered(longer.text, group);
   if (instead && shows(instead) && !instead.unclear && !instead.parts) return worded(unsaidOf(instead, answer.raw, longer.odd));
+  const either = !answer.found.length && !answer.parts && !answer.chart && !answer.go && !answer.unclear ? eitherOne(query, group) : undefined;
+  if (either) return worded({ ...either, raw: answer.raw });
   if (shows(answer) || answer.go || query.length > 1000) {
     // "Aprons, vinyl, waterproof": the word nobody can check shouldn't cost them the vinyl.
     const loose = answer.also?.length && !answer.go ? plainer(query) : undefined;

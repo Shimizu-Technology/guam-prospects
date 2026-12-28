@@ -225,7 +225,7 @@ export function wantedIn(typed: string, known: (phrase: string) => boolean, prin
     if (!clause) return undefined;
     const runs = clause.runs.flatMap((run) => {
       const hidden = run.startsWith("\u0000");
-      const plain = run.replace("\u0000", "").replace(/\s*\u0001\s*/g, "\u0001");
+      const plain = run.replace("\u0000", "").split("\u0001").map((one) => one.trim()).join("\u0001");
       const cut = plain.split("\u0001").map((one) => one.replace(TRIM, "").trim()).filter(Boolean);
       const joined = cut.join(" and ");
       const each = cut.length > 1 && (printed(joined) || !cut.every(known)) && known(joined) ? [joined] : cut;
