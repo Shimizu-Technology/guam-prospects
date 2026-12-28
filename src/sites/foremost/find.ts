@@ -199,7 +199,7 @@ const DAIRY_SAY = "We carry two dairy brands, Crystal Creamery and McColl’s. T
 export const CANT_TELL = "We can’t tell from here. Ask us.";
 const WHERE_TO = "Tell us where you are and we’ll answer about delivery.";
 /** For words with a "no" in them that we can't sort out, whether or not they're an order. */
-export const UNSORTED = "Ask us in your own words.";
+export const UNSORTED = "We couldn’t match a product. Ask us with the wording above.";
 /** A different thing from the plain one: peach tea isn't lemon tea. */
 const VARIANT = new Set(
   ("notzero peach lime lemon mango grape orange pineapple cherry raspberry watermelon coconut vanilla chocolate strawberry banana diet zero light green black sweet unsweetened caffeinefree skim twopercent percent goat evaporated condensed powder powdered dry malted glass mexican nitro spring alkaline flavored flavoured sparkling peppermint hazelnut caramel pecan coffee blue red purple pink white yellow lemonade apple guava calamansi passion cranberry kiwi melon pomegranate butter espresso cinnamon matcha ube taro pistachio " +
@@ -2212,16 +2212,20 @@ export function searchProducts(typed: string): Found {
 /** Everything a row says, for the last check: its names, its size and pack, and its kind as the message has it. */
 const ROW_KIND: Record<string, string> = { milk: "milk", water: "water", sparkling: "sparkling", coffee: "iced coffee", icecream: "ice cream", milkshake: "milkshake shake", smoothie: "smoothie", dairy: "dairy", soda: "soda", sports: "sports drink", tea: "tea", juice: "juice" };
 const ROW_FORM: Partial<Record<Form, string>> = { bib: "fountain syrup bag in box", base: "fountain base", concentrate: "fountain concentrate", can: "can", bottle: "bottle", carton: "carton", jug: "jug", tub: "tub" };
-const PRINTED = new Map(LIST.map((e) => [e.p, [e.p.name, e.p.full, e.p.pack, e.p.kind, e.p.flavors, /coke/.test(e.p.id) ? "Coke Coca-Cola" : "", /^(?:dasani|smartwater)/.test(e.p.id) ? "purified" : "", ROW_FORM[e.form], ...[...e.cats].map((cat) => ROW_KIND[cat])].filter(Boolean).join(" , ")]));
+const PRINTED = new Map(LIST.map((e) => [e.p, [e.p.name, e.p.full, e.p.pack, e.p.kind, e.p.flavors, /coke/.test(e.p.id) ? "Coke Coca-Cola" : "", /^(?:dasani|smartwater)/.test(e.p.id) ? "purified" : "", sideOfItem(e.p) === "foremost" ? "foremostcompany" : isCoke(e.p) && e.p.id !== "co2" ? "cokecompany" : "cokecompany foremostcompany", ROW_FORM[e.form], ...[...e.cats].map((cat) => ROW_KIND[cat])].filter(Boolean).join(" , ")]));
 /** Sizes the kit treats as everyday words, kept as words of their own: "no quart cartons" is about quarts, not every carton. "Cookies and cream" is one flavor. "No gallons" isn't about a 1.6 gal jug. A box's count isn't a size. */
 const sized = (text: string) => text.replace(/\bcookies? ?(?:and|n|&|[’']n[’']?) ?cream\b/gi, "cookiescream").replace(/\bquarts?\b/gi, "quartsize").replace(/(?<!\d\.\d[\s-]?)\bgal(?:lon)?s?\b/gi, "gallonsize");
 const printed = (p: Product) => sized((PRINTED.get(p) ?? p.name).replace(/, (?:24 to a box|two 12-packs)/, ""));
+/** "Coca-Cola products", "the Coke side", "anything from Coca-Cola" is all that company sells. "Coke" by itself is the drink. */
+const A_COMPANY = (name: string) => new RegExp(`\\b(?:(?:the |any |your |other |all )*(?:${name})(?:[’']s)?(?: (?:beverage|foods?))?(?: (?:brand(?:s|ed)?|products?|company|co\\b\\.?|stuff|side|items?|things?|goods|lines?|range)\\b)+|(?:from|by|of|made by|sold by) (?:the )?(?:${name})\\b(?! (?:zero|light|cans?|bottles?|syrup)))`, "gi");
+const COMPANIES = [["coke", A_COMPANY("coca[ -]?colas?|cokes?")], ["foremost", A_COMPANY("foremost")]] as const;
+const companies = (text: string) => COMPANIES.reduce((said, [side, name]) => said.replace(name, `${side}company`), text);
 /** Their words for the last check. What isn't a no to an item is said plainly first, since the check reads words and not meanings. */
 const meant = (typed: string) => {
   const [, , one = ""] = JUST_ONE.exec(typed.replace(SIGN_OFF, "")) ?? [];
   // "No soda, just Coke": the Coke is one kind of it, and all they'd like.
   if (one && justOne(typed)) return one;
-  return sized(typed
+  return sized(companies(typed)
     // "Diet Coke no Coke" is a no to the classic one.
     .replace(/^.*\b(?:diet coke|cherry coke|coke (?:zero|light))\b.*$/is, (all) => all.replace(/\b(no|not|without|except|instead of) (the |any )?(?:regular |classic |plain )?(?:coke|coca[ -]?cola)\b(?! (?:zero|light|classic))/gi, "$1 $2coke classic"))
     .replace(/ instead of \d+(?=[\s.!]*$)/i, "")
@@ -2264,9 +2268,43 @@ export function lastCheck(typed: string, f: Found, typing = false): Found {
   const held = f.held && trim(f.held);
   return { ...trim(f), held: held && firstOf(held) ? held : undefined };
 }
+/** "No Coca-Cola products, just water": the rest is read by itself, and only the other company's rows are left. */
+function oneCompany(typed: string): Found | undefined {
+  const said = companies(typed);
+  if (said === typed) return undefined;
+  const out = COMPANIES.map(([side]) => side).filter((side) => ruledOut(said, `${side}company`));
+  // "Just Coca-Cola products, water" leaves the other one out.
+  const [, just, last] = /\b(?:only|just) (coke|foremost)company\b|\b(coke|foremost)company only\b/.exec(said) ?? [];
+  const only = just ?? last;
+  if (out.length === 0 && !only) return undefined;
+  const gone = out.length > 0 ? out : [only === "coke" ? "foremost" : "coke"];
+  const NAME = "(?:coke|foremost)company";
+  const NOT = "(?:no|not|none|nothing|without|except(?: for)?|excluding|skip|minus|avoid|hold|other than|anything but|only|just|(?:don[’']?t|do not) (?:want|need|send|bring|like|show me)(?: anything)?)";
+  let rest = said
+    .replace(new RegExp(`\\b(${NOT}) ${NAME} *(?:,? n?or|,? and|,(?= *(?:n?or)\\b)) (?!(?:just|only|need|want|send|give|get|i|we|\\d)\\b)`, "gi"), "$1 ")
+    .replace(new RegExp(`,? (?:n?or|and) (?:any )?${NAME}`, "gi"), "")
+    .replace(new RegExp(`(?:,? *\\b(?:but|and|with|that[’']?s|that is))? *\\b${NOT} ${NAME}[,.;:]?`, "gi"), ", ")
+    .replace(new RegExp(`${NAME} only[,.;:]?`, "gi"), ", ");
+  // However else it was said, that part of the sentence goes.
+  if (new RegExp(NAME).test(rest)) rest = rest.split(/[,.;!?\n]|\bbut\b/).filter((part) => !new RegExp(NAME).test(part)).join(", ");
+  rest = rest.replace(/^[\s,.]+|[\s,]+$/g, "").replace(/\s+,/g, ",").replace(/,(?: *,)+/g, ",");
+  const named = gone.length > 1 ? "both" : gone[0] === "coke" ? "foremost" : "coke";
+  const f = /[a-z]/i.test(rest) ? reading(rest) : undefined;
+  const keep = (rows: Product[]) => rows.filter((p) => sideOfItem(p) === named);
+  const [items, close] = [keep(f?.items ?? []), keep(f?.close ?? [])];
+  const left = PRODUCTS.filter((p) => sideOfItem(p) !== named);
+  const none = items.length + close.length === 0;
+  return {
+    places: placesIn(typed), missing: [], ...f, items, close, exact: f?.exact && keep(f.exact), parts: (f?.parts ?? []).map(keep).filter((part) => part.length > 0),
+    kind: items.length > 0 ? "items" : close.length > 0 ? "close" : "none", gone: [...new Set([...(f?.gone ?? []), ...left])], named, sister: undefined, held: undefined,
+    ...(none ? { head: undefined, say: UNSORTED } : {}),
+  };
+}
 /** The search's own answer, before the last check. */
 export function reading(typed: string): Found {
   try {
+    const sold = oneCompany(typed);
+    if (sold) return sold;
     return delivered(typed, atLeast(typed, unpackedToo(typed, unsaidPack(typed, onlyNos(typed, withChips(typed))))));
   } catch {
     return { kind: "none", items: [], close: [], places: [], parts: [], missing: [], gone: [] };
@@ -2370,7 +2408,14 @@ const SENTENCES = [
   `(?:please )?(?:don[’']?t|do not) (?:cancel|drop|remove|skip|forget) (?:the |my |our )?${WISH}`,
   `${WISH},? (?:with )?no (?:fewer|less) than (?:\\d+|[a-z]+) (?:per|to a|in a|a) (?:pack|case|box)`,
 ].map((form) => new RegExp(`^\\s*${form}[\\s.!?]*$`, "i"));
-function laidOut(typed: string): string {
+/** "Milk multipacks" and "no single cartons" are the gallon packs, four quart cartons each. */
+const MULTIPACK = /\bmulti[- ]?packs?\b|,? *\b(?:but )?(?:no|not|without) (?:the )?(?:singles?|single (?:cartons?|ones?|quarts?|packs?))\b/i;
+/** "Can I get a case of water? No Dasani please.": the no belongs to the order before it. */
+const NO_AFTER = /^([^?.!\n]*[a-z][^?.!\n]*)[?.!]+\s*(?:but |and )?((?:no|not|without) [^?.!,;\n]+?)(?:,? (?:please|pls|plz|thanks|thank you))*[\s.!?]*$/i;
+function laidOut(asIs: string): string {
+  const [, ask = "", no = ""] = NO_AFTER.exec(asIs) ?? [];
+  const joined = ask && no && !SAYS_NO.test(ask) && hasHead(phrases(correct(plain(ask)))) && !NEW_WISH.test(no) ? `${ask.trim().replace(/^(?:(?:can|could|may) (?:i|we) (?:please )?(?:get|have|order)|do you have) /i, "")}, ${no}` : asIs;
+  const typed = MULTIPACK.test(joined) && /\bmilks?\b/i.test(joined.replace(/\b(?:choc\w*|oat|almond|soy) milks?\b/gi, "")) && !/\b(?:and|or|plus)\b|[&+\n]/.test(joined) ? joined.replace(MULTIPACK, " gallon packs").replace(/\s+/g, " ").trim() : joined;
   for (const form of SENTENCES) {
     const { out = "", want = "" } = form.exec(typed)?.groups ?? {};
     if (!want || SAYS_NO.test(want)) continue;
@@ -2382,6 +2427,22 @@ function laidOut(typed: string): string {
 /** "No chocolate milk" turns down a drink we don't list. It isn't about the milk in an ice cream, unless they speak of health. */
 const FLAVORED_MILK = "(?:any other |any |the |other )*(?:choc(?:olate|o)?|strawberry|banana|vanilla|flavou?red) milks?\\b";
 const A_REFUSAL = "(?:no|not|without|except(?: for)?|skip|minus|besides|instead of|rather than|other than|hold)";
+/** "Water, no potato chips": we don't list those anyway, so the water stands. In an ice cream or a coffee it may be about what's in it. */
+function noUnlisted(typed: string): Found {
+  const f = noFlavoredMilk(typed);
+  if (firstOf(f) || f.held || HEALTH.test(typed) || ALLERGY.test(typed) || !SAYS_NO.test(typed)) return f;
+  let safe = true;
+  let plainFood = false;
+  const rest = typed.replace(new RegExp(`(?:,? *\\b(?:but|and|with))? *\\b${A_REFUSAL} (?:the |any )?([a-z]+(?: [a-z]+)?)(?= *(?:[,.;!?\\n]|$|\\b(?:just|please|pls|also)\\b))[,.;]?`, "gi"), (all, thing: string) => {
+    if (!GROCERY.test(thing.toLowerCase()) && !/^(?:potato|tortilla|corn|banana|choc(?:olate)?) chips?$/i.test(thing)) return all;
+    plainFood ||= !/chips|towels?|plates?|paper|napkins?$/i.test(thing);
+    return ", ";
+  }).replace(/^[\s,]+|[\s,]+$/g, "");
+  if (!rest || rest === typed.trim() || SAYS_NO.test(rest)) return f;
+  const g = noFlavoredMilk(rest);
+  if (plainFood) safe = [...g.items, ...g.close].every((p) => isCoke(p) || p.group === "water" || p.group === "milk");
+  return safe && firstOf(g) && !g.held && g.say !== CANT_TELL ? g : f;
+}
 function noFlavoredMilk(typed: string): Found {
   const f = search(typed);
   const said = laidOut(typed);
@@ -2404,7 +2465,7 @@ const JUST_CHIPS = /(?<=(?:^|[,.;\n]|\b(?:and|n|or|plus|some|of|cs|cases?|bags?|
 const BAKING_CHIPS = /(?<!\b(?:mint|no|not|without|skip|except|hold|minus|dont want|don[’']t want) (?:the |any )?)\bchoc(?:olate)? chips\b(?! (?:ice ?creams?|(?:milk)?shakes?|tubs?|flavou?r)\b)/i;
 function withChips(typed: string): Found {
   const [bare] = BAKING_CHIPS.exec(typed) ?? JUST_CHIPS.exec(typed) ?? [];
-  const f = noFlavoredMilk(bare ? typed.replace(BAKING_CHIPS, "potato chips").replace(JUST_CHIPS, "potato chips").replace(/\bpotato potato\b/gi, "potato") : typed);
+  const f = noUnlisted(bare ? typed.replace(BAKING_CHIPS, "potato chips").replace(JUST_CHIPS, "potato chips").replace(/\bpotato potato\b/gi, "potato") : typed);
   if (!firstOf(f)) return bare ? search(typed) : f;
   const name = bare?.toLowerCase() ?? CHIPS.exec(typed)?.[0].toLowerCase();
   return name ? { ...f, missing: [...f.missing.filter((thing) => !/\bchips?$/i.test(thing)), name] } : f;
@@ -3061,7 +3122,9 @@ function look(text: string, it: Wanted, out: Found): Found {
 /** The first row on the page, whichever heading it's under. */
 export const firstOf = (f: Found) => f.items[0] ?? f.close[0];
 /** Who answers for an item. The orders for CO2 name Foremost Foods, and it's for the Coca-Cola fountain, so both do. */
-export const sideOfItem = (p: Product): Side => (p.id === "co2" ? "both" : isCoke(p) ? "coke" : "foremost");
+export function sideOfItem(p: Product): Side {
+  return p.id === "co2" ? "both" : isCoke(p) ? "coke" : "foremost";
+}
 const together = (sides: Side[]): Side => (sides.length > 0 && sides.every((side) => side === sides[0]) ? (sides[0] ?? "both") : "both");
 /** Whose product some words name, when there's no row to show for them. */
 function namedSide(query: string): Side | undefined {
@@ -3071,9 +3134,10 @@ function namedSide(query: string): Side | undefined {
   const rows = rowsOf(match(a, true));
   return rows.length > 0 ? together(rows.map(sideOfItem)) : undefined;
 }
-/** Which company a search is about, if it names anything of ours. */
+/** Which company a search is about, if it names anything of ours. Rows on the page decide it. With none, it's never only the one they turned down. */
 export function sideOf(f: Found): Side | undefined {
   const rows = [...f.items, ...f.close];
+  if (rows.length === 0 && f.gone.length > 0 && f.gone.length < 40 && f.named && f.named !== "both" && f.gone.every((p) => sideOfItem(p) === f.named)) return "both";
   return f.named ?? (rows.length > 0 ? together(rows.map(sideOfItem)) : undefined);
 }
 /** Who a message is for: whoever sells the item still on it, and the other company too if the words ask for something of theirs. */
