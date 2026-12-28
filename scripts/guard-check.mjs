@@ -166,6 +166,8 @@ const CASES = {
   "dove no lever 2000": [["Lever 2000"], ["Dove"]],
   "matcha 5 lb by 10": [[], ["Matcha"]],
   "coke 0, sprite": [[], ["Coke Zero", "Sprite"]],
+  "drop off 4 cs napkins": [[], ["Off-fold napkins"]],
+  "gloves, no large": [["Gloves, large"], ["Gloves, X-Large", "Gloves, extra large", "Gloves, medium"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
