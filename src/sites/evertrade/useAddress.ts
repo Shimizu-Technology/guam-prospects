@@ -3,6 +3,9 @@ import { useNavigate } from "react-router";
 
 type Changes = Record<string, string | null>;
 
+/** Marks an address this page wrote itself, from a box that already says it. */
+export const OWN = { own: true };
+
 /**
  * Keeps a choice in the address, so it's still there after Back. It's written a moment after the last change,
  * or at the next click, so a question or a link that follows right away doesn't lose it.
@@ -25,7 +28,7 @@ export function useAddress(): (changes: Changes, step?: boolean) => void {
       for (const [name, value] of Object.entries(changes)) if (value) params.set(name, value); else params.delete(name);
       const search = params.size ? `?${params}` : "";
       // Without a #section: with one, the page would jump to its top on each choice, and Back would lose the place.
-      if (search !== window.location.search) navigate({ search }, { replace: !pushed, preventScrollReset: true });
+      if (search !== window.location.search) navigate({ search }, { replace: !pushed, preventScrollReset: true, state: OWN });
     };
   });
   useEffect(() => {

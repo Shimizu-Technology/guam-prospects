@@ -25,6 +25,8 @@
   --brick-deep: #841600;
   --amber: #e69138;
   --amber-light: #f1ab5c;
+  /* The line under what's picked, where it stands on white. */
+  --amber-line: #b8620f;
   --ink: #2b0f08;
   --ink-2: #6a4a41;
   --slate: #e6ebef;
@@ -269,7 +271,7 @@
       box-shadow: inset 0 0 0 var(--amber);
     }
     & a.active {
-      box-shadow: inset 0 -4px 0 var(--amber);
+      box-shadow: inset 0 -4px 0 var(--amber-line);
     }
   }
   & .top-call {
@@ -1822,7 +1824,7 @@
       font-weight: 600;
       text-decoration: none;
       &[aria-current] {
-        box-shadow: inset 0 -4px 0 var(--amber);
+        box-shadow: inset 0 -4px 0 var(--amber-line);
       }
     }
     /* What a link or the Tab key brings up stops below the bar. */
@@ -2181,7 +2183,7 @@
         padding-right: 74px;
       }
     }
-    & button {
+    & .find-box button {
       position: absolute;
       right: 4px;
       top: calc(1.45em + 9px);
@@ -2192,6 +2194,22 @@
       color: var(--brick);
       text-decoration: underline;
       text-underline-offset: 0.2em;
+    }
+  }
+  /* Seen only when the Tab key lands on it. */
+  & .items-skip {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 6px);
+    z-index: 2;
+    min-height: 44px;
+    padding: 0 16px;
+    background: var(--ink);
+    color: var(--white);
+    font-weight: 700;
+    &:not(:focus) {
+      clip-path: inset(50%);
+      pointer-events: none;
     }
   }
   /* A phone starts with the kinds. Items come after a tap or a search. */
@@ -2984,7 +3002,7 @@
       box-shadow: inset 0 -4px 0 var(--slate-2);
     }
     & .top nav a.active:hover {
-      box-shadow: inset 0 -4px 0 var(--amber);
+      box-shadow: inset 0 -4px 0 var(--amber-line);
     }
     & .stops input:not(:checked) + span:hover {
       background: rgb(43 15 8 / 0.08);
@@ -3488,7 +3506,7 @@
       }
       & button[aria-pressed="true"] {
         font-weight: 800;
-        box-shadow: inset 0 -4px 0 var(--amber);
+        box-shadow: inset 0 -4px 0 var(--amber-line);
       }
     }
     & .items-list {
@@ -3536,21 +3554,24 @@
         grid-column: 3;
       }
     }
-    /* The four small rims stand two by two: 80 beside 90, then 92 beside 96. */
+    /* 90 is as tall as 80 and 92 together, so those two stand beside it. 96 and up take the whole width. */
     @media (min-width: 1180px) {
       & .chart-rims {
         display: grid;
         grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto 1fr;
         column-gap: 64px;
       }
-      & .chart-rim:nth-child(n + 5) {
+      & .chart-rim:nth-child(n + 4) {
         grid-column: 1 / -1;
       }
-      & .chart-rim:nth-child(-n + 4) {
+      & .chart-rim:nth-child(2) {
+        grid-area: 1 / 2 / span 2;
+      }
+      & .chart-rim:nth-child(-n + 3) {
         --dial: 104px;
-        grid-row: span 2;
+        align-content: start;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-rows: subgrid;
         gap: 18px 32px;
         padding-block: 22px 34px;
         & .entries-rim .entry {

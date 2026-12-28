@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link, useNavigationType, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { GroupArt } from "../GroupArt";
-import { looksUp, useFinder } from "../finder";
+import { finder, looksUp, useFinder } from "../finder";
 import { BASE, CONTACT, drawnFor, GROUPS, item, ITEMS, PLAIN, SOURCE, useAsk, type Item } from "../lib";
 import { CupRows, FindBox, ItemRow } from "../parts";
 import type { Answer } from "../search";
-import { useAddress } from "../useAddress";
+import { useAddress, type OWN } from "../useAddress";
 
 const inside = (name: string) => name.toLowerCase().replace("libbey", "Libbey");
 
@@ -25,16 +25,18 @@ function List({ title, items, answer, near, as: Heading = "h2" }: { title?: Reac
 }
 
 /** Everything one search brought back, or one line of a longer order. A line shows its first few, with the rest a tap away. */
-function Results({ answer, line }: { answer: Answer; line?: string }) {
+function Results({ answer, line, group }: { answer: Answer; line?: string; group?: string }) {
   const { chart, found, near, nearTitle, more } = answer;
-  const few = line ? 5 : Infinity;
+  // The rest of a long line is a search of its own. When no search brings back the same rows, all of them stand here.
+  const all = useMemo(() => (line && found.length > 5 ? finder().sameSearch(line, answer, group) : undefined), [line, found, answer, group]);
+  const few = line && (all || found.length <= 5) ? 5 : Infinity;
   const as: Level = line ? "h3" : "h2";
   const nearby = near.slice(0, line ? 3 : undefined);
   return (
     <>
       {found.length > 0 && <List items={found.slice(0, few)} answer={answer} />}
-      {line && found.length > few && (
-        <Link className="items-drawn" to={`${BASE}/items?q=${encodeURIComponent(line)}`}>
+      {all && found.length > few && (
+        <Link className="items-drawn" to={`${BASE}/items?q=${encodeURIComponent(all)}${group ? `&in=${group}` : ""}`} onClick={() => toResults(true)}>
           All {found.length} for this
         </Link>
       )}
@@ -51,16 +53,26 @@ function Results({ answer, line }: { answer: Answer; line?: string }) {
   );
 }
 
+/** Puts the reader, and the Tab key, at the first line of what was found. A new list starts at its top. */
+function toResults(top = false) {
+  const said = document.getElementById("results");
+  if (top) window.scrollTo(0, 0);
+  said?.focus({ preventScroll: top });
+}
+
 export function Items() {
   const [params, setParams] = useSearchParams();
   const ask = useAsk();
   const asked = params.get("q") ?? "";
-  // The field keeps its own text so typing never waits on the address bar. Back and forward set it.
+  // The field keeps its own text so typing never waits on the address bar. Back, forward and every link set it.
   const [typing, setTyping] = useState(asked);
-  const moved = useNavigationType() === "POP";
-  useEffect(() => {
-    if (moved) setTyping(asked);
-  }, [moved, asked]);
+  const { key, state } = useLocation();
+  const ours = useNavigationType() !== "POP" && (state as typeof OWN | null)?.own === true;
+  const [at, setAt] = useState(key);
+  if (at !== key) {
+    setAt(key);
+    if (!ours && typing !== asked) setTyping(asked);
+  }
   const query = typing.trim();
   const group = GROUPS.find((g) => g.id === params.get("in"));
   const { find, failed, again } = useFinder();
@@ -116,7 +128,7 @@ export function Items() {
         <div className="wide">
           <h1>All {ITEMS.length} items</h1>
           <div className="items-search">
-            <FindBox id="find" label="Size, name or code" value={typing} onChange={type} onEnter={() => document.getElementById("find")!.blur()} placeholder="16 oz lid, hotel pan, KE-BHC99">
+            <FindBox id="find" label="Size, name or code" value={typing} onChange={type} onEnter={() => toResults()} placeholder="16 oz lid, hotel pan, KE-BHC99">
               {typing && (
                 <button
                   type="button"
@@ -129,6 +141,9 @@ export function Items() {
                 </button>
               )}
             </FindBox>
+            <button type="button" className="items-skip" onClick={() => toResults()}>
+              Skip to results
+            </button>
           </div>
         </div>
       </div>
@@ -153,7 +168,7 @@ export function Items() {
               {query ? "Look in every kind" : `All ${GROUPS.length} kinds`}
             </button>
           )}
-          <p className="items-count" role="status" data-none={answer && !find!.some(answer) ? "" : undefined}>
+          <p className="items-count" id="results" tabIndex={-1} role="status" data-none={answer && !find!.some(answer) ? "" : undefined}>
             {open ? "A few of each kind. Open one to see all of it." : waiting ? (broke ? "We couldn't search for that. Your words are still here." : failed ? "The search didn't load. Your words are still here." : "Looking…") : answer ? find!.heading(answer, where) : `${shown.length} items in ${inside(group!.name)}`}
           </p>
           {waiting && (failed || broke || midWord) && (
@@ -221,7 +236,7 @@ export function Items() {
           {answer?.parts?.map((part, i) => (
             <section key={i} className="items-line">
               <h2>{part.title}</h2>
-              <Results answer={part.answer} line={part.title} />
+              <Results answer={part.answer} line={part.title} group={group?.id} />
             </section>
           ))}
           {open &&

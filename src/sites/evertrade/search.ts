@@ -9,6 +9,7 @@ import { notListed, saysOf, traitAt, wantedIn, type Says, type Trait, type Wante
 import { amountsIn, cutsOf, LIST, stripAmounts, type Cut, type Known } from "./orders";
 import { AFTER_NUMBER, DIVIDED, NO_NUMBER, NO_WALLS, numbersAt, refusedIn, sayRefused, spelled, type Refused, type Unit } from "./numbers";
 import { pairSubject, type CupLids } from "./pairs";
+import { settled } from "./settled";
 import { asWritten, codesJoined, written, type Spelling } from "./written";
 
 /**
@@ -62,6 +63,8 @@ export interface Answer {
   held?: Answer;
   /** The sentence may mean something else, whether or not a piece of it can be shown. */
   unclear?: boolean;
+  /** Codes they turned down, for the codes inside a row. */
+  noCodes?: string[];
   /** A place on the site that answers it. */
   go?: { to: string; say: string };
 }
@@ -315,6 +318,8 @@ const ENTRIES: Entry[] = ITEMS.map((one) => {
   const shared = many && kindOf(one) === "sizes" ? "" : (one.size ?? "");
   const square = /^Hinged/.test(one.title) && !shared.includes("×") ? ` ${parseInt(shared)} × ${parseInt(shared)}` : "";
   const pounds = /paper bag/.test(one.title) ? ` ${shared.replace(/#(\d+)/, "$1 lb")}` : "";
+  // "No hi-ball", "not the straw-less": typed as it's printed, it's one word.
+  const hyphened = one.title.toLowerCase().match(/\b[a-z]{2,}-[a-z]{3,}\b/g) ?? [];
   return {
     one,
     own: new Set(wordsIn(`${one.title} ${many ? codes.map(([label]) => label).join(" ") : ""}`)),
@@ -327,7 +332,7 @@ const ENTRIES: Entry[] = ITEMS.map((one) => {
       const sizes = measures(text);
       if (pounds) sizes.push(...(canon(pounds).match(/\d+lb/g) ?? []));
       if (part) sizes.push(part);
-      return { label, code, words: new Set([...names, ...wordsIn(label), ...letters, ...(shared === "Full" ? ["full"] : [])]), sizes: new Set(sizes), numbers: new Set([...numbersIn(text), ...sizes.flatMap((size) => size.match(/[\d.]+/g) ?? [])]), printed: printedOn(`${one.title} ; ${shared} ; ${label} ; ${one.detail ?? ""}`, one.pack ?? "") };
+      return { label, code, words: new Set([...names, ...hyphened, ...wordsIn(label), ...letters, ...(shared === "Full" ? ["full"] : [])]), sizes: new Set(sizes), numbers: new Set([...numbersIn(text), ...sizes.flatMap((size) => size.match(/[\d.]+/g) ?? [])]), printed: printedOn(`${one.title} ; ${shared} ; ${label} ; ${one.detail ?? ""}`, one.pack ?? "") };
     }),
   };
 });
@@ -1691,6 +1696,8 @@ const RULES_OUT_NOTHING = [
 ];
 /** Codes ruled out: "cups, not C-KC16 or C-KC20". "No. 5112" is a number, not a refusal. */
 const NOT_CODE = /(?<!^\s*)(?<!\bitem )\b(?:not|no|without|except|minus|other than|instead of|anything but)\s+(?:the\s+|any\s+)?([a-z\d][\w()-]*\d[\w()-]*)((?:\s*(?:,\s*)?\b(?:or|nor)\s+[a-z\d][\w()-]*)*)(?!\s*(?:oz|ounce|mm|in\b|inch|gal|"))/gi;
+/** "U2005W" is how U2005W_UPC gets typed. */
+const startsCode = (word: string) => /^[a-z]*\d{3,}[a-z]*$/i.test(word) && flat(word).length > 4 && ENTRIES.some((entry) => entry.codes.some((code) => code.startsWith(flat(word)) && !/^\d/.test(code.slice(flat(word).length))));
 const wholeCode = (word: string) => flat(word).length > 3 && KNOWN.code(word);
 /** Other ways to say no that the shared check doesn't have. */
 const MORE_NO = /\b(?:in|into|to) the (?:trash|garbage|dumpster)\b(?! (?:cans?|bags?|bins?|liners?))|\blet (?:the|my|our|those|them) [^,;.\n]{2,30} ride\b|\b(?:is|are) on (?:their|its) own\b|\bswimming in\b|\b(?:is|are|been|got) (?:all )?(?:handled|covered|sorted|taken care of)\b|\b(?:hah|pff+t?|pfft|meh|psh+)\b|\b(?:is|are) all good\b(?=\s*[,;.]+\s*(?:just|only|but|we|i|need|send|get)\b)|\bhold (?:the|any)\b(?! (?:order|delivery))|\b(?:itch\w*|rash\w*|hives|react\w*|sensitiv\w*|away from|(?:switch|chang|mov|swap|go|going|convert|transition)\w* (?:[^\n;.]{0,60} )?from(?! (?:you|u|yall|evertrade|them)\b)|tired of|done with|get rid of|anti|ban|bans|quit|quitting|stopped|phas\w* out|against|lose the|scrap the|drop the|noo+|bad|worse|useless|awful|illegal|outlawed|complain\w*|forget|steer clear|hold off|hard pass|pass on|out of the question|aside|problems?|issues?|trouble|needs? to go|other \w+ than|any kind bar)\b|\boff (?:of )?(?:foam|styrofoam|plastic|latex|paper)\b|\b(?:all|any|every)(?: the| of the| your)? [a-z]+ but\b/i;
@@ -2258,7 +2265,7 @@ const WORDS: Words = {
   names: (text) => namesIn(text),
   kind: (word) => KIND.test(single(word)) || LID_WORD.test(single(word)),
   tells: (word) => tells(single(word)) || (LID_SHAPE.test(single(word)) && !KIND.test(single(word))),
-  code: (word) => wholeCode(word),
+  code: (word) => wholeCode(word) || startsCode(word),
   counted: (text) => stripAmounts(text, KNOWN).trim() !== text.trim(),
 };
 /** Words that share a name on the list: "cutting" and "board", "perforated" and "pan". */
@@ -2444,6 +2451,8 @@ function says(one: Item, trait: Trait, only: boolean): Says {
   if (LETTERED.test(word)) {
     const letters = lettersOf(one);
     if (letters.includes(word)) return new Set(letters).size > 1 ? "some" : "yes";
+    // "Medium weight" is as much of a size as a fork has.
+    if (faces.every((face) => face.words.has(word))) return "yes";
     return letters.length ? "no" : faces.some((face) => face.sizes.size) ? "other" : "unsaid";
   }
   const with_ = faces.filter((face) => hasSize(face, word)).length;
@@ -2739,9 +2748,7 @@ function eitherOne(query: string, group: string): Answer | undefined {
   return { ...right[0]!, title: undefined, found: [...new Set(right.flatMap((answer) => answer.found))] };
 }
 const shows = (answer: Answer) => some(answer) || Boolean(answer.parts);
-export const search = (query: string, group = ""): Answer => {
-  looksLeft = 60;
-  LOOKED.clear();
+const searchText = (query: string, group: string): Answer => {
   const answer = sameStuff(missingToo(answered(query, group), query), query);
   const longer = HANDLED.test(query) ? plainer(query) : undefined;
   const instead = longer && answered(longer.text, group);
@@ -2772,6 +2779,119 @@ export const search = (query: string, group = ""): Answer => {
   }
   return worded(unsaidOf(rest, answer.raw, plain.odd));
 };
+/** The search as typed, read one way however it's spelled, with one last look at every row it brings back. */
+export const search = (query: string, group = ""): Answer => {
+  looksLeft = 60;
+  LOOKED.clear();
+  const { text, each, joined, gone, swaps, nothing } = settled(query, WORDS);
+  if (nothing) return { ...none(read(query)), raw: query.trim(), head: CANT_TELL, left: true };
+  const lids = justLids(text, group);
+  let answer = lids ?? searchText(text, group);
+  if (swaps && answer.parts) answer = { ...answer, parts: answer.parts.map((part) => ({ ...part, title: [...swaps].reverse().reduce((title, [put, typed]) => title.replace(put, typed), part.title) })) };
+  if (text !== query) answer = asSaid(answer, query.trim(), text.trim());
+  const codes = [...new Set([...(text === query ? [] : read(text).notCodes), ...(gone ?? []).map(flat)])];
+  if (codes.length) answer = noCodes(answer, codes) ?? { ...none(read(query)), raw: query.trim(), head: CANT_TELL, left: true };
+  if (gone && !answer.parts && some(answer) && !answer.title) answer = { ...answer, title: resultsFor(query.trim()) };
+  if (joined && answer.parts) answer = { ...answer, parts: answer.parts.map((part) => ({ ...part, title: joined.reduce((title, [one, all]) => (title.endsWith(one) ? title.slice(0, -one.length) + all : title), part.title) })) };
+  if (each) answer = eachSays(answer, each);
+  return inPlainWords(madeOfIt(answer), query);
+};
+/** What's typed is what's sent and what a heading quotes, not the way it was put here. */
+const asSaid = (answer: Answer, typed: string, text: string): Answer => ({
+  ...answer,
+  raw: typed,
+  ...(answer.title && { title: answer.title.replace(`“${text}”`, `“${typed}”`) }),
+  ...(answer.parts && { parts: answer.parts.map((part) => ({ ...part, answer: asSaid(part.answer, typed, text) })) }),
+  ...(answer.held && { held: asSaid(answer.held, typed, text) }),
+});
+const saysCode = (code: string, codes: string[]) => [code, ...code.split(/, | or |_/)].some((one) => codes.includes(flat(one)));
+/** The answer without the codes they turned down, wherever a row has them. */
+function noCodes(answer: Answer, codes: string[]): Answer | undefined {
+  const refused = (code: string) => saysCode(code, codes);
+  const gone = new Set(ITEMS.filter((one) => one.codes?.length && one.codes.every(([, code]) => refused(code))));
+  const next = leaving(answer, gone);
+  if (!next) return undefined;
+  const mark = (one: Answer): Answer => ({ ...one, noCodes: codes, ...(one.parts && { parts: one.parts.map((part) => ({ ...part, answer: mark(part.answer) })) }), ...(one.held && { held: mark(one.held) }) });
+  return mark(next);
+}
+/** "All non foam" is said over each line, so nobody has to wonder which ones it was read for. */
+const eachSays = (answer: Answer, each: string[]): Answer =>
+  answer.parts ? { ...answer, parts: answer.parts.map((part) => (/\b(?:no|not)\b/i.test(part.title) ? part : { ...part, title: `${part.title}, no ${orLast(each)}` })) } : answer;
+
+/** "98 mm lids, no cups": the lids on their own, each once, with the sizes its listing gives. No cup comes back beside them. */
+function justLids(typed: string, group: string): Answer | undefined {
+  if (typed.length > 300 || !/\b(?:lids?|covers?)\b/i.test(typed)) return undefined;
+  const NO_CUPS = /[\s,;.(–—-]*(?:\b(?:and|but) )?\b(?:no|not|without|w\/o|minus|except|skip)(?: (?:the|any|for))* ((?:(?:foam|styrofoam|paper|plastic|clear|hot|cold|portion) )*)cups?\b(?: (?:please|pls|thanks))?\)?/i;
+  const no = NO_CUPS.exec(typed);
+  let rest = typed.replace(NO_CUPS, "");
+  const justSize = !no && /^\s*(?:(?:only|just) )?\d{2,3} ?mm lids?(?: only)?\s*$/i.test(typed);
+  if ((!no && !justSize) || /\bif (?:you )?$|\bif (?:not|no|without)\b/i.test(typed)) return undefined;
+  if (/\bcups?\b(?! (?:lids?|covers?|tops?)\b)|\b(?:containers?|bowls?|pans?)\b/i.test(rest)) return undefined;
+  rest = rest.replace(/\blids? only\b|\b(?:only|just) (?=[^,;]*\blids?\b)/gi, (all) => (/lids?/i.test(all) ? "lids" : "")).replace(/^[\s,;.]+/, "").trim();
+  if (!/\blids?\b/i.test(rest)) return undefined;
+  const answer = searchText(rest, group);
+  if (answer.unclear || !shows(answer)) return undefined;
+  const kinds = (no?.[1] ?? "").toLowerCase().trim().split(" ").filter(Boolean);
+  const isTheirs = (cup: CupLids) => kinds.length > 0 && kinds.every((kind) => (/^(?:paper|hot)$/.test(kind) ? cup.family === "hot" : /foam/.test(kind) ? cup.family === "foam" : kind === "portion" ? cup.family === "portion" : cup.family === "clear" || (kind === "plastic" && /^(?:squat|portion)$/.test(cup.family))));
+  // "No foam cups": a lid that's listed for foam goes with them.
+  const fits = (row: Item) => !kinds.some((kind) => /foam/.test(kind)) || !/foam/i.test(row.title);
+  const alone = (one: Answer): Answer => {
+    if (one.parts) {
+      const parts = one.parts.map((part) => ({ ...part, answer: alone(part.answer) }));
+      return { ...one, parts, found: [...new Set(parts.flatMap((part) => part.answer.found))] };
+    }
+    if (!one.chart && !one.found.some(isLid) && !one.near.some(isLid)) return one;
+    if (!one.chart) return { ...one, found: one.found.filter(isLid), near: one.near.filter((row) => isLid(row) || !/\b(?:cup|tumbler)\b/i.test(row.title)) };
+    const cups = one.chart.cups.filter((cup) => !isTheirs(cup));
+    const theirs = new Set(one.chart.cups.filter(isTheirs).flatMap((cup) => cup.lids.flat()));
+    const once_ = (all: CupLids[]) => [...new Set(all.flatMap((cup) => cup.lids.flat()))].filter((id) => !theirs.has(id)).map(itemOf);
+    const sure = once_(cups.filter((cup) => !cup.open));
+    const open = [...new Set([...once_(cups.filter((cup) => cup.open)), ...cups.flatMap((cup) => cup.ask?.flat() ?? []).map(itemOf)])].filter((row) => !sure.includes(row) && fits(row));
+    const lids = [...new Set([...sure, ...one.chart.lids])].filter(fits);
+    return { ...one, chart: undefined, title: undefined, found: lids, near: lids.length ? [] : open, more: lids.length && open.length ? [{ title: "Fit not confirmed: ask Evertrade", items: open }] : [], nearTitle: lids.length ? undefined : "Fit not confirmed: ask Evertrade", left: one.left || !lids.length };
+  };
+  const next = alone(answer);
+  return shows(next) && (next.parts || some(next)) ? { ...next, raw: typed.trim() } : undefined;
+}
+
+/** "Plastic tumblers": a tumbler whose listing never says what it's made of stands apart, the same as for "plastic only tumblers". */
+function madeOfIt(answer: Answer): Answer {
+  if (answer.parts) {
+    const parts = answer.parts.map((part) => ({ ...part, answer: madeOfIt(part.answer) }));
+    return { ...answer, parts, found: [...new Set(parts.flatMap((part) => part.answer.found))], ...(parts.some((part) => part.answer.left) && { left: answer.left }) };
+  }
+  if (!answer.found.length || answer.chart || answer.core.length > 200) return answer;
+  const asked = askedTraits(answer.core.replace(/\b(?:paper|poly|cello|plastic)[- ]wrap(?:ped)?\b/gi, "wrapped")).filter(({ trait }) => trait.what === "Material" && !/^(?:paper|glass)$/.test(trait.word ?? ""));
+  const unsaid = answer.found.filter((one) => asked.length && asked.every(({ trait }) => saysOf(one, trait, false) === "unsaid"));
+  if (!unsaid.length) return answer;
+  const found = answer.found.filter((one) => !unsaid.includes(one));
+  const title = notListed("Material");
+  if (found.length) return { ...answer, found, more: [...answer.more, { title, items: unsaid }] };
+  return { ...answer, found: [], near: unsaid, nearTitle: title, more: [...(answer.near.length ? [{ title: answer.nearTitle ?? CLOSE, items: answer.near }] : []), ...answer.more], title: undefined, head: `The list doesn't say what ${unsaid.length > 1 ? "these are" : "this is"} made of. Ask Evertrade.`, left: true };
+}
+
+/** A heading made here is kept only when every word in it is one they typed or one the list prints, said once. Anything else gives way to their own words. */
+function inPlainWords(answer: Answer, typed: string): Answer {
+  const said = new Set((typed.toLowerCase().match(/[a-z]+/g) ?? []).flatMap((word) => [word, single(word)]));
+  const PLAIN_WORD = /^(?:no|not|or|and|only|none|listed|as|with|without|under|over|up|to|from|made|in|of|for|the|size|sizes|oz|gal|mm|half|full|items?|results|compartments?|holes?|lids?|handles?|deep|go|xl|xxl|small|medium|large|foam|styrofoam|biodegradable)$/;
+  const clean = (title: string) => {
+    if (/^(?:Results for )?“/.test(title)) return true;
+    const words = title.toLowerCase().match(/[a-z]+/g) ?? [];
+    const times = (word: string, all: string[]) => all.filter((each) => single(each) === single(word)).length;
+    const typedWords = typed.toLowerCase().match(/[a-z]+/g) ?? [];
+    const doubled = words.some((word, i) => (i > 0 && single(word) === single(words[i - 1]!) && !/^(?:xl|to)$/.test(word)) || (MATERIAL.test(single(word)) && times(word, words) > Math.max(1, times(word, typedWords))));
+    // "1 compartment not 3" never said 3 inches.
+    const unit = [...title.matchAll(/\bno (\d+)″/g)].some(([, n]) => !new RegExp(`\\b${n} ?(?:″|"|”|''|in)`, "i").test(typed));
+    return !doubled && !unit && words.every((word) => word.length < 2 || PLAIN_WORD.test(word) || said.has(word) || said.has(single(word)) || (PRINTED_WORDS.has(word) || (PRINTED_WORDS.has(single(word)) && (KIND.test(single(word)) || GOODS.test(single(word))))));
+  };
+  return {
+    ...answer,
+    ...(answer.title && !clean(answer.title) && { title: resultsFor(typed.trim()) }),
+    ...(answer.held && { held: inPlainWords(answer.held, typed) }),
+  };
+}
+const PRINTED_WORDS: ReadonlySet<string> = new Set(ITEMS.flatMap((one) => `${one.title} ${one.detail ?? ""}`.toLowerCase().match(/[a-z]+/g) ?? []));
+
 /** What came back without a word nobody can check: the closest there is, and it says which word. */
 const unsaidOf = (answer: Answer, raw: string, odd: string[]): Answer => ({
   ...answer,
@@ -3313,7 +3433,8 @@ function matchedBy(query: string, group = ""): Answer {
 export function codesLeft(one: Item, answer: Answer | null): [string, string][] {
   const codes = one.codes ?? [];
   if (!answer || codes.length < 2) return codes;
-  const kept = codesKept(codes, answer.rules ?? []).map(([, code]) => code);
+  const refused = answer.noCodes;
+  const kept = codesKept(codes, answer.rules ?? []).map(([, code]) => code).filter((code) => !refused || !saysCode(code, refused));
   let faces = facesLeft(ENTRY.get(one.id)!, read(answer.core)).filter((face) => kept.includes(face.code));
   for (const ways of answer.only ?? []) {
     const right = faces.filter((face) => ways.map((way) => read(way)).some((way) => way.words.every((word) => hasWord(face, new Set(SAME.find(([test]) => test.test(word))?.[1] ?? [word]))) && way.sizes.every((size) => hasSize(face, size))));
@@ -3328,6 +3449,11 @@ export function sizeLeft(one: Item, answer: Answer | null): string | undefined {
   if (!one.size || left.length === (one.codes ?? []).length || kindOf(one) === "colors") return one.size;
   const [, sizes = one.size, unit = ""] = /^(.*?)( oz|″)?$/.exec(one.size) ?? [];
   const has = (size: string) => left.some(([label]) => (SPOKEN[size] ? new RegExp(`^${SPOKEN[size] === "xl" ? "x-?large|xl" : SPOKEN[size]}\\b`, "i").test(label) : label.startsWith(size)));
+  // "Full to 1/9" without the full pans is "1/2 to 1/9".
+  if (/^\S+ to \S+$/.test(sizes)) {
+    const parts = [...new Set(left.map(([label]) => label.split(",")[0]!.replace(/[½⅓⅔¼⅙⅑]/g, (part) => ({ "½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "⅙": "1/6", "⅑": "1/9" })[part]!)))];
+    return parts.length > 2 ? `${parts[0]} to ${parts.at(-1)}` : parts.join(" and ");
+  }
   const kept = sizes.split(", ").filter(has);
   return kept.length ? `${kept.join(", ")}${unit}` : one.size;
 }
@@ -3411,6 +3537,14 @@ export function askForPair(ids: number[], answer: Answer): Subject {
 }
 
 /** The message about no one item: the buyer's own words, whole. */
+/** A search that brings back just the rows under one line of an order, with what was turned down still in it, or nothing when no search does. */
+export function sameSearch(line: string, answer: Answer, group = ""): string | undefined {
+  const codes = (answer.noCodes ?? []).map((code) => ` not ${code}`).join("");
+  return [...new Set([line + codes, answer.core + codes, `${line}, ${sayRules(answer.rules ?? [])}`])].find((text) => {
+    const next = search(text, group);
+    return !next.parts && next.found.length === answer.found.length && next.found.every((one) => answer.found.includes(one) && codesLeft(one, next).length === codesLeft(one, answer).length);
+  });
+}
 export const askAnyway = (answer: Answer): Subject => ({ name: "", title: "Ask a question", rows: [], ...asTyped(answer), ...(answer.go && !answer.parts && { suggest: "Can you tell me more about this?" }) });
 
 /** What stands above the rows. It counts them or says they're the nearest, and never what goes with what. */

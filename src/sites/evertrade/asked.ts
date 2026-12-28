@@ -315,6 +315,8 @@ export function saysOf(one: Item, trait: Trait, only: boolean): Says {
     if (has(grey(text), mine)) return choice ? "some" : "yes";
     const with_ = labels.filter((label) => has(grey(label), mine)).length;
     if (with_) return with_ === codes.length ? "yes" : "some";
+    // A cup that says it's foam or paper isn't a clear one.
+    if (word === "clear" && /\b(?:foam|styrofoam|paper|bagasse|steel|stainless|aluminum|wood|wooden)\b/.test(title)) return "no";
     return HUES.test(text) || labels.some((label) => HUES.test(label)) ? "no" : "unsaid";
   }
   return "unsaid";

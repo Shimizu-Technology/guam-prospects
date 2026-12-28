@@ -74,7 +74,20 @@ type Fact = Omit<Rule, "no" | "of">;
 const gap = (what: string, head: string) => ({ title: `${what} not listed: ask Evertrade`, head: `The list doesn't say ${head}. Ask Evertrade.` });
 const HUES = "black|white|clear|red|blue|green|yellow|tan|beige|brown|gray|grey|purple|orange";
 const COUNT: Record<string, number> = { single: 1, one: 1, two: 2, double: 2, three: 3, triple: 3, four: 4 };
+/** Each kind of wrapper a listing names. "Unwrapped" has none, and one that only says "wrapped" doesn't say which. */
+const WRAPPER: Record<string, RegExp> = { paper: /\bpaper wrap/i, poly: /\bpoly wrap/i, cello: /\bcello wrap/i, plastic: /\b(?:poly|cello|plastic) wrap/i };
+const wrapper = (kind: string, name: string): Fact => ({
+  name,
+  are: name.replace(/wrap(?:pers?|s)?$/, "wrapped"),
+  says: (one) => {
+    const said = `${one.title}. ${one.detail ?? ""}`;
+    return WRAPPER[kind]!.test(said) ? true : factsOf(one).wrapped === false || Object.values(WRAPPER).some((each) => each.test(said)) ? false : undefined;
+  },
+  gap: gap("Wrapping", factsHead),
+});
+const factsHead = "what these are wrapped in";
 const NAMED: { said: RegExp; fact: (hit: RegExpExecArray) => Fact; only?: boolean }[] = [
+  { said: /^(paper|poly|plastic|cello|cellophane)[ -]wrap(?:ped|pers?|pings?)(?![a-z])/i, fact: (hit) => wrapper(hit[1]!.toLowerCase().replace("phane", ""), `${hit[1]!.toLowerCase()} wrapped`) },
   { said: /^(?:(?:(?:individually|individual|paper|poly|plastic|cello|cellophane)[ -])*wrap(?:s|ped|per|pers|ping|pings)?|individually packed)(?![a-z])/i, fact: () => ({ name: "wrap", are: "wrapped", says: (one) => factsOf(one).wrapped, gap: gap("Wrapping", "whether these are wrapped") }) },
   {
     said: /^(\d|single|one|two|double|three|triple|four)[ -]?(?:c|comps?|compts?|compartments?|compartmented|sections?)(?![a-z])/i,
@@ -229,7 +242,7 @@ export function rulesIn(typed: string, words: Words, thing: (word: string) => bo
     }
     const of = about(hit.index, to);
     // A plastic wrap is a thing of its own.
-    if (facts.some((one) => one.name === "wrap") && /^(?:film|plastic wrap|cling)/i.test(text.slice(from)) && !kinds(text).some((word) => /^(?:straw|stirrer|toothpick|pick|chopstick|cutlery|fork|spoon|knife|spork|utensil|kit|napkin)$/.test(word))) continue;
+    if (facts.some((one) => /wrap/.test(one.name)) && /^(?:film|plastic wrap|cling)/i.test(text.slice(from)) && !kinds(text).some((word) => /^(?:straw|stirrer|toothpick|pick|chopstick|cutlery|fork|spoon|knife|spork|utensil|kit|napkin)$/.test(word))) continue;
     rules.push(...facts.map((fact) => ({ ...fact, no: true, of })));
     cut(hit.index, to + (tail?.[0].length ?? 0));
     from = hit.index;
@@ -283,5 +296,5 @@ export const codesKept = (codes: [string, string][], rules: Rule[]) =>
 export const sayRules = (rules: Rule[]) => {
   const none = [...new Set(rules.filter((one) => one.no).map((one) => one.name))];
   const only = [...new Set(rules.filter((one) => !one.no).map((one) => (one.name === "wrap" ? "wrapped" : one.name)))];
-  return [none.length ? `no ${none.length > 1 ? `${none.slice(0, -1).join(", ")} or ${none.at(-1)}` : none[0]}`.replace(/no (?=made in|powder free|non-stick|round|square|rectangular|oval|giant|jumbo|regular|tall|squat|generic|flexible)/, "not ") : "", only.length ? `${only.join(", ")} only` : ""].filter(Boolean).join(", ");
+  return [none.length ? `no ${none.length > 1 ? `${none.slice(0, -1).join(", ")} or ${none.at(-1)}` : none[0]}`.replace(/no (?=made in|powder free|\w+ wrapped|non-stick|round|square|rectangular|oval|giant|jumbo|regular|tall|squat|generic|flexible)/, "not ") : "", only.length ? `${only.join(", ")} only` : ""].filter(Boolean).join(", ");
 };
