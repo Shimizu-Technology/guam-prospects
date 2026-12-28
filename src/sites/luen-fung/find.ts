@@ -2286,14 +2286,15 @@ const TO_ADDRESS = /[\s,.;]*\b(?:(?:please|pls|can you|and) )*(?:deliver(?:ed)?|
 function withoutWho(typed: string, pages: Book): string {
   // "-Joe", "(Joe @ Proa)" and "deliver to 123 Marine Corps Dr" are who it's from and where it goes.
   const signed = signature(typed);
-  const left = (signed ? typed.slice(0, -signed.length) : typed).replace(TO_ADDRESS, "").replace(TO_STREET, "").replace(NOTE_AT_END, "").replace(/^\W*circle k\b(?: (?:in |at )?(?:tamuning|tumon|dededo|yigo|mangilao|hag[aå]t[nñ]a|agana|barrigada|harmon|agat|santa rita|sinajana|yona|mongmong|maite|piti|chalan pago))?[\s:,–—-]*(?=[a-z\d])/i, "").replace(/\bany (?:flavou?rs?|kinds?|types?|ones?|sorts?) (?:but|except)\b/gi, "except").replace(/\b(?:(?:we|i) )?(?:don['’]?t|do not) have an? (?:supplier|vendor|source) for(?= )/gi, "need").replace(/^((?!.*\ball of it\b)[^,;.\n]*[a-z] )'?cept(?= [a-z])/i, "$1except").replace(/\b(?:(?:we|i) )?(?:(?:could|can|will|[a-z]*['’]ll) )?(?:live|go|do|manage|down to) (?:without|no) (?=[a-z])/gi, "no ");
+  const left = (signed ? typed.slice(0, -signed.length) : typed).replace(TO_ADDRESS, "").replace(TO_STREET, "").replace(NOTE_AT_END, "").replace(/^\W*(?:(?:hi|hey|hello|please|pls)\b\W*)*circle k\b(?: (?:in |at )?(?:tamuning|tumon|dededo|yigo|mangilao|hag[aå]t[nñ]a|agana|barrigada|harmon|agat|santa rita|sinajana|yona|mongmong|maite|piti|chalan pago))?[\s:,–—-]*(?=[a-z\d])/i, "").replace(/\bany (?:flavou?rs?|kinds?|types?|ones?|sorts?) (?:but|except)\b/gi, "except").replace(/\b(?:(?:we|i) )?(?:don['’]?t|do not) have an? (?:supplier|vendor|source) for(?= )/gi, "need").replace(/^((?!.*\ball of it\b)[^,;.\n]*[a-z] )'?cept(?= [a-z])/i, "$1except").replace(/\b(?:(?:we|i) )?(?:(?:could|can|will|[a-z]*['’]ll) )?(?:live|go|do|manage|down to) (?:without|no) (?=[a-z])/gi, "no ");
   const short = /[a-z]{3}/i.test(left) ? left : typed;
   // "No foam cups, plates, trays": the no is over every line of it.
   const over = short.match(new RegExp(`^((?:\\W*(?:please|pls))?\\W*no (?:${MATERIAL}))( [^,;:.!?\\n]+(?:,[^,;:.!?\\n]+?){2,}?)(?:[\\s,]*\\b(?:please|pls|thanks?|thank you)\\b)*[\\s.!]*$`, "i"));
   const plain = short.replace(/,? \(((?:not|no) [a-z][^()\n]*)\)/gi, (all: string, no: string) => ((thingsNamed(no, pages) ?? []).length === 1 ? `, ${no}` : all)).replace(/\b(?:a )?couple(?: of)? (?=(?:cases?|cs|box(?:es)?|bags?|packs?)\b)/gi, "2 ").replace(/\bsend over\b/gi, "send").replace(/\b(?:you guys|you all|y['’]?all)(?= (?:send|bring|drop|deliver|ship)\b)/gi, "you").replace(/\b(today|tomorrow|tmrw|tmr|mon|tues?|wed|thu|fri|sat|sun|monday|tuesday|wednesday|thursday|friday|saturday|sunday) (?:morning|afternoon|evening)\b/gi, "$1");
   // "Forks(no) napkins(yes)", "forks: no napkins: yes", "forks=no, napkins=yes".
-  const marks = [...plain.matchAll(/([a-z][a-z' ]*?)(?:\s*\(\s*(yes|no)\s*\)|\s*[:=]\s*(yes|no)\b|\s+(yes|no)(?=\s+[a-z]|[\s.!]*$))[\s,.;]*/gi)];
-  if (marks.length > 1 && marks.map((m) => m[0]).join("").trim() === plain.trim() && marks.every((m) => (thingsNamed(m[1] ?? "", pages) ?? []).length === 1)) {
+  const marked = plain.replace(/^\W*(?:(?:hi|hey|hello|please|pls)\b[\s,.!]*)+/i, "").replace(/(?:[\s,.!]*\b(?:please|pls|plz|thanks?|thank you)\b)+[\s.!]*$/i, "");
+  const marks = [...marked.matchAll(/([a-z][a-z' ]*?)(?:\s*\(\s*(yes|no)\s*\)|\s*[:=]\s*(yes|no)\b|\s+(yes|no)(?=\s+[a-z]|[\s.!]*$))[\s,.;]*/gi)];
+  if (marks.length > 1 && marks.map((m) => m[0]).join("").trim() === marked.trim() && marks.every((m) => (thingsNamed(m[1] ?? "", pages) ?? []).length === 1)) {
     const said = marks.map((m) => ({ no: /no/i.test(m[2] ?? m[3] ?? m[4] ?? ""), name: (m[1] ?? "").trim() })).sort((a, b) => Number(a.no) - Number(b.no));
     return said.map(({ no, name }) => (no ? `no ${name}` : name)).join(", ");
   }
@@ -2508,7 +2509,9 @@ function findTheirs(all: Line[], asked: string, pages: Book): { found: Found; no
   const strict = bare.replace(NO_OTHERS, "");
   if (strict !== bare && /[a-z]{3}/i.test(strict) && (thingsNamed(strict, pages) ?? []).length > 0) {
     const read = findTheirs(all, strict, pages);
-    return { ...read, found: { ...read.found, close: [], no: true } };
+    // In a longer order it's a note of its own, and it's kept.
+    const whole = findOnce(all, asked);
+    if (read.found.parts.length === 0 || cameToNothing(whole) || whole.parts.every((p) => p.lines.length === 0)) return { ...read, found: { ...read.found, close: [], no: true } };
   }
   // "Everything except rice".
   const but = bare.match(/^\W*(?:(?:i|we|need|want|send|show|me|us) )*(?:everything|all of it|anything|the whole list)(?: (?:you (?:have|sell|carry|got)|on (?:the|your) list))? (?:except|but|besides|other than|minus)(?: (?:for|the))? ([a-z][a-z ]*?)[\s.!]*$/i)?.[1];

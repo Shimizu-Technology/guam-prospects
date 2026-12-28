@@ -1982,6 +1982,7 @@ export const ITS_OWN: [typed: string, firsts: (RegExp | null)[], never?: RegExp]
   ["5 cs napkins. Invoice to Joe's Diner", [/NAPKIN/]],
   ["napkins deliver to Pay-Less Maite", [/NAPKIN/]],
   ["napkins, no alternatives", [/NAPKIN/]],
+  ["napkins, forks, no alternatives", [/NAPKIN/, /FORK/]],
   ["napkins 2, straws 1", [/^PAPER NAPKIN/, /STRAW/]],
   ["Received: 3 cs forks. need napkins", [/NAPKIN/], /FORK/],
   ["shrimp 6/1, w/o tails", [/^SHRIMP.*T-?\/?OFF/i]],
