@@ -172,6 +172,11 @@ const CASES = {
   "maple bacon and glazed, no maple bacon": [["Maple Bacon"], ["Glazed"]],
   "taro and matcha, actually not taro": [["Taro"], ["Matcha"]],
   "milk not today, tomorrow": [[], ["Milk"]],
+  "10 taro rolls but pita not needed": [["Pita"], ["Taro rolls"]],
+  "taro and matcha but java chip can wait": [["Java Chip"], ["Taro", "Matcha"]],
+  "2 cs taro but not needed today": [["Taro"], []],
+  "taro but the matcha is a no this week": [["Matcha"], ["Taro"]],
+  "everything but taro can wait": [[], ["Taro"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
