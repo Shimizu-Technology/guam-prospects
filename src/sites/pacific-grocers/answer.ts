@@ -270,6 +270,8 @@ function heardAs(typed: string): string {
 }
 /** "No mango or punch, just canned goods" is a list of what they won't take. */
 const NONE_JUST = /\bno\s[^,;.\n]*\bor\s[^,;.\n]*\bjust\b/i;
+/** "86 list: Treet, stew": the whole list is what they won't take, and where it ends is for a person to say. */
+const LIST_OF_NO = /\b(?:86(?:['’]?e?d)?|no|do ?n['’]?t (?:send|order|want|need)|do not (?:send|order|want|need)|skip|cut|drop|banned|black|cancel(?:l?ed)?|discontinued|returned?|removed?|rejected|recalled|stopped|exclusion|exclude|out of stock) ?(?:list|items?|board|products?)\b\s*(?:for |this |today|week|month|:|-|is|are|\s)*[^.;!?\n]*(?:,|\band\b|&|\+|\n)/iu;
 /** "Besides Armour, what do you have": anything but that. */
 const WHAT_ELSE = /^\W*(?:besides|aside from|apart from|other than|except(?: for)?|not counting)\s[^.;!?\n]*\b(?:what|which|anything|do you|got)\b/i;
 const EARLIER = /\b(?:last|previous|other) (?:time|week|month|order|year|trip|round|shipment|delivery)\b|\byesterday\b/i;
@@ -1402,7 +1404,7 @@ export function requestIn(raw: string): Request {
   const inside = (i: number) => named.some((run) => i >= run.from && i <= run.to);
   const whole = named.length > 0 && !named.some((run) => run.near || run.not) && !unclear && tokens.every((t, i) => inside(i) || used.has(t) || t.role === "filler" || t.role === "break" || t.role === "neutral" || (t.amount !== undefined && named.some((run) => run.items.some((item) => t.amount && agrees(item, t.amount)))));
   latest = { typed, line, unclear, narrowed: tokens.some((t) => ONLY.test(t.typed) && used.has(t)), named, says: tokens.some((t) => t.role !== "filler" && t.role !== "break"), whole, tokens };
-  if (COMPLAINT.test(typed) || WHAT_ELSE.test(typed)) return (latest = { ...latest, unclear: true });
+  if (COMPLAINT.test(typed) || WHAT_ELSE.test(typed) || LIST_OF_NO.test(typed)) return (latest = { ...latest, unclear: true });
   const over = reading ? undefined : passedIn(line, tokens);
   const plain = !over ? undefined : ((over.spans.length > 0 && EARLIER.test(line) ? undefined : plainOrder(line, typed)) ?? (over.spans.length > 0 && !over.unclear ? plainOrder(line, typed, over.spans) : undefined));
   if (!plain) return latest;
