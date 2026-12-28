@@ -61,7 +61,7 @@ export function soFar(query: string): Result {
   const whole = /(?:^|\s)[-–−]/.test(typed) ? [] : startsWith(typed);
   // "No", "nor", "non": nori and noodles start this way. Nobody has turned anything down yet.
   if (whole.length) return together(read.exact && !read.no && !read.held ? read.found : [], whole);
-  if (read.no || read.left || read.diet || read.alcohol || refuses(typed) || typed.length > 300) return read;
+  if (read.no || read.left || read.diet || read.alcohol || refuses(typed) || typed.length > 300 || /\s[-–−](?=\S)/.test(typed)) return read;
   if (read.exact && read.found.length && !read.also) return read;
   // "2 cs udon, ri": the last word, or the last few.
   for (const cut of typed.matchAll(/[\s,;&+、。\n]+|(?<=[\u3041-\u9fffー])と|(?<=\d(?:ケース|箱|袋|個|本|枚|パック|キロ))/g)) {
