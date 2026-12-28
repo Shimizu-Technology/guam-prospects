@@ -260,6 +260,8 @@ const show = (kind: "near" | "closest", foods: Food[]): Answer => ({ kind, foods
 
 const isName = (asked: string[]) => ENTRIES.some(({ phrases }) => phrases.some((phrase) => phrase.join("") === asked.join("")));
 function lookUp(asked: string[], exactly = false): Answer | undefined {
+  // "Just pork loin" is the loin, and no other cut.
+  if (asked.length > 2 && /^(?:just|only)$/.test(asked[0]!) && isName(asked.slice(1))) return lookUp(asked.slice(1), exactly);
   const listedAs = GUIDE.find(({ text }) => text === asked.join(" "));
   if (listedAs && !isName(asked)) return answer(listedAs.hint, asked);
   const foods = named(asked);
@@ -850,6 +852,9 @@ const HAVE_ENOUGH = /(^|[.;!?\n]\s*)(?:(?:our|my|the|items?|list of) )*(?:un(?:w
 const WHICH_ONE = /\b(?:do ?n['’]?t|do not|never|please not) (?:ever )?(?:swap|switch|replace|trade|change) [^.;!?\n]*? (?:for|with|to) \w|\b(?:got|received|sent|gave|delivered|came|shipped|arrived|brought|given)\b[^.;!?\n]* instead of \w/i;
 /** Foods people name that no order of ours has. */
 const NOT_OURS = new Set("dragonfruit dragon fruit lychee longan rambutan durian jackfruit guava papaya mango pineapple banana apple grape kiwi peach pear plum melon watermelon cantaloupe avocado kimchi tofu tempeh seaweed nori miso natto edamame wasabi sushi mochi boba tapioca kale spinach arugula eggplant zucchini asparagus artichoke broccoli cauliflower cabbage bok choy daikon taro yam cassava breadfruit plantain bagel croissant pretzel donut doughnut hummus falafel couscous quinoa ".trim().split(" "));
+/** A "no" to it changes nothing here. Pineapple comes canned and apples as fruit, so a "no" to those does. */
+const HOLDS_MORE = /\b(?:produce|canned|cans?|pastr(?:y|ies)|cand(?:y|ies)|fruits?|vegetables?|veggies?|veg)\b/i;
+const isElsewhere = (food: string) => tokensOf(food).length > 0 && tokensOf(food).every((word) => NOT_OURS.has(word) && !FOOD_WORDS.has(word) && !GUIDE.some(({ hint, words }) => hint.foods && words.includes(word)));
 const FOR_NOW = "(?: (?:for )?(?:this (?:time|week|month|order)|today|now|right now|tonight))?";
 const THEN_SEND = "(?:(?:and|but|so|then|just|please|pls|we|i|we['’]re|i['’]m|can|could|you|u) )*(?:looking for|(?:in )?need(?: of)?|want|get|send|give|make it|do|add|order|bring|quote|after)(?: (?:me|us))?(?: (?:the|some))?";
 const LAST_TIME = "(?:last (?:time|week|month|order)|yesterday|previously)";
@@ -877,7 +882,7 @@ function swapped(typed: string): string {
     .replace(/(?<=^|[.;,!\n]\s*|\b(?:please|pls|you|we|just|to) )(?:sub|substitute) (?!out\b)(?:the |some )?([^,.;:!?\n]+?) for (?:the |my |our )?([^,.;:!?\n]+)/gi, inFor)
     .replace(/(?<=^|[.;,!\n]\s*|\b(?:please|pls|you|we|just|to) )substitute (?:out )?(?:the |my |our )?([^,.;:!?\n]+?) (?:with|by) (?:the |some )?([^.;:!?\n]+)/gi, (say, food: string, wanted: string) => off(say, food, wanted))
     .replace(/^\s*not (?:the |any )?([^,.;:!?\n]+?),? but (?:the |some )?([^.;:!?\n]+)/i, (say, food: string, wanted: string) => off(say, food, wanted))
-    .replace(/\s*[,.;]\s*(?:but |and )?(?:no|skip the|skip|hold the|without) ([a-z ]+?)(?=[\s.!]*$)/i, (say, food: string) => (tokensOf(food).length > 0 && tokensOf(food).every((word) => NOT_OURS.has(word)) ? "" : say))
+    .replace(/\s*[,.;]\s*(?:but |and )?(?:no|skip the|skip|hold the|without) ([a-z ]+?)(?=[\s.!]*$)/i, (say, food: string, _at: number, all: string) => (isElsewhere(food) && !HOLDS_MORE.test(all) ? "" : say))
     // "2 cs wings, scratch the wings, get thighs instead"
     .replace(new RegExp(`([,.;!]\\s*)(?:(?:actually|and|but|no|oh|wait) )*(?:scratch|cancel|drop|skip|forget|remove|nix|lose|ditch) (?:the |that |my |our |those )?([^,.;:!?\\n\\d]+?)\\s*(?:[,.;]\\s*|(?= and ))${THEN_SEND} ([^,.;:!?\\n]+?)(?: instead)?(?=[\\s.!]*$)`, "i"), (say, _: string, food: string, wanted: string) => (off(say, food, wanted) === say ? say : `; ${off(say, food, wanted)}`))
     // "Already have eggs. Looking for milk", "returning 2 cs eggs, need milk", "eggs are a no this week, 3 cs milk", "got eggs, wanted milk"
@@ -885,7 +890,7 @@ function swapped(typed: string): string {
     .replace(new RegExp(`^\\s*(?:the )?([^,.;:!?\\n\\d]+?) (?:(?:is|are) (?:a )?(?:no|pass|skip)|not)${FOR_NOW.slice(0, -1)}\\s*[,.;]\\s*(?:${THEN_SEND} )?([^?\\n]+)$`, "i"), (say, food: string, wanted: string) => off(say, food, wanted))
     .replace(/^\s*(?:(?:we|i) )?(?:got|received|(?:you|u) (?:sent|gave us|brought)) (?:the |some )?([^,.;:!?\n]+?)\s*[,.;]?\s+(?:but |and )?(?:(?:we|i) )?(?:wanted|ordered|needed|asked for) (?:the |some )?([^.;:!?\n]+)/i, (say, food: string, wanted: string) => off(say, food.replace(AMOUNTS, " ").trim(), wanted))
     // "No dragonfruits, just rice and milk": we've never had any, so the rest is the whole order.
-    .replace(/^\s*no ([a-z ]+?)\s*[,.;]? (?:just|only) (?=\S)/i, (say, food: string) => (tokensOf(food).every((word) => NOT_OURS.has(word)) ? "" : say))
+    .replace(/^\s*no ([a-z ]+?)\s*[,.;]? (?:just|only) (?=\S)/i, (say, food: string, _at: number, all: string) => (isElsewhere(food) && !HOLDS_MORE.test(all) ? "" : say))
     // "Unwanted: 2 cs shrimp", "Overstock: rice, eggs. Need milk": a list of what they don't want more of.
     .replace(HAVE_ENOUGH, (say, start: string, items: string) => {
       const each = list(items.replace(AMOUNTS, " "));

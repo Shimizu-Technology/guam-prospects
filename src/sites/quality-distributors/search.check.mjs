@@ -703,6 +703,11 @@ Never ordered from you before — can I get chicken breasts and eggs? | Chicken 
 Do you have beef ribeye and lobster tails in stock this week? | Beef ribeye, Lobster | 2 items in past orders
 Need chicken breast and some glorpz for Tuesday | Chicken breasts | These come closest.
 hineksa aga ga | Rice | These come closest.
+canned pineapple and rice, no pineapple | Rice | We’ve left out pineapple. Rice comes closest.
+canned pineapple, no pineapple | nothing | We’ve left out pineapple. Ask us what else is in.
+canned goods, no pineapple | nothing | We can’t tell from here. Ask us.
+rice, no dragonfruit | Rice | 1 item
+produce, no dragonfruit | nothing | We can’t tell from here. Ask us.
 `;
 /** And the line under it. */
 const ALSO = [
@@ -1085,6 +1090,8 @@ function precheck(rows = [...AFTERWARDS, ...NO_WINS, ...ORDERLY, ...ONE_FOR_ANOT
         const found = find(typed);
         // Nuts could be an allergy, and a sandwich could have them. That one is for a person.
         if (/^no .*peanut butter.* just sandwiches$/.test(typed) && found.foods.length === 0) continue;
+        // Canned goods can hold any meat, so with one ruled out it's for a person too.
+        if (shown.includes("A") && a.id === "canned" && ["Beef", "Pork", "Chicken and turkey", "Seafood"].includes(b.group) && found.foods.length === 0) continue;
         const wrong = tidy(typed, found);
         const there = [...found.foods, ...(found.guess?.foods ?? [])];
         for (const one of shown) if (!found.foods.includes(by[one])) wrong.push(`no ${by[one].name}`);
