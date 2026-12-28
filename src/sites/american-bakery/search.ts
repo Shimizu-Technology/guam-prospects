@@ -1957,6 +1957,80 @@ const plainlySaid = (typed: string): string => {
   return /[\p{L}\p{N}]/u.test(t) ? t : typed;
 };
 
+/* What they turn down, and the size or the count that goes with what they want. The kit's last check reads the same words its own way. */
+const COUNTS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const COUNT = `(?:\\d+|${COUNTS.slice(2).join("|")})`;
+const inDigits = (n: string) => (COUNTS.includes(n.toLowerCase()) ? String(COUNTS.indexOf(n.toLowerCase())) : n);
+const A_SIZE = `(${COUNT}(?:\\.\\d+)?[ -]?(?:oz|ounces?|inch(?:es)?|packs?|pks?|ct|count|pcs|pieces?)(?![\\p{L}\\p{N}]))`;
+const TURNED_DOWN = "(?:no|not|without|minus|skip|except|w\\/o)(?: the| any)?";
+const SIZE_NAME = `(?:${A_SIZE}|(small|large|regular|half|uncut|unsliced|sliced))`;
+const A_KIND = "((?:(?:burger|hamburger|hot ?dog|dinner|sweet|sliced|wheat|white|sandwich|different) )*(?:breads?|buns?|rolls?|loa(?:f|ves)|muffins?|pies?))";
+/** The bread by itself: "send 2 cs of the pullman" is the pullman. */
+const isBread = (what: string) => isOurs(what) || isOurs(withoutAmount(bare(what)).replace(new RegExp(`${A_SIZE}(?: of)?`, "giu"), " ").trim());
+const turnsDown = (what: string) => (isOurs(what) && !/^(?:(?:the|any) )?(?:big|little|small|large|regular|medium)$/i.test(what.trim())) || /^(?:(?:the|any) )?(?:seeds?|seeded|uncut|unsliced|half|halves|king|wheat|white|whole ?wheat|plain)$/i.test(what.trim());
+/** White bread that isn't a Pullman: none says so, and Texas toast is the plain one. */
+const kindBut = (all: string, kind: string, not: string) => (!turnsDown(not) ? all : /^(?:[^]*\W)?white (?:bread|loa(?:f|ves))$/i.test(kind.trim()) && /\bpullmans?\b/i.test(not) ? "white texas toast" : `${kind}, no ${not}`);
+const TOO = "(?:(?:is|are|was|were|be) )?(?:(?:way|much|just|a (?:bit|little)|kind of|kinda|really) )*too (?:small|big|large|little|short|long|heavy|much)(?: for (?:us|me|our \\p{L}+))?";
+const SEND_IT = "(?:(?:so|and|but|then|please|pls|can|could|you|we|i|lets) )*(?:(?:send|add|need|want|give|get|bring|take|use|go with|make it|do|have|prefer|well take) )?(?:(?:me|us) )?(?:the |a |some )?";
+const thatSize = (all: string, what: string, size: string | undefined, named: string | undefined, bareSize?: string) => (isBread(what) ? ` ${what} ${size ?? named ?? `${bareSize} oz`} ` : all);
+type Rules = [RegExp, string | ((...parts: never[]) => string)][];
+/** Read by the kit's last check too. */
+const LIMITS_FIRST: Rules = [
+  // "Buns with at least six in a pack", "6 or more per pack", "12 per pack max", "28 oz or bigger"
+  [new RegExp(`(?<![\\p{L}\\p{N}])(${COUNTS.slice(2).join("|")})(?=(?: or (?:more|less|fewer|bigger|smaller))?[ -](?:per|to (?:a|the)|in (?:a|the|each)|a|each) pack(?:age)?\\b)`, "giu"), (_: string, n: string) => inDigits(n)],
+  [/,?\s*\b(?:(?:that|which) (?:have|has|come|comes) |with |in packs of )?(at least|at most|minimum(?: of)?|max(?:imum)?(?: of)?|(?:no|not) (?:fewer|less|more) than) (\d+) (?:per|to (?:a|the)|in (?:a|the|each)|a|each) pack(?:age)?\b/gi, ", $1 $2 per pack"],
+  [/,?\s*\b(?:with |in packs of )?(\d+) or (more|less|fewer) (?:per|to (?:a|the)|in (?:a|the|each)|a|each) pack(?:age)?\b/gi, (_: string, n: string, how: string) => `, at ${/more/i.test(how) ? "least" : "most"} ${n} per pack`],
+  [/,?\s*\b(\d+) (?:per|to (?:a|the)|in (?:a|the|each)|a|each) pack(?:age)? (max(?:imum)?|min(?:imum)?|or (?:more|less|fewer))\b/gi, (_: string, n: string, how: string) => `, at ${/^(?:min|or more)/i.test(how) ? "least" : "most"} ${n} per pack`],
+  [/\b(\d+(?:\.\d+)?[ -]?(?:oz|ounces?|inch(?:es)?)) (or|and) (bigger|larger|more|up|over|above|smaller|less|under|below)\b/gi, (_: string, size: string, _or: string, how: string) => ` at ${/^(?:bigger|larger|more|up|over|above)$/i.test(how) ? "least" : "most"} ${size}`],
+  // "No Spanish Roll 4 pack, singles only", "cancel the pullman 24 oz, add the 28 oz": the bread stays and the size goes.
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:no|not|cancel|drop|skip|hold|scratch|remove|without)(?: the| my| any)? ${UP_TO} ${A_SIZE}\\s*[,;.]\\s*${SEND_IT}(?:(?:just|only) )?(?:(?:singles?|single ones?|the single one)|${A_SIZE})(?: (?:one|ones|loaf|bag|size|only|instead|please|pls))*${ENDS}`, "giu"), (all: string, what: string, not: string, size: string | undefined) => (isBread(what) ? ` ${what}${size ? ` ${size}` : ""}, no ${not} ` : all)],
+  // "No more 24 oz, go with the 28 oz pullman"
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*no more (?:of )?(?:the )?${A_SIZE}\\s*[,;.]\\s*${SEND_IT}${UP_TO}${ENDS}`, "giu"), (all: string, not: string, what: string) => (isBread(what) ? ` ${what}, no ${not} ` : all)],
+];
+const saidFirst = (text: string) => LIMITS_FIRST.reduce((x, [from, to]) => x.replace(from, to as string), text);
+const TURNED_FIRST: Rules = [
+  // "Pullman 24oz is too small, send the 28oz", "the 24 oz pullman is too small send 28"
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:the |our |your )?${UP_TO} (?:the )?${SIZE_NAME}(?: (?:one|ones|loaf|bag|size))? ${TOO}\\s*[,;.\\n]?\\s*${SEND_IT}(?:${SIZE_NAME}|(12|16|24|28))(?: (?:one|ones|loaf|bag|size|instead|please|pls))*${ENDS}`, "giu"), (all: string, what: string, _a: string, _b: string, size: string | undefined, named: string | undefined, n: string) => thatSize(all, what, size, named, n)],
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:the |our |your )?${A_SIZE} ${UP_TO} ${TOO}\\s*[,;.\\n]?\\s*${SEND_IT}(?:${SIZE_NAME}|(12|16|24|28))(?: (?:one|ones|loaf|bag|size|instead|please|pls))*${ENDS}`, "giu"), (all: string, _: string, what: string, size: string | undefined, named: string | undefined, n: string) => thatSize(all, what, size, named, n)],
+  // "Taro rolls are too big, send pan de sal"
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:the |our |your )?${UP_TO} ${TOO}\\s*[,;.\\n]\\s*${SEND_IT}${UP_TO}${ENDS}`, "giu"), (all: string, not: string, what: string) => (isOurs(not) && isBread(what) ? ` ${what}, no ${not} ` : all)],
+  // "No pullman 24 oz, pita please": two breads.
+  [new RegExp(`^\\s*${TURNED_DOWN} ${UP_TO} ${A_SIZE}\\s*[,;.]\\s*${SEND_IT}${UP_TO}(?: please| pls)?${ENDS}`, "giu"), (all: string, not: string, _: string, what: string) => (isOurs(not) && isBread(what) && !lettersOf(what).some((w) => lettersOf(not).includes(w)) ? ` ${what}, no ${not} ` : all)],
+  // "No wheat 28 oz pullman"
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*${TURNED_DOWN} ([\\p{L}][\\p{L} ]*?) ${A_SIZE} ${UP_TO}${ENDS}`, "giu"), (all: string, not: string, size: string, what: string) => (turnsDown(not) && isBread(what) ? ` ${size} ${what}, no ${not} ` : all)],
+  // "Hamburger buns, not the king ones, those are too big"
+  [new RegExp(`(?<=(?:no|not|without|skip) [^,;.!?\\n]+?)\\s*[,;.(-]+\\s*(?:(?:because|cuz|cause|since) )?(?:those|they|these|it|that|them|theyre|they['’]re|its|it['’]s|thats|that['’]s) ?${TOO}\\)?${ENDS}`, "giu"), ""],
+  // "20 pullman no 24oz 28oz only", "no 16oz wheat bread 28oz"
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:${UP_TO} )?${TURNED_DOWN} ${A_SIZE}(?: ${UP_TO})?,? (?:only |just )?${A_SIZE}(?: only| just| please| pls)*${ENDS}`, "giu"), (all: string, before: string | undefined, not: string, after: string | undefined, size: string) => {
+    const what = [before, after].filter(Boolean).join(" ");
+    return isBread(what) ? ` ${what} ${size}, no ${not} ` : all;
+  }],
+  // "Pullman no wheat 28 oz": the size is about what they want.
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*${UP_TO}(?:\\s*,)? ${TURNED_DOWN} ((?!(?:more|less|fewer|over|under|bigger|smaller|larger)\\b)[\\p{L}][\\p{L} ]*?),? (?:only |just |in )?${A_SIZE}(?: only| just| please| pls)*(?=\\s*(?:[,;.!?()\\n:]|$)| (?:and|plus|for|by)\\b)`, "giu"), (all: string, what: string, not: string, size: string) => (isBread(what) && turnsDown(not) ? ` ${what} ${size}, no ${not} ` : all)],
+  // "10 pullman no wheat 5 texas toast"
+  [new RegExp(`(?<=\\p{L}[^;.!?\\n]* )(${TURNED_DOWN}) ((?!(?:more|less|fewer|over|under|bigger|smaller|larger)\\b)[\\p{L}][\\p{L} ]*?) (?=${COUNT} (?!or\\b|to\\b)([^,;.!?\\n]+))`, "giu"), (all: string, no: string, not: string, next: string) => (turnsDown(not) && isOurs(next.replace(/^(?:cases?|cs|packs?|bags?|boxes|dozen|doz|loaves)(?: of)? /i, "").replace(/ (?:and|no|not|without)\b.*$/i, "")) ? `${no} ${not}, ` : all)],
+  // "Buns, no regular hamburger buns": no name says regular on that shelf, so it's the plain one.
+  [/(?<=\b(?:buns?)\b[^;.!?\n]*?\b(?:no|not|without|skip|minus|except)(?: the| any)? )(?:regular|normal|ordinary|basic|standard|plain)(?: ones?| kind)?(?=\s*(?:[,;.!?\n]|$)| (?:ham)?burger| hot ?dog| buns?)/gi, "plain"],
+  [new RegExp(`^\\W*(?:japanese pullmans?|shokupan),? (?:no|not|without|skip|minus|except)(?: the| any)? (?:regular|normal|ordinary|basic|standard|plain)(?: ones?| kind| japanese pullmans?| shokupan)?${ENDS}`, "giu"), "japanese pullman half, japanese pullman uncut, wheat japanese pullman"],
+  // "I don't want sourdough, what other loaves do you have", "instead of brioche what burger bun do you recommend"
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:(?:i|we) )?(?:really )?(?:do not|don['’]?t) (?:want|like|need)(?: the| any| your)? ${UP_TO}(?:\\s*[,;.\\n]\\s*|\\s+)(?:(?:so|and|but) )?(?:what|which|any) (?:other|else) (?:kinds? of |types? of )?${A_KIND}(?: (?:do|can|could|would|will|are|is|you|u|i|we|there|have|got|sell|make|bake|carry|get|recommend|suggest|offer|available|guys))*${ENDS}`, "giu"), (all: string, not: string, kind: string) => kindBut(all, kind, not)],
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:instead of|rather than|in place of) (?:the |your )?${UP_TO}\\s*,?\\s+(?:what|which) (?:other )?(?:kind of |type of )?${A_KIND} (?:do|can|could|would|will|should|is|are)(?: \\p{L}+){1,6}${ENDS}`, "giu"), (all: string, not: string, kind: string) => kindBut(all, kind, not)],
+  // "White bread but not pullman", "pullman but unsliced"
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*${UP_TO},? but (?:not?|without)(?: the| any| a)? ${UP_TO}(?: ones?| kind)?${ENDS}`, "giu"), (all: string, kind: string, not: string) => (isBread(kind) ? kindBut(all, kind, not) : all)],
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?!any\\b|all\\b|every)${UP_TO},? but (?:the )?(unsliced|uncut|sliced|half|whole|small|large)(?: (?:ones?|kind|loaf))?${ENDS}`, "giu"), (all: string, what: string, how: string) => (isBread(what) ? ` ${what} ${how}` : all)],
+  // The whole loaf and sliced is neither the half nor the uncut one.
+  [/\b((?:wheat )?japanese pullmans?)(?: bread)?,? (?:whole (?:loaf|loaves|size|one),? (?:but |and )?sliced|sliced,? whole (?:loaf|loaves|size|one))\b/gi, "$1, no half, no uncut"],
+  // "Pullmanx10 pandesalx5"
+  [/(?<=\p{L}{3} ?x ?\d+) (?=\p{L}[\p{L} ]*x ?\d)/giu, ", "],
+  // "Ran out of pandesal need 10 packs"
+  [new RegExp(`(?<=\\b(?:ran|run|running|sold|were|we are|all) out of [^,;.!?\\n]+?) (?=(?:(?:so|and|we|i|please|pls) )*(?:need|send|want|get)(?: (?:me|us))? ${COUNT}\\b)`, "giu"), ", "],
+  // "Just 2 dozen taro rolls for now please", "is pita on the shelf today"
+  [/^((?![^]*\b(?:no|not|dont|don['’]t|without|skip|hold|later|next|cancel|stop|then|have|got)\b)[^,;.!?\n]*\p{L}) (?:for now|for today|for the moment)(?=(?: (?:please|pls|thanks|thank you))*[\s.!]*$)/giu, "$1"],
+  [/\b(?:is|are)(?: there)?(?: any| the| your| some)? ([^,;.!?\n]{3,40}?) (?:still )?(?:on (?:the|your) shel(?:f|ves)|on display|out)(?: (?:today|now|right now|tonight|this (?:morning|afternoon)|yet|at the store|in the store))*(?=\s*(?:[,;.!?\n]|$))/gi, (all: string, what: string) => (isBread(what) ? `do you have ${what}` : all)],
+  // "Looking for a bread supplier" says who they are. "A vendor for hot dog buns" is the hot dog buns.
+  [new RegExp(`(?<![^,;.!?()\\n:])([^,;.!?()\\n:]*?)\\b(?:looking|searching|shopping|hunting|in the market) (?:around )?(?:for|to find) (?:an? |some )?(?:(?:new|good|local|reliable|better|steady|regular|wholesale|affordable) )*(?:(?:bread|bakery|baked goods|bun) )?(?:suppliers?|vendors?|distributors?|wholesalers?|providers?|partners?|baker(?:y|ies|s)?)\\b(?: (?:for|of|to (?:supply|provide|sell|deliver|bring)(?: us)?|(?:who|that|which) (?:(?:can|could|will) )?(?:sells?|makes?|has|have|supply|supplies|delivers?|carr(?:y|ies))))?([^,;.!?()\\n:]*)`, "giu"), (_: string, before: string, after: string) => (namesBread(after) ? ` need ${after}` : namesBread(before) ? ` ${before} ` : " ")],
+];
+
 /** Read before "today" is dropped. */
 const NOT_NOW: [RegExp, Plainer][] = [
   // "White (x wheat)"
@@ -1969,7 +2043,7 @@ const NOT_NOW: [RegExp, Plainer][] = [
 /** "No thanks on the pita, brioche please" */
 const NO_THANKS = new RegExp(`\\bno,? (?:thanks|thank (?:you|u)|thx) (?:on|to|for) (?:the |any |your )?${UP_TO}${ENDS}(?!\\s*,[^;.!?\\n]*\\b(?:and|or)\\b)`, "giu");
 function inOurLetters(asked: string): string {
-  const typed = NOT_NOW.reduce((x, [from, to]) => x.replace(from, to as string), asked).replace(NO_THANKS, " , no $1 ; ");
+  const typed = [...LIMITS_FIRST, ...TURNED_FIRST, ...NOT_NOW].reduce((x, [from, to]) => x.replace(from, to as string), asked).replace(NO_THANKS, " , no $1 ; ");
   let t = SHORT.reduce((text, [from, to]) => text.replace(from, to), wholeWheat(plainlySaid(withoutCourtesy(withoutWho(withoutCourtesy(typed))))));
   t = togetherAgain(t.replace(/\b(sixteen|twenty[ -]?four|twenty[ -]?eight)(?=[ -](?:oz|ounce))/gi, (n) => (/^s/i.test(n) ? "16" : /four/i.test(n) ? "24" : "28")));
   t = t.replace(WHT, (_, what: string) => `wheat ${what} and white `);
@@ -2138,7 +2212,7 @@ const OWN_NO = new RegExp(`^\\s*${UP_TO},? (?:no|without|not) (wheat|white|seeds
 const printed = (b: Bread) => `${b.name}, ${b.pack}`;
 /** The last check, after everything else: a row that prints what they said no to never shows. It only takes rows away. */
 const lastCheck = (typed: string, found: Found): Found => {
-  const stays = (b: Bread) => !ruledOut(typed, printed(b));
+  const text = saidFirst(typed), stays = (b: Bread) => !ruledOut(text, printed(b));
   const breads = found.breads.filter(stays), near = found.near.filter(stays);
   if (breads.length === found.breads.length && near.length === found.near.length) return found;
   if (!breads.length && !near.length) return { line: MISREAD, unsure: true, breads, near };

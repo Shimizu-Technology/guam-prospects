@@ -968,6 +968,59 @@ for (const [a, isA] of PAIRED) {
   for (const t of ["wheat allergy", "gluten free", "pita, nut allergy"]) { count += 1; if (!/^We can’t tell/.test(soFar(t, find)?.line ?? "")) wrong.push(`An allergy never waits: ${t}`); }
 }
 
+/* 10zd. Size limits, the size after a no, and small talk around an order. Each search shows exactly these rows. */
+{
+  const names = (text) => { const f = find(text); return anyRow(f).map((b) => b.name).sort().join(" | "); };
+  const PLAIN_PULLMANS = ["Pullman, Regular", "Pullman", "Japanese Pullman", "Japanese Pullman, Half Loaf", "Japanese Pullman, Uncut"], TOASTS = ["Texas Toast, Regular", "Texas Toast", "Texas Toast, Uncut Loaf"];
+  const SIXES = BREADS.filter((b) => b.group === "buns" && /6 to a pack/.test(b.pack)).map((b) => b.name);
+  for (const [texts, want] of [
+    [["hamburger buns, max 4 inches", "hamburger buns, max four inches", "hamburger buns 4 inches max"], ["Hamburger Buns", "Hamburger Buns with Seeds", "Wheat Hamburger Buns"]],
+    [["buns, no fewer than six per pack", "buns, at least 6 per pack", "buns with at least six in a pack", "buns, 6 or more per pack", "buns, 6 per pack minimum"], SIXES],
+    [["buns, max 4 per pack", "buns, no more than four per pack", "buns, 4 per pack max"], ["King Hamburger Buns", "Brioche Buns", "King Sweet Buns"]],
+    [["pullman 28 oz or bigger", "pullman at least 28 oz", "pullman 24oz is too small, send the 28oz", "the 24 oz pullman is too small send 28", "20 pullman no 24oz 28oz only", "no more 24 oz, go with the 28 oz pullman", "cancel the pullman 24 oz, add the 28 oz", "pullman no wheat 28 oz", "no wheat 28 oz pullman"], ["Pullman"]],
+    [["texas toast 24oz is too small, send the 28oz", "texas toast no uncut 28 oz"], ["Texas Toast"]],
+    [["no 16oz wheat bread 28oz"], ["Wheat Bread"]],
+    [["pan de leche large is too big, send the small"], ["Pan de Leche, Small"]],
+    [["buns no regular hamburger buns", "buns, no plain hamburger buns"], BREADS.filter((b) => b.group === "buns" && b.name !== "Hamburger Buns").map((b) => b.name)],
+    [["hamburger buns, no regular ones"], ["Hamburger Buns with Seeds", "King Hamburger Buns", "Wheat Hamburger Buns"]],
+    [["hot dog buns, no regular hot dog buns"], ["Wheat Hot Dog Buns"]],
+    [["japanese pullman, no regular japanese pullman"], ["Japanese Pullman, Half Loaf", "Japanese Pullman, Uncut", "Wheat Japanese Pullman", "Wheat Japanese Pullman, Half Loaf"]],
+    [["hamburger buns no wheat 12 oz"], ["Hamburger Buns"]],
+    [["burger buns no wheat 4 pack"], ["King Hamburger Buns", "Brioche Buns", "King Sweet Buns"]],
+    [["hamburger buns no king 6 pack", "send hamburger buns, NOT the king ones, those are too big"], ["Hamburger Buns", "Hamburger Buns with Seeds", "Wheat Hamburger Buns"]],
+    [["hamburger buns no seeds 6 pack"], ["Hamburger Buns", "Wheat Hamburger Buns"]],
+    [["10 pullman no wheat 5 texas toast", "pullman no wheat five texas toast"], [...PLAIN_PULLMANS, ...TOASTS]],
+    [["Hafa adai! We are opening a cafe in Hagatna and looking for a bread supplier. We need sourdough, brioche buns and focaccia. Can you send a price list?"], ["Sourdough Loaf", "Brioche Buns", "Focaccia"]],
+    [["looking for a bakery to supply pita bread", "is pita on the shelf today", "ran out of pita need 10 packs", "no pullman 24 oz, pita please"], ["Pita Bread"]],
+    [["I don't want sourdough, what other loaves do you have"], BREADS.filter((b) => b.group === "loaves" && b.name !== "Sourdough Loaf" && !/Croutons|Crumbs|Butter Toast/.test(b.name)).map((b) => b.name)],
+    [["instead of brioche what burger bun do you recommend"], ["Hamburger Buns", "Hamburger Buns with Seeds", "King Hamburger Buns", "Wheat Hamburger Buns", "King Sweet Buns"]],
+    [["white bread but not pullman"], TOASTS],
+    [["pullman but unsliced"], ["Japanese Pullman, Uncut"]],
+    [["japanese pullman whole loaf sliced"], ["Japanese Pullman", "Wheat Japanese Pullman"]],
+    [["pitax10 pandesalx5"], ["Pita Bread", "Pan de Sal"]],
+    [["ran out of pandesal need 10 packs", "just 2 dozen pan de sal for now please"], ["Pan de Sal"]],
+    [["cancel spanish rolls 4 pack, add single ones", "no spanish roll 4 pack, singles only"], ["Spanish Roll"]],
+  ]) for (const text of texts) {
+    typedAll.push(text);
+    count += 1;
+    const got = names(text), right = [...want].sort().join(" | ");
+    if (got !== right) wrong.push(`${text}: ${got || "nothing"}, not ${right}`);
+  }
+  for (const text of ["ran out of pandesal need 10 packs", "Just 2 dozen taro rolls for now please"]) { count += 1; if (!/^\d+ items?$/.test(find(text).line)) wrong.push(`Not only the closest: ${text}`); }
+  for (const [a, isA] of PAIRED) for (const frame of ["just 2 dozen X for now please", "2 dozen X for now", "is X on the shelf today", "we dont have any more X can we get 3 cases", "ran out of X need 10 packs", "at least 6 packs of X", "looking for a supplier for X", "at least 20 lb of X"]) {
+    const text = frame.replace("X", a);
+    typedAll.push(text);
+    count += 1;
+    if (!anyRow(find(text)).some((b) => isA.test(b.name))) wrong.push(`Small talk lost it: ${text}`);
+  }
+  for (const [a, isA] of PAIRED) for (const [b, isB] of PAIRED) if (a !== b) for (const text of [`${b} no ${a} 5 ${b}`, `instead of ${a}, ${b}`, `${a} are too big, send ${b}`]) {
+    typedAll.push(text);
+    count += 1;
+    const rows = anyRow(find(text));
+    if (rows.some((x) => isA.test(x.name) && !isB.test(x.name))) wrong.push(`Turned down, but shown: ${text}`);
+  }
+}
+
 /* 10u. A complaint nobody taught the search. What it's about never stands in the list beside the rest of the order. */
 const COMPLAINTS = ["is overkill", "are too soft for us", "was a flop", "cost too much", "went stale", "sat on the shelf", "got sent back", "need not apply", "didn't sell", "won't work", "we have plenty of", "make people mad", "can stay there"];
 const ABOUT = [["wheat", (b) => /wheat/i.test(b.name)], ["king size", (b) => /king/i.test(b.name)], ["the japanese ones", (b) => /japanese/i.test(b.name)], ["taro", (b) => /taro/i.test(b.name)], ["brioche", (b) => /brioche/i.test(b.name)], ["the uncut one", (b) => /uncut/i.test(b.name)], ["raisin", (b) => /raisin/i.test(b.name)], ["the 28 oz", (b) => /28 oz/.test(b.pack)], ["the ones with seeds", (b) => /seeds/i.test(b.name)], ["the spanish one", (b) => /spanish/i.test(b.name)]];
