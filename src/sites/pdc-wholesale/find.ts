@@ -949,11 +949,12 @@ function lastCheck(items: Item[], query: string, found: Found, typing = false): 
   };
   const near = (groups: Near[]) => groups.map((group) => ({ ...group, list: group.list.filter(stays) })).filter(({ list }) => list.length > 0);
   const check = (one: Found): Found => {
-    const lines = one.lines?.map((line) => ({ ...line, list: line.list.filter(stays), near: near(line.near) }));
+    // "Gum... no wait, cookies": a pellet pack that doesn't print "gum" was still found by that word, so the whole line goes.
+    const lines = one.lines?.map((line) => (printsRefused(juicy(query), juicy(line.said), typing) ? { ...line, list: [], near: [] } : { ...line, list: line.list.filter(stays), near: near(line.near) }));
     // A line with nothing left is named, so it doesn't go missing from their order.
     const emptied = lines?.filter((line, i) => !some(line) && some(one.lines?.[i] ?? line)) ?? [];
     const next = { ...one, list: one.list.filter(stays), near: near(one.near), sure: one.sure?.filter(stays), lines: lines?.filter((line) => !emptied.includes(line)), also: emptied.length > 0 ? [...(one.also ?? []), ...emptied.map(({ said }) => said)] : one.also, doubt: one.doubt && check(one.doubt) };
-    if ([...seen.values()].every(Boolean)) return one;
+    if ([...seen.values()].every(Boolean) && emptied.length === 0) return one;
     const cut = one.cut?.filter(({ name }) => !printsRefused(juicy(query), name, typing));
     // Nothing is left of it, so a person reads their words.
     return some(one) && !some(next) ? { request: one.request, ...NOTHING, unsure: true } : { ...next, cut: cut?.length ? cut : undefined };

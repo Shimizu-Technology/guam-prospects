@@ -1,3 +1,4 @@
+import { ruledOut } from "../../kit/guard";
 import type { Item } from "./data";
 import { NOT_WANTED } from "./middle";
 
@@ -64,8 +65,33 @@ const SHORT: [RegExp, string][] = [
   [/\b(without|no|not) ((?:any )?(?!(?:cold|other|more|special|custom)\b)[a-z-]+) cuts\b/gi, "$1 $2"],
   [/(\b(?:without|no|not) [a-z]+) and (?=(?:an? )?(?:\d+ )?(?:cases?|cs|bags?|box(?:es)?) )/gi, "$1, "],
 ];
+/** "Gum... no wait, cookies", "2 cs ribeye, get thighs instead", "change pork belly to pork butt", "swap in pork butt for pork belly". */
+const PLEASE = "(?:(?:and|but|then|actually|or rather|just|please|pls|ok|i|we|i['\u2019]?ll|we['\u2019]?ll|let['\u2019]?s|can|could|you|u) )*";
+const SEND = `${PLEASE}(?:(?:make (?:it|that)|change (?:it|that) to|switch (?:it|that)? ?to|get|give|send|do|want|need|use|take|bring|have)(?: me| us)? )?`;
+const ITEM = "[^,;.!?()\\n]";
+const TRADES: { said: RegExp; swapIn?: boolean }[] = [
+  { said: new RegExp(`(?<!${ITEM})(${ITEM}{3,60}?)(?:[ ,;.]*[,;.] *| [-\u2013\u2014] | (?=(?:but|then) ))${SEND}(${ITEM}{3,40}?),? instead(?! of)\\b`, "gi") },
+  { said: new RegExp(`(?<!${ITEM})(${ITEM}{3,60}?)[ ,;.]+(?:oh |oops |sorry |actually )*(?:no,? wait|wait,? no|actually,? no)[ ,;.]+${SEND}(${ITEM}{3,})`, "gi") },
+  { said: new RegExp(`\\b(?:swap|switch|sub|trade) in (?:the |some )?(${ITEM}{3,40}?) for (${ITEM}{3,})`, "gi"), swapIn: true },
+  { said: new RegExp(`\\b(?:swap|switch|replace|trade|exchange|change)(?: out)? (?!(?:it|that|this|them|to|from|in)\\b)(${ITEM}{3,40}?) (?:for|to|with) (${ITEM}{3,})`, "gi") },
+];
+const AMOUNT = /^\s*(?:(?:the|my|our|all|please|pls|can|could|i|we|you|need|want|send|get|give|me|us|of|\d+(?:\.\d+)?|cs|cases?|boxe?s?|bags?|dozen|dz|lbs?) )*/i;
+/** The new one stays where it was, and the old one is a no at the end. Only when the shared last check reads it as turned down too. */
+function traded(query: string): string {
+  const off: string[] = [];
+  let text = query;
+  for (const { said, swapIn } of TRADES)
+    text = text.replace(said, (all: string, first: string, second: string) => {
+      const [about, next] = swapIn ? [second, first] : [first, second];
+      const old = about.replace(AMOUNT, "").trim();
+      if (!old || !ruledOut(all, old)) return all;
+      off.push(old);
+      return next.trim();
+    });
+  return off.length > 0 ? [text.replace(/[\s,;.!?]+$/, ""), ...off.map((old) => `no ${old}`)].join(", ") : query;
+}
 export function inFull(query: string): string {
-  let text = query.replace(REASON, "");
+  let text = traded(query).replace(REASON, "");
   if (!/\bwings?\b/i.test(query) || !/\bparty\b/i.test(query)) text = text.replace(OCCASION, " ");
   for (const [short, full] of SHORT) text = text.replace(short, full);
   return text === query ? query : text.trim();
