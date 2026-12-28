@@ -470,6 +470,8 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     // "swap X for Y", "instead of X, Y": the no is about X alone.
     if (/^\W*(?:for|with|to) \p{L}/iu.test(part) && /(?<!\p{L})(?:swap|switch|replace|trade|change) [^.;!?\n]*$/iu.test(parts[at - 1] ?? "")) refusing = false;
     else if (sideOfSwap(part) !== part) refusing = false;
+    // "X, no Y, plus Z": the plus after a comma starts something they want.
+    else if (text !== undefined && at > 0 && /[,;.]\s*(?:and )?(?:plus|also)\s*$/i.test(text.slice(0, Math.max(0, text.lastIndexOf(part))))) refusing = false;
     // "do not include X with my Y", "last time X, this time Y"
     else if (matched(part) && /^\W*with (?:my|our|this) /i.test(part) && /\b(?:don['\u2019]?t|do not) (?:include|send|put|add|bring) [^,.;!?\n]*$/i.test(parts[at - 1] ?? "")) refusing = false;
     else if (past.length && past.length < parts.length && /\bthis (?:time|week|month|order|delivery|year|round)\b|^\W*(?:(?:but|and|we|i|had|actually) )*(?:wanted|ordered|asked for) /i.test(part) && !past.includes(part)) refusing = false;
