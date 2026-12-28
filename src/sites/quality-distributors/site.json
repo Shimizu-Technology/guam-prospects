@@ -1,0 +1,50 @@
+{
+  "held": true,
+  "slug": "quality-distributors",
+  "businessName": "Quality Distributors",
+  "shortName": "Quality Distributors",
+  "routes": [
+    "",
+    "holds",
+    "contact"
+  ],
+  "preloadFonts": [
+    "roboto-serif-condensed-black",
+    "instrument-sans-latin-wght-normal"
+  ],
+  "structure": "full-bleed-cutaway-hull",
+  "theme": {
+    "white": "#FFFFFF",
+    "ice": "#D7E8F4",
+    "ink": "#0A2342",
+    "navy": "#07549D",
+    "red": "#C72035",
+    "blush": "#F4CFCB",
+    "themeColor": "#0A2342"
+  },
+  "imagery": {
+    "hero": {
+      "kind": "typographic",
+      "reason": "The business publishes no photographs or logo, so an original cutaway drawing of a ship's stores leads the page."
+    }
+  },
+  "signatureMoment": {
+    "type": "cutaway-ship-stores",
+    "heading": "Wholesale food for Guam’s kitchens",
+    "holds": [
+      "Frozen",
+      "Chilled",
+      "Dry",
+      "Paper"
+    ]
+  },
+  "system": {
+    "name": "Four holds",
+    "holds": [
+      "Frozen",
+      "Chilled",
+      "Dry",
+      "Paper"
+    ]
+  }
+}
