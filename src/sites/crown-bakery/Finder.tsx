@@ -219,8 +219,12 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
     const all = find(on, words);
     return shown && all.held && search ? (search.matchedIn(on, words, now) ?? { ...find(on, ""), heading: search.UNSURE }) : all;
   };
-  const found = look(page);
-  const others = words && (!found.only || found.elsewhere) ? (Object.keys(pages) as Page[]).filter((key) => key !== page && (!found.elsewhere || key === found.elsewhere)).map((key) => ({ key, hits: look(key) })).filter(({ key, hits }) => hits.rows.length > 0 && !hits.close && (!hits.only || key === found.elsewhere)) : [];
+  const mine = look(page);
+  const elsewhere = words && (!mine.only || mine.elsewhere) ? (Object.keys(pages) as Page[]).filter((key) => key !== page && (!mine.elsewhere || key === mine.elsewhere)).map((key) => ({ key, hits: look(key) })) : [];
+  // The beginning of a name on one page is that name. The other pages only have nothing like it.
+  const begun = mine.begun || elsewhere.some(({ hits }) => hits.begun);
+  const found = begun && mine.held && search ? { ...WAITING, heading: search.NO_MATCH } : mine;
+  const others = elsewhere.filter(({ key, hits }) => hits.rows.length > 0 && !hits.close && (!hits.only || key === found.elsewhere) && !(begun && hits.held));
   const held = words !== "" && !shown && (!!found.held || others.some(({ hits }) => hits.held));
   const { rows, heading, dates, notes, sizes, regular, only, close, missing, left } = held ? { ...find(page, ""), heading: search!.UNSURE, dates: found.dates } : found;
   const showable = held && (Object.keys(pages) as Page[]).some((key) => (key === page ? found.held : others.some((other) => other.key === key)) && search!.matchedIn(key, words, now));

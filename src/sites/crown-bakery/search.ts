@@ -67,6 +67,8 @@ export interface Found {
   /** With no rows, what a date would be about: the items their words name, and the others, which no line names. */
   dated?: Dated;
   /** The page they named a kind from: "what cakes have coconut" on the breads page. */
+  /** They've typed the beginning of a name on this page, so the other pages have nothing to doubt. */
+  begun?: true;
   elsewhere?: Page;
 }
 
@@ -152,6 +154,15 @@ export const joined = (text: string) =>
     // Everything on the 86 list is out.
     .replace(/^\s*(?:the )?86(?:['’]?d)?(?: list)?\s*:\s*(.+)$/isu, (_, list: string) => `no ${list.split(/\s*(?:[,;\n]|\band\b)\s*/i).filter(Boolean).join(" or ")}`)
     .replace(/(\d\s*)cs\b/gi, "$1cases")
+    // The shop's own shelf, their other supplier, and "(x rye)".
+    .replace(/(?:^|(?<=[,.;!?]\s*))(?:(?:we['’]?re|we are|i['’]?m)\s+)?(?:all )?(?:out of|no more) (?:space|room) for\s+(?:the |any more |more )?([^,.;!?]+?)\s*(?:[,.;]\s*(?:so\s+)?|\bso\b\s*)(?=\S)/giu, (all: string, name: string) => (isName(name) ? `no ${bareOf(name)}; ` : all))
+    .replace(/(?:^|(?<=[,.;!?]\s*))(?:my|our) (?:other|usual) (?:guy|supplier|vendor|bakery|baker|place)\s+(?:brings?|has|does|sends?|makes?|sells?)\s+(?:us\s+|me\s+)?([^,.;!?]+?)\s*[,.;]\s*(?=\S)/giu, (all: string, name: string) => (isName(name) ? `no ${bareOf(name)}; ` : all))
+    .replace(/\s*\(\s*x\s+([^()]+?)\s*\)/giu, (all: string, name: string) => (isName(name) ? `, no ${bareOf(name)}` : all))
+    .replace(/^\s*(?:we|i)\s+(?:(?:don['’]?t|do not) have (?:any )?more|have no more|ran out of)\s+([^,.;!?]+?)\s*[,.;]?\s+(?:so\s+)?(?:can|could|may) (?:we|i|you) (?:please )?(?:get|have|send(?: us)?|bring(?: us)?)\s+(\d+)(?:\s+(?:more|cases?|dozen|trays?|loaves|boxe?s?))*\s*(?:please|pls)?\s*[.!?]*$/iu, (all: string, name: string, many: string) => (isName(name) ? `${many} dozen ${name}` : all))
+    .replace(/\b(no|without|minus)\s+([^,.;!?]+?)\s*,?\s+(?:plus|also|and also)\s+([^,.;!?]+?)(?=\s*(?:$|[,.;!?]))/giu, (all: string, no: string, name: string, more: string) => (isName(name) && isName(more) ? `${no} ${name}, also ${more}` : all))
+    .replace(/[\s,;]*\b(?:no|without|not in|not) (?:jars?|cans?|bottles?|tins?)\b/gi, " ")
+    // "Rye no seeds and challah no raisins": each has its own no.
+    .replace(/(?<=\b(?:no|without)\s+[^,.;!?]+?)\s+and\s+(?=([^,.;!?]+?)\s+(?:no|without)\s)/giu, (all: string, name: string) => (isName(name) ? ", " : all))
     .replace(/(?<=\p{L}\s*)\bfresh(?=\s*(?:$|[,.;!?]))/giu, " ")
     .replace(/(?<=\p{L}{3,})\s+n\s+(?=\p{L}{3,})(?!cream\b)/giu, " and ")
     .replace(/\bsum (?=[\p{L}\d])/giu, "some ")
@@ -962,8 +973,8 @@ const SAME_FOOD: { said: RegExp; printed: RegExp }[] = [
 const foodIn = (thing: string) => {
   const said = tidy(thing).split(" ");
   const food = (word: string) => tokens(word).some((one) => foodWords.has(singular(one)) || kindOf(one) !== undefined || meansOurs(one) || LEFT_OUT.has(one) || HEALTH.test(one));
-  const [first, last] = [said.findIndex(food), said.findLastIndex(food)];
-  return first < 0 ? thing : said.slice(first, last + 1).join(" ");
+  const places = said.flatMap((word, i) => (food(word) ? [i] : []));
+  return places.length === 0 ? thing : said.slice(places[0], places.at(-1)! + 1).join(" ");
 };
 const wordsOnly = (thing: string) => tokens(thing.replace(/\b(?:on|in) (?:it|top|them|that|there)\b.*$|\bat all\b.*$/i, " ")).map((word) => (word === "cookies" ? word : singular(word))).filter((word) => !PAGE_KINDS.has(kindOf(word) ?? "") && !/^(?:any|the|a|an|real|extra|please|one|ones|kind|type|stuff|version|flavor|flavour|thing|po|pls|thank|thanks)$/.test(word)).join(" ").replace(/pigs? in a? ?blanket/, "pig in a blanket");
 const sameFood = (thing: string) => (SAME_FOOD.find(({ said }) => said.test(wordsOnly(thing))) ?? FLAVORS.find(({ said }) => said === wordsOnly(thing)))?.printed;
@@ -1330,9 +1341,11 @@ function doubts(query: string, now: OrderClock): string[] {
  * names. Null when that leaves nothing, and then there's no button.
  */
 export const matchedIn = (page: Page, query: string, now: OrderClock): Found | null => orElse(() => matchedBy(page, query, now), () => null);
+/** "Don't swap rye in for the 9-grain" may mean either one. */
+const NO_SWAP = /\b(?:don['’]?t|do not|never|no)\s+(?:swap|sub|substitute|switch|replace|trade)\b/i;
 function matchedBy(page: Page, query: string, now: OrderClock): Found | null {
   const typed = tidy(joined(query));
-  if (mayRefuse(typed, typed)) return null;
+  if (mayRefuse(typed, typed) || NO_SWAP.test(query)) return null;
   const matched = namesOurs(now);
   const parts = cutOrder(typed);
   const ours = new Set((typed.toLowerCase().match(/[a-z]+/g) ?? []).filter(meansOurs));
@@ -1386,13 +1399,13 @@ function readSoFar(page: Page, query: string, now: OrderClock, typing: boolean):
   const found = find(page, query, now);
   if (/[\s,.;!?)]$/.test(query)) return found;
   const started = tokens(query);
-  const list = (rows: Item[]): Found => ({ ...NOTHING, rows, heading: items(rows.length), count: rows.length, dates: found.held ? [] : found.dates });
+  const list = (rows: Item[]): Found => ({ ...NOTHING, rows, heading: items(rows.length), count: rows.length, dates: found.held ? [] : found.dates, begun: true });
   // All they've typed is the beginning of a name.
   const names = begunIn(page, query, true);
   const alone = started.length === 1 ? started[0]! : "";
   // Once they stop, one whole word is only itself: "ham" isn't the hamburger buns.
   if (names.length > 0 && !(found.only && (found.rows.length > 0 || !typing)) && (typing || !(alone.length > 2 && (FOODS.has(alone) || COLOR.test(alone) || (WHOLE_WORDS.has(alone) && alone !== "but"))))) {
-    if (found.held || found.count === 0) return list(unique([...names, ...(typing ? begunIn(page, query) : [])]));
+    if (found.held || found.count === 0) return list(unique([...names, ...(typing || alone === "" ? begunIn(page, query) : [])]));
     const rows = unique([...found.rows, ...names]);
     return { ...found, rows, heading: rows.length === found.rows.length ? found.heading : items(rows.length), count: rows.length, missing: [] };
   }

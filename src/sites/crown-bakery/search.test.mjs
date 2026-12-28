@@ -8,7 +8,7 @@ import { createServer } from "vite";
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom", logLevel: "error", optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => vite.close());
 const load = (file) => vite.ssrLoadModule(`/src/sites/crown-bakery/${file}`);
-const { find, doubtful, matchedIn, CANT_TELL, CLOSEST, NO_MATCH, NOT_GIVEN } = await load("search.ts");
+const { find, reading, doubtful, matchedIn, CANT_TELL, CLOSEST, NO_MATCH, NOT_GIVEN } = await load("search.ts");
 const { question, message, cautions, withoutItem } = await load("question.ts");
 const { SIZES, aboutSize } = await load("sizes.ts");
 const { formFor, messageFor, addOffer, sendTo, takeOff, typeWords, bringBack, backToFirst, tapAgain } = await load("draft.ts");
@@ -1896,4 +1896,38 @@ test("a swap the other way round, a return, and a question about what they want"
   for (const [page, typed, only] of [["donuts", "no donuts, just glazed", "Glazed"], ["breads", "no buns, just hot dog buns", "Hot Dog Buns"], ["cakes", "no cookies, just crinkles", "Crinkles"]]) assert.deepEqual([[...new Set(shownOr(page, typed).rows)], find(page, typed, now).left], [[only], undefined], typed);
   // Only the food in their words is named, and never a piece of the sentence.
   assert.equal(find("breads", "challah, no raisin in it", now).heading, "These don’t name raisin. Ask the bakery to be sure.");
+});
+
+test("a name typed one letter at a time", () => {
+  const seenOnce = [];
+  for (const [page, { items }] of Object.entries(pages)) for (const { name } of items) {
+    for (let end = 1; end <= name.length; end++) {
+      const typed = name.slice(0, end).toLowerCase();
+      if (typed.endsWith(" ")) continue;
+      const found = reading(page, typed, now, true);
+      if (found.held || found.missing.length > 0 || found.heading === CLOSEST || !found.rows.some((one) => one.name === name)) seenOnce.push(`${page} ${typed}`);
+    }
+  }
+  assert.deepEqual(seenOnce, []);
+  const names = (page, typed, typing) => reading(page, typed, now, typing).rows.map(({ name }) => name);
+  // Still there when they pause halfway, with an amount or another item before it.
+  for (const typing of [true, false]) {
+    assert.deepEqual(names("breads", "pan de s", typing), ["Pan de Sal", "Stuffed Pan de Sal"]);
+    assert.deepEqual(names("breads", "3 cases of chall", typing), ["Challah"]);
+    assert.ok(names("breads", "rye and chal", typing).includes("Challah"));
+  }
+  // A whole word they've stopped on is only itself.
+  assert.deepEqual([names("breads", "ham", true).includes("Hamburger Buns"), names("breads", "ham", false)], [true, []]);
+  // A no takes its rows away while they type it.
+  for (const typed of ["rye no", "rye no r", "rye no ry", "rye no rye", "no ry", "challah but no chal"]) assert.deepEqual(names("breads", typed, true), [], typed);
+  for (const typed of ["rye no challah", "rye and challah, no challah"]) assert.ok(!names("breads", typed, true).includes("Challah"), typed);
+});
+
+test("two items with a no each, a full shelf, another supplier, and cases", () => {
+  for (const text of ["challah but please do not include rye", "challah, please don't include rye", "challah please exclude rye", "challah but hold the rye", "all out of space for rye so only challah", "my other guy brings the rye, I need challah", "challah (x rye)"]) assert.deepEqual([shownOr("breads", text).rows, find("breads", text, now).left], [["Challah"], ["Rye"]], text);
+  assert.deepEqual(shownOr("breads", "we don't have any more challah can we get 3 cases").rows, ["Challah"]);
+  assert.deepEqual(shownOr("breads", "rye no seeds and challah no raisins").rows, ["Rye", "Challah", "Pumpernickel"]);
+  assert.ok(!/ no /.test(find("breads", "rye no seeds and challah no raisins", now).heading));
+  assert.deepEqual(shownOr("breads", "hoagies except rye or any other challah").rows, ["Hoagies"]);
+  assert.deepEqual(["3 cases of challah", "2 cases bagels, 1 case rye"].map((text) => find("breads", text, now).heading), ["1 item", "3 items"]);
 });
