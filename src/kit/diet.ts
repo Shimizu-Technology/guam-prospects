@@ -502,7 +502,9 @@ const HARMLESS = [
   // "4 cases this time, 2 next time"
   /(?<=\d ?(?:cs|cases?|boxes|box|bags?|lbs?|packs?)? ?)next time\b/g,
   // "we dont have any bacon left", not "we dont have any room left"
-  /\b(?:dont|do not) have (?:any|much|many) (?:more )?(?!(?:room|space|use|need|demand|budget|money|patience|interest)\b)(?:\w+ ){1,3}left\b(?! for)/g,
+  /\b(?:dont|do not) have (?:any|much|many) (?:more )?(?!(?:room|space|use|need|demand|budget|money|patience|interest)\b)(?:\w+ ){1,3}left\b(?! for (?!(?:the |this |our )?(?:weekend|week|month|fiesta|party|event|holidays?|christmas|tomorrow|today|tonight)\b))/g,
+  // "not a huge order, just 2 cases X"
+  /\bnot (?:a|that|such a|too) (?:very |too )?(?:huge|big|large|major) (?:of an? )?(?:order|rush|emergency|deal)\b/g,
   // "delivery is free, right?"
   /\b(?:delivery|shipping|parking|pick ?up) (?:is |are |was )?(?:still |also )?free\b/g,
   // "see you next time", "last time and next time"
@@ -528,6 +530,11 @@ const SAYS_NO = new RegExp(
 /** The slips that turn "leave this out" into a plain search: "other then Dove", "exept Dove", "witout Dove", "insted of Dove". Lowercase. */
 export function spellNo(typed: string): string {
   return typed.replace(/\b(other|rather) then\b/g, "$1 than")
+    // "don't want to run out of X", "we don't have any X left for the weekend"
+    .replace(/\b(?:don['\u2019]?t|do not) (?:want to|wanna|want) (?:run|be) (?:out of|short on|low on) (?=[a-z\d])/g, "running low on ")
+    .replace(/\b(?:don['\u2019]?t|do not) have any ((?:(?!(?:room|space|use|need|demand|budget|money|patience|interest)\b)[\w&]+ ){1,3})left for (?=(?:the |this |our )?(?:weekend|week|month|fiesta|party|event|holidays?|christmas|tomorrow|today|tonight)\b)/g, "have no $1left for ")
+    // "no problem if you're out of cans, bottles work"
+    .replace(/\bno (?:problem|prob|worries|biggie) if (?:(?:you['\u2019]?re|you are|ur|u r|its|it is) )?(?:all )?out of (?=[a-z\d])/g, "no ")
     // "other waters than Quench", "another soda than Sprite". Not "another brand cheaper than Sprite", "any other day than Friday".
     .replace(/\b(?:some |any )?(?:other|another) (?!than\b)((?:(?!(?:and|or|but|than|days?|times?|way|place|reason|address|number)\b)[\w&%'\u2019-]+ ){1,4})(?<!\b(?:cheaper|better|bigger|smaller|larger|stronger|lighter|sweeter|thicker|milder|more|less|worse|later|sooner|rather|faster|newer|lower|higher) )than (?=[a-z\d])/g, "$1other than ").replace(/\b(?:forgt|foget|frget|fogret|forgett|forgat)\b/g, "forget").replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|just|then) )bin (?=(?:the |that |those )?[a-z]{3})(?!(?:liners?|bags?|lids?|covers?|labels?|scoops?|size|number)\b)/g, "$1drop ").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|xecpt|xcept|xept|xcpt|exepted|excep|'?cept|expect(?= for\b))\b/g, "except")
     // "everything exc mug", "all cans ex. dew". Not "ex large", "my ex"
@@ -581,7 +588,7 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   // "mentos out of the question, trident ok". Not "out of the question marks".
   if (/\bout of the question\b(?! marks?)/.test(typed)) return true;
   // "no substitutions such as persil", "no alternatives like dentyne". "No substitutions" alone is only a wish.
-  typed = typed.replace(/\bno (?:subs?|substitut\w*|alternativ\w*|replacements?|swaps?|swapping|subbing) (?:such as|like|with|for|using|including|from|eg|to) (?=[a-z])/g, "not no ");
+  typed = typed.replace(/\bno (?:subs?|substitut\w*|alternativ\w*|replacements?|swaps?|swapping|subbing) (?:such as|like|with|using|including|from|eg|to) (?=[a-z])/g, "not no ");
   // "keep the shrimp out of the gyoza". Not "keep the milk out of the sun".
   typed = typed.replace(/\b(?:keep|leave) (?:\w+ ){1,3}out of (?!(?:the |direct )?(?:sun|sunlight|rain|heat|cold|light|reach|way|freezer|fridge)\b)/g, "no ");
   // "need the milk out of my walk-in", "how do we get out of the milk order"
