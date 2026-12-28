@@ -522,6 +522,45 @@ for (const engine of ["chromium", "webkit"]) {
       await page.close();
     });
 
+    for (const width of [390, 1280]) {
+      test(`a tap on an old row as the words change never asks for what they refuse, at ${width}`, async () => {
+        const items = [["bleach", "Ask about Ultra San™"], ["oasis 146", "Ask about Oasis™ 146 Multi-Quat Sanitizer"], ["orange force", "Ask about Orange Force (Oasis™ 137)"]];
+        for (const [item, name] of items) {
+          for (const next of [`${item} no ${item}`, `no ${item}`, `${item}, no ${item}, just blue towels`, "bar mats"]) {
+            const page = await open(engine, products(), width);
+            await search(page, item);
+            const old = page.getByRole("button", { name, exact: true }).first();
+            await old.waitFor();
+            const button = await old.elementHandle();
+            // The words go in at once and the tap is right behind them on the very same button, with no wait and no Enter.
+            const more = next.startsWith(item) ? next.slice(item.length) : next;
+            await box(page).evaluate((el, from) => (el.focus({ preventScroll: true }), el.setSelectionRange(from, el.value.length)), next.startsWith(item) ? item.length : 0);
+            await Promise.all([page.keyboard.insertText(more), button.evaluate((el) => el.click())]);
+            await page.waitForTimeout(100);
+            assert.equal(await box(page).inputValue(), next);
+            assert.equal(await old.count(), 0, `${next}: the old row is gone`);
+            // Whatever was under the finger by then, the message isn't about the old one.
+            if ((await page.locator(".kit-panel").count()) === 0) await page.getByRole("button", { name: WHOLE }).click();
+            assert.equal(await question(page).inputValue(), next);
+            await fillIn(page);
+            assert.ok(!(await preview(page)).includes(name.replace("Ask about ", "")), next);
+            await page.close();
+          }
+        }
+        // The words are still being typed and the search hasn't arrived: no row at all, and a question can be asked.
+        const page = await browsers[engine].newPage({ viewport: { width, height: 844 } });
+        page.setDefaultTimeout(8000);
+        await page.route(/\/search[.\-\w]*\.(?:ts|js)/, () => {});
+        await page.goto(products(), { waitUntil: "load" });
+        await page.locator(".eg-row").first().waitFor();
+        await search(page, "no bleach");
+        assert.equal(await page.locator(".eg-row").count(), 0);
+        await page.getByRole("button", { name: WHOLE }).click();
+        assert.equal(await question(page).inputValue(), "no bleach");
+        await page.close();
+      });
+    }
+
     test("words the search can't read leave the page up, with the words kept and Ask ready", async () => {
       const page = await browsers[engine].newPage({ viewport: { width: 390, height: 844 } });
       page.setDefaultTimeout(8000);

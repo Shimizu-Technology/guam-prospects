@@ -2336,9 +2336,9 @@ test("adding to an order isn't adding to a bucket", () => {
 test("one item turned down beside another, however it's written, and an order with a name, a date or packing in it", () => {
   const names = { "ultra-san": "bleach", "oasis-146": "Oasis 146", "sink-surface": "sink and surface", "orange-force": "degreaser", "dry-wipe": "dry wipes", "bar-glass": "bar glass detergent", "bar-mat": "bar mats", stainless: "stainless polish", "hand-care": "hand soap", restrooms: "restroom cleaner", filtration: "water filters", "hand-dishwashing": "dish soap" };
   const goods = Object.entries(names);
-  const onlyB = ["A(no) B(yes)", "A: no B: yes", "A=no B=yes", "A no B yes", "minus A: 2 cs B", "w/o A: B 2", "B instead of A", "instead of A, B", "instead of A can we get B", "swap A for B", "replace A with B", "no A, B instead", "A is too expensive, B instead", "get rid of the A, add B", "we never use A. what B do you have", "A next week, B now"];
-  const both = ["no candles just A and B", "A and B, no lids", "A and B, no boxes", "A and B, no labels", "A and B, no ice", "need supplies for the hotel this week: A, B"];
-  const onlyA = ["2 cs A before Friday", "2 cs A, call before delivery - ask for Joe", "5 cs A. Invoice to Joe's Diner", "im a private chef need 2 A", "2 cs A, no substitutes", "circle k tamuning A 2 cs", "A deliver to Pay-Less Maite", "3 cs A for Friday. Call Mike."];
+  const onlyB = ["A(no) B(yes)", "A: no B: yes", "A=no B=yes", "A no B yes", "minus A: 2 cs B", "w/o A: B 2", "B instead of A", "instead of A, B", "instead of A can we get B", "swap A for B", "replace A with B", "no A, B instead", "A is too expensive, B instead", "get rid of the A, add B", "we never use A. what B do you have", "A next week, B now", "last time A, this time B", "last week 2 cs A, this week 3 cs B", "A last time, B this time", "do not include A with my B", "the customers dont like A, send B", "nobody buys A, send B", "2 cs B. no A", "I need B. Please leave out A", "B. skip the A"];
+  const both = ["no candles just A and B", "A and B, no lids", "A and B, no boxes", "A and B, no labels", "A and B, no ice", "need supplies for the hotel this week: A, B", "besides A we also need B", "besides A we need B too", "A if you have it, if not B", "B if no A"];
+  const onlyA = ["2 cs A before Friday", "2 cs A, call before delivery - ask for Joe", "5 cs A. Invoice to Joe's Diner", "im a private chef need 2 A", "2 cs A, no substitutes", "circle k tamuning A 2 cs", "A deliver to Pay-Less Maite", "3 cs A for Friday. Call Mike.", "5 cs A 20z"];
   const none = ["don't swap A for B", "you sent B instead of A"];
   goods.forEach(([a, first], n) => {
     for (const step of [1, 5]) {
@@ -2356,6 +2356,9 @@ test("one item turned down beside another, however it's written, and an order wi
       for (const text of none) assert.ok(rowsOf(find(filled(text))).length === 0 || find(filled(text)).unsure.length > 0, filled(text));
     }
   });
+  // What they had too much of is not a customer's name.
+  for (const heading of ["Unwanted:", "Damaged:", "Received:", "Overstocked - need"]) assert.ok(find(`${heading} 2 cs bleach`).unsure.length > 0, heading);
+  assert.deepEqual(rowsOf(find("besides bleach what do you have")), []);
   // Getting rid of grease is what the cleaner is for.
   for (const [text, id] of [["something to get rid of grease", "orange-force"], ["get rid of grease", "orange-force"], ["get rid of the flies", "pest-elimination"]]) assert.ok(rowsOf(find(text)).includes(id), text);
 });

@@ -373,6 +373,8 @@ const COVER_UP = /\bcover(?:ing)? up (?!.*\b(?:smells?|odou?rs?|stinks?|stains?|
 const NOBODY = /\bno (?:hotel|resort|bar|kitchen|laundry|restaurant|one|body|cook|staff)s? (?:here )?(?:wants?|needs?|likes?|uses?)\b/i;
 /** "Mosa's - 4 cs bleach", "Tumon Bay Mall: need 2 cs bleach", "P.O. 4471 - 12 cs": who's asking, or their number. */
 const WHO_ASKS = /^\s*(\p{Lu}[\p{L}'’&.]*(?: [\p{L}'’&.]+){0,5})(?:\s+[-–—]\s+|\s*:\s+)(?=\d|(?:(?:[Ww]e|[Ii]|[Pp]lease|[Pp]ls) )?(?:[Nn]eed|[Ww]ant|[Oo]rder|[Ss]end)\b)/u;
+/** "Unwanted: 2 cs bleach", "Overstocked - need 2 cs picked up": what they have too much of or got wrong, not a customer. */
+const TOO_MANY = /\b(?:un(?:wanted|used|sold|needed|opened)|over(?:stock(?:ed)?|sent|shipped|supply|age)|excess|surplus|leftovers?|returns?|returned|returning|refunds?|credits?|complaints?|damaged?|damages|expired|recall(?:ed|s)?|wrong|mistakes?|waste|discontinu\w*|disposal|dispose|paused?|on pause|postponed?|received|on hand|in stock)\b/i;
 const THEIR_NUMBER = /^\s*(?:p\. ?o\.?|po|purchase order|(?:order|invoice|acct|account|customer|cust)(?= ?(?:#|no\b|number\b)))\s*(?:#|no\b\.?|number\b)?\s*:?\s*([a-z]{0,3}-?\d[\w-]*)\s*(?:[-–—:;,.]\s*|\s+(?=\d|need|send))/i;
 /** "Can you drop 5 cases tomorrow" is a delivery. "Can you drop 5 cases from my order" isn't. */
 const DROP_OFF = /(?<=\b(?:can|could|will|would) (?:u|you|ya|yall) (?:please |pls )?)drop (?=\d+ (?:(?:[\w&]|\.(?=\d))+ ){1,6}?(?:today|tomorrow|tmrw|tonight|asap|(?:on |this |next )?(?:mon|tues?|wed(?:nes)?|weds|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:days?)?|by \w+|at \w+|this (?:week|morning|afternoon)|next week)\b)(?!.*\b(?:from|off|out|instead|add|down|change|replace|swap|keep|and(?! surface)|only|order|invoice)\b)/gi;
@@ -414,6 +416,18 @@ const TOO_MUCH = new RegExp(String.raw`(?<=^|[,;.!?\n]\s*)((?:[^,;.!?\n]|\.(?=\d
 const RID_OF = new RegExp(String.raw`${DO_NOT}(?<!\b(?:to|how|can|that|will|helps?) (?:\w+ ){0,2})\bget(?:ting)? rid of (?:(?:the|my|our|that|those|these|all) )*((?:[^,;.!?\n]|\.(?=\d)){2,40}?)(?=\s*(?:$|[,;!?\n]|\.(?!\d)|\b(?:and|but|then|please|pls)\b))`, "gi");
 /** Something that comes in a box, by its name. Not a pan, a glass or the lime. */
 const IN_A_BOX = new RegExp(String.raw`\b(?:cleaner|soap|sanitizer|detergent|polish|degreaser|delimer|descaler|remover|towel|wipe|bar mat|quat|rinse (?:aid|additive|agent)|presoak|water filter|test strip|${BRANDS.slice(3, -1)})$`);
+/** The same, and the rest of what's here by name. */
+const ORDERED = { test: (key: string) => IN_A_BOX.test(key) || /^(?:oasi(?: 146)?|sink surface|pest control|solid brilliance)$/.test(key) };
+const SPAN = String.raw`(?:time|week|month|order|delivery)`;
+const SOME = String.raw`((?:[^,;.!?\n]|\.(?=\d)){2,60}?)`;
+const LAST_TIME = new RegExp(String.raw`(?<=^\W*|[.!;\n]\s*)(?:(?:so|but|and) )?last ${SPAN}\s*[,:]?\s+(?:(?:we|i|it) (?:got|had|ordered|bought|used|took|was) )?${SOME}\s*(?:[,;.\n]|\s)\s*(?:(?:but|and|so) )?this ${SPAN}\b[,:]?`, "gi");
+const THIS_TIME = new RegExp(String.raw`(?<=^\W*|[.!;\n]\s*)(?:(?:we|i|it) (?:got|had|ordered|bought|used|took|was) )?${SOME} last ${SPAN}\s*[,;.\n]\s*(?:(?:but|and|so) )?(?=[^,;.!?\n]{2})`, "gi");
+const NOW_TOO = new RegExp(String.raw`\bthis ${SPAN}\b`, "i");
+/** Then what they had before may be what they want now. */
+const AGAIN = /\b(?:same|again|repeat|more|another|usual)\b/i;
+const ALSO_NEED = /^(\W*(?:(?:hi|hello|hey|so|and|please|pls|good (?:morning|afternoon|evening|day))[\s,]+)*)(?:besides|aside from|other than)(?= [^.;?\n]{2,60}\b(?:also|too|as well)\b)(?![^.;\n]*\b(?:what|which|any|anything|else|no|not|never|don['’]?t)\b)/i;
+const IF_NONE = new RegExp(String.raw`(?:,\s*|(?<=\w)\s+|^)(?:or )?if (?:there(?:['’]?s| is| are)? |you(?:['’]?ve got| have| got) )?no ${SOME}(?=\s*(?:$|[,;!?\n]|\.(?!\d)))`, "gi");
+const NOBODY_WANTS = new RegExp(String.raw`(?:,?\s*\b(?:but|and|because|since|as) )?\b(?:nobody|no ?one)(?: (?:here|really|ever|even))* (?:buys?|bought|wants?|likes?|uses?|orders?|touches) (?:(?:the|our|my|that|your|any) )*${SOME}(?=\s*(?:$|[,;!?\n]|\.(?!\d)|\b(?:so|and|but) (?:please |pls |just )?(?:send|give|get|we|need)\b))`, "gi");
 /**
  * "Add toilet bowl cleaner and take off the hand sanitizer", "add 4 degreaser and 2 quat": changing an order. Only when it opens with
  * "add" or "take off" and nothing is said but items on this page. "Added", "I added", a lid, a bucket or any other word, and it isn't
@@ -503,6 +517,33 @@ function read(query: string, no: boolean): RuledOut {
     swaps.push([out, wanted]);
     return ` ${after}`;
   });
+  /** Each thing in "bleach, sink & surface and quat". */
+  const each = (said: string) => {
+    const names: string[] = [];
+    return said.replace(JOINED_NAME, (name) => `\uE000${names.push(name) - 1}\uE000`).split(/\s*(?:,|\+|&|\/|\band\b|\bor\b|\bn\b)\s*/i).map((piece) => piece.replace(/\uE000(\d+)\uE000/g, (_, n: string) => names[Number(n)]!).trim()).filter(Boolean);
+  };
+  /** Every one of ours in a few words, or nothing when one of them isn't. */
+  const allNamed = (said: string) => {
+    const keys = each(said).map((piece) => named(piece, true));
+    return keys.length > 0 && keys.every((key) => key && ORDERED.test(key)) ? (keys as string[]) : undefined;
+  };
+  // "Last time bleach, this time quat": only the quat is for now.
+  if (/\blast\b/i.test(rest) && NOW_TOO.test(query) && !AGAIN.test(rest))
+    for (const past of [LAST_TIME, THIS_TIME])
+      rest = rest.replace(past, (all, said: string) => {
+        const keys = allNamed(said);
+        keys?.forEach(takeOut);
+        return keys ? " " : all;
+      });
+  // "Besides bleach we also need quat": both. "Besides bleach, what else": not the bleach.
+  if (ALSO_NEED.test(rest)) rest = rest.replace(ALSO_NEED, "$1").replace(/(?<=[\w)]) (?=(?:we|i|can|could|please|pls|need|send|also)\b)/i, ", ");
+  // "Quat if no bleach": either one.
+  rest = rest.replace(IF_NONE, (all, said: string, at: number) => (allNamed(said) && !saysNo(rest.slice(0, at)) ? `, ${said}` : all));
+  rest = rest.replace(NOBODY_WANTS, (all, said: string) => {
+    const keys = allNamed(said);
+    keys?.forEach(takeOut);
+    return keys ? " " : all;
+  });
   if (MARKED.test(rest) && /\bno\b/i.test(rest)) {
     const marks = [...rest.matchAll(new RegExp(MARK, "gi"))].map((m) => ({ said: m[1]!.trim(), no: /no/i.test((m[2] ?? m[3] ?? m[4])!) }));
     const keys = marks.map(({ said }) => named(said, true));
@@ -537,7 +578,7 @@ function read(query: string, no: boolean): RuledOut {
   });
   rest = rest.replace(RID_OF, (all, said: string) => {
     const key = named(back(said).replace(FROM_THE_LIST, ""), true);
-    if (!key || !(IN_A_BOX.test(key) || /^(?:oasi(?: 146)?|pest control|solid brilliance)$/.test(key))) return all;
+    if (!key || !ORDERED.test(key)) return all;
     takeOut(key);
     return " ";
   });
@@ -547,13 +588,8 @@ function read(query: string, no: boolean): RuledOut {
   rest = rest.replace(WHO_ASKS, (all, name: string) => {
     const words = tokens(name);
     const ours = words.some((_, n) => words.slice(n).some((__, m) => { const key = words.slice(n, n + m + 1).join(" "); return RULES.has(key) && !/^(?:hotel|bar)$/.test(key); }));
-    return ours || saysNo(name) ? all : "";
+    return ours || saysNo(name) || TOO_MANY.test(name) ? all : "";
   });
-  /** Each thing in "bleach, sink & surface and quat". */
-  const each = (said: string) => {
-    const names: string[] = [];
-    return said.replace(JOINED_NAME, (name) => `\uE000${names.push(name) - 1}\uE000`).split(/\s*(?:,|\+|&|\/|\band\b|\bor\b|\bn\b)\s*/i).map((piece) => piece.replace(/\uE000(\d+)\uE000/g, (_, n: string) => names[Number(n)]!).trim()).filter(Boolean);
-  };
   // "Cancel everything but the quat" is only the quat.
   rest = rest.replace(/\b(?:drop|cancel|ditch|nix|scrap|scratch|axe|lose|skip) every ?thing (?:but|except(?: for)?|besides) (?:the |my |our )?/gi, "just ");
   const dropped = rest;
