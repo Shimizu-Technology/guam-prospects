@@ -2215,7 +2215,7 @@ function plainOrder(typed: string, both = answerGiven): Result | null {
     end = to;
   });
   // "Soba janai udon": no soba, udon.
-  masked = (masked + said.slice(end)).normalize("NFKC").replace(/^([\ue000-\ue1ff])は不要、\s*(?=\S)/, "no $1 this time, need ");
+  masked = (masked + said.slice(end)).normalize("NFKC").replace(/^([\ue000-\ue1ff])は不要、\s*(?=[^a-z]*$)(?=\S)/i, "no $1, need ");
   const at = (letter: string) => goods[letter.charCodeAt(0) - FIRST]!;
   const lines = (one: { words: string[] }) => one.words.flatMap((word) => DICTIONARY.get(word)?.hits.map(({ id }) => id) ?? []);
   const clauses = readClauses(masked, refuses, (a, b) => lines(at(a)).some((id) => lines(at(b)).includes(id)));

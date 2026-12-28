@@ -63,7 +63,8 @@ export function soFar(query: string): Result {
     const result: Result = { found: [...rows, ...more], other: read.other, exact: true };
     return isJapanese(typed) ? result : lastCheck(typed, result, true);
   };
-  if (isJapanese(typed) && (read.no || read.about || /\s[-–−]/.test(typed))) return read;
+  // お好み and パス look like a preference and a no until お好み焼き and パスタ are whole.
+  if (isJapanese(typed) && (read.no || read.about || /\s[-–−]/.test(typed)) && !startsWith(typed).length) return read;
   // "-udon" is a no.
   const whole = /(?:^|\s)[-–−]/.test(typed) ? [] : startsWith(typed);
   // "No", "nor", "non": nori and noodles start this way. Nobody has turned anything down yet.

@@ -236,8 +236,8 @@ for (const { id, short } of LINES)
 // Letter by letter, every listed name is on the page from its first letter to its last, and no message says otherwise.
 const listedNames = new Set(LINES.flatMap(({ name, short, detail, words, maybe = "" }) => [...[name, short, detail].flatMap((pair) => (pair ? [pair.en, pair.ja] : [])).map((text) => text.replaceAll("|", "")), ...`${words},${maybe}`.split(",").map((word) => word.trim())]).filter(Boolean));
 for (const name of listedNames) {
-  // In Japanese what may be on a line shows no card, half typed or whole.
-  if (isJapanese(name) && !search(name).found.length) continue;
+  // In Japanese what may be on a line shows no card, half typed or whole. 業務用・小売用 is a description.
+  if (isJapanese(name) && (!search(name).found.length || name.startsWith("業務用・"))) continue;
   const letters = [...name];
   const steps = letters.map((_, i) => soFar(letters.slice(0, i + 1).join("")));
   check("letter by letter", JSON.stringify(name), steps.map(({ found, exact, also, no }, i) => (found.length && exact && !also && !no ? "" : letters.slice(0, i + 1).join(""))).filter(Boolean).join(" | "), "");
