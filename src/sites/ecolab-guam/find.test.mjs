@@ -437,7 +437,7 @@ mixing toilet cleaner with bleach ok? | mix | none
 bleach smell too strong in the dish room | - | none
 can i soak silver forks in sanitizer | silver | hand-dishwashing
 quat for wiping tables | - | oasis-146
-sanitizer for ice machine | - | none
+sanitizer for ice machine | - | sink-surface
 the pump on the soap thing is stuck | repair | none
 rinse arm not spinning | repair | none
 machine keep beeping | repair | none
@@ -885,7 +885,7 @@ floor stripper | - | floor-care
 windex | - | none
 bleach for laundry | - | ultra-san
 laundry bleach | - | aquanomic, biocare
-ice machine cleaner | - | none
+ice machine cleaner | - | sink-surface
 coffee urn cleaner | - | none
 espresso descaler | - | hand-dishwashing
 window spray | - | none
@@ -1969,8 +1969,8 @@ test("what round eleven asked for", () => {
   assert.doesNotMatch(honest("hand soap no sanitizer").rows.find((p) => p.id === "hand-care").what, /sanitizer/i);
   assert.deepEqual(rows("No more Ultra San. Please send Oasis 146."), ["oasis-146"]);
   assert.ok(rows("no more ultra san, please send 2 pails").length === 0 || rows("no more ultra san, please send 2 pails").includes("ultra-san"));
-  // A use no label here has, and what's in a product.
-  for (const ask of ["sanitizer for drinking water", "sanitizer for pools", "sanitizer for ice machines", "sanitizer for vegetables", "sanitizer for skin", "sanitizer for dog bowls", "vegetable wash", "pet shampoo", "is there no bleach in oasis 146"]) {
+  // A use the page doesn't list, and what's in a product.
+  for (const ask of ["sanitizer for drinking water", "sanitizer for pools", "sanitizer for vegetables", "sanitizer for skin", "sanitizer for dog bowls", "vegetable wash", "pet shampoo", "is there no bleach in oasis 146"]) {
     const found = honest(ask);
     assert.deepEqual([rowsOf(found), found.maybe, found.unread, found.needs], [[], [], true, []], ask);
   }
@@ -2104,9 +2104,9 @@ test("a no that only describes a thing still shows the thing, and says which par
 
 test("two things that aren't here are named, and a name inside a row is said on it", () => {
   for (const [ask, ...none] of [["grill cleaner or fryer boil out", "grill cleaner", "fryer boil out"], ["gloves and hairnets", "gloves", "hairnets"], ["trash bags, cups and lids", "trash bags", "cups", "lids"]]) assert.deepEqual([honest(ask).none, honest(ask).rows, honest(ask).unread], [none, [], false], ask);
-  for (const [ask, says] of [["ice machine cleaner", "ice machine cleaner"], ["oven cleaner not caustic", "oven cleaner"], ["2 cs oven cleaner", "oven cleaner"], ["window cleaner, no ammonia", "window cleaner"]]) assert.deepEqual([honest(ask).none, honest(ask).rows, honest(ask).unread, honest(ask).unsure], [[says], [], false, []], ask);
+  for (const [ask, says] of [["oven cleaner not caustic", "oven cleaner"], ["2 cs oven cleaner", "oven cleaner"], ["window cleaner, no ammonia", "window cleaner"]]) assert.deepEqual([honest(ask).none, honest(ask).rows, honest(ask).unread, honest(ask).unsure], [[says], [], false, []], ask);
   // A slip, a person's skin or a sentence isn't goods we can say we don't list.
-  for (const ask of ["flibber cleaner", "skin cleaner", "eye wash", "dog shampoo", "vegetable wash", "pool cleaner", "food sanitizer", "sanitizer for the ice machine", "gloves", "bleach and gloves", "my wife and my daughter", "no gloves or hairnets"]) assert.deepEqual(honest(ask).none, [], ask);
+  for (const ask of ["flibber cleaner", "skin cleaner", "eye wash", "dog shampoo", "vegetable wash", "pool cleaner", "food sanitizer", "gloves", "bleach and gloves", "my wife and my daughter", "no gloves or hairnets"]) assert.deepEqual(honest(ask).none, [], ask);
   for (const [ask, id, ...names] of [["Lime away", "hand-dishwashing", "Lime-A-Way"], ["delimer for the dishwasher", "hand-dishwashing", "Lime-A-Way"], ["solid lime a way", "hand-dishwashing", "Solid Lime-A-Way"], ["pantastic", "hand-dishwashing", "PanTastic"], ["hotel protect", "pest-elimination", "Hotel Protect"], ["EHT", "dishmachines", "EHT"]]) assert.deepEqual(honest(ask).inside.get(id), names, ask);
   for (const ask of ["dish soap", "pest control", "ultra san", "orange force"]) assert.equal(honest(ask).inside.size, 0, ask);
   // Only names that are printed on the row.
@@ -2799,4 +2799,63 @@ test("a fact a row prints, said no to, is on no row that's shown", () => {
       }
     }
   }
+});
+
+/* ---------- What it's for ---------- */
+
+const COVERED = ["dishes", "glasses", "pans", "plates", "utensils", "sinks", "counters", "tables", "cutting boards", "countertops", "floors", "restrooms", "toilets", "laundry", "ice machine", "soft serve machine", "stainless steel", "bar mats", "mop buckets", "food contact surfaces"];
+const NOT_COVERED = ["drinking water", "lettuce", "chicken", "eggs", "pool water", "fish tank", "my dog", "people", "wounds", "baby bottles", "face masks", "toys", "vegetables", "sushi rice", "strawberries", "contact lenses", "my car", "yoga mats", "phone screens", "popsicle molds"];
+const JOBS = [(t) => `sanitize ${t}`, (t) => `${t} sanitizer`, (t) => `cleaner for ${t}`, (t) => `need bleach for the ${t.replace(/^my /, "")}`, (t) => `${t} need sanitizing`, (t) => `what do i wash ${t} with`, (t) => `how to disinfect ${t}`, (t) => `rinse ${t}`];
+/** Every row the page could show for it, one tap further on too. */
+const canTap = (typed, typing = false) => [false, true].flatMap((shown) => {
+  const l = search.look(typed, { typing, shown });
+  return [...l.rows.map((p) => p.id), ...(l.strips ? ["strips"] : []), ...(l.wait || l.held || l.begun || shown ? [] : (l.found?.apart ?? []).map((p) => p.id))];
+});
+
+test("a use that's listed keeps its products, and any other use lists none, whole or a letter at a time", () => {
+  for (const [i, thing] of COVERED.entries())
+    for (const say of [JOBS[0], i % 2 ? JOBS[1] : JOBS[2]]) assert.ok(canTap(say(thing)).length > 0, say(thing));
+  for (const [i, thing] of NOT_COVERED.entries()) {
+    for (const say of JOBS) assert.deepEqual(canTap(say(thing)), [], say(thing));
+    for (const say of [JOBS[0], JOBS[1 + (i % (JOBS.length - 1))]]) {
+      const typed = say(thing);
+      const from = typed.indexOf(thing.replace(/^my /, ""));
+      const job = /\b(?:sanit|disinf|bleach|wash|rins|clean)/.exec(typed).index;
+      for (let at = 1; at < typed.length; at += 1) {
+        // Once the job is said and the thing has begun, or the thing is said and the job has.
+        if (at <= from || at <= job + 2) continue;
+        for (const typing of [true, false]) assert.deepEqual(canTap(typed.slice(0, at), typing), [], `${typed.slice(0, at)} (${typing ? "typing" : "paused"})`);
+      }
+    }
+  }
+  for (const typed of ["sanitizer", "need sanitizer", "bleach", "cleaner", "2 cs sanitizer please"]) assert.ok(canTap(typed).length > 0, typed);
+});
+
+test("a product named for hands, skin, food or drinking isn't offered, and hands get Hand care", () => {
+  for (const [typed, says] of [
+    ["Oasis 146 for washing hands", "Oasis™ 146 is for surfaces. For hands, see Hand care."],
+    ["sink and surface for my hands", "Sink & Surface is for surfaces. For hands, see Hand care."],
+    ["ultra san to wash my hands", "Ultra San™ is for dish machines. For hands, see Hand care."],
+    ["pantastic for washing hands", "Hand dishwashing is for dishes. For hands, see Hand care."],
+    ["aquanomic for hands", "Aquanomic™ is for laundry. For hands, see Hand care."],
+    ["oasis 146 and orange force for hands", "Those aren’t for hands. For hands, see Hand care."],
+  ]) {
+    assert.deepEqual(canTap(typed).filter((id) => id !== "hand-care"), [], typed);
+    assert.deepEqual(search.look(typed).rows.map((p) => p.id), ["hand-care"], typed);
+    assert.equal(search.find(typed).instead, says);
+  }
+  for (const typed of ["oasis 146 for food", "oasis 146 lettuce", "ultra san for drinking water", "sink & surface on raw chicken", "orange force to wash vegetables", "stainless polish for skin", "smartpower for baby bottles", "lime a way for eggs", "dish soap for lettuce", "blue towel for washing my face"]) {
+    assert.deepEqual(canTap(typed), [], typed);
+  }
+  // What's left of an order stays, and an ordinary one is as it was.
+  assert.deepEqual(search.look("oasis 146 for washing hands, 2 cs orange force").rows.map((p) => p.id), ["orange-force", "hand-care"]);
+  for (const [typed, ...ids] of [["oasis 146, 2 cs, and hand soap", "oasis-146", "hand-care"], ["dish soap gentle on hands", "hand-dishwashing"], ["pantastic for dried egg on pans", "hand-dishwashing"], ["sanitizer for food contact surfaces", "oasis-146"]]) assert.deepEqual(search.look(typed).rows.map((p) => p.id), ids, typed);
+});
+
+test("hand soap only, and no other soap, is hand soap alone", () => {
+  for (const typed of ["hand soap only, no dish soap", "only hand soap, not dish soap", "just hand soap, no laundry soap"]) {
+    const [row, ...more] = search.look(typed).rows;
+    assert.deepEqual([row.id, row.name, row.what, more.length], ["hand-care", "Hand soap", undefined, 0], typed);
+  }
+  assert.match(search.look("hand soap, no dish soap").rows[0].what, /^Hand soap/);
 });

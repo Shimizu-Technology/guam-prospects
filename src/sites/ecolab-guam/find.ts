@@ -23,7 +23,7 @@ const byId = (id: string) => PRODUCTS.find((p) => p.id === id)!;
 /* ---------- The words ---------- */
 
 /** Said around a thing, never the thing itself. */
-const AROUND = new Set(
+export const AROUND = new Set(
   ("a about actually again ago all also always am an any anybody anyone anything are as ask available back bad badly be been before best better big both brand bring but buy by call came can cant case cheap cheaper check come coming commercial container cost could couple current currently customer daily day deal did different do does doesnt done dont drum each ecolab effective either else even ever every " +
     "few find first found full gal gallon get getting give go goes going good got great guam guy had happen harmon has have havent having heavy hello help here hey hi how id if ill im industrial instead into is isnt it its ive jug just keep kind know last left let lets like list little long look looking lot lots made make making many maybe me might month more morning most much must my " +
     "need needed needs next night not now of off offer office often ok okay old one only onto open option order ordering other our out oz pack pail per piece place please pls possible price pricing product products professional put quick quote ran really recommend refill regular replace replacement restaurant right run running safe safely said same say see sell selling send set several shop should show size some somebody someone something smth sth buenas soon " +
@@ -86,7 +86,7 @@ interface Span {
 const GOES_IN = new Set(["detergent", "soap", "rinse", "additive", "delimer", "presoak"]);
 
 /** Nothing listed says it's for any of these, so nothing is suggested for them. */
-const USE = String.raw`(?:(?:drinking|well|tap|potable|rain|city) ?water|water (?:tanks?|coolers?|jugs?)|cisterns?|(?:swimming )?pools?(?! (?:towels?|side|bars?|decks?|chairs?|areas?|guy|tables?|linens?))|hot tubs?(?! decks?)|jacuzzis?|ice (?:machines?|makers?)|vegetables?|veggies|veggie|fruits?|produce|lettuce|salads?(?! bars?)|(?:raw )?(?:meats?|chicken|poultry|fish)|skin|wounds?|faces?|dogs?|cats?|pets?|pupp(?:y|ies)|kennels?|fish tanks?|aquariums?|livestock)\b(?! (?:boards?|prep|stations?|counters?|tables?|rooms?|slicers?|cases?|bars?|fat|grease|juice|blood|shields?|friendly|area|fryers?|cooler|market))`;
+const USE = String.raw`(?:(?:drinking|well|tap|potable|rain|city) ?water|water (?:tanks?|coolers?|jugs?)|cisterns?|(?:swimming )?pools?(?! (?:towels?|side|bars?|decks?|chairs?|areas?|guy|tables?|linens?))|hot tubs?(?! decks?)|jacuzzis?|vegetables?|veggies|veggie|fruits?|produce|lettuce|salads?(?! bars?)|(?:raw )?(?:meats?|chicken|poultry|fish)|skin|wounds?|faces?|dogs?|cats?|pets?|pupp(?:y|ies)|kennels?|fish tanks?|aquariums?|livestock)\b(?! (?:boards?|prep|stations?|counters?|tables?|rooms?|slicers?|cases?|bars?|fat|grease|juice|blood|shields?|friendly|area|fryers?|cooler|market))`;
 const NOT_FOR = new RegExp(String.raw`\b(?:sanitizer|disinfect\w*|bleach|chlorine|clorox|quat|oasis(?: 146)?|ultrasan|sink (?:and )?surface|cleaner|clean(?:ing)?|wash|shampoo|soap)\b (?:(?!hand\b)\w+ ){0,3}?(?:for|in|on|to|into|of) (?:\w+ ){0,2}?${USE}|\b${USE} (?:water )?(?:sanitizer|disinfect\w*|cleaner|bleach|chlorine|wash|shampoo|soap)\b`);
 /** The same for a person, a child's things, what goes in a mouth or an eye, and care that isn't a kitchen's. */
 const ON_A_PERSON = new RegExp(
@@ -194,7 +194,7 @@ const between = (text: string) =>
 const alongWith = (text: string) => (/\b(?:buy|need|order|price|want|quote|get|send)\b/i.test(text) ? text.replace(/\s+with\s+(?=(?:hand soap|dish soap|bleach|chlorine|quat|sanitizer|degreaser|detergent|delimer|rinse|towels?|wipes|test|strips))/gi, ", ") : text);
 
 /** A whole order, one item at a time. Names with an "and" in them aren't two things. */
-const parts = (text: string) =>
+export const parts = (text: string) =>
   splitOrder(alongWith(between(eachNumber(text.replace(/\b(oasis)\s+(?=1(?:46|37)\b)/gi, "$1").replace(/\s+(?:compared (?:to|with)|versus|vs\.?)\s+/gi, " and ").replace(/(?<=\d)\+(?=\p{L})/gu, " + ")))).replace(/\b(sink|pots?|spray) (?:&|and|n) (surface|pans?|wipe)\b/gi, "$1 $2").replace(/(?<=\s)n(?=\s)/gi, "and"), { names: PRODUCTS.map((p) => p.name) })
     // Kept in one piece while it was cut, so "2 oasis 146" doesn't come apart at the 146.
     .map((part) => part.replace(/\boasis(?=1(?:46|37)\b)/gi, "$& "));
@@ -312,6 +312,10 @@ export interface Found {
   others: boolean;
   /** It's for hands or skin, so nothing for a counter or a dish is here. */
   skin: boolean;
+  /** They named what it's for, and it isn't something the product is listed for. See uses.ts. */
+  offUse?: true;
+  /** What to say about that. */
+  instead?: string;
   /** Names inside a row that they said no to: "Scout", on a row that's still here or that went for it. */
   leftNames: string[];
   /** Rows whose page doesn't say if they're solid or liquid, when they said no to one of those. */
@@ -782,7 +786,8 @@ const start = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
 /** "Hand soap, no sanitizer": what a row with several things on it says when some of them were ruled out. */
 const IN_PARTS: Record<string, { parts: [says: string, out: RegExp][]; say: (left: string[]) => Partial<Product> }> = {
   "hand-care": {
-    parts: [["hand soap", /\bsoap\b/], ["foam hand sanitizer", /\b(?:sanitizer|gel|foam)\b/], ["touch-free dispensers", /\bdispens/]],
+    // "No dish soap" is another soap, and leaves this one.
+    parts: [["hand soap", /(?<!\b(?:dish|dishwashing|machine|laundry|glass|sink|floor) )\bsoap\b/], ["foam hand sanitizer", /\b(?:sanitizer|gel|foam)\b/], ["touch-free dispensers", /\bdispens/]],
     say: (left) => (left.length === 1 ? { name: start(left[0]!), inAsk: left[0]!, what: undefined } : { what: `${start(listed(left))}.` }),
   },
   smartpower: {

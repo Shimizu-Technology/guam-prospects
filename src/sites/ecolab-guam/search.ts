@@ -5,6 +5,7 @@ import { askAboutProduct as ask, type AskAbout, type Pack } from "./questions.ts
 import { justHalf, ruledOut, sizesIn } from "./ruled-out.ts";
 import { PADS, PRODUCTS, type Product } from "./data.ts";
 import { withoutPreventing } from "./safety.ts";
+import { onlyListedUses } from "./uses.ts";
 import { STRIPS, WORDS } from "./words.ts";
 
 /*
@@ -16,8 +17,11 @@ import { STRIPS, WORDS } from "./words.ts";
 /** `typing` is while more letters may come: a "no" at the very end isn't about anything yet. */
 export function find(query: string, typing = false): Found | null {
   try {
-    const found = checked(query, typing);
-    if (!found || !(found.unread || found.unsure.length > 0)) return found;
+    const read = checked(query, typing);
+    // Before anything else about it: what it's for has to be something these are listed for.
+    const used = read && onlyListedUses(plainer(query), read, (rest) => checked(rest, typing));
+    const found = used?.offUse ? lastCheck(besideFamily(plainer(query)), used, typing) : used;
+    if (!found || found.offUse || !(found.unread || found.unsure.length > 0)) return found;
     // "Gloves so my staff don't get bleach on their hands" asks for gloves.
     const wanted = withoutPreventing(query);
     const instead = wanted && checked(wanted, typing);
@@ -364,7 +368,7 @@ export interface Begun {
 }
 /** What a name that's still being typed could be: "ul", "2 cs oasis 146 and ora". Nothing beside a no. */
 export function begun(query: string, found: Found | null): Begun | null {
-  if (!found || found.all || found.needs.length > 0 || (!/^\s*no r(?:i(?:n(?:se?)?)?)?\s*$/i.test(query) && (found.refused.size > 0 || SAYS_NO.test(query)))) return null;
+  if (!found || found.all || found.offUse || found.needs.length > 0 || (!/^\s*no r(?:i(?:n(?:se?)?)?)?\s*$/i.test(query) && (found.refused.size > 0 || SAYS_NO.test(query)))) return null;
   // Another script beside a name could say anything: "oasis 146 いりません".
   if (/[^\p{ASCII}ñÑ™®×‘’“”–—…]/u.test(query)) return null;
   const words = bare(query).split(" ").filter(Boolean);
@@ -404,7 +408,7 @@ export interface Look {
 }
 export function look(query: string, { typing = false, shown = false, hurt = false, everything = false } = {}): Look {
   let found = find(query, typing);
-  const either = !hurt && !typing && found && (found.unread || found.unsure.length > 0) && found.needs.length === 0 ? twoWays(query) : undefined;
+  const either = !hurt && !typing && found && !found.offUse && (found.unread || found.unsure.length > 0) && found.needs.length === 0 ? twoWays(query) : undefined;
   if (either) found = { ...find(either.first)!, asked: found!.asked };
   const limited = !!found && !found.all && !found.others && (found.refused.size > 0 || found.leftNames.length > 0 || found.rows.some((p) => !PRODUCTS.includes(p)));
   if (everything && limited && !hurt && !typing) {

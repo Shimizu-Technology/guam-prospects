@@ -322,7 +322,8 @@ const byName = (rows: Product[]) => (rows.length > 3 ? `The ${rows.length} produ
 
 const CLOSEST = "Closest matches";
 /** Says how sure the search is, and never that an item is the one they meant. */
-function heading({ rows, strips, understood, exact, needs, unread, all, chlorine, none, others }: Found, could: boolean) {
+function heading({ rows, strips, understood, exact, needs, unread, all, chlorine, none, others, instead }: Found, could: boolean) {
+  if (instead) return instead;
   if (all) return "Everything we list";
   if (others && !unread) return "Everything else we list";
   if (chlorine) return "We left out Ultra San™. It’s a chlorine product.";
@@ -655,7 +656,7 @@ export function ProductsPage() {
               <button type="button" className={found.understood || begun || either ? "eg-link" : "eg-button"} onClick={() => ask(askAnything(typed, found.needs.every((n) => n === "delivery") && (rows.length > 0 || strips)))}>
                 Review my question
               </button>
-              {found.all && (
+              {(found.all || (found.offUse && rows.length === 0)) && (
                 <a className="eg-call" href={BRANCH.phoneHref}>
                   Call <span>{BRANCH.phone}</span>
                 </a>

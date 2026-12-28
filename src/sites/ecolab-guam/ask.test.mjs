@@ -781,6 +781,18 @@ for (const engine of ["chromium", "webkit"]) {
         assert.deepEqual(past, [], typed);
         assert.ok(after.every((t) => /hand care/i.test(t)), `${typed}: ${after}`);
       }
+      // What it's for isn't listed: nothing to tap once it's begun, and the question and the number are there.
+      for (const [typed, from] of [["sanitize lettuce", "sanitize l"], ["sanitize my drinking water", "sanitize m"], ["pool water sanitizer", "pool water sa"]]) {
+        const { along, after } = await tapped(typed);
+        assert.deepEqual([along.filter(([at, taps]) => at.startsWith(from) && taps.length > 0), after], [[], []], typed);
+        const head = page.locator(".eg-results-head");
+        await head.getByRole("button", { name: "Review my question" }).waitFor();
+        assert.match(await head.innerText(), /648-5221/);
+      }
+      const { after } = await tapped("Oasis 146 for washing hands");
+      assert.deepEqual(after, ["Ask about hand care"]);
+      assert.match(squash(await page.locator(".eg-results-head").innerText()), /^Oasis™ 146 is for surfaces\. For hands, see Hand care\./);
+      assert.doesNotMatch(await page.locator(".eg-results").innerText(), /We left out/);
       for (const [typed, never, ends] of [
         ["Oasis 146 gallon only", /137|64 oz/, ["1 × 2.5 gal", "15 gal", "4 × 1 gal", "Ask about Oasis™ 146 Multi-Quat Sanitizer"]],
         ["oasis 146 no big drum", /137|15 gal/, undefined],

@@ -35,12 +35,14 @@ export const WORDS: Record<string, Words> = {
   "sink-surface": {
     is: ["sink and surface cleaner sanitizer", "sink and surface", "cleaner sanitizer", "sanitizer cleaner", "surface cleaner", "sink cleaner", "counter", "countertop", "counter cleaner", "countertop cleaner", "cutting board", "sanitizer cutting board", "cutting board sanitizer", "surface sanitizer", "sink sanitizer", "food contact", "sanitizer", "surface",
       // Its label has a procedure for these: 1677-260, "Shake and soft serve machine".
-      "soft serve", "soft serve machine", "ice cream machine", "soft serve machine sanitizer", "soft serve machine cleaner", "ice cream machine sanitizer", "ice cream machine cleaner"],
+      "soft serve", "soft serve machine", "ice cream machine", "soft serve machine sanitizer", "soft serve machine cleaner", "ice cream machine sanitizer", "ice cream machine cleaner",
+      // The same label, "Stationary kitchen and food processing equipment".
+      "ice machine sanitizer", "ice machine cleaner"],
     also: ["sink", "cleaner"],
   },
   "hand-dishwashing": {
     is: [
-      "hand dishwashing", "dishwashing", "dish soap", "dish detergent", "dishwashing soap", "dishwashing liquid", "dishwashing detergent", "hand dish soap", "hand dish detergent", "manual dishwashing", "dish liquid", "pot", "pan", "pots and pans", "bar sink detergent", "bar sink soap", "delimer", "descaler", "lime", "lime remover", "lime scale", "scale remover", "lime scale remover", "calcium", "calcium remover", "hard water", "hard water stain", "hard water scale", "crust",
+      "hand dishwashing", "dishwashing", "dish soap", "dish detergent", "dishwashing soap", "dishwashing liquid", "dishwashing detergent", "hand dish soap", "hand dish detergent", "manual dishwashing", "dish liquid", "pot", "pan", "pots and pans", "utensil", "bar sink detergent", "bar sink soap", "delimer", "descaler", "lime", "lime remover", "lime scale", "scale remover", "lime scale remover", "calcium", "calcium remover", "hard water", "hard water stain", "hard water scale", "crust",
       "pantastic", "lime a way", "solid lime a way", "dip it", "dip it xp", "solid silver power", "silver power", "scout", "presoak", "dish", "sink soap", "sink detergent", "3 compartment sink soap", "3 compartment sink detergent",
       "dish machine scale", "dish machine lime", "dish machine delimer", "dish machine descaler", "dish machine buildup", "buildup",
     ],
