@@ -1,4 +1,4 @@
-import { dietRequest, FIRST_NAMES, FOODS, foodInEnglish, putOff, saysNo } from "../../kit/diet";
+import { dietRequest, FIRST_NAMES, FOODS, foodInEnglish, putOff, saysNo, spellNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { isCoke, PRODUCTS, type Product } from "./data";
@@ -1436,7 +1436,19 @@ const closing = (typed: string) => {
 const A_MEASURE = "(?:gals?|gallons?|oz|ounces?|pints?|quarts?|qts?|l|lit(?:er|re)s?)\\b";
 const NEW_HERE = new RegExp(`^(?:${FIRST_NAMES})$`, "i");
 /** "1/2 gallon" and "½ gallon" are half a gallon, "c02" is CO2, and what a search opens with is no item: "looking for the", "its Mika from Lotte,". */
-const sameWords = (typed: string) => typed
+const A_CONTAINER = "bags?(?![- ]in)|cans?|bottles?|jugs?|tubs?|cartons?|boxes|bags?[- ]in[- ]box";
+/** A no the kit knows in more words: "or any other Fanta", "out of space for Sprite", "my other guy brings the Sprite", "(x Sprite)". */
+const carriedOn = (typed: string) => (/\bn?or any|\b(?:space|room) for\b|\b(?:my|our) other \w+ |\(x [a-z]/i.test(typed) ? spellNo(typed.toLowerCase()) : typed);
+/** "No caffeinated Coke" is "Coke, no caffeine", "no bags" is the bag-in-box, and "Quench, no 600 mL Quench or 350 mL Quench" says Quench once. */
+const plainNo = (typed: string) => typed
+  .replace(/^\s*(?:(?:do you (?:have|carry|sell)|is there|are there|got) )?any ([a-z][^,.;:!?\n]{1,40}?),? (?:that|which) (?:are not|is not|aren[’']?t|isn[’']?t) caffeinated[\s?.!]*$/i, "$1 no caffeine")
+  .replace(/,? (?:that|which) (?:are not|is not|aren[’']?t|isn[’']?t) caffeinated\b|(?<=[a-z]),? (?:not|non)[- ]caffeinated\b/gi, " no caffeine")
+  .replace(/^(\s*(?:(?:hi|hello|please|pls)[, ]+)*)(?:no|non)[- ]caffeinated ([a-z][^,.;:!?\n]{1,40}?)(?=,? (?:please|pls|thanks)\b|[\s.!?]*$)/i, "$1$2 no caffeine")
+  .replace(/^(\s*(?:(?:hi|hello|please|pls)[, ]+)*)(?:no|non)[- ](?:carbonated|sparkling|fizzy) ((?:drinking )?waters?|drinks?)(?=,? (?:please|pls|thanks)\b|[\s.!?]*$)/i, "$1$2, not carbonated")
+  .replace(/\b(no|without|not)( in)?( an?| any| the)? bags?\b(?![- ]in\b)/gi, "$1$2 bag in box")
+  .replace(/\b(?:one|1) (?:and|&) (?:a half|1\/2|½)[ -]?(?=(?:l|lit(?:er|re)s?|gal|gallons?|oz|ounces?)\b)/gi, "1.5 ")
+  .replace(/\b([a-z][a-z’'-]*(?: (?:cream|coffee))?)\b(.*?\b(?:no|not|without|except)\b) ([^,.;:!?\n]{1,30}?) \1( (?:or|and)) ([^,.;:!?\n]{1,30}?) \1(?=\s*(?:[,.;!?\n]|$))/gi, "$1$2 $3$4 $5");
+const sameWords = (typed: string) => plainNo(carriedOn(typed))
   // "Need sum Coke n Sprite 4 da weekend", "you have no Sprite?" and "Coke please, don't be late": they want them.
   .replace(/\b(need|want|get|send|gimme) sum (?=[a-z\d])/gi, "$1 some ").replace(/ 4 (?:da|the|dis|this) (?=weekend\b|party\b|fiesta\b)/gi, " for the ")
   .replace(/^(\s*(?:(?:hi|hello|hey|so)[, ]+)*)(?:you|u|y[’']?all)(?: guys)? (?:have|got|carry|sell) no (?=[^,.;!?\n]{2,50}\?)/i, "$1do you have ")
@@ -2194,10 +2206,48 @@ const answers = new Map<string, Found>();
 /** Whatever goes wrong in here, the page stays up with their words in the box, and the usual Ask. */
 export function searchProducts(typed: string): Found {
   try {
-    return delivered(typed, unpackedToo(typed, search(typed)));
+    return delivered(typed, unpackedToo(typed, unsaidPack(typed, onlyNos(typed, search(typed)))));
   } catch {
     return { kind: "none", items: [], close: [], places: [], parts: [], missing: [], gone: [] };
   }
+}
+/** "Coke, no cans": a row with no pack on record may come in cans, so it stands apart from the ones we know. */
+const NOT_IN = new RegExp(`\\b(?:no|not|without|except)(?: in)?(?: an?| any| the)? (?:${A_CONTAINER})\\b`, "i");
+function unsaidPack(typed: string, f: Found): Found {
+  if (!NOT_IN.test(typed)) return f;
+  const known = (p: Product) => p.group !== "more" && p.group !== "packaged" || /\d|bottle|can|tub|jug|carton/i.test(p.pack);
+  const items = f.items.filter(known);
+  return items.length === f.items.length || items.length === 0 ? f : { ...f, items, close: [...f.items.filter((p) => !known(p)), ...f.close] };
+}
+const JUST_NO = /^\s*(?:(?:hi|hello|hey|please|pls|we|i|ok|so)[, ]+)*(?:no|not|without|skip|hold|avoid|minus|cancel|remove|drop|leave out|86|(?:don[’']?t|do not) (?:want|need|send|bring|give us|like|show me|show))(?: more)? (?:the |any |your )?(?=\S)/i;
+/** What starts a new wish after a no: "just Fanta", "need Fanta", "2 cs Fanta", "also Fanta". */
+const NEW_WISH = new RegExp(`\\b(?:just|only|need|want|wanted|send|give|get|bring|add|order|also|plus|but|instead|yes|keep|have|like|take|can|could|then|with|in|for|to|is|are|from|if|until|sub|swap|substitute|switch)\\b|[.;:!?\\n](?=\\s*\\S)(?!\\d)|\\b\\d+(?:\\.\\d+)?(?! ?-?(?:${A_UNIT}\\b|%|percent|[a-z]?\\d))`, "i");
+/** "No bottled water and canned soda" is one no about both, and nothing they'd like. */
+function onlyNos(typed: string, f: Found): Found {
+  const said = typed.replace(SIGN_OFF, "");
+  if (!JUST_NO.test(said)) return f;
+  const list = said.replace(JUST_NO, "").replace(/[\s.!]+$/, "");
+  const joined = list.split(/(\s*,?\s*\b(?:and|n?or)\b\s*|\s*(?:,|&|\+|\/)\s*)/i);
+  const [pieces, joins] = [joined.filter((_, i) => i % 2 === 0).filter(Boolean), joined.filter((_, i) => i % 2 === 1)];
+  const rows = [...f.items, ...f.close, ...(f.held?.items ?? []), ...(f.held?.close ?? [])];
+  const [first = ""] = pieces;
+  if (rows.length === 0 || pieces.length < 2 || NEW_WISH.test(list)) return f;
+  // "No diet, Coke" and "no cans, Coke" are about the Coke they'd like. "No syrup and canned soda" is two no's.
+  const comma = (joins[0] ?? "").trim() === ",";
+  if (plain(first).split(" ").every((w) => VARIANT.has(w)) || (!cleanly(first) && (comma || read(correct(phrases(plain(first)))).forms.length === 0))) return f;
+  // "No more Diet Coke, Sprite please" and "no Sprite or Coke this time, root beer" end the no at the comma.
+  const commas = joins.flatMap((join, i) => (join.trim() === "," ? [i] : []));
+  if ((commas.length === 1 && commas[0] === joins.length - 1 && /\b(?:please|pls|plz)[\s.!]*$/i.test(typed)) || commas.some((i) => SIGN_OFF.test(pieces[i] ?? ""))) return f;
+  // "No Dasani, water" is the other waters.
+  if (comma && pieces.length > 1) {
+    const last = cleanly(pieces.at(-1) ?? "");
+    const kind = last && last.names.length === 0 ? search(pieces.at(-1) ?? "").items : [];
+    const out = pieces.slice(0, -1).flatMap((piece) => search(piece).items);
+    if (out.some((p) => kind.includes(p)) && kind.some((p) => !out.includes(p))) return f;
+  }
+  const no = new Set(pieces.flatMap((piece) => search(piece).items));
+  if (!rows.some((p) => no.has(p))) return f;
+  return { ...f, kind: "none", items: [], close: [], parts: [], missing: [], sister: undefined, head: undefined, held: undefined, say: UNSORTED, gone: [...new Set([...f.gone, ...no])], named: sideOf({ ...f, named: undefined, items: [...no], close: [] }) ?? "both" };
 }
 /** A gallon pack is four quart cartons, so "no quarts" is about both. Unless it's the gallon they'd like. */
 function unpackedToo(typed: string, f: Found): Found {
