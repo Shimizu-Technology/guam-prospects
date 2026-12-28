@@ -90,6 +90,23 @@ export const ROUND_16: Case[] = [
   [{ items: "", related: "mango-passion-lotus-fruit-fusion-concentrate strawberry-lotus-fruit-fusion-concentrate" }, "gallon lotus", "a gallon of lotus", "1 gallon lotus"],
   [{ items: "mango-passion-lotus-fruit-fusion-concentrate strawberry-lotus-fruit-fusion-concentrate" }, "1/2 gallon lotus", "half gallon lotus", "½ gallon lotus"],
   [{ items: "taro" }, "dont want to run out of taro this weekend", "we dont have any taro left for the weekend", "taro, no honeydew please", "4 cs taro no subs for Tumon cafe Friday"],
+  // What's under a heading like these isn't an order
+  [{ items: "", related: "", heading: "We can’t tell what to leave out. Ask us." }, "not this week: tea", "not this week: taro", "not today: tea", "not today: taro", "86 list: taro, java chip", "86 list: tea", "cancelled items: taro", "canceled items: tea", "removed: tea", "banned items: taro", "out: taro", "out: tea", "5 cs taro\nnot this week: tea", "Hi, not this week: tea, coffee"],
+  [{ items: "gran-espresso super-crema".replace(/(\S+)/g, "lavazza-$1"), left: "decaf" }, "decaf not today, 2 cs espresso", "decaf is a no this week, espresso 2 cs"],
+  [{ items: "honeydew-creme", left: "Taro" }, "taro not today, 2 cs honeydew", "taro is a no this week, honeydew 2 cs"],
+  [{ items: "java-chip taro", left: "honeydew" }, "taro - 2, honeydew - 0, java chip - 3"],
+  [{ items: "", related: "" }, "sugar packets - 2, creamer - 0, stirrers - 3"],
+  // A no at the end covers every line
+  [{ items: "japanese-sencha-tea-box-of-50", left: "organic" }, "earl grey and sencha all non organic", "earl grey, sencha both without organic", "earl grey and sencha (no organic)"],
+  [{ items: "lavazza-gran-espresso lavazza-super-crema", left: "decaf" }, "super crema, dek and gran espresso all non decaf", "super crema, dek and gran espresso, everything non decaf", "super crema, dek and gran espresso (no decaf)"],
+  [{ never: /java|thai/, items: "" }, "java chip and thai tea both without coconut", "java chip and thai tea, everything non dairy"],
+  // The word on a label, asked for and refused
+  [{ items: "cafe-caramel-latte extreme-toffee-coffee red-velvet tart-culture toasted-pistachio" }, "gluten free frappe"],
+  [{ items: 15, never: /^(?:cafe-caramel-latte|extreme-toffee-coffee|red-velvet|tart-culture|toasted-pistachio)$/, left: "gluten free" }, "frappe no gluten free", "frappe not gluten free", "frappe, non gluten free"],
+  [{ items: 4 }, "organic tea"], [{ items: 11, left: "organic" }, "tea no organic"], [{ items: 7 }, "iced tea"], [{ items: 8, left: "iced" }, "tea no iced"],
+  [{ items: 6 }, "1 and 5 lb coffee", "1 lb and 5 lb coffee", "coffee, 1 and 5 lb", "1 and 3 gallon iced tea"],
+  [{ items: 1, left: "the 1 gallon size|the 3 gallon size" }, "iced tea no 1 gallon or 3 gallon"],
+  [{ items: 4, left: "the 1 lb size|the 5 lb size", never: /kona|black-label|supremo|french|jamaican/ }, "coffee no 1 lb or 5 lb"],
   // 9. From our own list
   [{ items: "hot-cocoa", never: /belgian/ }, "hot chocolate not belgian -Vic", "hot chocolate not belgian - Vic", "hot chocolate, not belgian. -Vic", "hot chocolate not belgian", "hot chocolate, no belgian", "hot chocolate but not belgian", "hot chocolate not the belgian one", "hot chocolate not belgian please -Vic"],
   [{ items: "honeydew-creme", never: /^taro/ }, "taro no, honeydew", "taro no, honeydew yes", "taro: no, honeydew", "no taro, honeydew", "taro no. honeydew please", "taro no, honeydew please", "not taro, honeydew", "taro no, 2 honeydew"],
