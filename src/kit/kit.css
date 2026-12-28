@@ -270,3 +270,66 @@
   padding: 64px 20px;
   font-size: 1.125rem;
 }
+
+/*
+ * With a sheet open, the sheet is what prints. A fixed panel repeats on every page of what's behind it,
+ * so the page steps aside and the sheet lies flat: the concept notice, the message once and the phone number.
+ */
+@media print {
+  html:has(.kit-backdrop),
+  body:has(.kit-backdrop),
+  body:has(.kit-backdrop) :has(.kit-backdrop, .kit-notice) {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: none !important;
+  }
+  body:has(.kit-backdrop) :not(:has(.kit-backdrop, .kit-notice), .kit-backdrop, .kit-backdrop *, .kit-notice, .kit-notice *) {
+    display: none !important;
+  }
+  body:has(.kit-backdrop) .kit-notice {
+    position: static !important;
+    padding: 0 0 8px;
+    background: none !important;
+    color: #000000 !important;
+    text-align: left;
+  }
+  .kit-backdrop.kit-backdrop {
+    position: static;
+    display: block;
+    padding: 0;
+    background: none;
+  }
+  .kit-backdrop .kit-panel {
+    display: block;
+    max-width: none;
+    max-height: none;
+    background: none;
+    color: #000000;
+    animation: none;
+  }
+  .kit-backdrop .kit-panel-body {
+    overflow: visible;
+    padding-inline: 0;
+  }
+  .kit-backdrop .kit-panel-head {
+    padding-inline: 0;
+  }
+  .kit-backdrop button {
+    display: none !important;
+  }
+  .kit-backdrop .kit-actions {
+    display: block;
+  }
+  .kit-backdrop a.kit-button {
+    display: inline;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: none;
+    color: #000000;
+  }
+}
