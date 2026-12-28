@@ -1,0 +1,160 @@
+{
+ "le-chef-bakery-bagels-plain": {
+  "name": "Plain bagel"
+ },
+ "le-chef-bakery-bagels-everything": {
+  "name": "Everything bagel"
+ },
+ "le-chef-bakery-bagels-blueberry": {
+  "name": "Blueberry bagel"
+ },
+ "le-chef-bakery-bread-sandwich-ciabatta-square-4-x-4": {
+  "name": "Sandwich ciabatta square",
+  "size": "4\" x 4\""
+ },
+ "wonder-bread-classic-white-round-top-loaf-20-oz": {
+  "name": "Classic white round top loaf",
+  "size": "20 oz"
+ },
+ "nature-s-own-bread-honey-wheat-loaf-20-oz": {
+  "name": "Honey wheat loaf",
+  "size": "20 oz"
+ },
+ "wonder-bread-hot-dog-buns-8-count-13-oz": {
+  "name": "Hot dog buns",
+  "size": "8 count, 13 oz"
+ },
+ "wonder-bread-hamburger-buns-8-count-15-oz": {
+  "name": "Hamburger buns",
+  "size": "8 count, 15 oz"
+ },
+ "nature-s-own-bread-butterbread-loaf-20-oz": {
+  "name": "Butterbread loaf",
+  "size": "20 oz"
+ },
+ "le-chef-bakery-croissants-almond-filled": {
+  "name": "Almond filled croissant"
+ },
+ "le-chef-bakery-croissants-chocolate-bar": {
+  "name": "Chocolate bar croissant"
+ },
+ "le-chef-bakery-croissants-croissant-dough-sheet-15-x-23": {
+  "name": "Croissant dough sheet",
+  "size": "15\" x 23\""
+ },
+ "le-chef-bakery-croissants-butter": {
+  "name": "Butter croissant"
+ },
+ "le-chef-bakery-croissants-dough-blueberry-cheese-filled-croissant": {
+  "name": "Blueberry cheese filled croissant dough"
+ },
+ "le-chef-bakery-croissants-blueberry-cream-cheese": {
+  "name": "Blueberry cream cheese croissant"
+ },
+ "le-chef-bakery-croissants-dough-cream-cheese-filled-croissant": {
+  "name": "Cream cheese filled croissant dough"
+ },
+ "le-chef-bakery-croissants-rectangle-chocolate-fudge": {
+  "name": "Rectangle chocolate fudge croissant"
+ },
+ "le-chef-bakery-dessert-new-york-cheesecake": {
+  "name": "New York cheesecake"
+ },
+ "le-chef-bakery-dessert-fudge-nut-brownie-2-25-x-3-4": {
+  "name": "Fudge nut brownie",
+  "size": "2.25\" x 3.4\""
+ },
+ "le-chef-bakery-dessert-oreo-cookie-cheesecake": {
+  "name": "Oreo cookie cheesecake"
+ },
+ "le-chef-bakery-dessert-tiramisu-cake": {
+  "name": "Tiramisu cake"
+ },
+ "le-chef-bakery-dessert-chocolate-chip-cookie": {
+  "name": "Chocolate chip cookie"
+ },
+ "le-chef-bakery-dessert-peanut-butter-cookie": {
+  "name": "Peanut butter cookie"
+ },
+ "le-chef-bakery-dessert-cinnamon-oat-raisin-cookie": {
+  "name": "Cinnamon oat raisin cookie"
+ },
+ "le-chef-bakery-muffins-chocolate": {
+  "name": "Chocolate muffin"
+ },
+ "le-chef-bakery-muffins-batter-cappuccino": {
+  "name": "Cappuccino muffin batter"
+ },
+ "le-chef-bakery-muffins-batter-double-chocolate-chip": {
+  "name": "Double chocolate chip muffin batter"
+ },
+ "le-chef-bakery-muffins-batter-blueberry": {
+  "name": "Blueberry muffin batter"
+ },
+ "le-chef-bakery-muffins-banana-nut": {
+  "name": "Banana nut muffin"
+ },
+ "le-chef-bakery-muffins-blueberry": {
+  "name": "Blueberry muffin"
+ },
+ "le-chef-bakery-muffins-batter-banana-nut": {
+  "name": "Banana nut muffin batter"
+ },
+ "le-chef-bakery-pastries-custard-cream-raisin-roll": {
+  "name": "Custard cream raisin roll"
+ },
+ "le-chef-bakery-pastries-puff-pastry-sheets-15-x-23-x-4mm": {
+  "name": "Puff pastry sheets",
+  "size": "15\" x 23\" x 4mm"
+ },
+ "le-chef-bakery-pastries-chocolate-scone": {
+  "name": "Chocolate scone"
+ },
+ "le-chef-bakery-pastries-blueberry-scone": {
+  "name": "Blueberry scone"
+ },
+ "le-chef-bakery-pastries-danish-apple-filling": {
+  "name": "Apple danish"
+ },
+ "le-chef-bakery-pastries-cinnamon-roll-large": {
+  "name": "Large cinnamon roll"
+ },
+ "le-chef-bakery-pastries-jesuit-breakfast-napoleon": {
+  "name": "Jesuit breakfast Napoleon"
+ },
+ "le-chef-bakery-pastries-danish-bear-claw": {
+  "name": "Bear claw danish"
+ },
+ "svenhard-s-snack-packs-swedish-horns-6-count-2-oz": {
+  "name": "Swedish horns",
+  "size": "6 count, 2 oz"
+ },
+ "tastykake-snack-packs-powdered-mini-donuts-12-pkg-box": {
+  "name": "Powdered mini donuts",
+  "size": "12 pkg / box"
+ },
+ "svenhard-s-snack-packs-raisin-snails-6-count-2-oz": {
+  "name": "Raisin snails",
+  "size": "6 count, 2 oz"
+ },
+ "svenhard-s-snack-packs-breakfast-claws-swedish-horns-variety-pack-12-count-2-oz": {
+  "name": "Breakfast claws & Swedish horns variety pack",
+  "size": "12 count, 2 oz"
+ },
+ "tastykake-snack-packs-frosted-mini-donuts-12-pkg-box": {
+  "name": "Frosted mini donuts",
+  "size": "12 pkg / box"
+ },
+ "tastykake-snack-packs-pink-snowball-8-pkg-box": {
+  "name": "Pink snowball",
+  "size": "8 pkg / box"
+ },
+ "svenhard-s-snack-packs-breakfast-claw-6-count-2-oz": {
+  "name": "Breakfast claw",
+  "size": "6 count, 2 oz"
+ },
+ "tastykake-snack-packs-crunch-mini-donuts-12-pkg-box": {
+  "name": "Crunch mini donuts",
+  "size": "12 pkg / box"
+ }
+}

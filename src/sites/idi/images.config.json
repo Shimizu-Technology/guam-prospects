@@ -1,0 +1,267 @@
+{
+  "orange-phone": {
+    "file": "render/out/orange-phone.png",
+    "kind": "photo",
+    "widths": [
+      600,
+      860,
+      1170
+    ],
+    "quality": 46
+  },
+  "orange-wide": {
+    "file": "render/out/orange-wide.png",
+    "kind": "photo",
+    "widths": [
+      760,
+      1400,
+      1900,
+      2400
+    ],
+    "quality": 50
+  },
+  "orange-light": {
+    "file": "render/out/orange-light.png",
+    "kind": "photo",
+    "widths": [
+      512
+    ],
+    "quality": 50
+  },
+  "grapes-phone": {
+    "file": "render/out/grapes-phone.png",
+    "kind": "photo",
+    "widths": [
+      600,
+      860,
+      1170
+    ],
+    "quality": 46
+  },
+  "grapes-wide": {
+    "file": "render/out/grapes-wide.png",
+    "kind": "photo",
+    "widths": [
+      760,
+      1400,
+      1900,
+      2400
+    ],
+    "quality": 50
+  },
+  "grapes-light": {
+    "file": "render/out/grapes-light.png",
+    "kind": "photo",
+    "widths": [
+      512
+    ],
+    "quality": 50
+  },
+  "cheese-phone": {
+    "file": "render/out/cheese-phone.png",
+    "kind": "photo",
+    "widths": [
+      600,
+      860,
+      1170
+    ],
+    "quality": 46
+  },
+  "cheese-wide": {
+    "file": "render/out/cheese-wide.png",
+    "kind": "photo",
+    "widths": [
+      760,
+      1400,
+      1900,
+      2400
+    ],
+    "quality": 50
+  },
+  "cheese-light": {
+    "file": "render/out/cheese-light.png",
+    "kind": "photo",
+    "widths": [
+      512
+    ],
+    "quality": 50
+  },
+  "ice-phone": {
+    "file": "render/out/ice-phone.png",
+    "kind": "photo",
+    "widths": [
+      600,
+      860,
+      1170
+    ],
+    "quality": 46
+  },
+  "ice-wide": {
+    "file": "render/out/ice-wide.png",
+    "kind": "photo",
+    "widths": [
+      760,
+      1400,
+      1900,
+      2400
+    ],
+    "quality": 50
+  },
+  "ice-light": {
+    "file": "render/out/ice-light.png",
+    "kind": "photo",
+    "widths": [
+      512
+    ],
+    "quality": 50
+  },
+  "chocolate-phone": {
+    "file": "render/out/chocolate-phone.png",
+    "kind": "photo",
+    "widths": [
+      600,
+      860,
+      1170
+    ],
+    "quality": 46
+  },
+  "chocolate-wide": {
+    "file": "render/out/chocolate-wide.png",
+    "kind": "photo",
+    "widths": [
+      760,
+      1400,
+      1900,
+      2400
+    ],
+    "quality": 50
+  },
+  "chocolate-light": {
+    "file": "render/out/chocolate-light.png",
+    "kind": "photo",
+    "widths": [
+      512
+    ],
+    "quality": 50
+  },
+  "croissant-phone": {
+    "file": "render/out/croissant-phone.png",
+    "kind": "photo",
+    "widths": [
+      600,
+      860,
+      1170
+    ],
+    "quality": 54
+  },
+  "croissant-wide": {
+    "file": "render/out/croissant-wide.png",
+    "kind": "photo",
+    "widths": [
+      760,
+      1400,
+      1900,
+      2400
+    ],
+    "quality": 56
+  },
+  "croissant-light": {
+    "file": "render/out/croissant-light.png",
+    "kind": "photo",
+    "widths": [
+      512
+    ],
+    "quality": 50
+  },
+  "donuts-phone": {
+    "file": "render/out/donuts-phone.png",
+    "kind": "photo",
+    "widths": [
+      600,
+      860,
+      1170
+    ],
+    "quality": 46
+  },
+  "donuts-wide": {
+    "file": "render/out/donuts-wide.png",
+    "kind": "photo",
+    "widths": [
+      760,
+      1400,
+      1900,
+      2400
+    ],
+    "quality": 50
+  },
+  "donuts-light": {
+    "file": "render/out/donuts-light.png",
+    "kind": "photo",
+    "widths": [
+      512
+    ],
+    "quality": 50
+  },
+  "trucks": {
+    "file": "fleet-color.png",
+    "kind": "photo",
+    "widths": [
+      960,
+      1600,
+      2400
+    ],
+    "extract": {
+      "left": 0,
+      "top": 620,
+      "width": 3000,
+      "height": 1500
+    },
+    "quality": 54
+  },
+  "truck-phone": {
+    "file": "fleet-color.png",
+    "kind": "photo",
+    "widths": [
+      640,
+      900,
+      1200
+    ],
+    "extract": {
+      "left": 1020,
+      "top": 960,
+      "width": 1240,
+      "height": 1130
+    },
+    "quality": 50
+  },
+  "mark": {
+    "file": "mark.png",
+    "kind": "logo",
+    "widths": [
+      240
+    ]
+  },
+  "lockup": {
+    "file": "lockup.png",
+    "kind": "logo",
+    "widths": [
+      640
+    ]
+  },
+  "yard": {
+    "file": "fleet-color.png",
+    "kind": "photo",
+    "widths": [
+      540,
+      810,
+      1080
+    ],
+    "extract": {
+      "left": 380,
+      "top": 416,
+      "width": 1080,
+      "height": 720
+    },
+    "quality": 60
+  }
+}
