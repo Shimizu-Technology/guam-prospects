@@ -33,7 +33,7 @@ const WHEN = "(?:this time(?: around)?|this (?:week|month|order|round)|today|ton
 const LINK = "(?:(?:so|and|also|then|but|ok|okay|yes|yeah|well|oh|please|pls|plz|actually|instead|sorry|maybe)\\s+)*";
 const ASK =
   "(?:(?:(?:can|could|may|would) (?:you|u|we|i|ya)(?: guys)?(?: please| pls)? (?:get|have|send|order|do|bring|add|drop off|make it)(?: (?:me|us|over))?|(?:(?:we|i)(?:['’]?(?:d|ll|re|m))?\\s+)?(?:(?:would|will|do|really|still|are|am|just|only)\\s+)*(?:need|needs|want|wants|like|take|get|getting|order|ordering|have|looking for|go with|going with|stick with|keep|keeping|do)(?: to (?:order|get|have|buy))?|(?:just|only)(?: (?:need|want|send|get|the))?|send(?: (?:me|us|over))?|give (?:me|us)|gimme|bring(?: us| me)?|add|make (?:it|that)|it(?:['’]?s| is)|double|triple)\\s+)";
-const END = `(?:\\s+(?:please|pls|plz|thanks?|thank you|thx|tnx|ty|only|instead|again|asap|too|as well|also|as usual|right|${WHEN}|(?:for|by|on|before) (?:the |our |my )?(?:next )?(?!week\\b|month\\b|later\\b)[a-z0-9]+(?: (?!no\\b|not\\b)[a-z0-9]+){0,3}))*`;
+const END = `(?:\\s+(?:please|pls|plz|thanks?|thank you|thx|tnx|ty|only|instead|again|asap|too|as well|also|as usual|right|${WHEN}|(?:for|by|on|before) (?:the |our |my )?(?:next )?(?!week\\b|month\\b|later\\b)[a-z0-9'’]+(?: (?!no\\b|not\\b)[a-z0-9]+){0,3}))*`;
 const NO =
   "(?:(?:definitely|absolutely|really|just|def)\\s+)*(?:no need for|no need|no thanks (?:on|to)|no|not(?: any)?|skip|hold off on|hold|cancel|drop|leave (?:out|off)|minus|forget(?: about)?|nix|scratch|ditch|scrap|remove|without|never ?mind|nvm|pass on|instead of|rather than|in place of|in lieu of|(?:(?:we|i)\\s+)?(?:do not|don['’]?t|did not|didn['’]?t|won['’]?t|will not) (?:need|want|send|include|add|bring|order|get)(?: (?:us|me))?(?: any)?|(?:(?:we|i)(?:['’]?(?:re|m))?\\s+)?(?:are\\s+|am\\s+)?(?:good|set|fine|ok|okay|all set) (?:on|for|with)|(?:we|i)(?:['’]?ve)? (?:still )?(?:have|got|have got) (?:enough|plenty of|lots of|too much|too many))\\s+";
 const WAIT = "(?:(?:can wait|will wait|(?:for |until |till )?(?:next (?:week|month|time|order|year|round)|another (?:time|day|week)|some other time|later(?: on)?)|not (?:now|today|yet|this (?:time|week|order|round)))(?: please| pls| thanks?)?)";
@@ -44,7 +44,8 @@ const pick = (...shapes: string[]) => shapes.map(whole);
 
 const EN = {
   swap: pick(
-    `${LINK}(?:(?:can|could) (?:you|we|i)(?: please)?\\s+|(?:we|i)(?:['’]?d)? (?:want|need|like) to\\s+|let['’]?s\\s+)?(?:swap|switch|change|exchange|trade|replace)\\s+(?:out\\s+)?(?<no>${LIST})\\s+(?:for|to|with|into|over to)\\s+(?<want>${LIST})${END}`,
+    `${LINK}(?:(?:can|could) (?:you|we|i)(?: please)?\\s+|(?:we|i)(?:['’]?d)? (?:want|need|like) to\\s+|let['’]?s\\s+)?(?:(?:swap|switch|change|exchange|trade|replace)\\s+(?:out\\s+|(?:me |us )?from\\s+)?|sub\\s+out\\s+)(?<no>${LIST})\\s+(?:for|to|with|into|over to)\\s+(?<want>${LIST})${END}`,
+    `${LINK}(?:swap|switch|change|move)\\s+(?:me |us )?(?:over )?to\\s+(?<want>${LIST})\\s+from\\s+(?<no>${LIST})${END}`,
     `${LINK}(?:instead of|in place of|in lieu of|rather than)\\s+(?<no>${LIST})\\s+${ASK}?(?<want>${LIST})${END}`,
   ),
   over: pick(`${LINK}${ASK}?(?<want>${LIST})${END}\\s+(?:instead of|rather than|in place of|in lieu of|not)\\s+(?<no>${LIST})${END}`),
@@ -57,12 +58,12 @@ const EN = {
 };
 
 const JA_MANY = "(?:[×x]\\s?\\d+|(?:\\d+(?:\\.\\d+)?|[一二三四五六七八九十]+)\\s*(?:ケース|cs|ctn|箱|袋|個|本|枚|パック|セット|缶|kg|キロ|g|グラム|束|玉|食|丁|尾|匹|膳|つ|l|リットル|升|斗|瓶|ダース|入り?|入)?)";
-const JA_ITEM = `(?:${JA_MANY}の?\\s*)?(?:(?:いつもの|冷凍の?|生の?|大きい|小さい|業務用の?|普通の|その|この|例の)\\s*)*${G}(?:\\s*\\([^()]{1,8}\\))?(?:(?:を|は|が|も)(?=\\s*${JA_MANY}))?(?:\\s*${JA_MANY})*(?:ずつ|ほど|くらい|ぐらい)?`;
+const JA_ITEM = `(?:${JA_MANY}の?\\s*)?(?:(?:いつもの|冷凍の?|生の?|大きい|小さい|業務用の?|普通の|その|この|例の)\\s*)*${G}(?:\\s*\\([^()]{1,8}\\))?(?:(?:を|は|が|も|だけ|のみ)(?=\\s*${JA_MANY}))?(?:\\s*${JA_MANY})*(?:ずつ|ほど|くらい|ぐらい)?`;
 const JA_LIST = `${JA_ITEM}(?:\\s*(?:と|や|・|\\+|&|および|及び|か|\\s)\\s*${JA_ITEM})*`;
 const JA_LINK = "(?:(?:今回は?|今日は?|今週は?|今月は?|本日は?|では|じゃあ?|あと|それと|それから|また|なお|ただし|ただ|でも|やっぱり|やはり|やっぱ|代わりに|その代わり|できれば|とりあえず|すみませんが?|まず)\\s*)*";
 const JA_PLEASE = "(?:(?:て|で)?(?:おいて)?(?:ください|下さい|くださいませ)|(?:で|にて)?(?:よろしく)?お願い(?:します|いたします|致します|できますか|したいです)?|(?:で|にて)?よろしく)";
 const JA_ASK = `(?:(?:だけ|のみ)(?:で(?:いい|結構|大丈夫|十分)(?:です)?)?)?(?:を|で|は|が|も)?(?:${JA_PLEASE}|(?:が|を)?(?:欲しい|ほしい)(?:です)?|(?:を)?(?:に)?(?:注文|発注|希望|追加|変更)(?:で|します|したい(?:です)?|し(?=て))?(?:${JA_PLEASE})?|(?:が)?(?:必要|要ります|いります|要る|いる)(?:です)?|(?:に)?します|頼みます|(?:送|届け)(?:って|て)(?:${JA_PLEASE})?|(?:そのまま|残し|キープ)(?:で|て)?(?:${JA_PLEASE})?|(?:に|で)(?:して)(?:${JA_PLEASE})?|今週|今日|本日|明日|です|も)?(?:ね|よ)?`;
-const JA_NO = `(?:は|が|も|を)?(?:今回は?|もう|別に|特に)?\\s*(?:(?:まだ|もう)?(?:(?:在庫|手元)[がに])?(?:たくさん|十分に?)?あ(?:る|ります)(?:ので|から|ため)、?\\s*)?(?:なし|無し|抜き|ぬき|不要|(?:要|い)ら(?:ない|ん)|(?:要|い)りません|必要(?:ない|ありません|なし)|なくて(?:も)?(?:いい|よい|大丈夫|結構|ok)|結構|けっこう|外し|はずし|除い|省い|抜い|キャンセル|取り?消し|やめ(?:ておき|とき|ます)?|止め|パス|入れない|入れず|遠慮し?|足り|間に合っ|余っ|見送[りっ]|まだ(?:(?:在庫|手元)[がに])?(?:たくさん)?(?:あり|ある|残っ))(?:で|て|に|し|して|い(?=[まる])|おり|ます|る|です|ので)*(?:${JA_PLEASE})?(?:ね|よ)?`;
+const JA_NO = `(?:は|が|も|を)?(?:今回は?|もう|別に|特に)?\\s*(?:(?:まだ|もう)?(?:(?:在庫|手元)[がに])?(?:たくさん|十分に?)?あ(?:る|ります)(?:ので|から|ため)、?\\s*)?(?:なし|無し|抜き|ぬき|不要|(?:要|い)ら(?:ない|ん)|(?:要|い)りません|必要(?:ない|ありません|なし)|なくて(?:も)?(?:いい|よい|大丈夫|結構|ok)|結構|けっこう|外し|はずし|除い|省い|抜い|キャンセル|取り?消し|やめ(?:ておき|とき|ます)?|止め|パス|入れない|入れず|遠慮し?|足り|間に合っ|余っ|見送[りっ]|あ(?:る|ります)(?=ので|から)|まだ(?:(?:在庫|手元)[がに])?(?:たくさん)?(?:あり|ある|残っ))(?:で|て|に|し|して|い(?=[まる])|おり|ます|る|です|ので|から)*(?:${JA_PLEASE})?(?:ね|よ)?`;
 const JA_WAIT = `(?:は|が|も)?\\s*(?:また)?(?:来週|再来週|来月|次回|今度|後日|あとで|後で|次の?(?:注文|時|とき|便|機会)?)(?:に|で|から|以降|は)?(?:回して|まわして|し(?:て|ます))?(?:いい|大丈夫|結構)?(?:です|ます)?(?:${JA_PLEASE})?`;
 const JA_BEFORE = "(?:前回|先週|先月|この前|前|前々回)(?:の注文|の時|のとき)?(?:は|に)?";
 const JA_SWITCH = "(?:に|へ)(?:変更|変え|替え|代え|かえ|交換|切り替え|差し替え)(?:し)?(?:て|で)?";
@@ -90,12 +91,16 @@ function cut(text: string, japanese: boolean): string[] {
     return text
       .replace(new RegExp(`\\(\\s*(${G})\\s*(?:は)?(?:なし|無し|抜き|不要|以外)\\s*\\)`, "g"), `、$1不要${OVER}、`)
       .replace(new RegExp(`(なし|無し|抜き|不要|いりません|要りません|いらない|結構です)(?:で|です)?\\s+(?=\\S)`, "g"), "$1、")
+      // 米をうどんに、味噌を醤油に変更: both are changed.
+      .replace(new RegExp(`(${G}を${G})に\\s*[、,]\\s*(?=${G}を${G}に(?:変更|変え|替え|代え|交換))`, "g"), "$1に変更、")
       // 米5袋 海苔なし: with an amount after it, the first thing is finished.
       .replace(new RegExp(`(${G}\\s*${JA_MANY})\\s*(?=${G})`, "gi"), "$1、")
       .replace(/(?:けれども?|けど|(?<=す)が)\s*[、,]?/g, "、")
       .split(/[、,。.!！;；\n]+/);
   }
   return text
+    // "Swap A for B and C for D".
+    .replace(new RegExp(`\\b((?:swap|switch|change|exchange|trade|replace)(?:\\s+out)?)(\\s[^,;.!?\\n]*?${G}[^,;.!?\\n]*?\\s(?:for|to|with|into)\\s[^,;.!?\\n]*?${G}[^,;.!?\\n]*?)\\s+and\\s+(?=[^,;.!?\\n]*?${G}[^,;.!?\\n]*?\\s(?:for|to|with|into)\\s[^,;.!?\\n]*?${G})`, "gi"), "$1$2, $1 ")
     .replace(/\s+[-–—]+\s*(?=(?:no|not|skip|hold|without|cancel|don['’]?t|just|only)\b)/gi, ", ")
     .replace(new RegExp(`\\(\\s*(?:-\\s*|(?:no|not|skip|hold|without)\\s+)(?:the\\s+)?(${G})\\s*\\)`, "gi"), `, no $1${OVER}, `)
     .replace(new RegExp(`(${G}[^,;.!?\\n]*?)\\s+(?=(?:(?:but|and)\\s+)?(?:(?:definitely|absolutely|def)\\s+)?(?:no|hold|skip|cancel|nix|ditch|drop|scratch|forget)\\s+(?:the\\s+|any\\s+)?${G})`, "gi"), "$1, ")
@@ -116,6 +121,8 @@ export function readClauses(text: string, japanese: boolean, refuses: (clause: s
   let open = false;
   /** Bare names in a row, one to a clause. */
   let bare = 0;
+  /** うどん、そばは不要: the udon is wanted, unless something else is. Then both may be turned down. */
+  let either = false;
   for (const part of cut(text, japanese)) {
     const over = part.includes(OVER);
     const clause = part.replace(OVER, "").trim();
@@ -142,6 +149,7 @@ export function readClauses(text: string, japanese: boolean, refuses: (clause: s
     if (no) {
       // 鮭、大根、米は不要です: all three could be meant.
       if (japanese ? bare > 1 : bare > 0 && !(shapes.no[0]!.test(clause) || /^\W*(?:\w+ )?(?:take|leave)\b/i.test(clause))) return null;
+      either ||= japanese && !over && bare === 1;
       said.push({ say: "no", text: no, line: TIME.test(clause) });
       [open, bare] = [!over && !japanese, 0];
       continue;
@@ -154,7 +162,7 @@ export function readClauses(text: string, japanese: boolean, refuses: (clause: s
       continue;
     }
     const want = find(shapes.want);
-    if (!want) return null;
+    if (!want || either) return null;
     const asked = Boolean(want.ask || want.end?.trim() || want.when?.trim() || MANY.test(want.want!.replace(letters, "")));
     // "No rice, udon": the udon may be turned down too.
     if (open && !(want.ask || want.when?.trim() || MANY.test(want.want!.replace(letters, "")))) return null;

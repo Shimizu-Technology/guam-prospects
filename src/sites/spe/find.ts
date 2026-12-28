@@ -1761,7 +1761,7 @@ function settled(typed: string): string {
     return tail && goodsIn(rest).length && !goodsIn(name).length && !DICTIONARY.has(squeeze(name)) ? rest : text;
   };
   typed = typed.replace(/(味噌|みそ)\s*[（(]\s*([白赤]|合わせ|米|麦|八丁|西京)(?:味噌|みそ)?\s*[）)]/g, "$2$1").replace(/(醤油|しょうゆ)\s*[（(]\s*(濃口|薄口|こいくち|うすくち)\s*[）)]/g, "$2$1");
-  typed = typed.replace(/^\s*no (?:problem|worries|rush|hurry|prob)\b[\s,.!;-]*(?=\S)/i, "").replace(/パスし(?:ます|て(?:ください|下さい)?|たいです)/g, "不要");
+  typed = typed.replace(/^\s*no (?:problem|worries|rush|hurry|prob)\b[\s,.!;-]*(?=\S)/i, "").replace(/(?:は|を)(?:抜か|外さ|除か|やめ|キャンセルし)ないで(?:ください|下さい)?/g, "をお願いします").replace(/パスし(?:ます|て(?:ください|下さい)?|たいです)/g, "不要");
   let text = drop(typed, signature(typed) || (SIGNED_NAME.exec(typed)?.[0] ?? ""));
   if (isJapanese(text)) text = drop(text, SIGNED_JA.exec(text)?.[0] ?? "");
   text = text.replace(ADDRESS, (said) => (goodsIn(said).length ? said : ""));
@@ -1773,6 +1773,7 @@ function settled(typed: string): string {
     .replace(/\byou guys\b/gi, "you").replace(/\bsend over\b/gi, "send").replace(/\ba couple(?: of)?(?= (?:cases?|cs|box(?:es)?|bags?|packs?)\b)/gi, "2").replace(/\b(tomorrow|this|today) (?:morning|afternoon|evening)\b/gi, "$1")
     // "Rice x3 trays x2", "candy 2 trays 1": trays are ours too, and not how the rice is packed.
     .replace(/(\bx\s?\d+)\s+(?=(?:trays?|containers?|bowls?)\s+x\s?\d)/gi, "$1, ").replace(/(?<=[a-z]\s+)(\d+)\s+(?=(?:trays?|containers?|bowls?)\s+\d+\s*(?:$|[a-z]))/gi, "$1, ");
+  text = text.replace(/\b86(?:['’]?d)? the (?=[a-z])/gi, "cancel the ");
   const starts = (next: string) => goodsIn(next.split(/[,;.!\n、。]/)[0]!.split(/\s+/).slice(0, 4).join(" ")).length > 0 && !/^\s*(?:off|out|away|back|from|to|in|on|at|up|it|them)\b/i.test(next);
   // "Hold rice" on an order takes it off. "Hold rice for me" doesn't.
   if (refuses(text) || /^\W*hold\b/i.test(text.replace(HELLO, ""))) text = text.replace(HELLO, "") || text;
@@ -1904,7 +1905,8 @@ function plainOrder(typed: string): Result | null {
     const stop: Result | null = apart.has(no) ? { found: [], other: { topic: "general", text: typed }, left: true, no: true } : null;
     if ((ALLERGEN.test(word(no)) || (!lines(no).length && !no.alcohol && kitFood(no.words[0]!))) && !apart.has(no)) return null;
     // Who makes it and how it tastes aren't on a card.
-    if (no.brand || no.words.some((name) => NAMED.has(name) || MAKERS.has(name)) || /^(?:sweet|spicy|salty|hot|mild)$/i.test(word(no))) return stop;
+    if (no.brand || no.words.some((name) => NAMED.has(name) || MAKERS.has(name))) return stop;
+    if (/^(?:sweet|spicy|salty|hot|mild)$/i.test(word(no))) return null;
     for (const one of wanted) {
       if (!apart.has(no) && mayBeIn(word(one), word(no))) return null;
       // "Frozen tuna, no tuna", "udon, no noodles": no card is one without the other.
