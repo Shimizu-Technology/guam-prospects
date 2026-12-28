@@ -142,6 +142,61 @@ if (!search("cutting boards red and green no blue").found.length) wrong.push("cu
 check("can opener blade only not the whole opener", [/^Can opener blade/], [/^Can opener(?! blade)/]);
 if (!/“short”/.test(check("need tongs for the buffet, not the short ones", [/^Tong/], []).say ?? "")) wrong.push("tongs, not the short ones: doesn't say short isn't listed");
 
+/* A no goes on through every "or", "nor", "and" and comma, whichever is said first, until something is wanted. */
+const REFUSED = [
+  ["cups", ["foam cups", /^Styrofoam cup/], ["paper cups", /^Paper cup/], ["clear cups", /^Clear plastic cup/]],
+  ["gloves", ["vinyl gloves", /vinyl/i], ["latex gloves", /latex/i], ["nitrile gloves", /nitrile/i]],
+  ["forks", ["plastic forks", /^Plastic fork/], ["wooden forks", /^Wooden fork/], ["salad forks", /^Salad fork/]],
+  ["cups", ["8 oz cups", /cup\b.*\| 8 oz/i], ["12 oz cups", /cup\b.*\| 12(?: oz|–)/i], ["16 oz cups", /cup\b.*\| 16 oz/i]],
+  ["trash bags", ["33 gal trash bags", /\| 33 gal/], ["45 gal trash bags", /\| 45 gal/], ["55 gal trash bags", /\| 55 gal/]],
+  ["plates", ["6 inch plates", /plate.*\| 6″/i], ["9 inch plates", /plate.*\| 9″/i], ["7 inch plates", /plate.*\| 7″/i]],
+  ["straws", ["black straws", /straw.*black/i], ["white straws", /straw.*white/i], ["red straws", /straw.*\bred\b/i]],
+  ["trash bags", ["black trash bags", /^Trash bag.*black/], ["clear trash bags", /^Trash bag, clear/], ["natural trash bags", /^Trash bag.*natural/]],
+  ["knives", ["steak knives", /steak knife/i], ["bread knives", /^Bread knife/], ["paring knives", /^Paring knife/]],
+  ["glasses", ["wine glasses", /wine/i], ["shot glasses", /^Shot glass/], ["juice glasses", /^Juice glass/]],
+  ["lids", ["dome lids", /^Dome lid/], ["flat lids", /^Flat lid/], ["sipper lids", /sipper/i]],
+  ["mop heads", ["forks", /\bfork\b/i], ["spoons", /\bspoon\b/i], ["trash bags", /^Trash bag/]],
+];
+const NOS = ["no", "dont need", "without", "except", "skip", "we dont want", "not", "don't need any"];
+const JOINED = [" or ", " and ", " nor ", ", "];
+let at = 0;
+for (const [kind, one, two, three] of REFUSED)
+  for (const list of [[one, two], [two, one], [one, two, three], [three, one, two]])
+    for (const join of JOINED) {
+      const no = NOS[(at += 1) % NOS.length];
+      const said = list.length === 2 || at % 2 ? list.map(([name]) => name).join(join) : `${list[0][0]}, ${list[1][0]}${join === ", " ? " or " : join}${list[2][0]}`;
+      const off = list.map(([, row]) => row);
+      const napkins = [/napkin/i];
+      check(`${no} ${said}`, [], off);
+      const [query, must] = [
+        [`napkins, ${no} ${said}`, napkins], [`${no} ${said}, need napkins`, napkins], [`${kind}, ${no} ${said}`, []], [`${no} ${said}, 2 cs napkins`, napkins],
+        [`${no} ${said} but i want napkins`, napkins], [`${no} ${said}, just napkins`, napkins], [`${no} ${said} also napkins`, napkins], [`${no} ${said} plus napkins`, napkins],
+      ][(at * 3) % 8];
+      check(query, must, off);
+    }
+for (const [query, must, not] of [
+  ["no foam cups or paper cups", [/^Clear plastic cup/], [/^Styrofoam cup/, /^Paper cup/]], ["no paper cups or foam cups", [/^Clear plastic cup/], [/^Styrofoam cup/, /^Paper cup/]],
+  ["cups but no foam cups or paper cups", [/^Clear plastic cup/], [/^Styrofoam cup/, /^Paper cup/]], ["napkins, no foam cups or paper cups", [/napkin/i], [/^Styrofoam cup/, /^Paper cup/]],
+  ["no foam cups and paper cups", [/^Clear plastic cup/], [/^Styrofoam cup/, /^Paper cup/]], ["no vinyl gloves or latex gloves", [/nitrile/i], [/vinyl/i, /latex/i]],
+  ["no 8 oz cups or 12 oz cups", [/\| 16 oz/], [/\| 8 oz/, /\| 12/]], ["no foam cups or paper cups, just clear cups", [/^Clear plastic cup/], [/^Styrofoam cup/, /^Paper cup/]],
+  ["we dont want vinyl gloves or latex gloves, only nitrile", [/nitrile/i], [/vinyl/i, /latex/i]], ["no forks, tongs instead", [/^Tong/], [/fork/i]], ["12 oz cups no lids, napkins", [/^Paper cup/, /napkin/i], [/^Dome lid/]],
+]) check(query, must, not);
+for (const [query, must, not] of [
+  ["we dont need any foam plates or paper plates, send bagasse", [/plate, bagasse/], [/foam/i, /^Paper plate/]], ["no small gloves or large gloves", [/GN103-BM/], [/GN103-BL/, /Vinyl-L/, /77872/]],
+  ["gloves, no small gloves or xl gloves, 4 boxes", [/Vinyl-L/], [/GL1019/, /GV1006/]], ["skip the straw-less lids and dome lids for the 16 oz clear cups", [/^Clear plastic cup.*16/, /^Flat lid/], [SIPPER, /^Dome lid/]],
+  ["trash bags 33 gal, except black bags or clear bags", [/natural.*33 gal/], [/black/, /clear/, /45 gal/]], ["no toilet paper or paper towels or napkins, just gloves", [/gloves/i], [/toilet/i, /towel/i, /napkin/i]],
+  ["cutting boards without blue boards, red boards or green boards", [/^Cutting board/], [/PER1218M[GBR]/]], ["i dont want steak knives nor paring knives nor bread knives, need chef knives", [/^Chef/], [/steak/i, /paring/i, /bread/i]],
+  ["no hinged foam containers or hinged plastic containers, only bagasse", [/bagasse/], [/foam/i, /plastic/i]], ["3 cs napkins, skip beverage napkins and dinner napkins", [/^Dispenser napkin/], [/^Beverage/, /^Dinner/]],
+  ["no wooden spoons and plastic spoons thanks", [/^Spoon, Regal/], [/wooden/i, /plastic/i]], ["no poly gloves or latex gloves for us, nitrile gloves please", [/nitrile/i], [/^Poly/, /latex/i]],
+  ["hi balls and pint glasses, no wine glasses or shot glasses", [/^Hi-Ball/, /^Pint/], [/wine/i, /^Shot/]], ["no 2 oz portion cups or 4 oz portion cups, 1 oz only", [/^Portion cup.*\| 1 oz/], [/\| 2 oz/, /\| 4 oz/]],
+  ["no black straws, white straws or red straws", [/^Flexible straw/], [/black/i, /white/i, /\bred\b/i]], ["drop the cotton mop heads and rayon mop heads, plus 2 mop handles", [/mop handle/i], [/mop head/i]],
+  ["no full size pans or half pans, need 1/3 pans", [/^Steam table pan/], [/88002|88122/]], ["no white paper bags & brown paper bags, 1 cs t-shirt bags", [/^T-shirt bag/], [/paper bag/i]],
+  ["paper cups without 8 oz cups or 12 oz cups or 16 oz cups", [/\| 20 oz/], [/\| (?:8|12|16) oz/]], ["dont send dome lids or flat lids. need 98mm sipper lids", [SIPPER], [/^Dome lid/, /^Flat lid/]],
+  ["no forks or knives but i do want spoons", [/spoon/i], [/fork/i, /knife/i]], ["no wine glasses or shot glasses, 1 dz mugs", [/mug/i], [/wine/i, /^Shot/]],
+]) check(query, must, not);
+for (const query of ["no forks or spoons", "no forks, spoons and knives", "skip the gloves or napkins", "no foam cups or paper cups, napkins"]) check(query, [], [/./]);
+for (const [query, title] of [["napkins, no foam cups or paper cups", "Napkins, no foam cups or paper cups"], ["no foam cups or paper cups", "Cups, no foam or paper"]]) if (heading(search(query), "").replace(/: \d+ items?$/, "") !== title) wrong.push(`${query}: headed "${heading(search(query), "")}"`);
+
 /* Leaving something out of a heading says the thing once. */
 for (const [query, title] of [
   ["plates without dividers", "Plates, no dividers"], ["vinyl gloves no small", "Vinyl gloves, no small"], ["paper cups no 24 oz", "Paper cups, no 24 oz"], ["clear cups no 12 oz", "Clear cups, no 12 oz"],

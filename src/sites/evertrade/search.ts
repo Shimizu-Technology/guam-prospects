@@ -2810,9 +2810,15 @@ const searchText = (query: string, group: string): Answer => {
 export const search = (query: string, group = ""): Answer => {
   looksLeft = 60;
   LOOKED.clear();
-  const { text, each, joined, gone, swaps, asks, instead, aside, nothing } = settled(query, WORDS);
+  const { text, each, joined, gone, swaps, asks, instead, aside, nothing, off } = settled(query, WORDS);
   if (nothing) return { ...none(read(query)), raw: query.trim(), head: CANT_TELL, left: true };
   let answer = justThese(text, group) ?? justLids(text, group) ?? searchText(text, group);
+  // "No wine glasses or shot glasses, 1 dz mugs": what's wanted, said first, is easier to read.
+  const [, nos, wish] = off && !some(answer) && !answer.parts ? (/^((?:no [^,;\n]+, )+)(?!no\b)(?:(?:i |we )?(?:just|only|need|want) )?(.+)$/i.exec(text.trim()) ?? []) : [];
+  if (nos && wish) {
+    const turned = searchText(`${wish.replace(/[\s.!]+$/, "")}, ${nos.replace(/, $/, "")}`, group);
+    if (some(turned) && !turned.unclear) answer = { ...turned, raw: answer.raw };
+  }
   // "Tumblers, no portion cups": two kinds of cup, and only the rows of the second go.
   const apart = !instead && !some(answer) && !answer.parts ? /^([^,;\n]+?),? (?:no|not) ([a-z][a-z -]+)$/i.exec(text.trim()) : null;
   if (apart && / /.test(apart[2]!) && !/wrap/i.test(apart[2]!) && [apart[1]!, apart[2]!].every((one) => one.split(" ").some((word) => KIND.test(single(word.toLowerCase()))))) {
@@ -2833,6 +2839,7 @@ export const search = (query: string, group = ""): Answer => {
   if (codes.length) answer = noCodes(answer, codes) ?? { ...none(read(query)), raw: query.trim(), head: CANT_TELL, left: true };
   if (gone && !answer.parts && some(answer) && !answer.title) answer = { ...answer, title: resultsFor(query.trim()) };
   if (joined && answer.parts) answer = { ...answer, parts: answer.parts.map((part) => ({ ...part, title: joined.reduce((title, [one, all]) => (title.endsWith(one) ? title.slice(0, -one.length) + all : title), part.title) })) };
+  if (off && answer.title && !answer.parts) answer = { ...answer, title: allOff(answer.title, off, query) };
   if (each) answer = eachSays(answer, each);
   return inPlainWords(madeOfIt(answer), query);
 };
@@ -2860,6 +2867,16 @@ function justThese(text: string, group: string): Answer | undefined {
   if (!every) return undefined;
   if (kept.size === gone.size) return { ...none(read(text)), raw: text.trim(), head: CANT_TELL, left: true };
   return { ...searchText(just, group), raw: text.trim(), title: resultsFor(text.trim()) };
+}
+/** "Napkins, no foam cups or paper cups" says it better than "Napkins, no foam or cups". What's turned down has a name of its own there. */
+function allOff(title: string, off: string[], typed: string): string {
+  const [name] = title.split(/, (?=no|not)/);
+  const last = (one: string) => single(one.toLowerCase().split(/\s+/).at(-1)!);
+  const named = name!.toLowerCase().split(/\s+/).map(single);
+  if (!/, (?:no|not) /.test(title) || off.every((one) => named.includes(last(one)))) return title;
+  const nos = typed.match(/\b(?:no|not|nor|without|except|skip|minus|(?:do |does )?n['’]?t|dont)\b|n['’]t\b/gi)?.length ?? 0;
+  const said = `${name}, no ${off.length > 1 ? `${off.slice(0, -1).join(", ")} or ${off.at(-1)}` : off[0]}`;
+  return nos === 1 && said.length < 90 ? said : (resultsFor(typed.trim()) ?? title);
 }
 /** What's typed is what's sent and what a heading quotes, not the way it was put here. */
 const asSaid = (answer: Answer, typed: string, text: string): Answer => ({

@@ -15,7 +15,7 @@ const SPELLED: [RegExp, string][] = [
   [/\bsipper lids? (?:with )?(?:no|not|without|w\/o|minus)(?: (?:a|the|any))? straws?(?! holes?)\b/gi, "straw-less sipper lids"],
   [/\b(?:no|non)[- ]straws? sipper lids?\b/gi, "straw-less sipper lids"],
   [/\bcellophane\b(?! (?:wrap|roll|film)s?\s*(?:$|[,.;]))/gi, "cello"],
-  [/\b(?:hi|high)[- ]?ball\b/gi, "hi-ball"],
+  [/\b(?:hi|high)[- ]?ball(?=s?\b)/gi, "hi-ball"],
   [/\binter-?folded\b(?= napkins?)/gi, "interfold"],
   [/\bsee[- ]thr(?:u|ough)\b/gi, "clear"],
   [/\bheavyduty\b/gi, "heavy duty"],
@@ -112,6 +112,8 @@ export interface Settled {
   gone?: string[];
   /** What goes when something else comes in its place: "swap in gloves for the napkins". */
   instead?: string[];
+  /** Each thing one no was carried over, for the heading: "foam cups", "paper cups". */
+  off?: string[];
   /** Turned down, and never on this list: "SJ91, no milk". */
   aside?: string;
   /** "How come there's no tongs": what they want, and a question about it. */
@@ -230,6 +232,62 @@ const ALSO_NO: [RegExp, string][] = [
   [/\((?:x|minus) (?=[a-z\d][^()]*\))([^()]*)\)/gi, "no $1"],
   [/(?<=\b(?:no|not|without|except) [^,;.\n]{2,40}?)[ ,]+(?:or|nor|and) any(?:thing)?(?: (?:other|else|more))?(?: (?:with|made (?:of|from|with)|in))?(?: any)? (?=[a-z\d])/gi, " or "],
 ];
+/** A no to one thing, up to where the sentence turns: "no foam cups or paper cups, just clear cups". */
+const TURNED_DOWN = /(?<!\b(?:if|why|say|says|said|there['’]?s|there is|there are|have|has|got) )(?<![\w'’-])(?:(?:we |i |they )?(?:(?:do not|don['’]?t|does not|doesn['’]?t) (?:really )?(?:need|want|use|like|send|order|get|bring|include|give)|(?:would not|wouldn['’]?t|will not|won['’]?t) (?:need|want|take))(?: (?:us|me))?|no|not|without|w\/o|with ?out|except(?:ing)?(?: for)?|excluding|exclude|skip|avoid|minus|omit|cancel|drop|leave out|other than)(?: (?:any|the|those|these|more))? (?!(?:than|sure|only|just|more|less|need|rush|problem|hurry|worries|later|matter|too|so|that|this|if|until|before|after|over|under|bigger|smaller|larger|to)\b)/gi;
+/** Where the no stops and something wanted starts. */
+const NEW_WISH = /^(?:(?:but|and|so|or|then|,)? ?)*(?:just|only|need|want|get|send|give|order|bring|looking|i|we|i['’]?(?:d|ll|m)|we['’]?(?:d|ll|re)|also|plus|instead|please|pls|can|could|do|are|is|yes|rather|give|make|use|take|try|show|if|because|cause|cuz|since|for|with|but|have|has|\d+ ?(?:cs|cases?|ctns?|cartons?|bx|boxes|dz|doz|dozens?|packs?|pks?|rolls?|sleeves?|pcs?|pieces?|ea|each|x)|x ?\d+|a (?:case|box|couple|few|dozen)|some|(?:one|two|three|four|five|six|ten) (?:cs|cases?|boxes|packs?|dozen|rolls?|sleeves?))\b/i;
+/** "No foam cups or paper cups" is no foam cups and no paper cups. The no goes on through every "or", "and" and comma. */
+function carried(text: string, words: Words, off: string[]): string {
+  const noun = (said: string) => (/\b(?:toilet|parchment|deli|wax|butcher|tissue) paper$/i.test(said.trim()) ? "paper" : wordsOf(said).reverse().find((word) => words.kind(word)));
+  let out = "";
+  let from = 0;
+  for (const lead of text.matchAll(TURNED_DOWN)) {
+    if (lead.index < from) continue;
+    const start = lead.index + lead[0].length;
+    const refused: string[] = [];
+    let at = start;
+    let end = start;
+    let comma = false;
+    const onLine = Boolean(noun(/[^,;.:\n]*$/.exec(text.slice(0, lead.index))![0]));
+    for (;;) {
+      const next = /^(.*?)(?=\s*(?:[,.;:!?()\n]|$)|\s+(?:or|nor|and|but|just|only|also|plus|instead|please|pls|thanks|we|i|need|want|for|if|because)\b|\s*&|\s+[-–—]\s)/i.exec(text.slice(at))?.[1] ?? "";
+      if (!next.trim() || /\b(?:no|not|with|without|except|w\/)\b/i.test(next)) break;
+      // "No forks, tongs instead": the tongs are what they'd like.
+      if (refused.length && /^\s*(?:instead|only)\b/i.test(text.slice(at + next.length))) break;
+      // "12 oz cups no lids, napkins": the no is about the cups, and the comma ends their line.
+      if (comma && onLine && !refused.some((one) => noun(one) === noun(next)) && !/^[^;.\n]*?\s(?:or|nor)\s/i.test(text.slice(at))) break;
+      refused.push(next.trim());
+      end = at + next.length;
+      const join = /^(?:\s*,\s*(?:and |or |nor )?|\s+(?:or|nor|and)\s+|\s*&\s*)(?:(?:any|the|those|these)(?: other)? )?/i.exec(text.slice(end));
+      if (!join || NEW_WISH.test(text.slice(end + join[0].length))) break;
+      at = end + join[0].length;
+      comma = /^\s*,\s*$/.test(join[0]);
+      // "No 12 oz and foam cups no 16 oz": the second has a no of its own.
+      if (/^[^,;.\n]*?\s(?:no|not|without)\b/i.test(text.slice(at).split(/\s(?:or|nor|and)\s/i)[0]!)) break;
+    }
+    const named = refused.filter(noun);
+    if (named.length < 2 || !noun(refused[0]!) && !named.length) continue;
+    const each = refused.map((one, i) => (noun(one) ? one : `${one} ${noun(refused.slice(i + 1).find(noun) ?? "") ?? noun([...refused.slice(0, i)].reverse().find(noun) ?? "") ?? ""}`.trim()));
+    const before = text.slice(from, lead.index).replace(/[\s,]*(?:\b(?:but|and))?[\s,]*$/i, "");
+    off.push(...each);
+    const after = text.slice(end).replace(/^\s+for (?:us|me)\b/i, "").replace(/^[\s,]*(?:(?:but|and|also|plus|so)\s+)*(?=[a-z\d])/i, "");
+    // "Skip the dome lids and flat lids for the 16 oz cups": it's lids for those cups they want.
+    const cups = each.every((one) => /\blids?$/i.test(one)) && !before.trim() ? /^for ((?:the |my |our )?[^,;.\n]+)$/i.exec(after.trim()) : null;
+    if (cups && noun(cups[1]!)) return `lids for ${cups[1]!}, ${each.map((one) => `no ${one}`).join(", ")}`;
+    out += `${before}${before.trim() && !/[,;.:\n]\s*$/.test(before) ? ", " : before.trim() ? " " : ""}${each.map((one) => `no ${one}`).join(", ")}${/^for\b/i.test(after) ? " " : /^[a-z\d]/i.test(after) ? ", " : ""}`;
+    from = text.length - after.length;
+  }
+  return out + text.slice(from);
+}
+/** "No full size pans, need 1/3 pans": one row holds every size of pan, so it's the size that's turned down. */
+function pansOff(text: string, words: Words): string {
+  const PANS = new RegExp(`\\b(no|not) (?:the |any )?(${PART})(?: (?:steam table|hotel))? pans?\\b(?!\\s*(?:lids?|covers?|liners?))`, "gi");
+  const rest = text.replace(PANS, " ");
+  if (rest === text) return text;
+  const bare = text.replace(PANS, "$1 $2");
+  if (/\bpans?\b/i.test(rest)) return bare;
+  return oursIn(rest, words) ? rest.replace(/(?:\s*,)+\s*/g, ", ").replace(/^[\s,]+|[\s,]+$/g, "") : `pans, ${bare}`;
+}
 /** "No milk this week" is a no to milk, whichever week it is. */
 const NOT_THIS_WEEK = /\b(no (?!rush\b|need\b)[a-z][a-z -]{2,30}?) (?:this (?:week|time|order|month)|today|for now|right now)(?=\s*(?:$|[,.;\n)]))/gi;
 
@@ -274,6 +332,8 @@ export function settled(typed: string, words: Words): Settled {
   if (wants && (words.code(wants[1]!) || wordsOf(wants[1]!).some((word) => words.kind(word)))) return { ...settled(wants[1]!, words), asks: true };
   if (/\b(?:no|not|never|n|da|dis|sum|don['’]?t)\b/i.test(text)) for (const [said, put] of BESIDE) text = text.replace(said, put);
   text = swapped(thisTime(notToday(text, words, instead), words).replace(NOT_THIS_WEEK, "$1"), words, instead);
+  const off: string[] = [];
+  text = pansOff(carried(text, words, off), words);
   // "SJ91, no milk": a code, and a no to something this list never had.
   const beside = /^([^\n]*?[a-z\d])[,;.]? (?:and |but )?(?:no|skip the|without) ([a-z]{3,}(?: [a-z]{3,})?)[\s.!]*$/i.exec(text);
   const aside = beside && beside[1]!.split(/[,;]\s*/).every((one) => words.code(one.replace(COUNTED, ""))) && !oursIn(beside[2]!, words) && !words.tells(wordsOf(beside[2]!)[0]!) ? beside[2]! : undefined;
@@ -305,7 +365,7 @@ export function settled(typed: string, words: Words): Settled {
   const codes = [...(coded.gone ?? []), ...instead.filter((one) => words.code(one))];
   const things = instead.filter((one) => !words.code(one));
   const order = forEachLine(coded.text, words);
-  return { text: order.text, ...(codes.length && { gone: codes }), ...(things.length && { instead: things }), ...(aside && { aside }), ...(swaps.length && { swaps }), ...(joined.length && { joined }), ...(order.each && { each: order.each }) };
+  return { text: order.text, ...(codes.length && { gone: codes }), ...(things.length && { instead: things }), ...(aside && { aside }), ...(off.length > 1 && { off }), ...(swaps.length && { swaps }), ...(joined.length && { joined }), ...(order.each && { each: order.each }) };
 }
 /** A code turned down beside the rest of an order is taken out of it, where nothing can take it for "number 88122". */
 function codesOut(text: string, words: Words): { text: string; gone?: string[] } {
