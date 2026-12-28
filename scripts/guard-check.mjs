@@ -241,6 +241,10 @@ const CASES = {
   "my customers hate taro but love matcha": [["Taro"], ["Matcha"]],
   "taro, monday doesn't work for us": [[], ["Taro"]],
   "i hate running out of taro": [[], ["Taro"]],
+  "gloves not from korea": [["Rubber gloves, KOREAN"], ["Rubber gloves, Malaysia"]],
+  "soy sauce not japanese": [["Soy sauce Kikkoman (JAPAN)"], ["Soy sauce (USA)"]],
+  "pork belly not polish": [["Pork belly rind-on POLAND"], ["Pork belly rind-on"]],
+  "rice, not from thailand": [["Rice jasmine Thai fragrant"], ["Rice calrose"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
