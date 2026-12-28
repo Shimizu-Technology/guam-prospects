@@ -112,11 +112,11 @@ export const holds = (p: Product, word: string): boolean => {
 };
 /** The same, without the facility: a choice of flavor isn't about where it's made. */
 export const tastes = (p: Product, word: string): boolean => p.warns.foods.includes(foodOf(word)) || says(everything(p), foodOf(word));
-/** Pages that say what it tastes of, not what's in it. */
-const NOTES = new Set("kona-fancy jamaican-blue-mountain french-roast-dark-italian colombian-supremo decaf-colombian-supremo lavazza-gran-espresso lavazza-super-crema organic-breakfast taro".split(" "));
-/** "Roasted hazelnut", when its page has the food as a tasting note and nowhere else. */
-export const tastingNote = (p: Product, food: string): string | undefined => {
-  if (!NOTES.has(p.id) || says(fold([p.name, INGREDIENTS.get(p.id), p.warns.lists].filter(Boolean).join(" , ")), foodOf(food))) return undefined;
+/** What someone may not be able to have. Said on a page any way at all, it's treated as in the item. */
+const ALLERGEN = /^(?:nut|peanut|milk|soy|egg|wheat|gluten|coconut)$/;
+/** "Roasted hazelnut", when its page only describes it that way: it isn't in the name or among the ingredients. */
+export const onlyDescribed = (p: Product, food: string): string | undefined => {
+  if (ALLERGEN.test(foodOf(food)) || says(fold([p.name, INGREDIENTS.get(p.id), p.warns.lists].filter(Boolean).join(" , ")), foodOf(food))) return undefined;
   return pieces(MENTIONS.get(p.id) ?? "").find((piece) => says(fold(piece), foodOf(food)));
 };
 /** Is this very word on its page? */
@@ -163,7 +163,7 @@ export function printedFact(p: Product, foods: string[]): string | undefined {
   const found = [...new Set(pieces(INGREDIENTS.get(p.id) ?? "").filter((piece) => kinds.some((food) => says(fold(piece), food))).map(lower))];
   if (found.length > 0) return `lists ${listed(found.slice(0, 3))}`;
   const said = pieces(MENTIONS.get(p.id) ?? "").filter((piece) => kinds.some((food) => says(fold(piece), food)));
-  return said.length > 0 ? `page mentions ${listed(said)}` : undefined;
+  return said.length > 0 ? `page mentions ${listed(said)}${p.layer === "coffee" ? ` as ${said.length > 1 ? "tasting notes" : "a tasting note"}` : ""}` : undefined;
 }
 
 /** Every word on a label, so a "no" in front of one is never read as a misspelled flavor. */

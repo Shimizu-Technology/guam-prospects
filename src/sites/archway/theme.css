@@ -1190,6 +1190,12 @@ html:has([data-site="archway"] .tbs-drink) {
     font-weight: 600;
     overflow-wrap: anywhere;
   }
+  .tbs-described .tbs-inline {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-align: left;
+  }
   .tbs-unsaid {
     margin-top: 28px;
     font-size: 1.125rem;

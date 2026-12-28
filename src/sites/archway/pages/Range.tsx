@@ -25,8 +25,8 @@ const alsoAsk = (missing: string[]) => {
   return parts.every((part) => A_THING.test(part)) ? `Ask us about ${parts.join(", ").replace(/, (?=[^,]*$)/, " and ")}.` : `Also in your question: ${parts.join(", ")}.`;
 };
 
-/** `q` is what they typed, for the message. `closest` when this isn't quite it. `note` is what its page has that they'd rather not. */
-function Row({ p, branded, q = "", closest, note }: { p: Product; branded?: boolean; q?: string; closest?: boolean; note?: string }) {
+/** `q` is what they typed, for the message. `closest` when this isn't quite it. */
+function Row({ p, branded, q = "", closest }: { p: Product; branded?: boolean; q?: string; closest?: boolean }) {
   const ask = useAsk();
   return (
     <li>
@@ -35,7 +35,7 @@ function Row({ p, branded, q = "", closest, note }: { p: Product; branded?: bool
         <span className="tbs-row-pack">
           {(branded || (p.group !== p.brand && p.layer !== "syrup")) && <b>{p.brand}</b>}
           {(p.pack || branded) && <span>{p.pack || "Ask for sizes"}</span>}
-          {[...(note ? [note] : []), ...warnings(p)].map((line) => (
+          {warnings(p).map((line) => (
             <span key={line} className="tbs-row-warn">
               {line}
             </span>
@@ -45,6 +45,19 @@ function Row({ p, branded, q = "", closest, note }: { p: Product; branded?: bool
       </button>
     </li>
   );
+}
+
+/** Items they named whose pages mention a flavor they don't want. Not in the list, and still one tap from asking. `said` is a heading that has the line already. */
+function Described({ items, q, said = "" }: { items: NonNullable<Found["described"]>; q: string; said?: string }) {
+  const ask = useAsk();
+  return items.map(([p, line]) => (
+    <p key={p.id} className="tbs-also tbs-described">
+      {!said.includes(line) && line}{" "}
+      <button type="button" className="tbs-inline" onClick={() => ask(askProduct(p, q))}>
+        Ask about {p.name}
+      </button>
+    </p>
+  ));
 }
 
 /** What a sentence we may have misread shows: no name, no count and no kind. */
@@ -68,9 +81,8 @@ function answerTo(search: { find: (q: string) => Found }, q: string): Found {
 const unsized = (items: Product[], group: string) => items.filter((p) => p.group === group).every((p) => !p.pack);
 
 type Close = (p: Product) => boolean;
-type Beside = Found["beside"];
 
-function LayerList({ layer, items, q, top, close, beside, onAll }: { layer: Layer; items: Product[]; q: string; top?: Product; close: Close; beside?: Beside; onAll?: () => void }) {
+function LayerList({ layer, items, q, top, close, onAll }: { layer: Layer; items: Product[]; q: string; top?: Product; close: Close; onAll?: () => void }) {
   const present = [...new Set(items.map((p) => p.group))];
   // The group with the item they named comes first.
   const groups = (layer.groups ?? present).filter((g) => present.includes(g)).sort((a, b) => Number(b === top?.group) - Number(a === top?.group));
@@ -102,7 +114,7 @@ function LayerList({ layer, items, q, top, close, beside, onAll }: { layer: Laye
             {items
               .filter((p) => p.group === g)
               .map((p) => (
-                <Row key={p.id} p={p} q={q} closest={close(p)} note={beside?.get(p)} />
+                <Row key={p.id} p={p} q={q} closest={close(p)} />
               ))}
           </ul>
         </div>
@@ -112,14 +124,14 @@ function LayerList({ layer, items, q, top, close, beside, onAll }: { layer: Laye
 }
 
 /** Close to what they asked for, but not it: under its own heading, and never in the count. */
-function Related({ items, q, title, close, beside }: { items: Product[]; q: string; title: string; close: Close; beside?: Beside }) {
+function Related({ items, q, title, close }: { items: Product[]; q: string; title: string; close: Close }) {
   return (
     <section className="tbs-related" aria-labelledby="list-related">
       <h2 id="list-related">{title}</h2>
       <div className="tbs-group">
         <ul>
           {items.map((p) => (
-            <Row key={p.id} p={p} branded q={q} closest={close(p)} note={beside?.get(p)} />
+            <Row key={p.id} p={p} branded q={q} closest={close(p)} />
           ))}
         </ul>
       </div>
@@ -239,7 +251,7 @@ export function RangePage() {
   }, [q]);
   const midword = rested !== q && answer.unsure?.length === 1 && typed.toLowerCase().endsWith(answer.unsure[0]!);
   const unsure = answer.unsure !== undefined && opened !== q && !midword;
-  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], none = [], respelled = [], unsized = [], careful, unroasted, byName, named, beside, sure = false } = unsure ? UNSURE : opened === q && answer.shown ? answer.shown : answer;
+  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], none = [], respelled = [], unsized = [], careful, unroasted, byName, named, described = [], sure = false } = unsure ? UNSURE : opened === q && answer.shown ? answer.shown : answer;
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const close = layer ? related.filter((p) => p.layer === layer.id) : related;
@@ -285,7 +297,7 @@ export function RangePage() {
   // Whenever the list isn't the whole answer, the first thing under the search is a way to send it.
   const box = q !== "" && answer !== LOADING && ((onlyAsk && !heading) || (items.length === 0 && leads.length === 0) || partners.length > 0 || (!understood && !sure)) && (onlyAsk || !leads.some((lead) => lead.ask?.question === q));
   // Whatever was left out, not found or not checked, one tap still sends the whole question.
-  const partly = left.length + none.length + missing.length + notes.length > 0 || careful || unroasted || byName;
+  const partly = left.length + none.length + missing.length + notes.length + described.length > 0 || careful || unroasted || byName;
   // What they named is here, so it's counted. The rest of what they wrote still has its own way to us.
   const ways = !box && (!understood || partly) && q !== "" && !leads.some((lead) => lead.ask?.question === q) ? [askOwn(q), ...leads] : box && onlyAsk ? [] : leads;
   // What's gone from the list, in their words, and only what really is.
@@ -378,6 +390,7 @@ export function RangePage() {
                       Show all {PRODUCTS.length} items
                     </button>
                   )}
+                  <Described items={described} q={q} said={line} />
                 </div>
               )}
               {!box && (
@@ -397,6 +410,7 @@ export function RangePage() {
                   {note}
                 </p>
               ))}
+              {!box && <Described items={described} q={q} said={line} />}
               {missing.length > 0 && <p className="tbs-also">{alsoAsk(missing)}</p>}
               {found.length + close.length > 0 && <p className="tbs-allergy">Allergy or diet? Check with us before you order.</p>}
 
@@ -415,10 +429,10 @@ export function RangePage() {
               )}
               {layers.map((l) => {
                 const inLayer = found.filter((p) => p.layer === l.id);
-                return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} q={q} top={top} close={isClose("items")} beside={beside} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
+                return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} q={q} top={top} close={isClose("items")} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
               })}
 
-              {close.length > 0 && <Related items={close} q={q} title={relatedTitle ?? (items.length > 0 ? "Related" : "Closest")} close={isClose("related")} beside={beside} />}
+              {close.length > 0 && <Related items={close} q={q} title={relatedTitle ?? (items.length > 0 ? "Related" : "Closest")} close={isClose("related")} />}
               {unsaid > 0 && (
                 <p className="tbs-unsaid">
                   {unsaid} {unsaid === 1 ? "item doesn’t list its size" : "items don’t list their sizes"} here.{" "}

@@ -1,7 +1,7 @@
 import { dietRequest, FOODS, putOff, saysNo, signature, spellNo } from "../../kit/diet";
 import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
-import { canLookUp, foodOf, holds, inEnglish, LABEL_WORDS, mentions, noInEnglish, onLabel, printedFact, printsAll, tastes, tastingNote } from "./contents";
+import { canLookUp, foodOf, holds, inEnglish, LABEL_WORDS, mentions, noInEnglish, onLabel, printedFact, printsAll, tastes, onlyDescribed } from "./contents";
 import { passing, passLine, plainOnes } from "./asides";
 import { ASKED, askThis, makerId, type Ask } from "./ask";
 import { LAYERS, MACHINE_BRANDS, PARTNERS, PRODUCTS, type LayerId, type Product } from "./data";
@@ -65,8 +65,8 @@ export interface Found {
   respelled?: [typed: string, as: string][];
   /** With `unsure`: what the parts of it that read plainly on their own match, when any do. The rest may be what they don't want, so it's never shown. */
   shown?: Found;
-  /** Said beside an item they named: its page has what they'd rather not have, as a tasting note. */
-  beside?: Map<Product, string>;
+  /** Items they named whose pages only mention what they'd rather not have, as a flavor or a tasting note. Never listed, but each has its own way to ask. */
+  described?: [Product, line: string][];
   /** Nothing in it could be read as a word: an emoji, or punctuation. */
   unread?: boolean;
 }
@@ -194,6 +194,14 @@ const MAKER_ALIAS = table<string>({ curtis: "Wilbur Curtis", wilbur: "Wilbur Cur
 const makerIn = (all: string[]) =>
   MACHINE_BRANDS.find((name) => tidy(name).every((w) => all.some((t) => t === w || (w.length > 4 && t.length > 4 && t.startsWith(w))))) ?? all.map((w) => MAKER_ALIAS[w]).find(Boolean);
 
+/** Every maker they name. The second has to be there in full: "Turbo Chef oven and an air fryer" is one maker. */
+const makersIn = (all: string[]): string[] => {
+  const first = makerIn(all);
+  const said = ` ${all.join(" ")} `;
+  const at = (name: string) => (said.includes(` ${tidy(name)[0]!} `) ? said.indexOf(tidy(name).join(" ")) : said.length);
+  return first === undefined ? [] : [...new Set([first, ...MACHINE_BRANDS.filter((name) => said.includes(` ${tidy(name).join(" ")} `)), ...all.flatMap((w) => MAKER_ALIAS[w] ?? [])])].sort((a, b) => at(a) - at(b));
+};
+
 const LAYER_WORD = table<LayerId>({
   coffee: "coffee", espresso: "coffee", bean: "coffee", wholebean: "coffee", tea: "tea", smoothie: "smoothie", syrup: "syrup", sauce: "syrup", frappe: "frappe", powder: "frappe", latte: "frappe",
 });
@@ -297,7 +305,7 @@ const MADE_WITH = table<string>({
 
 /** Flavors that aren't on the list. The business does source those. */
 const FLAVORS = words(
-  "blueraspberry lavender rose pumpkin pumpkinspice gingerbread ginger peppermint almond amaretto irishcream cookiescream butterscotch maple cherry lychee guava pinacolada lemon lime orange grape apple pomegranate cranberry blackberry elderflower dragonfruit papaya kiwi ube pandan durian macapuno buko flan tiramisu toffee marshmallow smores eggnog cardamom turmeric tumeric sesame acai yuzu calamansi cucumber basil mochi wintermelon brownie chamoy sangria speculoos horchata jackfruit mangosteen praline chestnut walnut pecan oreo cheesecake custard tres",
+  "blueraspberry lavender rose pumpkin pumpkinspice gingerbread ginger peppermint almond amaretto irishcream cookiescream butterscotch maple cherry lychee guava pinacolada lemon lime orange grape apple pomegranate cranberry blackberry elderflower dragonfruit papaya kiwi ube pandan durian macapuno buko flan tiramisu toffee marshmallow smores eggnog cardamom turmeric tumeric sesame acai yuzu calamansi kalamansi cucumber basil mochi wintermelon brownie chamoy sangria speculoos horchata jackfruit mangosteen praline chestnut walnut pecan oreo cheesecake custard tres",
 );
 /** Other things a café buys or has, listed or not. */
 const NOUNS = words(
@@ -441,13 +449,13 @@ const along = (to: string, typed: string, { item, hash = "" }: { item?: string; 
 
 /** A machine that needs something is a question first. A maker's name on its own is the page first. */
 function machineLeads(typed: string, all: string[], needs: boolean): Lead[] {
-  const maker = makerIn(all);
-  const page: Lead = {
+  const makers = makersIn(all);
+  const pages = (makers.length > 0 ? makers : [undefined]).map((maker): Lead => ({
     title: maker ?? "Machines & service",
     action: maker ? "Quote, service or parts" : "The six makers we sell and service",
     to: along("/archway/machines", typed, { hash: maker && `#${makerId(maker)}` }),
-  };
-  return needs ? [own(typed), page] : [page, own(typed)];
+  }));
+  return needs ? [own(typed), ...pages] : [...pages, own(typed)];
 }
 
 /** The five things the business prints on, by what people call them. A cup is only a cup when it's none of the others. */
@@ -544,7 +552,7 @@ function carried(text: string): string {
   return out.replace(/\0\s*(?:(?:or|and|nor|no)\s+)?/gi, " or ");
 }
 /** An allergy, not a choice of flavor. */
-const ALLERGIC = /allerg|intoleran|sensitiv|reaction|\bhives\b|anaphyla|epipen|\bsick\b(?! of)|celiac|\bsafe\b/i;
+const ALLERGIC = /allerg|intoleran|sensitiv|reaction|\bhives\b|anaphyla|epipen|\bsick\b(?! of)|co?eliac|\bsafe\b/i;
 const BRANDS = [...new Set([...PRODUCTS.map((p) => p.brand), ...PARTNERS, ...MACHINE_BRANDS])];
 const BRAND_STARTS = BRANDS.map((name) => [name, tidy(name).join(" ")] as const);
 /** Enough of a brand to rule it out by: "Dr. Smoothie" by both words, "Lavazza" or "Curtis" by the one. */
@@ -623,8 +631,6 @@ interface Refusal {
   food?: string;
   /** With `food`: a flavor, said with no allergy and no "free". An item whose page lists nothing stays, and it's said that it lists nothing. */
   mild?: boolean;
-  /** With `mild`: they named this one themselves, and its page only has it as a tasting note. So it's here, with that said beside it. */
-  spared?: (p: Product) => boolean;
   /** "Red", with no "dye" after it: nobody can say which they mean. */
   color?: boolean;
   /** Set for a size: "5lb". */
@@ -657,8 +663,8 @@ interface Ruled {
   split: (list: Product[], part?: string) => { left: string[]; none: string[] };
   /** The flavors that a page with no ingredients can't answer for. */
   mild: string[];
-  /** The flavors on the page of an item they named, though they'd rather not have them. */
-  even: (p: Product) => string[];
+  /** Items they named that are out only because their pages mention a flavor they'd rather not have. */
+  described: () => Product[];
   /** The colors that may be a dye. */
   colors: string[];
   /** "No hazelnut vanilla syrup" may be one or two things they don't want. */
@@ -721,7 +727,7 @@ const TURNED_AWAY: RegExp[] = [
   // "Torani yes, sauces no".
   /(?<at>[,;.!\n]\s*)(?<what>[^,;.!?\n]{3,40}?) no(?: (?:please|pls|thanks|thank you|thx|tnx|hi))?\s*(?:[,;.!\n]+\s*|$)/giu,
   // "Taro no, honeydew".
-  /^(?<at>)(?:the )?(?<what>[^,;.!?\n]{3,40}?) no\s*[,;.!\n]+\s*(?=\p{L}{3})/giu,
+  /^(?<at>)(?:the )?(?<what>[^,;.!?\n]{3,40}?) no\s*[,;.!\n]+\s*(?=\p{L}{3}|\d+ (?!per\b|each\b|only\b)\p{L}{2})/giu,
   // "Taro? nah. java chip yes".
   /(?:^|(?<at>[,;.!\n]\s*))(?:the )?(?<what>[^,;.!?\n]{3,40}?)\? ?(?:nah|nope|no thanks?|no|pass)\b\s*(?:[,;.!\n]+\s*|$)/giu,
 ];
@@ -942,7 +948,7 @@ function narrow(one: Refusal, said: string, wanted: string): void {
 
 /** "Coffee, no Lavazza" and "syrup but not hazelnut": what they ruled out is never the answer, however they put it. */
 /** It's this, or its page says so. */
-const has = (one: Refusal, p: Product) => (one.food ? !one.spared?.(p) && ((one.mild ? tastes : holds)(p, one.food) || inOwn(p, one.food)) : one.is(p));
+const has = (one: Refusal, p: Product) => (one.food ? (one.mild ? tastes : holds)(p, one.food) || inOwn(p, one.food) : one.is(p));
 /** "Taro, no vanilla" names Taro. "Matcha, no coconut" names neither of the two. */
 const isNamedIn = (p: Product, heard: string[]) => ((name) => name.length > 0 && name.every((w) => heard.includes(w)))(tokens(p).name.filter((w) => !FILLER.has(w) && !/^(?:syrup|sauce|creme|concentrate)$/.test(w)));
 const MARKS = /[\ue000-\uf8ff]/g;
@@ -1058,17 +1064,10 @@ function ruling(said: string): Ruled {
   // "No decaf coffee" is coffee, and "not green iced tea" is iced tea, when that's all they say they want.
   if (refused.length > 0 && !wants(text)) {
     const sugar = refused.length === 1 && refused[0]!.food === "sugar" && !meant;
-    if (sugar) return { sizes: [], text: "sugar free syrup", out: () => false, left: () => [], foods: () => [], itself: () => false, even: () => [], mild: [], colors: [], unknown: () => false, unroasted: () => false, split: () => ({ left: [], none: [] }), unclear: false };
+    if (sugar) return { sizes: [], text: "sugar free syrup", out: () => false, left: () => [], foods: () => [], itself: () => false, described: () => [], mild: [], colors: [], unknown: () => false, unroasted: () => false, split: () => ({ left: [], none: [] }), unclear: false };
     if (meant) text = `${meant} ${text}`.trim();
   }
   for (const [one, kind] of kinds) narrow(one, kind, text);
-  const theirs = read(text).all;
-  for (const one of refused) {
-    if (!one.mild || !one.food) continue;
-    const { food } = one;
-    one.spared = (p) => !inOwn(p, food) && tastingNote(p, food) !== undefined && isNamedIn(p, theirs);
-    one.is = (p) => has(one, p);
-  }
   const about = (part?: string) => [...new Map((part === undefined ? refused : refused.filter((one) => !beside.includes(one) || part.includes(MARK(beside.indexOf(one))))).map((one) => [one.label, one])).values()];
   const foods = (part?: string) => about(part).flatMap((one) => one.food ?? []);
   return {
@@ -1079,12 +1078,15 @@ function ruling(said: string): Ruled {
     foods,
     itself: (p) => refused.some((one) => !one.brand && (one.food ? inOwn(p, one.food) : one.is(p))),
     mild: [...new Set(refused.flatMap((one) => (one.mild ? [one.food!] : [])))],
-    even: (p) => refused.flatMap((one) => (one.spared?.(p) && holds(p, one.food!) ? [one.food!] : [])),
+    described: () => {
+      const theirs = read(text).all;
+      return PRODUCTS.filter((p) => isNamedIn(p, theirs) && refused.some((one) => has(one, p)) && refused.every((one) => !(one.is(p) || one.unsaid?.(p) || has(one, p)) || (one.mild && !inOwn(p, one.food!) && onlyDescribed(p, one.food!) !== undefined)));
+    },
     colors: refused.flatMap((one) => (one.color ? [one.label] : [])),
     unknown: (p, part) => about(part).some((one) => one.food && !one.mild) && !printsAll(p) && !refused.some((one) => has(one, p)),
     unroasted: (p, part) => about(part).some((one) => one.unsaid?.(p)) && !refused.some((one) => has(one, p)),
     split: (list, part) => {
-      const [left, none] = [true, false].map((is) => about(part).filter((one) => list.some((p) => has(one, p)) === is && (is || !(one.item || (one.mild && (!list.every(printsAll) || list.some((p) => one.spared?.(p)))))))) as [Refusal[], Refusal[]];
+      const [left, none] = [true, false].map((is) => about(part).filter((one) => list.some((p) => has(one, p)) === is && (is || !(one.item || (one.mild && !list.every(printsAll)))))) as [Refusal[], Refusal[]];
       const names = (some: Refusal[]) => some.map((one) => one.label).join(", ").replace(/, (?=[^,]*$)/, " or ");
       const [foods, sized, things] = [none.filter((one) => one.food), none.filter((one) => one.size), none.filter((one) => !one.food && !one.size)];
       return {
@@ -1436,7 +1438,7 @@ const MAKER_LETTERS = MACHINE_BRANDS.flatMap((name) => tidy(name).concat(fold(na
 /** "Rancillo" and "Turbo Cheff" are makers here, one slip away. */
 const nearlyMaker = (word: string) => word.length > 4 && !EVERYDAY.has(word) && MAKER_LETTERS.some((w) => w[0] === word[0] && slips(word, w) === 1);
 /** Plain only when the sentence was read as what someone can't have. */
-const ABOUT_DIET = words("no not non without any contain contains containing free allergy allergies allergic allergen intolerant intolerance sensitive sensitivity celiac safe avoid ok okay anything something added");
+const ABOUT_DIET = words("no not non without any contain contains containing free allergy allergies allergic allergen intolerant intolerance sensitive sensitivity celiac coeliac safe avoid ok okay anything something added");
 
 /** One slip away from a name here: "lavaza", "taroo". A word people really use is never that. */
 const nearlyOurs = (word: string) => word.length > 4 && !EVERYDAY.has(word) && !FILLER.has(word) && !BREAKS.has(word) && ITEM_WORDS.some((w) => w[0] === word[0] && slips(word, w) === 1);
@@ -1786,7 +1788,7 @@ const unheaded = (text: string) => {
 };
 
 /** "100% Kona coffee" asks where all of it grows, and none of these pages says. */
-const ORIGIN = /\b100 ?(?:%|percent) ?(?:pure |real )?(kona|hawaiian|colombian|columbian|jamaican|blue mountain|robusta)\b/i;
+const ORIGIN = /\b(?:100 ?(?:%|percent) ?(?:pure |real )?|pure )(kona|hawaiian|colombian|columbian|jamaican|blue mountain|robusta)\b/i;
 const FROM = table<string>({ kona: "kona-fancy", hawaiian: "kona-fancy", colombian: "colombian-supremo", columbian: "colombian-supremo", jamaican: "jamaican-blue-mountain", "blue mountain": "jamaican-blue-mountain", robusta: "lavazza-filtro-classico" });
 const OUR_HOUSE = /\b(?:our|my|in)[- ]house\b/i;
 const HOUSE = /\b(?:the |your |a )?house (?:coffees?|blends?|roasts?|espressos?|brews?|beans?)(?: (?:coffees?|beans?))?\b/i;
@@ -1835,7 +1837,7 @@ const isPassed = (part: string) => /^(?:(?:and|but|also) )?(?:it['’]?s |its )?
 export function find(asked: string, typed = asked.trim()): Found {
   const { text: said, passed } = passing(asked);
   const origin = ORIGIN.exec(visible(said));
-  const text = origin ? said.replace(/\b100 ?(?:%|percent) ?(?:pure |real )?(?=(?:kona|hawaiian|colombian|columbian|jamaican|blue mountain|robusta)\b)/gi, "") : said;
+  const text = origin ? said.replace(/\b(?:100 ?(?:%|percent) ?(?:pure |real )?|pure )(?=(?:kona|hawaiian|colombian|columbian|jamaican|blue mountain|robusta)\b)/gi, "") : said;
   const found = answer(text, typed);
   if (origin && !found.unsure) whereFrom(origin[1]!.toLowerCase(), text, found);
   const none = () => found.items.length + found.related.length === 0;
@@ -1918,8 +1920,15 @@ function answer(asked: string, typed: string): Found {
   // It's said that it's left out, and that's enough.
   if (gone.length > 0 && found.left) found.none = found.none?.filter((line) => !(/(?:isn’t|None of these are) (?:an? )?(.*)\.$/.exec(line)?.[1] ?? "?").split(/, | or /).every((one) => gone.some((name) => alikeSaid(name, one))));
   found.missing = [...(found.missing ?? []), ...dropped(query, found)];
-  const beside = [...found.items, ...found.related].flatMap((p) => refusals.even(p).flatMap((food) => tastingNote(p, food) ?? []).map((note): [Product, string] => [p, `Its page mentions ${note}${p.layer === "frappe" ? "" : " as a tasting note"}`]));
-  if (beside.length > 0) found.beside = new Map(beside);
+  describedToo(refusals, limited, found);
+  const celiac = CELIAC.test(visible(asked));
+  if (celiac) forCeliac(refusals.text, found);
+  // Some teas are good over ice, and their pages say so. The packs sold as iced tea are what's gone.
+  const icedToo = found.none?.filter((line) => /^(?:None of these are|This one isn’t) (?:an? )?iced teas?\.$/.test(line)) ?? [];
+  if (icedToo.length > 0 && [...found.items, ...found.related].some((p) => p.layer === "tea")) {
+    found.none = found.none!.filter((line) => !icedToo.includes(line));
+    found.left = [...(found.left ?? []), "iced tea"];
+  }
   if (refusals.mild.length > 0) found.notes = [...(found.notes ?? []), ...unlistedNote(refusals.mild, [...found.items, ...found.related])];
   found.respelled = respellings(refusals.text, [...found.items, ...found.related]);
   // Black Label comes in 1 lb and 5 lb bags. Its row says both, so it goes out with the 5 lb ones, and it's said that there's a 1 lb.
@@ -1931,8 +1940,33 @@ function answer(asked: string, typed: string): Found {
   // Said once, in the heading: "Also in your question: we're allergic to nuts" says it again.
   if (found.items.length + found.related.length === 0 && /^We can’t (?:check|confirm)/.test(found.heading ?? "")) found.missing = found.missing?.filter((part) => !/\ballerg/i.test(part) && !/^(?:what|which)\b/i.test(part));
   const unclear = matched && refusals.unclear;
-  const unsure = unclear ? ["no"] : matched && !repair && found.items.length < PRODUCTS.length ? doubtful(query).filter((word) => word !== "instead" || refusals.text === query) : [];
+  const unsure = unclear ? ["no"] : matched && !repair && found.items.length < PRODUCTS.length ? doubtful(query).filter((word) => (word !== "instead" || refusals.text === query) && !(celiac && WHO_FOR.has(word))) : [];
   return unsure.length > 0 ? { ...found, understood: false, unsure, shown: unclear ? undefined : onItsOwn(query, typed) } : found;
+}
+
+/** Said about the person, not the order. */
+const WHO_FOR = words("disease diagnosed use eat drink someone daughter son wife husband friend friends guest guests suitable suits");
+const CELIAC = /(?:^|[^\p{L}])co?eliacs?(?!\p{L})/iu;
+/** "Gluten free" on a page is what the maker says. Whether it suits celiac isn't something these pages answer. */
+function forCeliac(text: string, found: Found): void {
+  const labeled = [...found.items, ...found.related].filter((p) => DIET.glutenfree!.includes(p.id));
+  const heard = read(text).all;
+  const others = PRODUCTS.filter((p) => !DIET.glutenfree!.includes(p.id) && isNamedIn(p, heard)).slice(0, 4).map((p) => p.name.split(",")[0]!);
+  const notes = others.length > 0 ? [others.length === 1 ? `${others[0]}’s page doesn’t say gluten free.` : `${others.slice(0, -1).join(", ")} and ${others.at(-1)}: these pages don’t say gluten free.`] : undefined;
+  Object.assign(found, { items: [], related: labeled, relatedTitle: labeled.length > 0 ? "Labeled gluten free" : undefined, top: undefined, understood: false, sure: false, heading: cantCheck("what suits celiac"), none: undefined, notes, careful: undefined, missing: [] });
+}
+
+/** "Super crema, taro, no hazelnut": Super Crema isn't listed, and it's said why, with a way to ask for it all the same. */
+function describedToo(refusals: Ruled, limited: { is: (p: Product) => boolean } | undefined, found: Found): void {
+  if (refusals.mild.length === 0) return;
+  const theirs = refusals.described().filter((p) => !limited || limited.is(p));
+  if (theirs.length === 0) return;
+  found.described = theirs.map((p) => [p, `Our ${p.name} ${printedFact(p, refusals.mild)}.`]);
+  // Said once: beside its own way to ask, and not in a note as well.
+  const told = (text: string) => found.described!.reduce((left, [, line]) => left.replace(line, ""), text).replace(/^\s*Ask us for one without [^.]*\.\s*$/, "").trim();
+  found.notes = found.notes?.map(told).filter(Boolean);
+  // Everything else they named is here, so what's listed is what they asked for.
+  if (found.items.length > 0 && found.related.length === 0 && !(found.missing ?? []).length) found.sure = true;
 }
 
 /** "Dr Smoothie mango no bananas" leaves nothing: that puree lists banana. We say so, and it's never the one put forward. */

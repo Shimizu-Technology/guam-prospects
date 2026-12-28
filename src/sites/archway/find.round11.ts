@@ -176,13 +176,13 @@ const STRICTLY = /^(?!coco).*nut|pistachio|macadamia|milk|dairy|whey|soy|lecithi
 /** "No hazelnut" is about a flavor, the same as "no caramel". With "allergy", "free" or "nuts" it isn't. */
 export const NUTTY = /^(?:hazelnut|macadamia|pistachio|almond|pecan|walnut)s?$/;
 const flavorOnly = (x: string, q: string) => NUTTY.test(x) && !/allerg|free|\bnuts\b/i.test(q);
-/** A flavor they'd rather not have, with no allergy said: an item whose page lists no ingredients stays, and it's said that it lists none. One they named by its whole name stays when its page only has it as a tasting note, with that said beside it. */
+/** A flavor they'd rather not have, with no allergy said: an item whose page lists no ingredients stays, and it's said that it lists none. One that has it, or whose page mentions it, never does. */
 export const mayStay = (x: string, q: string, p: Product, found: Found, has: boolean): boolean => {
   const said = [found.heading ?? "", ...(found.notes ?? [])].join(" ");
   const name = p.name.replace(/[“”]/g, "").toLowerCase();
   const theirs = q.toLowerCase().replace(/[“”]/g, "").includes(name.replace(/ (?:tea bags|tea)$/, ""));
   if (STRICTLY.test(x) && !flavorOnly(x, q)) return false;
-  return has ? theirs && !(INGREDIENTS.get(p.id) ?? "").toLowerCase().includes(x) && !name.includes(x) && (found.beside?.get(p) ?? "").includes(x) : !INGREDIENTS.has(p.id) && (/print ingredients/.test(said) || (theirs && said.includes(p.name)));
+  return !has && !INGREDIENTS.has(p.id) && (/print ingredients/.test(said) || (theirs && said.includes(p.name)));
 };
 const FAMILIES: [x: string, printed: RegExp][] = [
   ["fruit juice", JUICE], ["juice", JUICE], ["juice concentrate", /juice (?:from )?concentrate/], ["white grape juice", /white grape juice/], ["pear juice", /pear juice/], ["vegetable juice", /vegetable juice/], ["fruit", /fruit|juice|puree|berr|mango|peach|banana|melon|honeydew|passion|citrus|orange|lemon|bergamot|pineapple|guava/],

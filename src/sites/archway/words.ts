@@ -70,7 +70,7 @@ const PHRASES: [RegExp, string | ((all: string, word: string) => string)][] = [
   // Diet words come before "sugar free", which is a kind of syrup.
   [/\bno added sugar\b|\bno sugar added\b/g, "noaddedsugar"],
   [/\b(?:un|non ?)sweetened\b/g, "unsweetened"],
-  [/\b(?:gluten ?free|no gluten|celiac|gf)\b/g, "glutenfree"],
+  [/\b(?:gluten ?free|no gluten|co?eliacs?(?: disease| friendly| safe)?|gf)\b/g, "glutenfree"],
   [/\b(?:dairy ?free|non ?dairy|no dairy|milk free)\b/g, "dairyfree"],
   [/\b(?:lactose ?free|lactose intolerant|no lactose)\b/g, "lactosefree"],
   [/\b(?:caffeine ?free|no caffeine|non ?caffeinated|uncaffeinated)\b/g, "caffeinefree"],

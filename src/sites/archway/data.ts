@@ -73,7 +73,7 @@ export const LAYERS: Layer[] = [
     name: "Frappe powder",
     short: "Frappe powder",
     groups: ["Blended Coffee", "Blended Tea", "Blended Crème", "Add-ins"],
-    noun: "powders and add-ins",
+    noun: "powders",
     color: "#A9B55C",
     on: ESPRESSO,
     line: "Blended coffee, tea and crème powders, plus whey protein and powdered peanut butter.",

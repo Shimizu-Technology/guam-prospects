@@ -12,8 +12,8 @@ function jump(short: string) {
 
 export function SyrupShelf() {
   const ask = useAsk();
-  // The group they jumped to, or slid to since.
-  const [at, setAt] = useState<string>();
+  // The group they are at: the first, until they jump or slide to another.
+  const [at, setAt] = useState(SHELVES[0]![0]!.short);
   const idle = useRef(0);
   // The shelves they've slid to the end of.
   const [ended, setEnded] = useState<Record<number, boolean>>({});
