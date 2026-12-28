@@ -3,7 +3,8 @@
  * for it to count, so "pay next week" and "switch from cash to card" stay as they are.
  */
 type Recast = [said: RegExp, plainly: (found: RegExpMatchArray) => string, things: number[]];
-const END = "(?=\\s*(?:$|[,.;!\\n]))";
+const KIND_WORDS = "(?: (?:please|pls|plz|tnx|thx|thanks?|thank you|hi|hello)\\b)*";
+const END = `(?=${KIND_WORDS}\\s*(?:$|[,.;!?\\n]))`;
 const THING = "([a-z][a-z\\d'\\u2019& -]*?)";
 const HOW_MANY = "(?:\\d+ ?(?:cs|cases?|lbs?|bags?|box(?:es)?)? (?:of )?)?";
 export const RECASTS: Recast[] = [
@@ -13,7 +14,7 @@ export const RECASTS: Recast[] = [
   // "Romaine no longer needed. 5 cs iceberg"
   [new RegExp(`(?<=^|[,.;\\n]\\s*)${HOW_MANY}(?:the )?${THING},? (?:(?:is|are) )?(?:no longer|not) (?:needed|wanted|required)${END}`, "gi"), ([, not]) => `no ${not}`, [1]],
   // "5 cs iceberg, romaine later"
-  [new RegExp(`(?<=[a-z\\d)][,.;]\\s+)(?:and )?${HOW_MANY}(?:the )?${THING} (?:later|next (?:week|month|time|order))(?=\\s*[.!]?$)`, "gi"), ([, not]) => `no ${not}`, [1]],
+  [new RegExp(`(?<=[a-z\\d)][,.;]\\s+)(?:and )?${HOW_MANY}(?:the )?${THING} (?:later|next (?:week|month|time|order))(?=${KIND_WORDS}\\s*[.!]?$)`, "gi"), ([, not]) => `no ${not}`, [1]],
   // "Got romaine, wanted iceberg"
   [new RegExp(`^\\W*(?:(?:we|i|you|u|you guys) )?(?:got|sent|received|delivered|brought)(?: (?:us|me))?(?: the)? ${HOW_MANY}${THING}[,.;]? (?:but )?(?:(?:we|i) )?(?:had )?(?:wanted|ordered|asked for|needed) (?:the )?(?=[a-z\\d])`, "gi"), () => "", [1]],
   // "Yes to iceberg, no to romaine", "switch from romaine to iceberg"
@@ -27,7 +28,7 @@ export const RECASTS: Recast[] = [
   [/\b(?:it['\u2019]?s )?not a (?:huge|big|large) order[\s,;:.]*(?:just )?(?=[a-z\d])/gi, () => "", []],
   // "No problem if you're out of romaine, 2 cs iceberg is fine"
   [new RegExp(`(?:^|[,.;]?\\s+)no (?:problem|worries|biggie) if (?:(?:you|u)(?:['\\u2019]?re| are)? )?out of (?:the )?${THING}(?:[,.;]\\s*|\\s*$)`, "gi"), () => "", [1]],
-  [/(?<=[a-z]{3}) (?:is|are|would be|will be) (?:fine|ok|okay|good)(?=\s*[.!]?$)/gi, () => "", []],
+  [/(?<=\d ?(?:(?:cs|cases?|lbs?|bags?|box(?:es)?) )?(?:of )?[a-z]{3,}(?: [a-z]+)?) (?:is|are|would be|will be) (?:fine|ok|okay|good)(?=\s*(?:$|[.!]|please|pls|tnx|thx|thanks?|hi\b))/gi, () => "", []],
   [/(?<=[a-z]{3}),? no (?:subs|substitutes?|substitutions?)(?: please| pls)?(?=\s*(?:$|[,.;!\n]|for\b))/gi, () => "", []],
   // A mark after each name
   [/\s*(?:\u274c|\u2716\ufe0f?|\u2717|\ud83d\udc4e|\ud83d\udeab)/gu, () => " (no)", []],

@@ -179,9 +179,9 @@ export function thisTime(text: string): [from: number, to: number][] {
   return after && now && now.index > after[0].length ? [[0, after[0].length], [now.index, now.index + now[0].length]] : [];
 }
 /** "Besides eggs we also need romaine", "besides ribeye we need brisket too": both. Asking what else there is isn't that. */
-export const BESIDES = /^(\W*(?:(?:hi|hello|hey|so|and|please|pls|good (?:morning|afternoon|evening|day))[\s,!.]+)*)(?:besides|aside from|other than) (?:the |our |my )?([a-z\d][^.;?!\n]*?),? (?:(?:we|i)(?:['\u2019]?d| would| will)?|please|pls|can (?:you|we|i))(?: (?:also|still|really|like))*(?: (?:to )?(?:need|want|get|send|add|have|take|order|like))+(?: also)?(?: some| the)? (?=[a-z\d])/i;
+export const BESIDES = /^(\W*(?:(?:hi|hello|hey|so|and|please|pls|tnx|thx|thanks?|good (?:morning|afternoon|evening|day))[\s,!.]+)*)(?:besides|aside from|other than) (?:the |our |my )?([a-z\d][^.;?!\n]*?),? (?:(?:we|i)(?:['\u2019]?d| would| will)?|please|pls|can (?:you|we|i))(?: (?:also|still|really|like))*(?: (?:to )?(?:need|want|get|send|add|have|take|order|like))+(?: also)?(?: some| the)? (?=[a-z\d])/i;
 /** "Besides ribeye, what steaks do you have" */
-export const WHAT_ELSE = /^(\W*(?:(?:hi|hello|hey|so|and|good (?:morning|afternoon|evening|day))[\s,!.]+)*)(?:besides|aside from|other than) (?:the |our |my )?([a-z\d][^,.;?!\n]*?),? (?=(?:what|which|any|do you|got)\b)([^.;!\n]+?)[\s?.!]*$/i;
+export const WHAT_ELSE = /^(\W*(?:(?:hi|hello|hey|so|and|please|pls|tnx|thx|thanks?|good (?:morning|afternoon|evening|day))[\s,!.]+)*)(?:besides|aside from|other than) (?:the |our |my )?([a-z\d][^,.;?!\n]*?),? (?=(?:what|which|any|do you|got)\b)([^.;!\n]+?)(?:[\s?.!]|\b(?:please|pls|tnx|thx|thanks?|hi|hello)\b)*$/i;
 export const ADDS = /\b(?:also|too|as well)\b/i;
 /** "Nobody buys tripe, send oxtail" */
 export const NOBODY = /\b(?:(?:the|our|my) )?(?:nobody|no one|noone|no customers?|customers? (?:never|don['\u2019]?t|do not|dont|won['\u2019]?t))(?: (?:here|ever|really|even))* (?:buys?|wants?|likes?|eats?|orders?|takes?)(?: (?:the|our|any))? (?=[a-z][^,.;\n]*[,.;\n]+\s*(?:(?:so|just|please|pls|instead) )*(?:send|need|want|get|give|we|i|\d))/gi;

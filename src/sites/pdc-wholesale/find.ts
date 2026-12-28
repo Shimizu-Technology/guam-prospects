@@ -450,7 +450,7 @@ function around(items: Item[], query: string): Edit[] {
   // "4 cs romaine for Tumon cafe Friday"
   for (const found of query.matchAll(/(?<=[a-z]{3}) for (?:the |our |my )?([a-z'\u2019]+ )(?:[a-z'\u2019]+ )?(?:cafe|café|restaurant|hotel|resort|kitchen|bakery|catering)(?=\s*(?:$|[,.;!\n]|(?:on |by |this |next )?(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\b|today|tomorrow|please|pls|thanks?))/gi)) if (!goods(found[1] ?? "")) add(found.index, found.index + found[0].length, "");
   // "Anything but sour skittles"
-  const [all = "", of = "", kind = ""] = /^\W*(?:anything|any|everything|all)(?: of them)? (?:but|except)(?: the)? ((?:[a-z]+ )+?)([a-z&']+)\W*$/i.exec(query) ?? [];
+  const [all = "", of = "", kind = ""] = /^\W*(?:(?:hi|hello|please|pls|tnx|thx|thanks?)\W+)*(?:anything|any|everything|all)(?: of them)? (?:but|except)(?: the)? ((?:[a-z]+ )+?)([a-z&']+)(?: (?:please|pls|tnx|thx|thanks?|hi|hello))*\W*$/i.exec(query) ?? [];
   if (all && goods(kind) && of.trim().split(" ").every(isFlavor)) add(0, query.length, `${kind}, no ${of.trim()}`);
   // "Last time eggs, this time romaine" is romaine. "Besides eggs we also need romaine" is both.
   for (const [start, end] of thisTime(query)) add(start, end, "");

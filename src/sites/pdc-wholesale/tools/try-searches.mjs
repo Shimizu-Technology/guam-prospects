@@ -5,6 +5,7 @@
  * For every one, on every way into Ask, nothing typed may be missing from the message. Exits with an error when one is wrong.
  *   node src/sites/pdc-wholesale/tools/try-searches.mjs ["a search" "another"]
  *   ONLY="Long orders|Messages" runs those parts of it.
+ *   SAMPLE=20 runs every search written by hand, and about 1 in 20 of the ones made by joining things.
  */
 import { build } from "esbuild";
 import fs from "node:fs";
@@ -15,7 +16,7 @@ import * as cases from "./searches.mjs";
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const contents = 'export * from "./find"; export * from "./asks"; export { fullName } from "./data"; export { startCut, withDraft } from "./cutting";';
 const { outputFiles } = await build({ stdin: { contents, resolveDir: site }, bundle: true, format: "esm", write: false, external: ["react", "react-router"] });
-const { askBrand, askCut, askItem, askSource, BLANK, findItems, fullName, isClosest, namedBrand, outOf, startCut, withDraft } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { askBrand, askCut, askItem, askSource, BLANK, findItems: search, fullName, isClosest, namedBrand, outOf, startCut, withDraft } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 const { items } = JSON.parse(fs.readFileSync(path.join(site, "catalog.json"), "utf8"));
 
 const rows = (ask) => ask.about.map(([label, value]) => `${label}: ${value}`).join("\n");
@@ -25,8 +26,17 @@ const label = (item) => `${item.brand} ${item.name}${item.pack ? ` [${item.pack}
 let wrong = 0;
 let ran = 0;
 let shown = 0;
+/* A sample: the ones that aren't its turn get the same ready answer, and aren't counted. A short name on its own is always looked up, since the tests compare with it. */
+let every = 1;
+let place = 0;
+const ready = search(items, "romaine");
+const isTurn = () => every === 1 || (Math.imul(place + 1, 2654435761) >>> 0) / 2 ** 32 < 1 / every;
+const findItems = (from, typed) => (isTurn() || (typed.split(/\s+/).length < 4 && !/\b(?:no|not|except|only|but)\b|[,;?]/.test(typed)) ? search(from, typed) : ready);
 const only = process.env.FROM ? fs.readFileSync(process.env.FROM, "utf8").split("\n").filter(Boolean) : process.argv.slice(2);
 function report(problems, line) {
+  const turn = isTurn();
+  place += 1;
+  if (!turn) return;
   ran += 1;
   if (problems.length > 0) wrong += 1;
   if ((problems.length > 0 && (shown += 1) <= (process.env.ALL ? 9999 : 60)) || only.length > 0) console.log(`${problems.length > 0 ? "WRONG" : "ok   "} ${line}${problems.length > 0 ? `  <<< ${problems.join("; ")}` : ""}`);
@@ -196,9 +206,11 @@ if (only[0] === "--rows") {
 }
 if (only.length > 0) only.forEach((typed) => tryOne([typed]));
 else {
+  const byHand = new RegExp(`^(?:Searches|Messages|Long orders|When|The cutting form|${Object.keys(JSON.parse(fs.readFileSync(path.join(site, "tools/searches.json"), "utf8"))).join("|")})`);
   const count = (name, run) => {
     if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
     const [before, from] = [wrong, ran];
+    every = byHand.test(name) ? 1 : Number(process.env.SAMPLE ?? 1);
     run();
     console.log(`${name}: ${ran - from - wrong + before} of ${ran - from} right`);
   };
