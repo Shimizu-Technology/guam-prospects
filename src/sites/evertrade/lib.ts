@@ -74,12 +74,19 @@ export const SOURCE = "Evertrade's online list, checked December 2026";
 
 const lower = (text: string) => (/^(PVC|T-shirt|Fold|Philippine)/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));
 
+/** Two listings give one size in the title and another in the description. Both stay in sight, and the question asks which. */
+const TWO_SIZES: Record<number, { size: string; note: string; rest?: string; ask: string }> = {
+  82: { size: "4″, blade 4¾″", note: "Listed as 4″. Blade described as 4¾″. Confirm length.", rest: "Full wave cut, stainless steel", ask: "Is the SK16 blade 4″ or 4¾″ long?" },
+  217: { size: "7.5″ or 7.75″", note: "Listed as 7.75″. Described as 7.5″. Confirm length.", ask: "Is C9100 7.5″ or 7.75″ long?" },
+};
+export const twoSizes = (one: Item) => TWO_SIZES[one.id];
+
 /** "16 oz clear plastic cup", but never the same size or the same word twice. */
 export function nameOf(one: Item, size = one.size): string {
   const said = one.title.toLowerCase();
   // Glass names are names: Old Fashioned, Super Mug.
   const name = one.group === "glass" ? one.title : lower(one.title);
-  const plain = size && size.length < 14 && !size.includes(",") && !size.includes("overall") && !/^(full|half|2\/3|[½])/i.test(size) && !` ${said} `.includes(size.length < 4 ? ` ${size.toLowerCase()} ` : size.toLowerCase().replace(/ (tall|oz)$/, ""));
+  const plain = size && !twoSizes(one) && size.length < 14 && !size.includes(",") && !size.includes("overall") && !/^(full|half|2\/3|[½])/i.test(size) && !` ${said} `.includes(size.length < 4 ? ` ${size.toLowerCase()} ` : size.toLowerCase().replace(/ (tall|oz)$/, ""));
   return plain ? `${size} ${name}` : name;
 }
 
@@ -101,24 +108,32 @@ const OPEN = new Map<number, string>([
 
 /** Where the list leaves something open, the question asks that first. */
 export function questionOf(one: Item): string | undefined {
+  const two = twoSizes(one);
+  if (two) return `${two.ask} ${PRICE}`;
   const odd = unclear(one);
   if (odd) return `The list says ${odd}. How many come in a case? ${PRICE}`;
   if (bagGap(one)) return `What are the dimensions of ${codeOf(one.id)}? ${PRICE}`;
   return OPEN.get(one.id);
 }
 
+const listedNote = (one: Item) => {
+  const two = twoSizes(one);
+  return two ? [two.note, two.rest].filter(Boolean).join(" ") : one.detail;
+};
+
 export function subjectOf(one: Item, size = one.size): Subject {
   const rows: [string, string][] = [["Item", one.title]];
   const odd = unclear(one);
   const codes = one.codes ?? [];
   const kind = kindOf(one);
-  if (size && (codes.length < 2 || kind === "colors")) rows.push(["Size", size]);
+  if (size && (codes.length < 2 || kind === "colors")) rows.push(["Size", twoSizes(one)?.size ?? size]);
   if (codes.length > 1) rows.push(["Comes in", `${codes.length} ${kind}`]);
   if (one.pack) rows.push(["Sold as", odd ? `${odd}, as listed` : one.pack]);
   if (codes.length === 1) rows.push(["Code", codeText(codes)]);
-  if (one.detail) rows.push(["Listed note", one.detail]);
+  const note = listedNote(one);
+  if (note) rows.push(["Listed note", note]);
   if (codes.length < 2) return { name: nameOf(one, size), rows, question: questionOf(one) };
-  return { name: nameOf(one, size), rows, question: `Which ${kind} do you have now, and what do they cost?`, pick: { kind, of: codes.map(([label, code]) => ({ label: shareSaid(label), code, subject: variantOf(one, label, code) })) } };
+  return { name: nameOf(one, size), rows, question: `${twoSizes(one) ? `${twoSizes(one)!.ask} ` : ""}Which ${kind} do you have now, and what do they cost?`, pick: { kind, of: codes.map(([label, code]) => ({ label: shareSaid(label), code, subject: variantOf(one, label, code) })) } };
 }
 
 /** What sets the codes of one item apart. */
@@ -130,14 +145,16 @@ export function variantOf(one: Item, label: string, code: string): Subject {
   const color = kindOf(one) === "colors";
   const name = color ? nameOf(one) : lower(one.title);
   const rows: [string, string][] = [["Item", one.title], [color ? "Color" : "Size", shareSaid(label)], ["Code", code]];
-  if (color && one.size) rows.splice(1, 0, ["Size", one.size]);
+  const two = twoSizes(one);
+  if (color && one.size) rows.splice(1, 0, ["Size", two?.size ?? one.size]);
   if (one.pack) rows.splice(-1, 0, ["Sold as", one.pack]);
-  return { name: known ? name : `${name}, ${/^[A-Z][a-z]/.test(label) ? lower(label) : shareSaid(label)}`, rows };
+  if (two) rows.push(["Listed note", two.note]);
+  return { name: known ? name : `${name}, ${/^[A-Z][a-z]/.test(label) ? lower(label) : shareSaid(label)}`, rows, ...(two && { question: questionOf(one) }) };
 }
 
 /** What a row says about an item besides its name. The rest waits in the question. */
 const TOLD = /(^|\. )(Lids sold separately|Compostable bagasse|Ice cream disher)/g;
-export const noteOf = (one: Item) => LID_NOTE[one.id] ?? one.detail?.replace(TOLD, "").replace(/^(For .*oz) plastic cups$/, "$1 cups").trim() ?? "";
+export const noteOf = (one: Item) => twoSizes(one)?.note ?? LID_NOTE[one.id] ?? one.detail?.replace(TOLD, "").replace(/^(For .*oz) plastic cups$/, "$1 cups").trim() ?? "";
 /** The size stands beside a lid's name in a row, so the name leaves it out. */
 export const rowName = (one: Item) => (one.group === "lids" ? one.title.replace(/ for \d.*? oz (?!and )/, " for ") : one.title);
 /** The case pack without its sleeves: "1,000 per case". A total the list prints with no unit keeps them, so it still says something. */

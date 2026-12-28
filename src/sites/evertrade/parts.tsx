@@ -3,7 +3,7 @@ import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { finder, loadFinder } from "./finder";
-import { BASE, bagGap, CONTACT, item, nameOf, noteOf, packOf, rowName, shareSaid, subjectOf, useAsk, variantOf, type Item, type Subject } from "./lib";
+import { BASE, bagGap, CONTACT, item, nameOf, noteOf, packOf, rowName, shareSaid, subjectOf, twoSizes, useAsk, variantOf, type Item, type Subject } from "./lib";
 import { GENERIC, PAIRS, versionOf, type CupLids } from "./pairs";
 import type { Answer } from "./search";
 import { useGuamNow } from "../../kit/guam-clock";
@@ -134,7 +134,7 @@ export function Row({
   size?: string;
   name?: string;
   /** Said beside the name when there's room. `always` keeps it on a phone. */
-  detail?: { text: string; always?: boolean };
+  detail?: { text: string; always?: boolean; /** The rest of it, only when there's room. */ rest?: string };
   code?: ReactNode;
   pack?: string;
   subject: Subject;
@@ -161,6 +161,7 @@ export function Row({
               <Tight>{detail.text}</Tight>
             </span>
           )}
+          {detail?.rest && <span className="row-detail">{detail.rest}</span>}
         </span>
       )}
       {code && <span className="row-code">{code}</span>}
@@ -221,7 +222,7 @@ export function ItemRow({ one, size = one.size, name = rowName(one), answer = nu
     <Row
       size={shareSaid((answer && size === one.size ? finder().sizeLeft(one, answer) : size) ?? "")}
       name={name}
-      detail={note ? { text: note, always: gap !== "" || one.group === "cups" || one.group === "lids" } : undefined}
+      detail={note ? { text: note, rest: twoSizes(one)?.rest, always: gap !== "" || twoSizes(one) !== undefined || one.group === "cups" || one.group === "lids" } : undefined}
       pack={packOf(one)}
       subject={about}
       code={

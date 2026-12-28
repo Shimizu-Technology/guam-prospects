@@ -326,6 +326,17 @@ for (const [query, said] of [["98mm lids no 1000 per case", /^All five 98 mm lid
   if (!said.test(heading(search(query), ""))) wrong.push(`${query}: headed ${heading(search(query), "")}`);
 }
 
+/* Two listings give two lengths. Each stays in the question, before and after a color is picked. */
+for (const [query, title, sizes, ask] of [["stirrer straws", /^Stirrer straw/, ["7.5″", "7.75″"], "Is C9100 7.5″ or 7.75″ long?"], ["steak knife", /hardwood/, ["4″", "4¾″"], "Is the SK16 blade 4″ or 4¾″ long?"]]) {
+  const answer = search(query);
+  const one = answer.found.find((row) => title.test(row.title) && (row.id === 217 || row.id === 82));
+  for (const about of [askFor(one, answer), ...(askFor(one, answer).pick?.of.map((each) => each.subject) ?? [])]) {
+    count += 1;
+    const size = about.rows.find(([label]) => label === "Size")[1];
+    if (!sizes.every((each) => size.includes(each)) || !about.rows.some(([label, text]) => label === "Listed note" && /Confirm length/.test(text)) || !about.suggest.startsWith(ask)) wrong.push(`${query}: ${JSON.stringify(about)}`);
+  }
+}
+
 /* A reason after a no isn't part of it, and it goes to Ask with the rest. */
 for (const [query, must, not] of [
   ["9x9 boxes no foam, our customers hate styrofoam", [/bagasse/], [FOAM]], ["gloves but not latex cuz im allergic", [/^Vinyl/, /^Nitrile/], [/latex/i]],

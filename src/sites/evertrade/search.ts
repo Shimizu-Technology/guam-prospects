@@ -1,7 +1,7 @@
 import { saysNo as saysNoTo } from "../../kit/diet";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { hasPack, readPacks } from "./packs";
-import { CONTACT, decimal, flat, GROUPS, ITEMS, kindOf, PLAIN, SOURCE, STEAM, subjectOf, variantOf, type Item, type Subject } from "./lib";
+import { CONTACT, decimal, flat, GROUPS, ITEMS, kindOf, PLAIN, questionOf, SOURCE, STEAM, subjectOf, twoSizes, variantOf, type Item, type Subject } from "./lib";
 import { codesKept, factsOf, rulesIn, sayRules, verdict, type Rule } from "./facts";
 import { heard, turnedDown, type Words } from "./heard";
 import { chartFor, FIT, lidsOf, shapeOf, type Chart } from "./lids";
@@ -3976,14 +3976,14 @@ function codesFor(one: Item, query: string): [string, string][] {
 /* ---------- The message ---------- */
 
 /** What they typed is the question, every time. The plain one is offered under it, and goes in only if they tap it. */
-const asTyped = (answer: Answer | null): Partial<Subject> => (answer?.raw ? { question: answer.choose?.picked ? `${answer.raw} (${choiceSaid(answer.choose.picked, answer.choose.said)})` : answer.raw, suggest: PLAIN, typed: true } : {});
+const asTyped = (answer: Answer | null, one?: Item): Partial<Subject> => (answer?.raw ? { question: answer.choose?.picked ? `${answer.raw} (${choiceSaid(answer.choose.picked, answer.choose.said)})` : answer.raw, suggest: (one && twoSizes(one) && questionOf(one)) || PLAIN, typed: true } : {});
 /** An item offered as the nearest one says so, beside words that ask for something else. */
 const asClosest = (subject: Subject, closest: boolean): Subject => (closest ? { ...subject, rows: subject.rows.map(([label, value]) => [label === "Item" ? "Closest item listed" : label, value]) } : subject);
 const isClose = (one: Item, answer: Answer | null) => Boolean(answer?.raw) && (Boolean(answer!.left) || !answer!.found.includes(one));
 
 /** One size or color they tapped, with the question as they typed it. */
 export function askForCode(one: Item, label: string, code: string, answer: Answer | null): Subject {
-  return { ...asClosest(variantOf(one, label, code), isClose(one, answer)), ...asTyped(answer) };
+  return { ...asClosest(variantOf(one, label, code), isClose(one, answer)), ...asTyped(answer, one) };
 }
 
 /** The message about one result: the item they tapped, and exactly what they typed. Nothing is read out of their words. */
@@ -3994,11 +3994,11 @@ export function askFor(one: Item, answer: Answer | null): Subject {
   if (!answer?.raw) return about;
   const typed = (one.codes ?? []).filter(([, code]) => [code, ...code.split(/, | or /)].some((name) => flat(name) === flat(answer.raw)));
   if (about.pick && typed.length === 1) return askForCode(one, ...typed[0]!, answer);
-  if (!about.pick) return { ...about, ...asTyped(answer) };
+  if (!about.pick) return { ...about, ...asTyped(answer, one) };
   // The codes a search asked for come first.
   const wanted = codesAsked(one, answer).map(([, code]) => code);
   const of = about.pick.of.map((choice) => ({ ...choice, subject: askForCode(one, choice.label, choice.code, answer) })).sort((a, b) => Number(wanted.includes(b.code)) - Number(wanted.includes(a.code)));
-  return { ...about, ...asTyped(answer), pick: { ...about.pick, of } };
+  return { ...about, ...asTyped(answer, one), pick: { ...about.pick, of } };
 }
 
 /** The message about a cup or a lid in the chart. White and generic versions ask which one first. */
