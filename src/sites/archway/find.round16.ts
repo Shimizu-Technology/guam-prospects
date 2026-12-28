@@ -107,6 +107,16 @@ export const ROUND_16: Case[] = [
   [{ items: 6 }, "1 and 5 lb coffee", "1 lb and 5 lb coffee", "coffee, 1 and 5 lb", "1 and 3 gallon iced tea"],
   [{ items: 1, left: "the 1 gallon size|the 3 gallon size" }, "iced tea no 1 gallon or 3 gallon"],
   [{ items: 4, left: "the 1 lb size|the 5 lb size", never: /kona|black-label|supremo|french|jamaican/ }, "coffee no 1 lb or 5 lb"],
+  // Swaps all ways round, and two names for one thing
+  [{ items: "honeydew-creme", never: /^taro$/ }, "swap honeydew in for the taro", "swap in honeydew for taro", "sub in honeydew for taro", "switch honeydew in for taro", "substitute taro with honeydew", "sub taro with honeydew", "swap taro for honeydew", "replace taro with honeydew", "please swap 2 cs honeydew in for the taro", "not taro but honeydew", "2 cs taro, scratch the taro, get honeydew instead", "already have taro. looking for honeydew", "taro is a no this week, 3 cs honeydew", "returning 2 cs taro, need honeydew"],
+  [{ never: /^taro$/ }, "substitute honeydew for taro", "sub honeydew for taro"],
+  [{ items: "taro" }, "why is there no taro", "how come no taro", "you have no taro?", "you don't have any taro?"],
+  [{ items: "100-crushed-mango" }, "why is there no 100% crushed mango", "how come no 100% crushed mango"],
+  [{ items: "", related: "", heading: "We can’t tell what to leave out. Ask us.", left: "" }, "no decaf espresso, just dek", "no dek, just decaf espresso", "no pb2, just peanut butter powder", "no dark italian, just french roast", "no dr smoothie mango, just crushed mango", "no chai, just tiger spice"],
+  [{ items: "kona-fancy", related: "", left: "" }, "no coffee, just kona fancy", "no coffee, only kona fancy please"], [{ items: "organic-earl-grey", related: "", left: "" }, "no tea, just earl grey"], [{ items: "hot-cocoa", related: "", left: "" }, "no hot chocolate, just hot cocoa"],
+  [{ items: "honeydew-creme taro" }, "2 cs taro, 3 cs honeydew, no chicken", "need sum taro n honeydew 4 da weekend"],
+  [{ items: "taro" }, "taro, skip the fries", "taro, no milk this week", "taro please, don't be late", "taro fresh, never frozen"],
+  [{ items: "", never: /thai/ }, "thai tea, no milk this week", "thai tea, no milk"],
   // 9. From our own list
   [{ items: "hot-cocoa", never: /belgian/ }, "hot chocolate not belgian -Vic", "hot chocolate not belgian - Vic", "hot chocolate, not belgian. -Vic", "hot chocolate not belgian", "hot chocolate, no belgian", "hot chocolate but not belgian", "hot chocolate not the belgian one", "hot chocolate not belgian please -Vic"],
   [{ items: "honeydew-creme", never: /^taro/ }, "taro no, honeydew", "taro no, honeydew yes", "taro: no, honeydew", "no taro, honeydew", "taro no. honeydew please", "taro no, honeydew please", "not taro, honeydew", "taro no, 2 honeydew"],

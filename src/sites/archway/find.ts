@@ -1856,8 +1856,14 @@ const LAST_AFTER = new RegExp(`^(\\s*${HI})(?:(?:we|i|you) (?:got|had|ordered|bo
 const LAST_LAST = new RegExp(`(?=.*\\bthis ${WHEN}\\b)(.*?)[\\s,;.]+(?:but |and )?${THEN}\\b(?!['’])[\\s,:]*(?:(?:it )?was |(?:we|i|you) (?:got|had|ordered|bought|took|sent|did) )?([^;.!?\\n]{3,80}?)[\\s.!]*$`, "iu");
 const BESIDES = new RegExp(`^(\\s*${HI})(?:besides|aside from|other than|on top of)(?: the)? ([^;.!?\\n]{3,60}?),? (?=(?:we|i)(?:['’]?d| would)? (?:also )?(?:need|want|like|have to get)\\b)`, "iu");
 /** "Got taro, wanted honeydew", "switch from taro to honeydew": only the second. */
-const MIXED_UP = new RegExp(`^(\\s*${HI})(?:(?:we|i|you|they|u) )?(?:just |only )?(?:got|received|sent|delivered|gave|brought|shipped) (?:me |us )?(?:the )?([^,;.!?\\n]{3,60}?)[\\s,;.]+(?:but |and |when )?(?:(?:we|i) )?(?:had |actually |really )*(?:wanted|ordered|asked for|needed|need|want) (?=\\p{L}|\\d)`, "iu");
+const MIXED_UP = new RegExp(`^(\\s*${HI})(?:(?:we|i|you|they|u)(?:['’]?(?:re|m)| are| am)? )?(?:just |only )?(?:returning|sending back|got|received|sent|delivered|gave|brought|shipped) (?:me |us )?(?:the )?([^,;.!?\\n]{3,60}?)[\\s,;.]+(?:but |and |when )?(?:(?:we|i) )?(?:had |actually |really )*(?:wanted|ordered|asked for|needed|need|want) (?=\\p{L}|\\d)`, "iu");
 const SWITCHED = new RegExp(`^(\\s*${HI})(?:(?:we|i)(?:['’]?(?:re|m|d|ll)| are| am| want to| need to| would like to)? |please |can we |can i )*(?:switch|chang|mov|swapp?)(?:e|ing)? (?:over )?from (?:the )?([^,;.!?\\n]{3,60}?) to (?=\\p{L}|\\d)`, "iu");
+/** "Not taro but honeydew". */
+const NOT_BUT = new RegExp(`^(\\s*${HI})not (?:the )?([^,;.!?\\n]{3,60}?),? but (?:the )?(?=\\p{L}|\\d)`, "iu");
+/** "No milk this week": something to buy, not something that's in it. */
+const NOT_BUYING = /[\s,;.]+(?:and |but )?((?:no|skip|hold) (?:the )?((?:\p{L}+ )?\p{L}+) (?:today|this (?:time|week|month|order)))(?=\s*(?:[,;.!\n]|$))/iu;
+/** "Don't be late", "fresh, never frozen": for a person to read, and no reason to list nothing. */
+const FOR_THEM = /[\s,;.]+(?:please |but )?((?:do ?n['’]?t|do not) be late|(?:(?:must be |only )?fresh,? )?(?:never|not) frozen)(?=\s*(?:[,;.!\n]|$))/iu;
 /** "Taro, no longer needed", "honeydew later". */
 const NOT_NEEDED = /(^|[,;.!\n]\s*)(?:and |but )?(?:the )?([^,;.!?\n]{3,60}?),? (?:(?:is |are |was |were )?(?:no longer|not) |(?:is|are)n['’]?t )(?:needed|wanted|necessary|required)(?=\s*(?:[,;.!\n]|$))/giu;
 /** "Decaf not today, 2 cs espresso", "taro is a no this week". */
@@ -1866,6 +1872,8 @@ const NOT_TODAY = /(^|[,;.!\n]\s*)(?:and |but )?(?:the )?([^,;.!?\n:]{3,60}?),? 
 const EACH_COUNT = /^\s*(?:[^,;\n\d]{2,60}? ?[-–=:] ?\d{1,3}\s*(?:[,;\n]+\s*|$)){2,}$/u;
 /** "Not this week: tea", "86 list: taro, java chip". What's under it isn't an order, so a person reads it. */
 const PUT_ASIDE = /(?:^|[;.\n])\s*(?:(?:hi|hello|hey)[\s,.!]+)?(?:not (?:today|tomorrow|this (?:time|week|month|order))|86(?:['’]?d|ed)?(?: (?:list|items?))?|(?:cancel+ed|cancellations?|removed|returns?|returned|banned|out(?=\s*:[^.;\n]*[.!\s]*$))(?: (?:items?|list))?)\s*:\s*\S/iu;
+const NOTHING_READ: Partial<Found> = { items: [], related: [], heading: NOT_READ, relatedTitle: undefined, first: undefined, top: undefined, named: undefined, unsure: undefined, shown: undefined, missing: [], notes: [], left: [], none: [], unsized: [], described: [], source: false, understood: false, sure: false };
+const ONLY_KIND = new RegExp(`^\\s*${HI}(?:no|not) (?:the )?([^,;.!?\\n]{3,60}?),? (?:just|only) (?:the )?([^;.!?\\n]{3,60}?)[\\s.!]*$`, "iu");
 /** "Frappe no gluten free": not the ones labeled that. */
 const NOT_LABELED = /[\s,;(]*(?:\b(?:and|but|all|both|everything|that['’]?s|is|are)\s+)*\b(?:no|not|non|without|except)[\s-]+(?:any |labell?ed )*gluten[\s-]*free\b\)?(?!.*\?)/iu;
 const FOR_LATER = /([,;.!\n]\s*)(?:and |but |then )?(?:the )?([^,;.!?\n]{3,60}?) (?:later|next (?:time|week|month|order)|another time)(?=[\s.!]*$)/giu;
@@ -1909,7 +1917,7 @@ function lately(typed: string): { text: string; gone: string[]; strict?: boolean
     }
     return same;
   }
-  for (const swap of [MIXED_UP, SWITCHED]) {
+  for (const swap of [MIXED_UP, SWITCHED, NOT_BUT]) {
     const other = swap.exec(text)?.[2] ?? "";
     // "Switching from starbucks to lavazza": the first isn't ours to leave out.
     const names = things(other) ?? (swap === SWITCHED && other && !isOurs(other) ? [] : undefined);
@@ -1933,7 +1941,20 @@ function lately(typed: string): { text: string; gone: string[]; strict?: boolean
   // "Besides taro we also need honeydew" wants both. "Besides taro, what do you have" doesn't.
   const also = BESIDES.exec(text);
   if (also && things(also[2]!) && /\b(?:also|too|as well)\b/i.test(text) && !/\b(?:what|which|any|anything|else|no|not|never|don['’]?t|without)\b/i.test(text)) return { text: text.replace(BESIDES, `$1${also[2]!.replaceAll("$", "$$$$")}, `), gone: [] };
+  const said: string[] = [];
+  const pass = (all: string, what: string, name?: string) => {
+    // "Thai tea, no milk this week": there's milk in that one.
+    if (name !== undefined && (answer(name, name).items.length > 0 || answer(text.replace(all, ""), text).items.some((p) => tidy(name).some((w) => mentions(p, foodOf(w)))))) return all;
+    said.push(what);
+    return "";
+  };
   const read = text
+      .replace(NOT_BUYING, (all, what: string, name: string) => pass(all, what, name))
+      .replace(FOR_THEM, (all, what: string) => pass(all, what))
+      // "Need sum taro n honeydew 4 da weekend".
+      .replace(/^(?=.*\b(?:need|want|get|send) sum\b|.*\b4 (?:da|the)\b).*$/isu, (all) => all.replace(/\bsum\b/gi, "some").replace(/ n (?=\S)/gi, " and ").replace(/\b4 (?=(?:da|the)\b)/gi, "for ").replace(/\bda\b/gi, "the"))
+      // "Why is there no taro" asks for it.
+      .replace(/^(?:why (?:is|are) there|how come(?: (?:there(?:['’]?s| is| are)|you have|you got))?) no (?:more )?([^;.!?\n]{3,60}?)[\s?.!]*$/iu, (all, name: string) => (things(name) ? `do you have ${name}?` : all))
       // "Honeydew if no taro", "taro if you have it, if not honeydew": the second choice is one they'd take.
       .replace(/^([^;.!?\n]{3,60}?),? if (?:there['’]?s |there is |you have |you['’]?re out of |u have )?(?:no |out of )?(?:more )?([^;.!?\n]{3,60}?)(?: left| in stock)?[\s.!]*$/iu, (all, one: string, other: string) => (/ if (?:there['’]?s |there is |you have |u have )?no | if you['’]?re out of /i.test(all) && things(one) && things(other) ? `${other}, ${one}` : all))
       .replace(/^([^;.!?\n]{3,60}?),? if (?:you|u|y['’]?all) (?:have|got|carry) (?:it|them|any|some)[\s,;.]+(?:and |or )?(?:if not|otherwise|or else)[\s,:]+(?:then )?([^;.!?\n]{3,60}?)[\s.!]*$/iu, (all, one: string, other: string) => (things(one) && things(other) ? `${one}, ${other}` : all))
@@ -1951,7 +1972,7 @@ function lately(typed: string): { text: string; gone: string[]; strict?: boolean
       .replace(/^((?:(?:do )?you (?:have|got|carry) )?)any(?:thing)? but (?:the )?([\p{L} ]{3,30}?) (syrups?|sauces?|coffees?|teas?|frappes?|smoothies?)[\s?.!]*$/iu, (all, lead: string, flavor: string, kind: string) => (things(flavor) ? `${lead}${kind}, no ${flavor}` : all))
       // "20z" is 20 oz.
       .replace(/(\d)z\b/gi, "$1 oz");
-  return read === text ? same : { text: read, gone: [] };
+  return read === text ? same : { text: read, gone: [], none: said };
 }
 
 /** Does the order name anything whose page prints water? */
@@ -1960,7 +1981,16 @@ const hasWater = (text: string, typed: string) => { const { items, related } = a
 export function find(asked: string, typed = asked.trim()): Found {
   if (PUT_ASIDE.test(mannerly(asked))) {
     const read = answer(asked, typed);
-    return read.unsure ? read : { ...read, items: [], related: [], leads: read.leads.filter((lead) => !lead.to), heading: NOT_READ, relatedTitle: undefined, first: undefined, top: undefined, named: undefined, shown: undefined, missing: [], notes: [], left: [], none: [], unsized: [], described: [], source: false, understood: false, sure: false };
+    return read.unsure ? read : { ...read, ...NOTHING_READ, leads: read.leads.filter((lead) => !lead.to) };
+  }
+  // "No tea, just earl grey" is that one tea. "No dek, just decaf espresso" is one coffee by two names, and nobody can say which they mean.
+  const [, whole = "", one = ""] = ONLY_KIND.exec(mannerly(asked)) ?? [];
+  if (one && things(whole) && things(one)) {
+    const [all, some] = [answer(whole, whole).items, answer(one, one).items];
+    if (some.length > 0 && some.every((p) => all.includes(p))) {
+      const read = answer(one, typed);
+      return some.length < all.length ? { ...read, related: [], understood: true } : { ...read, ...NOTHING_READ, leads: read.leads.filter((lead) => !lead.to) };
+    }
   }
   const labeled = NOT_LABELED.exec(asked);
   if (labeled && isOurs(asked.replace(NOT_LABELED, " "))) {
