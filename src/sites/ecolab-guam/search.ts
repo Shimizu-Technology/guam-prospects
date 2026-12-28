@@ -1,3 +1,4 @@
+import { ruledOut as saysNoTo } from "../../kit/guard.ts";
 import { find as search, namedIn, type Found } from "./find.ts";
 import { needs } from "./needs.ts";
 import { askAboutProduct as ask, type AskAbout, type Pack } from "./questions.ts";
@@ -13,11 +14,58 @@ import { STRIPS, WORDS } from "./words.ts";
 /** If reading the words ever fails, the page says it can't tell. Their words stay in the box, and Ask still takes them. */
 export function find(query: string): Found | null {
   try {
-    return search(query);
+    const found = search(query);
+    return found && lastCheck(query, found);
   } catch {
     const asked = query.trim();
     return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), cant: [], notHere: [], both: [], none: [], others: false, softener: false, skin: false, leftNames: [], apart: [], aside: new Set(), inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: true, understood: false, all: false };
   }
+}
+
+/* ---------- The last check ---------- */
+
+/** "Sink & Surface" is one name, and "remove stains" is a job for something here, not a no. */
+const oneName = (text: string) => text.replace(/\bsinks?\s*(?:&|and|n)\s*surfaces?\b/gi, "sinksurface");
+const refusedBy = (typed: string, says: string) =>
+  saysNoTo(oneName(typed).replace(/\bremov(?:e|es|ing)\b(?= (?:\w+ ){0,3}(?:stains?|spots?|grease|soil|lime|scale|calcium|buildup|fingerprints?|smoke|smells?|odou?rs?)\b)/gi, "clean off"), oneName(says));
+
+/** "Don't use it on silver", "never mix it with bleach": what a row warns about isn't what it is. */
+const WARNS = /[^.]*\b(?:don['’]t|never|not for|do not)\b[^.]*\./gi;
+/** What the row is, in its own words. Names inside it, models and packs are looked at one by one. */
+function printed(p: Product) {
+  const inside = [...(p.names ?? []), ...(p.models ?? [])];
+  // One visit for all of them: "no ants" isn't a no to somebody for the rats.
+  if (p.id === "pest-elimination") return p.name;
+  return `${p.name}. ${inside.reduce((t, name) => t.replaceAll(name, " "), (p.what ?? "").replace(WARNS, " "))}`;
+}
+/** The row without anything on it that they said no to, or nothing when that's the row itself. */
+function allowed(p: Product, typed: string): Product | null {
+  if (refusedBy(typed, printed(p))) return null;
+  const names = p.names?.filter((name) => !refusedBy(typed, name));
+  const models = p.models?.filter((name) => !refusedBy(typed, name));
+  // "1 × 2.5 gal" is one pail, not the 1 gal.
+  const packs = p.packs?.filter((k) => !refusedBy(typed, `${k.size.replace(/^1 × /, "")} ${k.code ?? ""}`));
+  if (names?.length === p.names?.length && models?.length === p.models?.length && packs?.length === p.packs?.length) return p;
+  const none = (now?: unknown[], then?: unknown[]) => !!then?.length && now?.length === 0;
+  // A name left out of the list has to leave the sentence it's in, and that's for the row's own words to do.
+  if (none(names, p.names) || none(models, p.models) || none(packs, p.packs) || names?.length !== p.names?.length) return null;
+  return { ...p, models, packs };
+}
+/**
+ * After everything else has been read, safety first: no row, name or pack is shown that prints what they said
+ * no to. It only takes away. When nothing is left, the page says it can't tell, and Ask has their words.
+ */
+export function lastCheck(typed: string, found: Found): Found {
+  // "Stainless polish, not a cleaner": it's both, and the page says so beside it.
+  const look = (rows: Product[]) => rows.flatMap((p) => (found.both.some((b) => b.id === p.id) ? p : (allowed(p, typed) ?? [])));
+  const [rows, maybe, apart] = [look(found.rows), look(found.maybe), look(found.apart)];
+  const noStrips = (found.strips || found.maybeStrips) && refusedBy(typed, "Test strips");
+  const same = (a: Product[], b: Product[]) => a.length === b.length && a.every((p, i) => p === b[i]);
+  if (!noStrips && same(rows, found.rows) && same(maybe, found.maybe) && same(apart, found.apart)) return found;
+  const strips = found.strips && !noStrips;
+  const gone = found.rows.filter((p) => !rows.some((r) => r.id === p.id)).map((p) => p.id);
+  const nothing = (found.rows.length > 0 || found.strips) && rows.length === 0 && !strips;
+  return { ...found, rows, maybe, apart, strips, maybeStrips: found.maybeStrips && !noStrips, refused: new Set([...found.refused, ...gone]), unread: found.unread || (nothing && found.needs.length === 0), understood: false, exact: found.exact && !nothing };
 }
 
 /** "Not this one", said about the item they tapped. */
@@ -32,6 +80,8 @@ export function movedOn(item: string, typed: string, name = ""): boolean {
   const found = find(text);
   if (!found || found.all) return false;
   if (found.refused.has(item)) return true;
+  const on = PRODUCTS.find((p) => p.id === item);
+  if (on ? !allowed(on, text) || (name !== on.name && refusedBy(text, name)) : item === "strips" && refusedBy(text, "Test strips")) return true;
   const listed = found.rows.length > 0 ? found.rows : found.maybe;
   const names = named(text);
   // Lime-A-Way was tapped, and now it's Scout: one row, two products.
@@ -111,7 +161,7 @@ export function begun(query: string, found: Found | null): Begun | null {
     const sure = before.unsure.length === 0 && !before.unread;
     // What it already means comes first.
     const rows = new Set([...(sure ? before.rows : []), ...PRODUCTS.filter((p) => ids.has(p.id))]);
-    return { rows: [...rows], strips: ids.has("strips") || (sure && before.strips), whole, done, aName: whole && !head && (tail.includes(" ") || tail === "cloud") };
+    return { rows: [...rows].flatMap((p) => allowed(p, query) ?? []), strips: ids.has("strips") || (sure && before.strips), whole, done, aName: whole && !head && (tail.includes(" ") || tail === "cloud") };
   }
   return null;
 }

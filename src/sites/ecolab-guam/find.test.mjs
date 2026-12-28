@@ -2492,3 +2492,24 @@ test("a slip in a name, and the number on a pack, find the item", () => {
   assert.deepEqual(rowsOf(find("150")), ["blue-towel"]);
   assert.ok(find("150 ppm").needs.includes("reading"));
 });
+
+test("the last check takes away what they said no to, and nothing else", () => {
+  const all = (typed) => {
+    const found = find(typed);
+    return { ...found, rows: PRODUCTS, strips: true, refused: new Set(), both: [], unread: false };
+  };
+  // Even if the search had listed everything.
+  for (const [typed, ...gone] of [["degreaser, avoid orange force", "orange-force"], ["cleaner, anything other than stainless", "stainless"], ["no bar mats", "bar-mat"], ["all but solid brilliance", "solid-brilliance"], ["quat, never hand care", "hand-care"]]) {
+    const left = search.lastCheck(typed, all(typed));
+    for (const id of gone) assert.ok(!left.rows.some((p) => p.id === id) && left.refused.has(id), `${typed} shows ${id}`);
+    assert.ok(left.rows.length > 10, typed);
+  }
+  assert.ok(!search.lastCheck("no test strips", all("no test strips")).strips);
+  assert.ok(!search.lastCheck("oasis 146 no 15 gal", all("oasis 146 no 15 gal")).rows.find((p) => p.id === "oasis-146").packs.some((k) => k.size === "15 gal"));
+  // Left with nothing, it asks.
+  assert.ok(search.lastCheck("no bar mats", { ...all("no bar mats"), rows: [PRODUCTS.find((p) => p.id === "bar-mat")], strips: false, needs: [] }).unread);
+  // It has nothing to take from what the search already reads right, and first aid is never its business.
+  for (const typed of ["remove sunscreen stains", "all sanitizers except sink & surface", "pest control for rats, we have no ants", "quat, no bleach", ...ORDERS.split("\n").filter(Boolean).slice(0, 40)]) assert.equal(search.lastCheck(typed, find(typed)).rows.length, find(typed).rows.length, typed);
+  assert.equal(search.find("no ultra san, he drank bleach").needs[0], "hurt");
+  assert.ok(search.movedOn("orange-force", "no orange force please", "Orange Force (Oasis™ 137)"));
+});

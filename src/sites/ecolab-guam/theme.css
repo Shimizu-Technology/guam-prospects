@@ -2053,6 +2053,11 @@
   text-underline-offset: 3px;
   white-space: nowrap;
 }
+@media (max-width: 359px) {
+  .eg-never:not([data-hurt]) > p:first-child b {
+    font-size: 15px;
+  }
+}
 /* A short bar: the warning, who to call, and the steps a tap away. */
 .eg-never-bar {
   display: flex;
