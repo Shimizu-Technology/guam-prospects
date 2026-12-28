@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as Press } from "react";
+import { useGuamNow } from "../../kit/guam-clock";
 import { useAsk } from "./ask";
 import { askSheet } from "./asks";
-import { AS_OF, dated, SHEETS, short, type Sheet } from "./data";
-import { Surface, useStill } from "./parts";
+import { AS_OF, dateLine, SHEETS, shorter, type Sheet } from "./data";
+import { SheetDate, Surface, useStill } from "./parts";
 import { ROOM, type PeelEngine, type Rest } from "./peel/engine";
 import { lightFor } from "./peel/light";
 import { borrow, release } from "./peel/shared";
@@ -13,6 +14,7 @@ import shapes from "./stickers/shapes.json";
 /** What is printed under the sticker, cut to the same shape. */
 function Label({ sheet, hidden, still }: { sheet: Sheet; hidden: boolean; still: boolean }) {
   const ask = useAsk();
+  const today = useGuamNow().date;
   const [first, rest] = sheet.id === "lechef" ? ["Le Chef", "bakery price sheet"] : [sheet.name, "price sheet"];
   return (
     <div className="label" data-still={still || undefined} data-sheet={sheet.id} inert={hidden} style={{ "--print": sheet.print, "--shape": `url("${STICKERS[sheet.id]}")` } as CSSProperties}>
@@ -30,12 +32,11 @@ function Label({ sheet, hidden, still }: { sheet: Sheet; hidden: boolean; still:
         </h2>
         <p>
           <span className="label-big">
-            {sheet.dated[0]} {sheet.dated[1]}
+            {dateLine(sheet, today)}
           </span>
           <span className="label-small">
             {/* "Price sheet" is right above it, and there's one line */}
-            {sheet.dated[0] === "Prices" ? "" : `${sheet.dated[0]} `}
-            {short(sheet.dated[1])}
+            {shorter(dateLine(sheet, today)).replace(/^Prices (?!ended)/, "")}
           </span>
         </p>
         <button type="button" className="press" onClick={() => ask(askSheet(sheet))}>
@@ -406,7 +407,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
 
       <div className="tray">
         <p aria-live="polite" data-off={(off && !still) || undefined}>
-          <b>{sheet.tag}.</b> <span>{dated(sheet)}</span>
+          <b>{sheet.tag}.</b> <SheetDate sheet={sheet} />
         </p>
         {back}
         {/* One stop for Tab, before the sticker it changes. Arrow keys move between the seven. */}

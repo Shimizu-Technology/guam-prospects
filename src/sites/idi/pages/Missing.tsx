@@ -8,9 +8,17 @@ export function MissingPage() {
   return (
     <Page title="Page not found" sheet={orange}>
       <Strip sheet={orange} title="There’s no page here">
-        <p>
-          Try the <Link to={`${HOME}/sheets`}>price sheets</Link>, the <Link to={`${HOME}/breads`}>breads and pastries</Link> or <Link to={`${HOME}/contact`}>hours and contact</Link>.
-        </p>
+        <ul className="strip-links">
+          <li>
+            <Link to={`${HOME}/sheets`}>Price sheets</Link>
+          </li>
+          <li>
+            <Link to={`${HOME}/breads`}>Breads and pastries</Link>
+          </li>
+          <li>
+            <Link to={`${HOME}/contact`}>Hours and contact</Link>
+          </li>
+        </ul>
       </Strip>
     </Page>
   );

@@ -141,14 +141,14 @@ const follow = (typed) => {
   const all = [
     ...f.matches.map((b) => [askBread(b, typed, !f.all && !f.clear), ["Item|Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.size ? `${b.size}, ${b.pack}` : b.pack]]),
     ...f.closest.map((b) => [askBread(b, typed, true), ["Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.size ? `${b.size}, ${b.pack}` : b.pack]]),
-    ...(f.sheets ?? (f.sheet ? [f.sheet] : [])).map(sheetById).map((s) => [askSheet(s, typed), ["Price sheet", s.dated[0]], [s.name, s.dated[1]]]),
+    ...(f.sheets ?? (f.sheet ? [f.sheet] : [])).map(sheetById).map((s) => [askSheet(s, typed, "2026-12-28"), ["Price sheet", s.dated[0]], [s.name, s.dated[1]]]),
     [askAnything(typed), [], []],
   ];
   for (const [ask, labels, values] of all) {
     messages += 1;
     const wrong = (why) => failures["not their words"].push(`“${typed}” to ${ask.title}: ${why}`);
     // Every row beside it is printed on the item that was picked.
-    if (ask.about.length !== labels.length || !ask.about.every(([k, v], i) => labels[i].split("|").includes(k) && (/^(?:Prices|Effective|Posted)$/.test(k) ? v.startsWith(values[i]) : v.replace("\nCheck the case count with Sales.", "") === values[i]))) wrong(`rows ${JSON.stringify(ask.about)}`);
+    if (ask.about.length !== labels.length || !ask.about.every(([k, v], i) => labels[i].split("|").includes(k) && (/^(?:Prices|Effective|Orders due)$/.test(k) ? v.startsWith(values[i]) : v.replace("\nCheck the case count with Sales.", "") === values[i]))) wrong(`rows ${JSON.stringify(ask.about)}`);
     if (ask.question !== typed.trim() || ask.typed !== typed) wrong(`says “${ask.question}”`);
     // Ours is only offered, and only beside something it can be about.
     if (labels[1] === "Brand" ? ask.suggest !== PLAIN : labels.length > 0 ? !ask.suggest : ask.suggest) wrong(`offers “${ask.suggest}”`);
@@ -768,6 +768,15 @@ let precheck = 0;
   // They tapped an item and then asked about something else altogether.
   for (const typed of ["I changed my mind, how do I open an account instead?", "how do I open an account?", "never mind, do you carry rice?", "what are your office hours?", "what's your fax number?"]) for (const b of [BREADS[0].name, SHEETS[0].name]) if (!namesAnother(typed, b)) failures["expected results"].push(`“${typed}” goes out with ${b}`);
   for (const typed of ["what does this cost?", "can I pick this up Friday?", "do you deliver to Saipan?", "how many per case?", "please call me", "what's the price?"]) if (namesAnother(typed, BREADS[0].name)) failures["expected results"].push(`“${typed}” asks about ${BREADS[0].name}`);
+  // Any two or three items counted without commas are the same rows as with them.
+  for (let round = 0; round < 80; round += 1) {
+    if (!mine()) continue;
+    precheck += 1;
+    const t = trio().map((i) => tame[i]);
+    const [bare, commas] = [" ", ", "].map((joint) => find(t.map((name, i) => `${i + 1} ${name}`).join(joint)));
+    const names = (f) => [...f.matches, ...f.closest].map((b) => b.name).sort().join("; ");
+    if (names(bare) !== names(commas) || !bare.several) failures["expected results"].push(`“${bare.typed}” gives ${names(bare)}, and with commas ${names(commas)}`);
+  }
   // A no to a group leaves out every item the sheet puts in it, in the rows, the closest and the offers.
   const SWEDISH = /^(?:swedish horns|raisin snails|breakfast claw)/i;
   const GROUPS = [
@@ -842,7 +851,7 @@ let precheck = 0;
   let n = 0;
   for (const a of Object.keys(KIND)) for (const b of Object.keys(KIND)) {
     // The Oreo cookie cheesecake says "cookie", and the double chocolate batter says "chocolate muffin": a no takes those too.
-    const said = a === "cookies" ? /cookie/i : a === "chocolate muffins" ? /chocolate.*muffin/i : KIND[a];
+    const said = a === "cookies" ? /cookie/i : a === "chocolate muffins" ? /chocolate.*muffin/i : /^danish/.test(a) ? /danish|horns|claw|snails/i : KIND[a];
     const want = rows(b).filter((x) => !said.test(x.name));
     if (a === b || want.length === 0) continue;
     for (const way of ways) {

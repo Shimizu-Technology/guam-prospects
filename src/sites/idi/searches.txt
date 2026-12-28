@@ -1568,7 +1568,7 @@ Bagels xcept blueberry | Plain bagel; Everything bagel |  |
 Croissants, changed my mind. Muffins only | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Chocolate muffin; Banana nut muffin; Blueberry muffin | Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter | asks first
 Croissants, changed my mind. Muffins only | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Chocolate muffin; Banana nut muffin; Blueberry muffin | Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter | asks first
 croissants, changed my mind | *croissants | *croissant doughs | asks first
-changed my mind about the croissants, send muffins | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Chocolate muffin; Banana nut muffin; Blueberry muffin | Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter | asks first
+changed my mind about the croissants, send muffins | *muffins | *batters | asks first
 changed my mind, need muffins | *muffins | *batters |
 3 cs bagels, scratch that, 3 cs scones |  |  | can’t tell
 bagels. On second thought, scones | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  | asks first
@@ -3110,7 +3110,7 @@ in addition to danish, we need claws | Apple danish; Bear claw danish; Swedish h
 the customers dont like horns, send claws | Bear claw danish; Breakfast claw |  |
 send claws, no horns | Bear claw danish; Breakfast claw |  |
 don't want any chocolate croissants, just butter or almond | Butter croissant; Almond filled croissant |  |
-croissants, just butter or almond | Almond filled croissant; Butter croissant |  |
+croissants, just butter or almond | Butter croissant; Almond filled croissant |  |
 butter or almond croissants | Butter croissant; Almond filled croissant |  |
 no chocolate muffins, just blueberry or banana | Blueberry muffin; Banana nut muffin | Blueberry muffin batter; Banana nut muffin batter |
 no plain bagels, just everything | Everything bagel |  |
@@ -3385,3 +3385,55 @@ croissant dough, no filled croissants | Croissant dough sheet |  |
 muffin batter, no blueberry muffins | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |  |
 4 cs butter croissants, 2 cs plain | Butter croissant; Plain bagel |  |
 I changed my mind, how do I open an account instead? |  |  | show join
+1 wonder loaf 2 honey wheat 1 butterbread | *loaves |  |
+2 wonder white 2 butterbread | Classic white round top loaf; Butterbread loaf |  |
+2 plain bagels 1 blueberry scone 3 flibbers |  | Plain bagel; Blueberry scone |
+2 bagels 1 blueberry 1 plain | Blueberry bagel; Plain bagel |  |
+2 cs butter croissants 1 case rice |  | Butter croissant |
+petite croissants |  | *croissants |
+petite donuts | *donuts |  |
+donuts no petite |  |  | can’t tell
+bite size brownies |  | Fudge nut brownie |
+desserts no cheese cake | Fudge nut brownie; Tiramisu cake; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie |  |
+muffins but only blueberry | Blueberry muffin | Blueberry muffin batter |
+need bagels but the plain ones only | Plain bagel |  |
+plain or everything bagel but def not the blueberry one | Plain bagel; Everything bagel |  |
+hold off on the cheesecake, but brownies yes | Fudge nut brownie |  |
+muffins choc or blueberry only | Chocolate muffin; Blueberry muffin | Double chocolate chip muffin batter; Blueberry muffin batter |
+10 cases croissants, 5 butter 5 almond | Butter croissant; Almond filled croissant |  |
+4 oz croissants 72 per case |  | Blueberry cheese filled croissant dough; Cream cheese filled croissant dough; Almond filled croissant; Chocolate bar croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Butter croissant |
+hot dog buns, 6 pack only |  |  | can’t tell
+12 ct muffins only |  |  | can’t tell
+bagels, plan ones only |  |  | can’t tell
+bagels no bluebery | Plain bagel; Everything bagel |  |
+swedish horns, no danish | Swedish horns; Breakfast claws & Swedish horns variety pack |  |
+croissants no filled ones, 2 cs | Butter croissant | Croissant dough sheet |
+pastries but nothing with cinnamon | Almond filled croissant; Chocolate bar croissant … 16 |  |
+bagels, everything ones only | Everything bagel |  |
+3 cs muffins minus the banana nut | Chocolate muffin; Blueberry muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter |
+snack packs, hold the pink snowball | Swedish horns; Powdered mini donuts; Raisin snails; Breakfast claws & Swedish horns variety pack; Frosted mini donuts; Breakfast claw; Crunch mini donuts |  |
+bread, skip the buns | Sandwich ciabatta square; Classic white round top loaf; Honey wheat loaf; Butterbread loaf |  |
+donuts, frosted only | Frosted mini donuts |  |
+cookies x peanut butter |  |  | can’t tell
+danish but no apple please | Bear claw danish; Swedish horns; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw |  |
+no wonder bread, hot dog buns |  |  | asks first
+bread, nature's own only | Honey wheat loaf; Butterbread loaf |  |
+desserts, forget the tiramisu | New York cheesecake; Fudge nut brownie; Oreo cookie cheesecake; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie |  |
+2 cs scones 0 chocolate | Blueberry scone |  |
+muffins, blueberry only, baked ones not batter | Blueberry muffin |  |
+croissant dough, cream cheese filled only | Cream cheese filled croissant dough |  |
+brownies and cookies no oatmeal raisin | Fudge nut brownie; Chocolate chip cookie; Peanut butter cookie | Oreo cookie cheesecake |
+croissants except the chocolate bar and the almond | Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
+no svenhards, danish | Apple danish; Bear claw danish |  |
+bagels plain only no everything | Plain bagel |  |
+cheesecakes but only the oreo | Oreo cookie cheesecake |  |
+loaves no butterbread no honey wheat | Classic white round top loaf |  |
+petite donuts no powdered | Frosted mini donuts; Crunch mini donuts |  |
+bakery items under 3 oz only |  |  | can’t tell
+12 ct muffins only |  |  | can’t tell
+muffin batter, skip double chocolate chip | Cappuccino muffin batter; Blueberry muffin batter; Banana nut muffin batter |  |
+1 cs blueberry bagels 2 cs blueberry muffins no batter | Blueberry bagel; Blueberry muffin |  |
+changed my mind on the napoleon, just apple danish | Apple danish |  | asks first
+breakfast pastries, claws not needed | Jesuit breakfast Napoleon | Almond filled croissant; Chocolate bar croissant … 13 |
+sandwich bread no ciabatta |  | Classic white round top loaf; Honey wheat loaf; Hot dog buns; Hamburger buns; Butterbread loaf |
+hamburger buns only, no hot dog buns | Hamburger buns |  |

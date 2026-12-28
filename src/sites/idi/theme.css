@@ -260,6 +260,15 @@
   inset: 0;
   overflow: hidden;
 }
+/* The ice comes up out of its own pale blue, below the words */
+@media (max-width: 699px), (max-width: 1100px) and (orientation: portrait) {
+  [data-site="idi"] .stage-art [data-sheet="freeze"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--ground) calc(var(--hd) + 130px), transparent calc(var(--hd) + 250px));
+  }
+}
 /* The wedge's rind stays below the words */
 @media (max-width: 699px) {
   [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
@@ -1233,6 +1242,21 @@
   height: 44px;
   transform: translateY(-50%);
 }
+[data-site="idi"] .strip-links {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+[data-site="idi"] .strip-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
 [data-site="idi"] .lead {
   padding-block: calc(var(--hd) + 26px) 30px;
 }
@@ -1258,8 +1282,29 @@
   overflow: hidden;
   color: var(--on);
 }
+/* The picture takes no row of its own, so the words sit in the middle of the band */
+[data-site="idi"] .bands picture {
+  display: contents;
+}
+[data-site="idi"] .bands source {
+  display: none;
+}
+[data-site="idi"] .bands .next {
+  display: block;
+}
 [data-site="idi"] .bands .surface {
   z-index: -1;
+}
+/* One line over the tray on a phone. The sticker right above it is the way to ask. */
+@media (max-width: 499px) {
+  [data-site="idi"] .tray [data-sheet]:not([data-sheet="produce"]) .next {
+    display: none;
+  }
+}
+@media (max-width: 379px) {
+  [data-site="idi"] .tray .next {
+    display: none;
+  }
 }
 /* Plain ice-blue behind the words, so no bright edge of a cube runs through them */
 [data-site="idi"] .bands [data-sheet="freeze"]::after {
@@ -1984,6 +2029,9 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .bands li:first-child {
     grid-column: 1 / -1;
   }
+  [data-site="idi"] .bands li:first-child h2 {
+    font-size: clamp(3.75rem, 5.6vw, 5.5rem);
+  }
   [data-site="idi"] .bands li:not(:first-child) {
     --cx: 70%;
   }
@@ -2024,8 +2072,7 @@ html:has([data-site="idi"] .find) {
     border-top: 1.5px solid rgb(20 27 61 / 0.16);
   }
   [data-site="idi"] .reach {
-    grid-template-columns: repeat(3, auto);
-    justify-content: space-between;
+    grid-template-columns: repeat(3, 1fr);
   }
   [data-site="idi"] .visit-page {
     grid-template-columns: 2.6fr 1fr;
@@ -2174,7 +2221,7 @@ html:has([data-site="idi"] .find) {
     min-height: 560px;
   }
   [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
-    --dy: 0.065;
+    --dy: 0.18;
   }
   /* The orange starts past the end of the headline, and its shade runs on into the page */
   [data-site="idi"] .stage-art [data-sheet="produce"] .surface {
@@ -2188,6 +2235,13 @@ html:has([data-site="idi"] .find) {
   }
   [data-site="idi"] .stage-art [data-sheet="air"] .surface {
     --ox: 0.57;
+  }
+  /* The ice comes up out of its own pale blue, clear of the headline and the menu */
+  [data-site="idi"] .stage-art [data-sheet="freeze"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--ground) 38%, transparent 56%), linear-gradient(var(--ground) 76px, transparent 190px);
   }
   /* The nuts keep clear of the headline, and the slab of the menu */
   [data-site="idi"] .stage:has(:is([data-sheet="specialty"], [data-sheet="snack"]).stage-now) {

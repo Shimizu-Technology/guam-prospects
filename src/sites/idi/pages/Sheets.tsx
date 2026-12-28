@@ -3,8 +3,8 @@ import { Link } from "react-router";
 import { getPrivateImage } from "../../../lib/privateAssets";
 import { useAsk } from "../ask";
 import { askSheet } from "../asks";
-import { AS_OF, dated, HOME, SHEETS, SLUG } from "../data";
-import { Page, Surface } from "../parts";
+import { AS_OF, HOME, SHEETS, SLUG } from "../data";
+import { Page, SheetDate, Surface } from "../parts";
 import { lightFor } from "../peel/light";
 import { Sticker } from "../peel/Sticker";
 
@@ -17,7 +17,7 @@ export function SheetsPage() {
     <Page title="Price sheets">
       <div className="id-wrap lead">
         <h1>Seven price sheets</h1>
-        <p>Pick one and ask Sales for the current copy. The date is the one printed on the sheet, or the day it was posted. Dates checked {AS_OF}.</p>
+        <p>Pick one and ask Sales for the current copy. Each date is the one printed on the sheet. Dates checked {AS_OF}.</p>
       </div>
       <ul className="bands">
         {SHEETS.map((s, i) => (
@@ -27,7 +27,9 @@ export function SheetsPage() {
             {/* The button's own hit area covers the sticker too (see .band .press::after) */}
             <div className="id-wrap band">
               <h2>{s.name}</h2>
-              <p>{dated(s)}</p>
+              <p>
+                <SheetDate sheet={s} />
+              </p>
               <button type="button" className="press" onClick={() => ask(askSheet(s))} aria-label={`Ask for the current ${s.inline} sheet`}>
                 Ask for this sheet
               </button>

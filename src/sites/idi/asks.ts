@@ -1,4 +1,5 @@
-import { AS_OF, brandName, sheetById, type Bread, type Sheet } from "./data";
+import { guamNow } from "../../kit/guam-clock";
+import { AS_OF, brandName, dateRow, sheetById, type Bread, type Sheet } from "./data";
 import type { Found, Help } from "./find";
 
 /** If the buyer typed anything, the question is exactly that. A plain one opens only when they typed nothing. */
@@ -15,11 +16,11 @@ export interface Ask {
 const PLAIN = "What does this cost, and is it available now?";
 const question = (typed: string, standard: string) => (typed.trim() ? { question: typed.trim(), typed, suggest: standard } : { question: standard, suggest: standard });
 
-export const askSheet = (s: Sheet, typed = ""): Ask => ({
+export const askSheet = (s: Sheet, typed = "", today = guamNow().date): Ask => ({
   title: `Ask about the ${s.inline} sheet`,
   about: [
     ["Price sheet", s.name],
-    [s.dated[0], `${s.dated[1]} (checked ${AS_OF})`],
+    dateRow(s, today).map((part, i) => (i === 1 ? `${part} (checked ${AS_OF})` : part)) as [string, string],
   ],
   ...question(typed, `Please send me the current ${s.inline} price sheet.`),
 });

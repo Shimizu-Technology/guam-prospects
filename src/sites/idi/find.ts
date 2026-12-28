@@ -3,8 +3,9 @@ import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { brandName, BREADS, SHEET_FOODS, SHEETS, type Bread, type SheetId } from "./data";
 import { digits, limits, marked, MARKS, plain, printed, read, within, type Measure } from "./measure";
+import { turnsAway } from "../../kit/guard";
 import { refusedRow as saidNo } from "./lastCheck";
-import { BY_PLACE, changes, details, LATER, longWay, MANNERS, NOT_WHO, noneOrdered, orderly, plainOne, refusedCounts, restOf, roundabout, sameUnit, SIGN_OFF, unpacked, WHO_ASKS, whoAndWhere, yesAndNo } from "./reword";
+import { BY_PLACE, changes, details, LATER, longWay, MANNERS, NOT_WHO, noneOrdered, NOT_A_LINE, orderly, plainOne, refusedCounts, rephrased, restOf, roundabout, sameWords, sameUnit, SIGN_OFF, SMALL, unpacked, WHO_ASKS, whoAndWhere, yesAndNo } from "./reword";
 import { ABOUT_BREAD, ASKING, CUTS, DESCRIBE, FILLER, FLAVORS, FORMS, GOODS, ICED, IMPLIES, KIN, KINDS, BESIDE, LOOKS, MADE_INTO, MAYBE, ON_LECHEF, OTHER_AFTER, OTHER_BEFORE, OTHER_BREADS, OTHER_SALES, PAIRS, REAL, NO_SHEET, ON_FREEZE, ONLY_ON_LECHEF, SAME, SHEET_SAME, SOFT, TALK, TOPPINGS } from "./words";
 
 /**
@@ -850,10 +851,11 @@ const ruledOut = (k: Known, bans: Ban[]) =>
 
 /** Every word of the item's name is there. */
 const fullName = (k: Known, tokens: Token[]) => k.name.split(" ").every((w) => w === "and" || tokens.some((t) => single(t.word) === w));
-/** "Swedish horns, no danish": only the heading over it says danish. */
+/** "Swedish horns, no danish": only the heading over it says danish, and they call it a horn. */
+const OWN_WORD = /^(?:horns?|snails?|claws?)$/;
 const byHeading = (k: Known, out: Token[]) => out.some((t) => under(k.bread).includes(single(t.word))) && !out.some((t) => k.name.split(" ").includes(single(t.word)));
 /** "Double chocolate chip muffin batter, but not chocolate muffin": each is one item by its whole name, so the first is still wanted. */
-const byWholeName = (k: Known, wants: Token[][], out: Token[]) => wants.some((want) => fullName(k, want)) && !fullName(k, out) && (LIST.some((o) => fullName(o, out)) || byHeading(k, out));
+const byWholeName = (k: Known, wants: Token[][], out: Token[]) => (wants.some((want) => fullName(k, want)) && !fullName(k, out) && LIST.some((o) => fullName(o, out))) || (byHeading(k, out) && wants.some((want) => want.some((t) => OWN_WORD.test(t.word) && k.name.split(" ").includes(single(t.word)))));
 
 /** "No muffins, just muffin batter": the batter was asked for by name, and it isn't a muffin yet. */
 const stillRaw = (k: Known, wants: Token[][], out: Token[]) =>
@@ -1411,10 +1413,11 @@ const noMeat = (typed: string) => {
 const noBaked = (typed: string, b: Bread) => {
   const [made, kind] = /batter$/i.test(b.name) ? ["muffin batter", "muffin"] : /dough/i.test(b.name) ? ["croissant dough", "croissant"] : [];
   if (!made || !new RegExp(`\\b${made}`, "i").test(typed)) return typed;
-  return typed.replace(new RegExp(`(\\b(?:no|not|without|skip|leave out|minus) (?:[a-z]+ ){1,3}?)(?:and|or) ${kind}s?\\b(?! ?(?:batter|dough))`, "gi"), "$1").replace(new RegExp(`\\b(?:no|not|without|skip|leave out|minus) (?:the |any |baked )*(?:([a-z]+) )?${kind}s?\\b(?! ?(?:batter|dough))`, "gi"), (no, which?: string) => (which && b.name.toLowerCase().includes(which.toLowerCase()) && !new RegExp(`\\b${which} ${made}`, "i").test(typed) ? no : ""));
+  return typed.replace(new RegExp(`(\\b(?:no|not|without|skip|leave out|minus|nix|hold|cancel|drop|except) (?:[a-z]+ ){1,3}?)(?:and|or) ${kind}s?\\b(?! ?(?:batter|dough))`, "gi"), "$1").replace(new RegExp(`\\b(?:no|not|without|skip|leave out|minus|nix|hold|cancel|drop|except) (?:the |any |baked )*(?:([a-z]+) )?${kind}s?\\b(?! ?(?:batter|dough))`, "gi"), (no, which?: string) => (which && b.name.toLowerCase().includes(which.toLowerCase()) && !new RegExp(`\\b${which} ${made}`, "i").test(typed) ? no : ""));
 };
+const callsIt = (typed: string, b: Bread) => typed.toLowerCase().split(/[^a-z]+/).some((w) => OWN_WORD.test(w) && lettersOf(b.name).some((own) => single(own) === single(w)));
 /** Whether they said no to something this row prints. The group isn't passed: "Bread and buns" is over every loaf. */
-const refusedRow = (typed: string, b: Bread, typing = false) => saidNo(plainOne(noMeat(noBaked(typed, b))), [b.brand, b.name, b.size, b.pack, ...(typed.toLowerCase().includes(b.name.toLowerCase()) ? [] : under(b))].filter(Boolean).join(" "), typing);
+const refusedRow = (typed: string, b: Bread, typing = false) => saidNo(sameWords(plainOne(noMeat(noBaked(typed, b)))), [b.brand, b.name, b.size, b.pack, ...(callsIt(typed, b) ? [] : under(b))].filter(Boolean).join(" "), typing);
 /** The kit's last check, over every row and sheet about to show. It only takes away. With nothing left, their own words go to Sales. */
 function lastly(found: Found, typing = false): Found {
   const stays = (b: Bread) => !refusedRow(found.typed, b, typing);
@@ -1431,6 +1434,67 @@ function lastly(found: Found, typing = false): Found {
   return { ...checked, all: false, clear: found.clear && matches.length > 0 };
 }
 export function find(typed: string): Found {
+  const said = rephrased(typed, onlyGoods, onlyItems, (words) => names_(words).length > 0 || onlyGoods(words));
+  const found = said === typed ? found_(typed) : theirWords(typed, lastly({ ...found_(said), typed }));
+  return onlyThis(said, casesFirst(typed, unreadLines(said, found)));
+}
+/** Whether one line of the order asks for just this: "2 butter croissants, 1 rice" is exact about the croissant. */
+export function namedThere(typed: string, name: string): boolean {
+  const said = rephrased(typed, onlyGoods, onlyItems, (words) => names_(words).length > 0 || onlyGoods(words));
+  return said.split(/[,;\n]|\b(?:and|plus)\b|&/i).some((line) => {
+    if (!line.trim()) return false;
+    const found = found_(line.trim());
+    return (found.all || found.clear) && found.matches.some((b) => b.name === name);
+  });
+}
+/** Said back the way they wrote it: "petite", not "mini". */
+function theirWords(typed: string, found: Found): Found {
+  const small = SMALL.exec(typed)?.[0].toLowerCase();
+  const back = (w: string) => (small ? w.replace(/\bmini\b/, small) : w);
+  return { ...found, missed: found.missed.map(back), without: found.without?.map(back), offer: found.offer && { ...found.offer, typed, read: undefined } };
+}
+/** "3 flibbers" in an order: a line with nothing on it we know is named, not dropped. */
+const NO_LINE = new RegExp(`^(?:${NOT_A_LINE})\\b`, "i");
+const AN_ADDRESS = /\b(?:dr|drive|st|street|rd|road|ave|avenue|blvd|boulevard|hwy|highway|ln|lane|way|court|plaza|building|bldg|floor|suite)$|\bmarine corps\b/i;
+function unreadLines(said: string, found: Found): Found {
+  if (found.need || found.unsure || found.matches.length + found.closest.length === 0) return found;
+  const lost = said
+    .split(/[,;\n]|\band\b(?= \d)/)
+    .map((line) => /^\s*(\d{1,3} (?:(?:cs|cases?|boxe?s?) (?:of )?)?([a-z][a-z' -]{2,30}))\s*[.!]*\s*$/i.exec(line))
+    .filter((line) => line !== null)
+    .filter(([, line = "", what = ""]) => !NO_LINE.test(what) && !AN_ADDRESS.test(what) && !NO_WORD.test(what) && names_(what).length === 0 && !found.missed.some((m) => m.includes(what)) && wordsOf(what).every((w) => !known(w) && !FILLER.has(w) && !NOT_GOODS.test(w)) && line.length > 0)
+    .map(([, line = ""]) => line);
+  if (lost.length === 0) return found;
+  return { ...found, missed: [...found.missed, ...lost], all: false, clear: false, several: true, matches: [], closest: [...found.matches, ...found.closest] };
+}
+/** "Hot dog buns, 6 pack only": no other pack will do, not even as the closest. "Bagels, plan ones only": we can't tell which, so none. */
+function onlyThis(said: string, found: Found): Found {
+  if (found.need || found.unsure || found.several || found.matches.length + found.closest.length === 0) return found;
+  const none: Found = { ...found, matches: [], closest: [], all: false, clear: false, missed: [], maybe: [], sheet: undefined, sheets: undefined, need: "order" };
+  const [, before, after] = /(\d[\d./]*[ -]?(?:to an? )?[a-z"]+)(?: (?:ones?|size|packs?|cases?))?(?: [a-z][a-z' ]{2,30}?)? only\b|\b(?:only|just)(?: the| in| in the)? (\d[\d./]*[ -]?[a-z"]+)/i.exec(said) ?? [];
+  const sizes = read(before ?? after ?? "").found.filter((m) => m.type === "size");
+  if (sizes.length > 0) {
+    const fits_ = (b: Bread) => sizes.every((m) => within(printed(b.size, b.pack), m));
+    const [matches, closest] = [found.matches.filter(fits_), found.closest.filter(fits_)];
+    return matches.length + closest.length > 0 ? { ...found, matches, closest } : none;
+  }
+  const [, one, other, last] = /\b([a-z]+) ones? only\b|\b(?:only|just) (?:the )?([a-z]+) ones?\b|,\s*(?:the )?([a-z]+) only\s*[.!]*$/i.exec(said) ?? [];
+  const word = (one ?? other ?? last)?.toLowerCase();
+  // "Plan ones only" has a letter missing.
+  const slip = word !== undefined && word.length > 3 && [...FLAVOR_WORDS].some((w) => w.length === word.length + 1 && [...w].some((_, i) => w.slice(0, i) + w.slice(i + 1) === word)) && names_(word).length === 0;
+  if (slip) return none;
+  if (!word || known(word) || FILLER.has(word) || NOT_GOODS.test(word) || WEEKDAY.test(word) || PLACES.has(word) || PLACES.has(single(word)) || names_(word).length > 0 || /^(?:pick\w*|deliver\w*|cash|these|those|this|that|times?|baked|finished|guam|saipan|rota|tinian|majuro)$/.test(word)) return found;
+  return none;
+}
+/** "Croissants, 72 per case": the rows that print that count come first. */
+function casesFirst(typed: string, found: Found): Found {
+  const n = /(?<![\d.])(\d{1,3}) ?(?:ct |ea |pcs? |pieces? )?(?:per|\/|to a|in a|a) ?(?:case|cs)\b/i.exec(typed)?.[1];
+  if (!n || NO_WORD.test(typed)) return found;
+  const has72 = (b: Bread) => new RegExp(`(?<![\\d.])${n} (?:ea|ct|count|pkg|trays|boxes|cut|pcs|/)`).test(b.pack);
+  const first = (rows: Bread[]) => [...rows.filter(has72), ...rows.filter((b) => !has72(b))];
+  return { ...found, matches: first(found.matches), closest: first(found.closest) };
+}
+function found_(typed: string): Found {
   // "No donuts, just powdered": the powdered ones are donuts, so the check reads only what they do want.
   const one = justOneKind(typed);
   if (one) return { ...lastly({ ...one, typed: typed.replace(/^.*?[,;.]\s*(?=(?:just|only)\b)/is, "") }), typed };
@@ -1637,7 +1701,7 @@ export function namesAnother(typed: string, tapped: string): boolean {
     if (found.sheet === sheet.id || found.help === "sheets") return false;
     return offTopic(typed, found) || (!ON_BAKERY.has(sheet.id) && !found.unsure && found.matches.length > 0);
   }
-  if (refusedRow(typed, bread)) return true;
+  if (refusedRow(typed, bread) || turnsAway(typed, bread.name, [bread.brand, bread.name, bread.size, bread.pack].filter(Boolean).join(" "))) return true;
   if (!found.unsure && (found.matches.includes(bread) || found.closest.includes(bread))) return false;
   const { no, yes } = sides(sentences(clarify(typed)));
   const goods = (part: Token[]) => part.some((t) => t.means.some((m) => food(m) && !/^(?:pack|sheet)$/.test(m)));

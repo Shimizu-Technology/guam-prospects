@@ -502,6 +502,43 @@ export const plainOne = (text: string) =>
     .replace(/\bplain (?=butter croissants?\b)/gi, "")
     .replace(/\bplain(?= croissants?\b(?! dough))/gi, "butter")
     .replace(/(\bcroissants?,? \(?(?:but |and )?(?:no|not|without|except) )plain\b(?! [a-z])/gi, "$1butter");
+/** Other words for "mini". */
+export const SMALL = /\b(?:petite|bite[- ]?sized?)\b/i;
+export const sameWords = (text: string) => text.replace(new RegExp(SMALL.source, "gi"), "mini").replace(/\bcheese cake/gi, "cheesecake").replace(/(^|[\s(,;:])-(?=le chef\b)/gi, "$1no ");
+/** What can follow a number that isn't the start of a line: a unit, a time, or where and when. */
+export const NOT_A_LINE = "oz|ounces?|fl|lbs?|pounds?|ct|counts?|packs?|pks?|pkgs?|pcs?|pieces?|ea|each|in|inch(?:es)?|x|per|g|kg|gal|mm|cm|ml|slices?|trays?|cuts?|am|pm|st|nd|rd|th|to|or|and|for|by|on|at|before|after|until|till|from|of|off|a|an|please|pls|more|less|extra|only|times|total|left|people|persons?|guests|kids|adults|students|years?|months?|weeks?|days?|hours?|hrs?|min(?:ute)?s?|dollars?|bucks|percent|street|st|route|rte|road|rd|ave|locations?|stores?|different|kinds?|types?|flavou?rs?|sizes?|items?|things?|cs$|cases?$|boxe?s?$|dozen$|dz$";
+/** "1 wonder loaf 2 honey wheat 1 butterbread": in an order that counts each thing first, every number starts a line. */
+const numbered = (text: string, names: Names) => text.split(/([,;\n]+)/).map((part, i) => (i % 2 ? part : countFirst(part, names))).join("");
+function countFirst(text: string, names: Names): string {
+  const start = /^\D*(?=\d)/.exec(text)?.[0] ?? text;
+  if (start.trim().split(/\s+/).length > 6 || names(start) || /\b(?:no|not|without|skip|hold|cancel|except|minus|swap|change|replace|return\w*|trade|switch)\b/i.test(start)) return text;
+  const pieces = text.slice(start.length).split(new RegExp(`(?<=[a-z]{3}\\)?)(?<!\\b(?:for|with|and|than|from|about|only|just|unit|route|room|suite|size|around|over|under|say|like|maybe|need|want|send|get)) +(?=\\d{1,3} (?!(?:${NOT_A_LINE})\\b)(?:(?:cs|cases?|boxe?s?|dozen|dz) (?:of )?)?[a-z]{2})`, "i"));
+  return pieces.length > 1 && pieces.filter((p) => names(p)).length > 1 ? start + pieces.join(", ") : text;
+}
+const KIND_OF = "bagels|muffins|croissants|scones|cookies|donuts|brownies|cheesecakes|danish(?:es)?|loaves|buns";
+/** "Muffins, choc or blueberry only", "10 cases croissants, 5 butter 5 almond": the flavors are all of that one product. */
+const FLAVORS_OF = new RegExp(`^(.*?)(?:\\d+ ?(?:cs|cases?|boxe?s?)? ?(?:of )?)?\\b(${KIND_OF})(\\s*[,:(-]\\s*| )([^.;\\n()]+?)\\)?\\s*[.!]*$`, "i");
+function flavorsOf(text: string, listed: Names): string {
+  const [, before = "", kind = "", joint = "", rest = ""] = FLAVORS_OF.exec(text) ?? [];
+  if (!rest || new RegExp(`\\b(?:${KIND_OF}|no|not|without|except)\\b`, "i").test(rest) || (before.trim() !== "" && !/^\W*(?:(?:hi|hello|need|want|send|get|order|please|pls|can|could|i|we|you|us|me|some)\b\W*)+$/i.test(before))) return text;
+  const only = /\b(?:only|just)\b/i.test(rest);
+  const each = rest.replace(/\b(?:only|just|ones?|the|either|both)\b/gi, " ").trim().split(/\s*(?:,|\/|&|\+|\bor\b|\band\b|(?<=[a-z]) (?=\d))\s*/i).filter(Boolean).map((f) => /^(?:(\d{1,3}) ?(?:(?:cs|cases?|boxe?s?)\b ?(?:of )?)?)?([a-z][a-z ]*?)$/i.exec(f.trim()));
+  if (each.length < 2 || !each.every((f) => f && listed(`${f[2]} ${kind}`))) return text;
+  // "Croissants, butter and cheese" may be three things.
+  if (/,/.test(joint) && !only && !each.every((f) => f?.[1])) return text;
+  return `${before}${each.map((f) => `${f?.[1] ? `${f[1]} ` : ""}${f?.[2]} ${kind}`).join(/\bor\b/i.test(rest) ? " or " : ", ")}${only ? " only" : ""}`;
+}
+/** The whole message put the way the search reads it. It's only for reading: what they typed is what's asked and said back. */
+export function rephrased(text: string, goods: Names, listed: Names, names: Names): string {
+  const plain_ = sameWords(text)
+    .replace(/\bdef(?:initely|inately)? not\b/gi, "not")
+    // "Muffins but only blueberry", "bagels but the plain ones only"
+    .replace(/,? but (?:the )?(?:only|just) (?:the )?([^,;.\n]+?)(?: ones?)?(?=\s*(?:$|[,;.!\n]))/gi, (all, what: string) => (/\b(?:no|not)\b/i.test(what) ? all : `, ${what} ones only`))
+    .replace(/,? but (?:the )?([^,;.\n]+?) ones? only\b/gi, (all, what: string) => (/\b(?:no|not)\b/i.test(what) ? all : `, ${what} ones only`))
+    // "Hold off on the cheesecake, but brownies yes"
+    .replace(/^\s*(?:hold off on|hold|skip|no) (?:the )?([a-z' ]+?),? but (?:the )?([a-z' ]+?) (?:yes|ok|okay|(?:is|are) (?:ok|okay|fine|good))\s*[.!]*$/i, (all, out: string, now: string) => (goods(out) && goods(now) ? `${now}, no ${out}` : all));
+  return flavorsOf(numbered(plain_, names), listed);
+}
 /** Lowercase text, before the kit reads its "no". Swaps and orders that take the long way round, put as "no A, need B". */
 export function longWay(text: string, goods: Names, listed: Names): string {
   return plainOne(text)

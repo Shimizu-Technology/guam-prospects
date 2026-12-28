@@ -2,7 +2,8 @@ import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react"
 import { Link, NavLink } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { getPrivateImage } from "../../lib/privateAssets";
-import { ACCOUNTING, ADDRESS, COMPANY, HOME, SALES, SLUG, type Sheet } from "./data";
+import { useGuamNow } from "../../kit/guam-clock";
+import { ACCOUNTING, ADDRESS, askNext, COMPANY, dated, HOME, SALES, SLUG, type Sheet } from "./data";
 import site from "./site.json";
 
 const motion = "(prefers-reduced-motion: reduce)";
@@ -94,6 +95,18 @@ export function Page({ title, sheet, children }: { title?: string; sheet?: Sheet
     >
       {children}
     </ConceptShell>
+  );
+}
+
+/** The sheet's own date, and once that's past, what to ask for. */
+export function SheetDate({ sheet }: { sheet: Sheet }) {
+  const today = useGuamNow().date;
+  const next = askNext(sheet, today);
+  return (
+    <span data-sheet={sheet.id}>
+      {dated(sheet, today)}
+      {next && <span className="next"> {next}</span>}
+    </span>
   );
 }
 

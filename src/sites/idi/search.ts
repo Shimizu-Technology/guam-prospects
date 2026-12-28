@@ -28,6 +28,16 @@ export const namesAnother = (typed: string, tapped: string): boolean => {
   }
 };
 
+let there: ((typed: string, name: string) => boolean) | null = null;
+/** Whether one line of what they typed asks for just this item. */
+export const namedThere = (typed: string, name: string): boolean => {
+  try {
+    return there?.(typed, name) ?? false;
+  } catch {
+    return false;
+  }
+};
+
 let partway: ((typed: string, found: Found) => Found | null) | null = null;
 /** What to show between two letters. Null while there's nothing to say yet. */
 export const midway = (typed: string, found: Found): Found | null => {
@@ -43,6 +53,7 @@ export const loadSearch = (): Promise<Find | null> =>
   import("./find").then(
     (m) => {
       another = m.namesAnother;
+      there = m.namedThere;
       partway = m.midway;
       return (search = safely(m.find));
     },
