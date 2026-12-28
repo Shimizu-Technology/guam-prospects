@@ -2,13 +2,13 @@
 import { createServer } from "vite";
 const root = new URL("../../../../", import.meta.url).pathname;
 const server = await createServer({ root, configFile: false, appType: "custom", logLevel: "error", server: { middlewareMode: true, watch: null, hmr: false }, optimizeDeps: { noDiscovery: true, include: [] } });
-const { CANT_TELL, UNSORTED, searchProducts, firstOf, placesIn, sideFor } = await server.ssrLoadModule("/src/sites/foremost/find.ts");
+const { CANT_TELL, UNSORTED, reading, searchProducts, firstOf, placesIn, sideFor } = await server.ssrLoadModule("/src/sites/foremost/find.ts");
 const { onceTyped, whileTyping } = await server.ssrLoadModule("/src/sites/foremost/typing.ts");
 const { messageOf, sheetFor } = await server.ssrLoadModule("/src/sites/foremost/sheet.ts");
 const { GROUPS, isCoke, PRODUCTS } = await server.ssrLoadModule("/src/sites/foremost/data.ts");
 const { contactsFor, islandFor, listed, WHO } = await server.ssrLoadModule("/src/sites/foremost/places.ts");
 const { plain, slips } = await server.ssrLoadModule("/src/sites/foremost/words.ts");
-export { CANT_TELL, UNSORTED, contactsFor, firstOf, GROUPS, isCoke, islandFor, listed, messageOf, onceTyped, placesIn, plain, PRODUCTS, searchProducts, sheetFor, sideFor, slips, whileTyping, WHO };
+export { CANT_TELL, UNSORTED, contactsFor, firstOf, GROUPS, isCoke, islandFor, listed, messageOf, onceTyped, placesIn, plain, PRODUCTS, reading, searchProducts, sheetFor, sideFor, slips, whileTyping, WHO };
 export const done = async (failed) => {
   await server.close();
   process.exit(failed > 0 ? 1 : 0);

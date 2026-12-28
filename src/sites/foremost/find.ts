@@ -1,4 +1,5 @@
 import { dietRequest, FIRST_NAMES, FOODS, foodInEnglish, putOff, saysNo, spellNo } from "../../kit/diet";
+import { ruledOut } from "../../kit/guard";
 import { splitOrder } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { isCoke, PRODUCTS, type Product } from "./data";
@@ -1651,8 +1652,9 @@ const swapIn = (typed: string) => {
   return typed;
 };
 /** "No ice cream, just rocky road": the second is one kind of the first, so that's all they'd like. Two names for one item is a question for a person. */
+const JUST_ONE = /^\s*(?:(?:hi|hello|hey|please|pls)[, ]+)*(?:no|not) (?:the |any )?([^,.;:!?\n]{2,40}?)[,.;]? (?:but )?(?:just|only) (?:the |some )?([^,.;:!?\n]{2,40}?)[\s.!]*$/i;
 function justOne(said: string): Found | undefined {
-  const [, all = "", one = ""] = /^\s*(?:(?:hi|hello|hey|please|pls)[, ]+)*(?:no|not) (?:the |any )?([^,.;:!?\n]{2,40}?)[,.;]? (?:but )?(?:just|only) (?:the |some )?([^,.;:!?\n]{2,40}?)[\s.!]*$/i.exec(said.replace(SIGN_OFF, "")) ?? [];
+  const [, all = "", one = ""] = JUST_ONE.exec(said.replace(SIGN_OFF, "")) ?? [];
   const [first, second] = [cleanly(all), cleanly(one)];
   // "No f’real, just milkshakes": every shake we list is one, so that's for a person too.
   if (!first || !second || (first.names.length > 0 && second.names.length === 0) || ALLERGY.test(said)) return undefined;
@@ -2205,6 +2207,58 @@ function noPack(heard: string, found: Found): Found {
 const answers = new Map<string, Found>();
 /** Whatever goes wrong in here, the page stays up with their words in the box, and the usual Ask. */
 export function searchProducts(typed: string): Found {
+  return lastCheck(typed, reading(typed));
+}
+/** Everything a row says, for the last check: its names, its size and pack, and its kind as the message has it. */
+const ROW_KIND: Record<string, string> = { milk: "milk", water: "water", sparkling: "sparkling", coffee: "iced coffee", icecream: "ice cream", milkshake: "milkshake shake", smoothie: "smoothie", dairy: "dairy", soda: "soda", sports: "sports drink", tea: "tea", juice: "juice" };
+const ROW_FORM: Partial<Record<Form, string>> = { bib: "fountain syrup bag in box", base: "fountain base", concentrate: "fountain concentrate", can: "can", bottle: "bottle", carton: "carton", jug: "jug", tub: "tub" };
+const PRINTED = new Map(LIST.map((e) => [e.p, [e.p.name, e.p.full, e.p.pack, e.p.kind, e.p.flavors, /coke/.test(e.p.id) ? "Coke Coca-Cola" : "", ROW_FORM[e.form], ...[...e.cats].map((cat) => ROW_KIND[cat])].filter(Boolean).join(" , ")]));
+/** Sizes the kit treats as everyday words, kept as words of their own: "no quart cartons" is about quarts, not every carton. A box's count isn't a size. The check also ends a no at a dot, so "2.5" is one word here. */
+const sized = (text: string) => text.replace(/(\d)\.(?=\d)/g, "$1point").replace(/\bquarts?\b/gi, "quartsize").replace(/\bgal(?:lon)?s?\b/gi, "gallonsize");
+const printed = (p: Product) => sized((PRINTED.get(p) ?? p.name).replace(/, (?:24 to a box|two 12-packs)/, ""));
+/** Their words for the last check. What isn't a no to an item is said plainly first, since the check reads words and not meanings. */
+const meant = (typed: string) => {
+  const [, , one = ""] = JUST_ONE.exec(typed.replace(SIGN_OFF, "")) ?? [];
+  // "No soda, just Coke": the Coke is one kind of it, and all they'd like.
+  if (one && justOne(typed)) return one;
+  return sized(typed
+    // They ran out, and want more.
+    .replace(/\bno more ([^,.;!?\n]{2,40}[,;.]? (?:we )?(?:need|send|want|order) (?:\d+|more|some)\b(?! \w+ of\b)(?: (?:cases?|cs|boxes|more|asap|please|pls))*[\s.!]*$)/i, "$1")
+    // "Coke if no Sprite", "Sprite if you have it, if not Fanta": either will do.
+    .replace(/\bif (?:no|not)\b/gi, "or")
+    // The no is over before the next item starts.
+    .replace(/([^,.;:!?\n]+)\? *no[.!]/gi, "no $1.").replace(/\b(?:do not|don[’']?t) (?:want|need)(?= *[.;!])/gi, "").replace(/(?<=\b(?:this (?:time|week)|today)),/gi, ".")
+    .replace(/ instead of \d+(?=[\s.!]*$)/i, "")
+    .replace(/\b([a-z]+) no (?=[a-z]+ yes\b)/gi, "no $1. ")
+    .replace(/\b(?:no|non)[ -]?fat\b/gi, "skim")
+    .replace(/\b(?:small|little|mini|tiny) (?:cartons?|ones?|size)\b/gi, "250 ml"));
+};
+/** A no in brackets is about the item in front of it, unless it ends the order. */
+const forRow = (text: string, p: Product) => {
+  const own = new Set(plain(printed(p)).split(" "));
+  return text.replace(BRACKET_NO, (all, at: number) => (/^[\s.!?]*$/.test(text.slice(at + all.length)) || plain(text.slice(0, at).split(/[,;\n]|\band\b/).at(-1) ?? "").split(" ").some((w) => own.has(w)) ? all : " "));
+};
+/** Whether their words say no to something this row prints. A gallon pack is made of quarts, so asking for gallons keeps it. */
+const hides = (text: string, p: Product) => ruledOut(forRow(text, p), /gallonsize/.test(text) && p.id.endsWith("-gallon") ? printed(p).replace(/quartsize/g, "") : printed(p));
+export const saidNoTo = (typed: string, p: Product) => hides(meant(typed), p);
+/** The kit's own last check. It only takes rows away. With none left, their words go to a person. */
+export function lastCheck(typed: string, f: Found): Found {
+  if (!firstOf(f) && !f.held) return f;
+  const text = meant(typed);
+  const out = new Set([...f.items, ...f.close, ...(f.held?.items ?? []), ...(f.held?.close ?? [])].filter((p) => hides(text, p)));
+  if (out.size === 0) return f;
+  const keep = (rows: Product[]) => rows.filter((p) => !out.has(p));
+  const trim = (g: Found): Found => {
+    const [items, close] = [keep(g.items), keep(g.close)];
+    const left = items.length + close.length > 0;
+    const had = g.items.length + g.close.length > 0;
+    return { ...g, items, close, exact: g.exact && keep(g.exact), parts: g.parts.map(keep).filter((part) => part.length > 0), gone: [...new Set([...g.gone, ...out])], ...(left ? { kind: items.length > 0 ? "items" : "close" } : had ? { kind: "none", head: undefined, say: UNSORTED, sister: undefined, missing: [], named: sideOf(g) } : {}) };
+  };
+  const held = f.held && trim(f.held);
+  return { ...trim(f), held: held && firstOf(held) ? held : undefined };
+}
+/** The search's own answer, before the last check. */
+export function reading(typed: string): Found {
   try {
     return delivered(typed, unpackedToo(typed, unsaidPack(typed, onlyNos(typed, search(typed)))));
   } catch {
@@ -2222,6 +2276,21 @@ function unsaidPack(typed: string, f: Found): Found {
 const JUST_NO = /^\s*(?:(?:hi|hello|hey|please|pls|we|i|ok|so)[, ]+)*(?:no|not|without|skip|hold|avoid|minus|cancel|remove|drop|leave out|86|(?:don[’']?t|do not) (?:want|need|send|bring|give us|like|show me|show))(?: more)? (?:the |any |your )?(?=\S)/i;
 /** What starts a new wish after a no: "just Fanta", "need Fanta", "2 cs Fanta", "also Fanta". */
 const NEW_WISH = new RegExp(`\\b(?:just|only|need|want|wanted|send|give|get|bring|add|order|also|plus|but|instead|yes|keep|have|like|take|can|could|then|with|in|for|to|is|are|from|if|until|sub|swap|substitute|switch)\\b|[.;:!?\\n](?=\\s*\\S)(?!\\d)|\\b\\d+(?:\\.\\d+)?(?! ?-?(?:${A_UNIT}\\b|%|percent|[a-z]?\\d))`, "i");
+/** "No Coke, Sprite, also Fanta": the no covers both, up to the new wish. */
+const WISH_STARTS = /\s*(?:,|\band\b)\s*(?=(?:(?:just|only|also|plus|need|we need|i need|instead|but)\b|\d+ (?:cs|cases?|packs?|bottles?)\b).*$)/i;
+function untilWish(list: string, f: Found): Found {
+  const at = WISH_STARTS.exec(list)?.index ?? -1;
+  const pieces = at < 0 ? [] : list.slice(0, at).split(/\s*,?\s*\b(?:and|n?or)\b\s*|\s*(?:,|&|\+|\/)\s*/i).filter(Boolean);
+  if (pieces.length < 2 || NEW_WISH.test(list.slice(0, at)) || !pieces.every((piece) => cleanly(piece)) || pieces.some((piece) => SIGN_OFF.test(piece))) return f;
+  const wish = search(list.slice(at).replace(/^\s*(?:,|and\b)\s*(?:but\b\s*)?/i, ""));
+  const wanted = new Set([...wish.items, ...wish.close]);
+  const no = new Set(pieces.flatMap((piece) => search(piece).items).filter((p) => !wanted.has(p)));
+  const keep = (rows: Product[]) => rows.filter((p) => !no.has(p));
+  let [items, close] = [keep(f.items), keep(f.close)];
+  if (items.length === 0 && wish.items.length > 0) [items, close] = [wish.items, []];
+  if (items.length + close.length === 0 || items.length + close.length === f.items.length + f.close.length) return f;
+  return { ...f, kind: items.length > 0 ? "items" : "close", items, close, parts: f.parts.map(keep).filter((part) => part.length > 0), gone: [...new Set([...f.gone, ...no])] };
+}
 /** "No bottled water and canned soda" is one no about both, and nothing they'd like. */
 function onlyNos(typed: string, f: Found): Found {
   const said = typed.replace(SIGN_OFF, "");
@@ -2231,7 +2300,8 @@ function onlyNos(typed: string, f: Found): Found {
   const [pieces, joins] = [joined.filter((_, i) => i % 2 === 0).filter(Boolean), joined.filter((_, i) => i % 2 === 1)];
   const rows = [...f.items, ...f.close, ...(f.held?.items ?? []), ...(f.held?.close ?? [])];
   const [first = ""] = pieces;
-  if (rows.length === 0 || pieces.length < 2 || NEW_WISH.test(list)) return f;
+  if (rows.length === 0 || pieces.length < 2) return f;
+  if (NEW_WISH.test(list)) return untilWish(list, f);
   // "No diet, Coke" and "no cans, Coke" are about the Coke they'd like. "No syrup and canned soda" is two no's.
   const comma = (joins[0] ?? "").trim() === ",";
   if (plain(first).split(" ").every((w) => VARIANT.has(w)) || (!cleanly(first) && (comma || read(correct(phrases(plain(first)))).forms.length === 0))) return f;
@@ -2239,7 +2309,7 @@ function onlyNos(typed: string, f: Found): Found {
   const commas = joins.flatMap((join, i) => (join.trim() === "," ? [i] : []));
   if ((commas.length === 1 && commas[0] === joins.length - 1 && /\b(?:please|pls|plz)[\s.!]*$/i.test(typed)) || commas.some((i) => SIGN_OFF.test(pieces[i] ?? ""))) return f;
   // "No Dasani, water" is the other waters.
-  if (comma && pieces.length > 1) {
+  if (joins.at(-1)?.trim() === ",") {
     const last = cleanly(pieces.at(-1) ?? "");
     const kind = last && last.names.length === 0 ? search(pieces.at(-1) ?? "").items : [];
     const out = pieces.slice(0, -1).flatMap((piece) => search(piece).items);

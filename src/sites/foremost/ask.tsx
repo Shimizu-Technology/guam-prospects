@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Sheet } from "../../kit/AskSheet";
-import { placesIn, searchProducts, sideFor, sideOf } from "./find";
+import { placesIn, saidNoTo, searchProducts, sideFor, sideOf } from "./find";
 import { contactsFor, islandFor, ISLANDS, listed, tel, WHO, whole, type Island } from "./places";
 import { messageOf, sheetFor, type Sheet as Inquiry } from "./sheet";
 import type { Product } from "./data";
@@ -31,7 +31,7 @@ function leavesOut(item: Product, words: string): boolean {
   if (!words) return false;
   const f = searchProducts(words);
   const rows = [...f.items, ...f.close];
-  return f.gone.includes(item) || (/\b(?:only|just|instead|actually|(?:make|change|switch) (?:that|it|this))\b/i.test(words) && rows.length > 0 && !rows.includes(item));
+  return f.gone.includes(item) || saidNoTo(words, item) || (/\b(?:only|just|instead|actually|(?:make|change|switch) (?:that|it|this))\b/i.test(words) && rows.length > 0 && !rows.includes(item));
 }
 
 const names = (places: Island[]) => listed(places.map((i) => i.name));

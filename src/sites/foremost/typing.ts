@@ -1,6 +1,6 @@
 /** What the search shows while a name is still being typed. Any beginning of a listed name or word is a match, and nothing says it failed until they stop. */
 import { GROUPS, PRODUCTS, type Product } from "./data";
-import { searchProducts, type Found } from "./find";
+import { lastCheck, searchProducts, type Found } from "./find";
 
 const simple = (text: string) =>
   text.normalize("NFKD").replace(/[\u0300-\u036f’‘`´']/g, "").toLowerCase().replace(/&/g, " and ").replace(/(?<!\d)\.|\.(?!\d)|[^a-z0-9.]+/g, " ").trim();
@@ -51,12 +51,13 @@ const A_NO = /\b(?:no|not|non|nor|neither|never|without|w\/o|except|besides|minu
 const show = (f: Found, items: Product[]): Found => ({ kind: items.length > 0 ? "items" : "none", items, close: [], places: f.places, parts: f.parts, missing: [], gone: f.gone, named: f.named });
 
 /** While they type: rows, or one neutral line. What we don't list and what we can't tell wait until they stop. */
-export function whileTyping(typed: string): Found {
+export const whileTyping = (typed: string): Found => lastCheck(typed, begun(typed));
+function begun(typed: string): Found {
   const f = searchProducts(typed);
   const rows = f.held ? [] : [...f.items, ...f.close];
   if (A_NO.test(typed) || f.gone.length > 0) return { ...show(f, rows), head: f.items.length > 0 ? f.head : undefined };
-  const begun = beginnings(typed);
-  if (rows.length === 0 && begun.length === 0) {
+  const start = beginnings(typed);
+  if (rows.length === 0 && start.length === 0) {
     if (f.kind === "place" || f.kind === "service" || f.cow || f.offices) return f;
     // "2 cs Coke and spr": the Coke stays while the next one is typed.
     const [, before = "", next = ""] = /^(.*\S)\s*(?:[,;\n+&]|\b(?:and|plus)\b)\s*([^,;\n+&]*)$/is.exec(typed) ?? [];
@@ -66,7 +67,7 @@ export function whileTyping(typed: string): Found {
     const more = /^\s*(?:0|zero|caff\w*|low|less|sugar)\b/i.test(next) ? [] : beginnings(next);
     return show(f, had && !had.held && (!next.trim() || more.length > 0) ? [...new Set([...had.items, ...more])] : []);
   }
-  return show(f, [...new Set([...f.items, ...begun, ...rows])]);
+  return show(f, [...new Set([...f.items, ...start, ...rows])]);
 }
 
 /** Once they stop. A beginning of a name we list still counts: "snick" is Snickers. */
@@ -74,5 +75,5 @@ export function onceTyped(typed: string): Found {
   const f = searchProducts(typed);
   if (f.kind !== "none" || f.say || f.held || f.gone.length > 0 || f.missing.length > 0 || f.places.length > 0 || A_NO.test(typed) || simple(typed).length < 2) return f;
   const begun = beginnings(typed);
-  return begun.length > 0 ? { ...f, kind: "items", items: begun } : f;
+  return begun.length > 0 ? lastCheck(typed, { ...f, kind: "items", items: begun }) : f;
 }
