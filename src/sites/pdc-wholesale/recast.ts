@@ -16,7 +16,7 @@ export const RECASTS: Recast[] = [
   [/(?<![\d.,/])(\d\d) ?(?:%|percent|per cent|pct\.?) fat\b(?! ?free)/gi, ([, fat]) => `${100 - Number(fat)}%`, []],
   [/(?<![\d.,/])(\d\d) ?(?:(?:percent|per cent|pct\.?)(?: lean)?|% lean)(?![a-z])/gi, ([, share]) => `${share}%`, []],
   [/\b(seventy|eighty|ninety)(?:[ -](three|five))? ?(?:percent|per cent|pct\.?|%)(?: lean)?(?![a-z])/gi, ([, tens = "", ones = ""]) => `${LEAN[tens.toLowerCase()]}${ONES[ones.toLowerCase()]}%`, []],
-  [/\beighty[ -\/]twenty\b/gi, () => "80/20", []],
+  [/\beighty[ /-]twenty\b/gi, () => "80/20", []],
   // "Corn beef" is corned beef, and "wat price" is what price.
   [/\bcorn(?=[ -]beef\b)/gi, () => "corned", []],
   [/\bwat(?= (?:is |are |the |ur |your )*[a-z])/gi, () => "what", []],
