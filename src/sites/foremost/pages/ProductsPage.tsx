@@ -172,7 +172,10 @@ export function ProductsPage() {
   }
   const typed = q.trim();
   const show = GROUPS.find((g) => g.id === params.get("show"))?.id ?? null;
-  const { search, failed } = useSearch(typed !== "");
+  /** What they said no to stays out of the whole list, whatever filter they tap, until they clear it. */
+  const without = params.get("no") ?? "";
+  const { search, failed } = useSearch(typed !== "" || without !== "");
+  const off = !typed && without && search ? search.refusedIn(without) : undefined;
   const typing = typed !== settled;
   const answer = typed && search ? (typing ? search.whileTyping(typed) : search.onceTyped(typed)) : null;
   // A sentence we may have misread shows no item until they ask to see what matched. A new search closes it again.
@@ -272,8 +275,8 @@ export function ProductsPage() {
 
   const halves = HALVES.map((h) => {
     const groups = GROUPS.filter((g) => g.side === h.side);
-    return { ...h, groups, shown: groups.filter((g) => !show || g.id === show) };
-  }).filter((h) => h.shown.length > 0);
+    return { ...h, groups, shown: groups.filter((g) => (!show || g.id === show) && !(off && PRODUCTS.every((p) => p.group !== g.id || off.has(p)))) };
+  }).filter((h) => h.shown.length > 0 || (show && h.groups.some((g) => g.id === show)));
 
   return (
     <div className="products" data-searching={typed ? "" : undefined}>
@@ -324,7 +327,7 @@ export function ProductsPage() {
           {!typed && (
             <nav className="jump" aria-label="Jump to">
               {HALVES.map((h) => (
-                <Link key={h.id} to={keep(`${pathname}#${h.id}`)} replace aria-current={(show ? halves[0]?.id === h.id : dark === (h.side === "coke")) ? "true" : undefined}>
+                <Link key={h.id} to={keep(`${pathname}${without ? `?no=${encodeURIComponent(without)}` : ""}#${h.id}`)} replace aria-current={(show ? halves[0]?.id === h.id : dark === (h.side === "coke")) ? "true" : undefined}>
                   {h.title}
                 </Link>
               ))}
@@ -340,6 +343,22 @@ export function ProductsPage() {
             onClick={() => {
               pickPlace("");
               change((next) => next.delete("place"));
+            }}
+          >
+            Clear
+          </button>
+        </p>
+      )}
+      {!typed && off && off.size > 0 && (
+        <p className="for">
+          We left out what you said no to in “{without}”.{" "}
+          <button
+            type="button"
+            onClick={() => {
+              const next = new URLSearchParams(window.location.search);
+              next.delete("no");
+              // The step before this one still has the no in it, so All no longer goes back there.
+              setParams(next, { replace: true, state: { own: true, stepped: false }, preventScrollReset: true });
             }}
           >
             Clear
@@ -376,9 +395,21 @@ export function ProductsPage() {
           onAll={() => {
             setQ("");
             dropWaiting();
-            change((next) => ["q", "show"].forEach((name) => next.delete(name)));
+            const refused = search.refusedIn(typed).size > 0;
+            change((next) => {
+              ["q", "show"].forEach((name) => next.delete(name));
+              if (refused) next.set("no", typed);
+              else next.delete("no");
+            });
+          }}
+          onSay={(words) => {
+            set(words, true);
+            sendNow();
+            count.current?.focus({ preventScroll: true });
           }}
         />
+      ) : without && !off ? (
+        <div className="none" />
       ) : (
         halves.map((h) => (
           <div key={h.id} id={h.id} ref={h.side === "coke" ? half : undefined} className={`side side-${h.side}${h.side === "coke" ? " on-dark" : ""}`}>
@@ -400,8 +431,9 @@ export function ProductsPage() {
                 </p>
               )}
             </div>
+            {h.shown.length === 0 && <p className="grp">You said no to these. Clear that above to see them.</p>}
             {h.shown.map((group) => (
-              <Section key={group.id} group={group} items={PRODUCTS.filter((p) => p.group === group.id && p.id !== LEAD)} lead={group.id === "packaged" && <Lead />} open={show === group.id}>
+              <Section key={group.id} group={group} items={PRODUCTS.filter((p) => p.group === group.id && p.id !== LEAD && !off?.has(p))} lead={group.id === "packaged" && !(off && PRODUCTS.some((p) => p.id === LEAD && off.has(p))) && <Lead />} open={show === group.id}>
                 {group.id === "water" && (
                   <>
                     Dasani, Smartwater and Topo Chico Sabores are under <Link to={keep(`${pathname}#coca-cola`)}>{whole("Coca-Cola")}</Link>.

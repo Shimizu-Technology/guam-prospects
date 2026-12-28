@@ -69,7 +69,7 @@ function Grouped({ items: all, close: closest, parts }: { items: Product[]; clos
   );
 }
 
-export function Results({ found: f, typed, typing, place, onAll, onShow }: { found: Found; typed: string; typing: boolean; place?: Island; onAll: () => void; onShow: () => void }) {
+export function Results({ found: f, typed, typing, place, onAll, onShow, onSay }: { found: Found; typed: string; typing: boolean; place?: Island; onAll: () => void; onShow: () => void; /** Their order said the way they meant it. It goes in the box, where they can see it. */ onSay: (words: string) => void }) {
   const ask = useAsk();
   const cow = useKeep()(`/${SLUG}/chamoorita`);
   const { parts, missing } = f.held ?? f;
@@ -80,6 +80,22 @@ export function Results({ found: f, typed, typing, place, onAll, onShow }: { fou
     <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
       {several ? "Ask about this whole request" : "Ask a question"}
     </button>
+  );
+
+  // A list after a no can be read two ways, so they say which.
+  const either = f.either && !typing && (
+    <div className="hits-either" role="group" aria-labelledby="either">
+      <p id="either">
+        Do you want {f.either.what}, or no {f.either.what.replace(/ and /, " or ")}?
+      </p>
+      <p className="btns">
+        {[[`Want ${f.either.what}`, f.either.want] as const, [`No ${f.either.what.replace(/ and /, " or ")}`, f.either.no] as const].map(([label, words]) => (
+          <button key={label} type="button" className="btn-line" onClick={() => onSay(words)}>
+            {label}
+          </button>
+        ))}
+      </p>
+    </div>
   );
 
   if (f.kind === "place") {
@@ -137,6 +153,7 @@ export function Results({ found: f, typed, typing, place, onAll, onShow }: { fou
     return (
       <div className="none">
         <h2>{headline(f)}</h2>
+        {either}
         {say && say !== CANT_TELL && say !== UNSORTED && say !== MISREAD && <p>{NOT_LISTED.test(say) ? WE_SUPPLY : say.replace(`${headline(f)} `, "")}</p>}
         {(f.say === MISREAD || (f.kind === "none" && !f.say && f.gone.length === 0)) && <p>Try one product name, or ask us with your exact words.</p>}
         {f.cow ? (
@@ -170,6 +187,7 @@ export function Results({ found: f, typed, typing, place, onAll, onShow }: { fou
   const others = f.missing.filter((thing) => thing !== chips);
   return (
     <div className="hits">
+      {either}
       {(f.sister || (f.say && f.say !== CANT_TELL && f.say !== UNSORTED)) && (
         <p className="hits-say">
           {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {f.say !== CANT_TELL && f.say !== UNSORTED && say}

@@ -85,7 +85,7 @@ export function shapesTest(turn = 0, turns = 1) {
     for (const b of others) {
       const [ra, rb] = [THINGS[a], THINGS[b]];
       // The mocha has milk in it, so a no to milk beside it goes to a person.
-      for (const form of ONLY_B) if (!(form.includes("show A") && /milk/.test(a) && /coffee/.test(b))) check(put(form, { A: a, B: b }), { want: [rb], never: [ra], held: /[👎❌✖]/u.test(form) });
+      for (const form of ONLY_B) if (!((form.includes("show A") || form === "no A, B") && /milk/.test(a) && /coffee/.test(b))) check(put(form, { A: a, B: b }), { want: [rb], never: [ra], held: /[👎❌✖]/u.test(form) });
       for (const form of BOTH) check(put(form, { A: a, B: b }), { want: [ra, rb], both: true });
       for (const form of PERSON) check(put(form, { A: a, B: b }), { person: true });
     }
@@ -101,6 +101,14 @@ export function shapesTest(turn = 0, turns = 1) {
       if (c) for (const form of THEN_WISH) check(put(form, { A: a, B: b, C: c }), { want: [THINGS[c]], never: [THINGS[a], THINGS[b]] });
       if (c) for (const form of ["no A, B and C", "no A, B or C"]) check(put(form, { A: a, B: b, C: c }), { never: [THINGS[a], THINGS[b], THINGS[c]], held: true });
       if (c && d) for (const form of PLUS) check(put(form, { A: a, B: b, C: c, D: d }), { want: [THINGS[a], THINGS[c], ...(/\bD\b/.test(form) ? [THINGS[d]] : [])], never: [THINGS[b]] });
+      // One item after the no is wanted. A list there is left out and asked about.
+      if (c) check(put("A, no B, C", { A: a, B: b, C: c }), { want: [THINGS[a], THINGS[c]], never: [THINGS[b]] });
+      if (c && d) {
+        const listed = put("A, no B, C and D", { A: a, B: b, C: c, D: d });
+        check(listed, { never: [THINGS[b], THINGS[c], THINGS[d]], held: true });
+        const either = searchProducts(listed).either;
+        if (either) check(either.want, { want: [THINGS[a], THINGS[c], THINGS[d]], never: [THINGS[b]] });
+      }
       if (c && d) for (const form of NEITHER) check(put(form, { A: a, B: b, C: c, D: d }), { want: [THINGS[c], THINGS[d]], never: [THINGS[a], THINGS[b]] });
     });
   });

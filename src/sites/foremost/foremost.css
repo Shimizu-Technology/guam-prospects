@@ -712,6 +712,9 @@
   .hits-half + .hits-half { margin-top: 36px; }
   .hits-half > h2 { margin-bottom: 10px; font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.25rem); }
   .hits { max-width: 1360px; margin-inline: auto; padding: 8px var(--pad) 72px; }
+  .hits-either { margin: 4px 0 22px; }
+  .hits-either > p:first-child { font-size: 1.1875rem; font-weight: 800; line-height: 1.35; }
+  .hits-either .btns { margin-top: 10px; }
   .hits > p { margin-top: 20px; max-width: 46ch; color: var(--muted); }
   .hits > .hits-say { margin: 2px 0 16px; color: var(--spot); }
   .hits-also { margin: 34px 0 10px; color: var(--spot); font: 700 1.0625rem/1.4 var(--d-font-sans); letter-spacing: 0; }
