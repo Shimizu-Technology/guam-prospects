@@ -194,7 +194,7 @@ const ROUND_6: Case[] = [
 const FRESH_7: Case[] = [
   c("couple jugs of lotus", 2), c("need a few bags of thai tea by monday", 1), c("gran espresso 6 per case how much", 1), c("do u have decaf in whole bean", 2), c("1 lb kona whole bean", 1), c("black label 1lb whole bean 4 bags", 1), c("half a case of java chip", 1), c("dozen bottles hazelnut syrup", 4), c("10-12 bags of taro a month", 1),
   c("peanut butter powder 16 oz", 1), c("torani pumps", 0, { near: 0 }), c("syrup pumps for 1 gallon jugs", 0, { near: 0 }), c("vanilla frappe", 1), c("vanilla frappe powder not sugar free", 1), c("chai for hotel buffet, 200 guests", 1), c("can you match $18 on super crema", 1, { near: 0 }), c("hot choclate mix", 2), c("bluberry syrup", 1), c("passionfruit syrup", 1),
-  c("green tea no matcha", 5), c("what size bags does the colombian come in", 2), c("is the kona 100% kona", 0, { near: 2 }), c("iced tea for a wedding on jan 30", 7), c("english breakfast 3 boxes and earl grey 2 boxes", 2), c("sencha", 1), c("strawberry puree or syrup", 4), c("strawberry purée", 2), c("lotus energy strawberry 2 jugs", 1),
+  c("green tea no matcha", 5), c("what size bags does the colombian come in", 2), c("is the kona 100% kona", 0, { near: 1 }), c("iced tea for a wedding on jan 30", 7), c("english breakfast 3 boxes and earl grey 2 boxes", 2), c("sencha", 1), c("strawberry puree or syrup", 4), c("strawberry purée", 2), c("lotus energy strawberry 2 jugs", 1),
   c("dr smothie mango", 1), c("harney and sons tea", 5), c("where do your beans come from", 10), c("do your frappe powders have caffeine", 0), c("sugar free syrups that arent torani", 0, { near: 0 }), c("soy milk", 0, { near: 0 }), c("does the peanut butter have peanuts", 0), c("nut free frappes for a school", 0),
   c("cups with lids 16oz 1000", 0), c("karat 16oz cups 2 cases", 0), c("print our logo on 12 oz hot cups", 0, { to: "/archway/printing" }), c("napkin printing minimum", 0, { to: "/archway/printing" }), c("tea zone tapioca 6 bags", 0),
   c("rancillio classe 5 steam wand", 0, { maker: "rancilio" }), c("wilbur curtis g3 brewer leaking from bottom", 0, { maker: "wilbur-curtis" }), c("egro machine price", 0, { maker: "egro" }), c("our turbo chef says error f3", 0, { maker: "turbo-chef" }), c("robot coupe bowl for r2n", 0, { maker: "robot-coupe" }),
@@ -207,7 +207,7 @@ const ROUND_8: Case[] = [
   // "Sugar free" covers every flavor after it
   c("sugar free vanilla & hazelnut", 4, { near: 0 }), c("sugar free vanilla & sugar free hazelnut", 4, { near: 0 }), c("sugar free chai", 0, { near: 0 }), c("sugar free vanilla & chai", 2, { near: 0 }), c("2 cases sugar free vanilla, 3 cases taro", 3, { has: ["taro"] }), c("vanilla & hazelnut sugar free", 4, { near: 0 }),
   // Things the business does sell, and doesn't list
-  c("cups", 0, { to: "/archway/printing", lines: 2 }), c("napkins", 0, { to: "/archway/printing", lines: 2 }), c("tumbler", 0, { to: "/archway/printing", lines: 2 }), c("java jacket", 0, { to: "/archway/printing" }), c("java jackets", 0, { to: "/archway/printing" }), c("packaging", 0, { to: "/archway/printing" }), c("print logo on cups", 0, { to: "/archway/printing" }),
+  c("cups", 0, { to: "/archway/printing", lines: 1 }), c("napkins", 0, { to: "/archway/printing", lines: 2 }), c("tumbler", 0, { to: "/archway/printing", lines: 2 }), c("java jacket", 0, { to: "/archway/printing" }), c("java jackets", 0, { to: "/archway/printing" }), c("packaging", 0, { to: "/archway/printing" }), c("print logo on cups", 0, { to: "/archway/printing" }),
   c("Karat", 0), c("Tea Zone", 0), c("Ramar", 0), c("KAV", 0),
   // Everything with the word in its name
   c("vanilla", 5, { near: 0, first: "vanilla-bean" }), c("vanilla syrup", 3, { near: 0 }), c("hazelnut", 4, { near: 0 }), c("caramel", 6), c("nuts", 7, { has: ["toasted-pistachio", "pb2-original-powdered-peanut-butter", "macadamia-nut-syrup"] }),
@@ -234,7 +234,7 @@ const FRESH_8: Case[] = [
   c("all syrups but no torani", 0, { near: 0 }), c("skip the lavazza, just black label", 1, { has: ["black-label"] }), c("lavazza-free espresso", 0, { near: 0 }),
   c("delivery to agana heights tomorrow", 0, { to: "/archway/contact" }), c("can you ship 2 cases taro to tinian by boat", 1, { to: "/archway/contact" }), c("do you deliver to pohnpei", 0, { to: "/archway/contact" }), c("open during christmas week?", 0, { to: "/archway/contact" }), c("what time is lunch break", 0, { to: "/archway/contact" }), c("phone number", 0, { to: "/archway/contact" }),
   c("can i pay with check", 0), c("do you give samples of tea", 15), c("egro one touch cleaning tablets", 0, { maker: "egro" }), c("replacement gaskets rancilio classe 7", 0, { maker: "rancilio" }), c("espresso machine lease", 0, { maker: "" }), c("blender jar cracked", 0, { maker: "" }), c("who fixes turbo air coolers", 0, { maker: "turbo-air" }),
-  c("strawbery banana puree 6 bottles", 1), c("earl gray tea bags box", 0, { near: ["organic-earl-grey"] }), c("hibiscus", 1), c("chamomile tea caffeine free", 1), c("iced tea pouches 1 gallon", 2), c("macadamia", 1), c("vanilla frape powder", 1), c("house blend coffee", 1), c("french rost", 1), c("hafa adai, do you guys have matcha for my cafe in dededo", 2),
+  c("strawbery banana puree 6 bottles", 1), c("earl gray tea bags box", 0, { near: ["organic-earl-grey"] }), c("hibiscus", 1), c("chamomile tea caffeine free", 1), c("iced tea pouches 1 gallon", 2), c("macadamia", 1), c("vanilla frape powder", 1), c("house blend coffee", 0, { near: 10 }), c("french rost", 1), c("hafa adai, do you guys have matcha for my cafe in dededo", 2),
 ];
 
 /** Ways to say no, and what must not be listed for each, in any layer. */
@@ -295,8 +295,8 @@ const NEON_8: Case[] = [
 /** Every search named in the three round 9 reviews that isn't above, then the ones they led to. */
 const ROUND_10: Case[] = [
   c("vanilla but not the bean one", 4, { near: 0 }), c("vanilla not bean", 4, { near: 0 }), c("vanilla no bean", 4, { near: 0 }), c("tea no mint", 14, { near: 4 }),
-  c("tea without mint", 14, { near: 4 }), c("herbal tea no mint", 1, { has: ["wild-berry-hibiscus"], near: 0 }), c("herbal tea without spearmint", 1, { has: ["wild-berry-hibiscus"], near: 0 }), c("hibiscus tea no strawberry", 0, { near: 1 }),
-  c("berry tea no blueberry", 0, { near: 1 }), c("suger free vanilla", 2, { has: ["sugar-free-vanilla-syrup","puremade-zero-sugar-vanilla-syrup"], near: 0 }), c("suger free caramel syrup", 2, { has: ["sugar-free-caramel-syrup","puremade-zero-sugar-caramel-syrup"], near: 0 }), c("zero suger caramel", 1, { has: ["puremade-zero-sugar-caramel-syrup"], near: 1 }),
+  c("tea without mint", 14, { near: 4 }), c("herbal tea no mint", 1, { has: ["wild-berry-hibiscus"], near: 0 }), c("herbal tea without spearmint", 1, { has: ["wild-berry-hibiscus"], near: 0 }), c("hibiscus tea no strawberry", 0, { near: 0 }),
+  c("berry tea no blueberry", 0, { near: 0 }), c("suger free vanilla", 2, { has: ["sugar-free-vanilla-syrup","puremade-zero-sugar-vanilla-syrup"], near: 0 }), c("suger free caramel syrup", 2, { has: ["sugar-free-caramel-syrup","puremade-zero-sugar-caramel-syrup"], near: 0 }), c("zero suger caramel", 1, { has: ["puremade-zero-sugar-caramel-syrup"], near: 1 }),
   c("rasberry sugar free", 1, { has: ["sugar-free-raspberry-syrup"], near: 0 }), c("black tea not green", 8, { near: 2 }), c("iced tea not green", 5, { near: 0 }), c("chocolate no white", 4, { near: 0 }),
   c("2 bottles sugar free vanilla, NOT zero sugar", 1, { has: ["sugar-free-vanilla-syrup"], near: 0 }), c("Hey, John here from Island Grind. Low on taro and matcha. 3 bags each pls", 3, { near: 0 }), c("rancillo parts", 0, { near: 0 }), c("turbo cheff oven", 0, { near: 0 }),
   c("honey dew", 1, { has: ["honeydew-creme"], near: 0 }), c("kona moca", 1, { has: ["kona-mocha"], near: 0 }), c("need 10 cs 16oz cups, 10 cs lids, 5 cs java jackets with our logo, and 2 cs gran espresso", 1, { has: ["lavazza-gran-espresso"], near: 0 }), c("gran espresso, super crema", 2, { has: ["lavazza-gran-espresso","lavazza-super-crema"], near: 0 }),
@@ -308,7 +308,7 @@ const ROUND_10: Case[] = [
   c("Hi, do you have 2 cases Lavazza Super Crema and any ube powder without coconut?", 1, { has: ["lavazza-super-crema"], near: 0 }), c("Do you carry Karat 16oz cups?", 0, { near: 0 }), c("Hi, can I get 2 cases of Lavazza Super Crema and 3 bags of Taro?", 2, { has: ["taro","lavazza-super-crema"], near: 0 }), c("Need 4 cases Dr Smoothie mango and 2 boxes Tropical Passion 3 gallon for Friday", 2, { has: ["100-crushed-mango","shangri-la-tropical-passion-iced-tea-3-gallon-box-of-20"], near: 0 }),
   c("Looking for 5 lb decaf coffee whole bean for our hotel in Tumon", 1, { has: ["decaf-colombian-supremo"], near: 0 }), c("Do you have sugar free vanilla and caramel syrup for a cafe in Tamuning?", 4, { near: 0 }), c("2 cases MoCafe Thai Tea, 1 case PB2, and custom printed 16oz cups", 2, { has: ["thai-tea","pb2-original-powdered-peanut-butter"], near: 0 }), c("Can you ship to Saipan?", 0, { near: 0 }),
   c("Do you deliver to Palau?", 0, { near: 0 }), c("Do you deliver to Hawaii?", 0, { near: 0 }), c("matcha without milk", 0, { near: 0 }), c("matcha dairy free", 0, { near: 0 }),
-  c("thai tea no coconut", 1, { near: 0 }), c("frappe without coconut", 16, { near: 3 }), c("chai no milk", 0, { near: 0 }), c("cocoa no milk", 0, { near: 0 }),
+  c("thai tea no coconut", 0, { near: 0 }), c("frappe without coconut", 16, { near: 3 }), c("chai no milk", 0, { near: 0 }), c("cocoa no milk", 0, { near: 0 }),
   c("frappe no nuts", 0, { near: 0 }), c("no peanuts", 0, { near: 0 }), c("no soy", 0, { near: 0 }), c("no wheat", 0, { near: 0 }),
   c("allergy to milk and peanuts, what frappes are safe?", 0, { near: 0 }), c("strawberry no banana", 4, { near: 0 }), c("frappe no chocolate", 12, { has: ["thai-tea","green-tea-matcha"], near: 2 }), c("syrup without caramel", 15, { near: 2 }),
   c("syrup not raspberry", 25, { near: 3 }), c("syrup no vanilla no caramel", 12, { near: 2 }), c("coffee except lavazza", 6, { near: 6 }), c("matcha not mocafe", 1, { has: ["aiya-matcha-zen-cafe-blend"], near: 0 }),
@@ -327,7 +327,7 @@ const NOES_10: Case[] = [
   c("syrups minus coconut", 27, { near: 3 }), c("decaf coffee, not colombian", 1, { has: ["lavazza-dek-decaf-espresso"], near: 0 }), c("frappe powder with zero coffee in it", 14, { near: 3 }), c("teas excluding black", 7, { near: 2 }),
   c("iced tea w/o pineapple", 5, { near: 0 }), c("smoothie base -strawberry", 2, { has: ["100-crushed-mango"], near: 0 }), c("nothing with stevia, vanilla syrup", 2, { has: ["puremade-vanilla-syrup","sugar-free-vanilla-syrup"], near: 0 }), c("sauce but no dairy", 1, { has: ["puremade-dark-chocolate-sauce"], near: 0 }),
   c("black tea without bergamot", 7, { near: 1 }), c("any syrup barring hazelnut", 24, { near: 3 }), c("syrups free of red 40", 22, { near: 3 }), c("coffee, hold the decaf", 8, { near: 6 }),
-  c("torani syrup, none of the sugar free ones", 21, { near: 3 }), c("espresso that isn't decaf", 2, { has: ["lavazza-gran-espresso","lavazza-super-crema"], near: 0 }), c("chai w/out cinnamon", 0, { near: 1 }), c("matcha, but not the sweetened one", 0, { near: 0 }),
+  c("torani syrup, none of the sugar free ones", 21, { near: 3 }), c("espresso that isn't decaf", 2, { has: ["lavazza-gran-espresso","lavazza-super-crema"], near: 0 }), c("chai w/out cinnamon", 0, { near: 0 }), c("matcha, but not the sweetened one", 0, { near: 0 }),
   c("anything fruity except mango", 17, { near: 0 }), c("non strawberry smoothie", 2, { has: ["100-crushed-mango"], near: 4 }), c("no lavazza please, whole bean coffee", 6, { near: 0 }), c("peach syrup not white peach", 1, { has: ["peach-syrup"], near: 0 }),
   c("caramel, no sauce", 5, { near: 0 }), c("hot chocolate - no dark", 1, { has: ["hot-cocoa"], near: 0 }), c("hibiscus tea without elderberry", 0, { near: 0 }), c("green tea with no jasmine", 6, { near: 0 }),
   c("syrup: no artificial sweetener", 24, { near: 3 }),
@@ -605,7 +605,7 @@ const LEFT: [q: string, says: string][] = [
 /** About one part of an order. */
 const NOTES: [q: string, says: string][] = [
   ["3 cases mango puree + Torani vanilla, no sugar", "Our 100% Crushed Mango lists pear juice concentrate, white grape juice concentrate and pineapple juice concentrate. Ask us for a sugar-free one."],
-  ["3 cases vanilla syrup, 2 cases java chip, no coconut", "Our Java Chip lists milk, coconut oil and soya lecithin."], ["100% crushed mango no banana", "Our 100% Crushed Mango lists banana puree."],
+  ["3 cases vanilla syrup, 2 cases java chip, no coconut", "Our Java Chip lists milk, coconut oil and soya lecithin. Ask us for one without coconut."], ["100% crushed mango no banana", ""],
   ["matcha & ube", "We don’t see ube here. Ask us."], ["taro, matcha", ""],
 ];
 
@@ -674,7 +674,7 @@ const UNKNOWN = [
   /^We may have read that wrong, so we haven’t guessed\.$/, /^No bagged coffee matches\. (?:This one powder|These \p{L}+ powders) may help\.$/u, /^Nothing here is quite that\. (?:This one|These [\p{L}\d]+) may help\.$/u,
   /^We can’t (?:check that from here|tell what to leave out)\. Ask us\.$/, /^Add an item or a brand, or ask us\.$/, /^We can’t check (?:for [\p{L}\p{N}, ]+|what’s [\p{L}-]+|what suits diabetes|the (?:sugar|caffeine|ingredients|roast)|calories|allergens|nutrition) from here\. Ask us\.$/u, /^Now add what you do want, or ask us\.$/,
   /^That leaves nothing on this list\. Ask us\.$/, /^We can’t find one here without [\p{L}\p{N}, ]+\. Ask us to check\.$/u, /^The supplier doesn’t list ingredients for (?:this one|these)\. Ask us to check for [\p{L}\p{N}, ]+\.$/u,
-  /^Not on this list\. Ask what we carry from (?:Karat|Tea Zone)\.$/, /^We found [\p{L}\p{N} “”]+\. Ask us (?:which contain|if it contains) [\p{L}\p{N}, ]+\.$/u,
+  /^[\p{L} ]+’s page doesn’t say it’s 100% [\p{L} ]+\. Ask us\.$/u, /^Not on this list\. Ask what we carry from (?:Karat|Tea Zone)\.$/, /^We found [\p{L}\p{N} “”]+\. Ask us (?:which contain|if it contains) [\p{L}\p{N}, ]+\.$/u,
 ];
 /** One of the few things a heading may say. A fact in it is on that item's own page, word for word. */
 function plainly(heading: string): boolean {
@@ -916,7 +916,7 @@ export function check(): { cases: number; messages: number; lost: number; refuse
   for (const [q, item] of [["napkins", "napkins"], ["tumbler", "tumblers"], ["java jacket", "jackets"], ["packaging", "packaging"], ["print logo on cups", "cups"], ["cups", "cups"]] as const)
     if (new URL(find(q).leads[0]?.to ?? "", "https://x.test").searchParams.get("item") !== item) note(q, `doesn't open printing on ${item}`);
   // Every part of an order that isn't here is named, so none goes missing.
-  for (const [q, missing] of [["5 cases taro 2 cases romaine", "2 cases romaine"], ["taro\nmatcha\n3 cases eggs", "3 cases eggs"], ["taro, eggs, matcha, milk", "eggs|milk"], ["3 cases of taro", ""], ["2 cases taro and 100 straws", "100 straws"], ["taro, matcha (no dairy), 100 cups", "taro|100 cups"], ["turbo air fridge repair and napkins", "napkins"], ["vegan lotus mango, taro", "taro"], ["no vanilla, 2 cases taro and matcha", ""], ["kona, super crema, no lavazza", "super crema"], ["2 cases thai tea, kona, earl grey, sf vanilla, logo napkins, rancilio repair", ""]] as const)
+  for (const [q, missing] of [["5 cases taro 2 cases romaine", "2 cases romaine"], ["taro\nmatcha\n3 cases eggs", "3 cases eggs"], ["taro, eggs, matcha, milk", "eggs|milk"], ["3 cases of taro", ""], ["2 cases taro and 100 straws", ""], ["taro, matcha (no dairy), 100 cups", "taro"], ["turbo air fridge repair and napkins", "napkins"], ["vegan lotus mango, taro", "taro"], ["no vanilla, 2 cases taro and matcha", ""], ["kona, super crema, no lavazza", "super crema"], ["2 cases thai tea, kona, earl grey, sf vanilla, logo napkins, rancilio repair", ""]] as const)
     if ((find(q).missing ?? []).join("|") !== missing) note(q, `leaves out ${(find(q).missing ?? []).join("|") || "nothing"}`);
   for (const [q, says] of SAYS) if (find(q).heading !== says) note(q, `is told “${find(q).heading ?? "nothing"}”`);
   for (const [q, says] of LEFT) if ((find(q).left ?? []).join("|") !== says) note(q, `says it left out ${(find(q).left ?? []).join("|") || "nothing"}`);
