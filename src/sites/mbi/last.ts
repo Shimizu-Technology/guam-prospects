@@ -61,7 +61,7 @@ function onTheWay(products: readonly Product[], text: string, got: Found, typing
   const shown = got.unsure || got.untold ? [] : got.items;
   if (got.whole && !got.started && shown.length > 0) return got;
   // Once they stop, whole words are a finished search: "bleach" isn't on its way to anything.
-  if (!typing && read(products).some(({ parts }) => parts.some((name) => `${name} `.includes(` ${typed} `)))) return got;
+  if (!typing && !/^(?:original|traditional|classic)$/.test(typed) && read(products).some(({ parts }) => parts.some((name) => `${name} `.includes(` ${typed} `)))) return got;
   const more = beginning(products, typed, typing && shown.length === 0).filter((p) => !shown.some(({ id }) => id === p.id));
   if (more.length === 0) return got;
   return { ...got, items: [...shown, ...more], like: got.like.filter(({ id }) => ![...shown, ...more].some((p) => p.id === id)), whole: true, started: true, unsure: false, untold: false, known: false, refused: false, none: false, left: [], missing: [], part: undefined };

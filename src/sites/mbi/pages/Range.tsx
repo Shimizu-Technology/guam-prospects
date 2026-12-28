@@ -260,6 +260,8 @@ export function RangePage() {
       at.style.height = "";
       const frame = at.offsetHeight - at.clientHeight;
       at.style.height = `${at.scrollHeight + frame}px`;
+      // Whatever gets the focus, or a jump lands on, stays clear of the search bar.
+      document.documentElement.style.setProperty("--mbi-bar", `${(at.closest("search")?.offsetHeight ?? 0) + 8}px`);
       if (at.scrollHeight > at.clientHeight && (document.activeElement !== at || at.selectionEnd === at.value.length)) at.scrollTop = at.scrollHeight;
     };
     fit();
@@ -268,6 +270,7 @@ export function RangePage() {
     return () => {
       window.removeEventListener("resize", fit);
       at.removeEventListener("blur", fit);
+      document.documentElement.style.removeProperty("--mbi-bar");
     };
   }, [query]);
 
