@@ -84,7 +84,7 @@ test("two limits at once are both said, and a holiday is never guaranteed", () =
   assert.deepEqual(lines(GERMAN, day("2027-01-01"), "2026-12-31T10:00:00"), [NEW_YEAR, "Any size needs 3 days, so Sunday, January 3 at the earliest."]);
   assert.deepEqual(lines(PULLMAN, day("2026-12-31"), "2026-12-30T15:00:00"), [NEW_YEAR, "Thursday’s guarantee has passed."]);
   assert.deepEqual(lines(BAGUETTE, day("2026-12-30"), "2026-12-29T20:30:00"), [NEW_YEAR, "Artisan breads take two days, so Friday, January 1 at the earliest."]);
-  assert.deepEqual(lines(UBE, day("2026-12-30"), "2026-12-29T20:30:00"), [NEW_YEAR, "Made on Tuesday and Thursday. Next is Thursday, December 31."]);
+  assert.deepEqual(lines(UBE, day("2026-12-30"), "2026-12-29T20:30:00"), ["Made on Tuesday and Thursday, not Wednesday. Next is Thursday, December 31.", NEW_YEAR]);
 });
 
 test("a size nobody picked isn't said to need days", () => {

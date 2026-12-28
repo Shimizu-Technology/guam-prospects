@@ -106,7 +106,7 @@ export function rule({ item = {}, size, photo, regular, day, at }: Order): Rule 
   if (closed) limits.push({ kind: "closed", text: "The shop has closed for today." });
   if (donut && (closed || !made)) {
     named.push(donut.day);
-    limits.push({ kind: "not-made", text: `Made on ${donutDays(item.days!)}. Next is ${donut.day === today ? "today" : longDate(donut.day)}.` });
+    limits.push({ kind: "not-made", text: `Made on ${donutDays(item.days!)}${made ? "" : `, not ${weekday(day)}`}. Next is ${donut.day === today ? "today" : longDate(donut.day)}.` });
   }
   const days = notice ?? (size === undefined ? item.notice?.days : undefined);
   if (days !== undefined && day < placed + days) {
@@ -151,7 +151,9 @@ export function limitLines(items: Subject[], order: Omit<Order, "item">, named =
   }
   const all = new Set(items.map(({ name }) => name)).size;
   const lines = [...about].map(([text, names]) => ((!named && names.length === all) || NAMES_ITSELF.test(text) || (ARTISAN.test(text) && names.length === 4) ? text : `${list(names)}: ${DAY_FIRST.test(text) ? text : `${text[0]!.toLowerCase()}${text.slice(1)}`}`));
-  return holiday ? [holiday, ...lines] : lines;
+  // That the donut isn't made that day comes before anything about a holiday on it.
+  const first = lines.filter((line) => /, not \w+day\. Next is /.test(line));
+  return holiday ? [...first, holiday, ...lines.filter((line) => !first.includes(line))] : lines;
 }
 
 /** Whether 2 pm or closing time went by between two moments. */

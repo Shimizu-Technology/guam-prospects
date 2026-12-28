@@ -455,8 +455,8 @@ const SAID = {
     ["how long does the bread last","Use the bread within 2 to 3 days. Keep it cool and dry, or refrigerate or freeze it to keep it longer."],
     ["what time do you close","Open now, until 8 pm. The shop is open 6 am to 8 pm daily, including most holidays."],
     ["where are you","121 Route 10, at the Barrigada Tri-Intersection. Next to Shell/Foody’s, across from 76 Circle K."],
-    ["siopao but not spicy","The menu has a mild chicken siopao. Ask the bakery to confirm."], ["price","The menu doesn’t give this. Ask the bakery."],
-    ["how much","The menu doesn’t give this. Ask the bakery."], ["siopao but skip the spicy one","The menu has a mild chicken siopao. Ask the bakery to confirm."],
+    ["siopao but not spicy","The menu has a mild chicken siopao. Ask the bakery to confirm."], ["price","The menu doesn’t say. Ask the bakery."],
+    ["how much","The menu doesn’t say. Ask the bakery."], ["siopao but skip the spicy one","The menu has a mild chicken siopao. Ask the bakery to confirm."],
     ["siopao not mild","The menu has a spicy chicken siopao. Ask the bakery to confirm."], ["siopao no spicy","The menu has a mild chicken siopao. Ask the bakery to confirm."],
     ["siopao but not the mild one","The menu has a spicy chicken siopao. Ask the bakery to confirm."], ["siopao mild only","The menu has a mild chicken siopao. Ask the bakery to confirm."],
     ["no spicy siopao","The menu has a mild chicken siopao. Ask the bakery to confirm."], ["siopao, hold the spicy","The menu has a mild chicken siopao. Ask the bakery to confirm."],
@@ -469,41 +469,41 @@ const SAID = {
     ["deposit","Order bread by 2 pm, with a deposit, for the next day. The four artisan breads take two days."],
   ],
   donuts: [
-    ["do i have to pay a deposit on 5 dozen donuts","The menu doesn’t give this. Ask the bakery."], ["donut delivery","The cake menu offers delivery. The donut menu doesn’t mention it."],
+    ["do i have to pay a deposit on 5 dozen donuts","The menu doesn’t say. Ask the bakery."], ["donut delivery","The cake menu offers delivery. The donut menu doesn’t mention it."],
     ["do you ship to saipan?","The cake menu offers delivery. The donut menu doesn’t mention it."], ["do you deliver friday","The cake menu offers delivery. The donut menu doesn’t mention it."],
-    ["price of a dozen","The menu doesn’t give this. Ask the bakery."], ["how much for a dozen","The menu doesn’t give this. Ask the bakery."],
+    ["price of a dozen","The menu doesn’t say. Ask the bakery."], ["how much for a dozen","The menu doesn’t say. Ask the bakery."],
     ["we have a 7am meeting, can i pick up 3 boxes right when u open","Open now, until 8 pm. The shop is open 6 am to 8 pm daily, including most holidays."],
-    ["cheapest donut","The menu doesn’t give this. Ask the bakery."], ["how much is a dozen donuts","The menu doesn’t give this. Ask the bakery."],
+    ["cheapest donut","The menu doesn’t say. Ask the bakery."], ["how much is a dozen donuts","The menu doesn’t say. Ask the bakery."],
     ["wholesale","For a regular or large order, ask the bakery to confirm the quantity and the day."],
   ],
   cakes: [
-    ["carrot cake but hold the walnuts","The menu names walnuts in Carrot Cake. Ask the bakery."], ["is delivery free","Cakes can be delivered for a fee based on distance, with advance notice."],
-    ["if i cancel do i get my deposit back","The menu doesn’t give this. Ask the bakery."], ["black forest without cherries","The menu names cherries in Black Forest Cake. Ask the bakery."],
-    ["can you ship a cake to saipan","Cakes can be delivered for a fee based on distance, with advance notice."], ["cancel my order","The menu doesn’t give this. Ask the bakery."],
-    ["cake delivery","Cakes can be delivered for a fee based on distance, with advance notice."], ["is the deposit refundable","The menu doesn’t give this. Ask the bakery."],
-    ["can I pay deposit online?","Cakes take a 50% deposit when you order, in the shop or online."], ["carrot cake without walnuts","The menu names walnuts in Carrot Cake. Ask the bakery."],
-    ["tiramisu without rum","The menu says rum is optional in the Tiramisu. Ask the bakery to leave it out."], ["refund","The menu doesn’t give this. Ask the bakery."],
-    ["do you ship to saipan?","Cakes can be delivered for a fee based on distance, with advance notice."], ["Carrot cake no tree nuts","The menu names walnuts in Carrot Cake. Ask the bakery."],
-    ["Do you deliver cakes to Tamuning?","Cakes can be delivered for a fee based on distance, with advance notice."], ["price list","The menu doesn’t give this. Ask the bakery."],
+    ["carrot cake but hold the walnuts","The menu lists walnuts in Carrot Cake. Ask the bakery."], ["is delivery free","Cakes can be delivered for a fee based on distance, with advance notice."],
+    ["if i cancel do i get my deposit back","The menu doesn’t say. Ask the bakery."], ["black forest without cherries","The menu lists cherries in Black Forest Cake. Ask the bakery."],
+    ["can you ship a cake to saipan","Cakes can be delivered for a fee based on distance, with advance notice."], ["cancel my order","The menu doesn’t say. Ask the bakery."],
+    ["cake delivery","Cakes can be delivered for a fee based on distance, with advance notice."], ["is the deposit refundable","The menu doesn’t say. Ask the bakery."],
+    ["can I pay deposit online?","Cakes take a 50% deposit when you order, in the shop or online."], ["carrot cake without walnuts","The menu lists walnuts in Carrot Cake. Ask the bakery."],
+    ["tiramisu without rum","The menu says rum is optional in the Tiramisu. Ask the bakery to leave it out."], ["refund","The menu doesn’t say. Ask the bakery."],
+    ["do you ship to saipan?","Cakes can be delivered for a fee based on distance, with advance notice."], ["Carrot cake no tree nuts","The menu lists walnuts in Carrot Cake. Ask the bakery."],
+    ["Do you deliver cakes to Tamuning?","Cakes can be delivered for a fee based on distance, with advance notice."], ["price list","The menu doesn’t say. Ask the bakery."],
     ["how long before do i order","Some cakes need 3 or 4 days, and the list says which. For any other flavor, ask about notice. Custom designs, large cakes and photos need notice too."],
-    ["carrot cake no nuts","The menu names walnuts in Carrot Cake. Ask the bakery."], ["how much deposit for a cake","Cakes take a 50% deposit when you order, in the shop or online."],
+    ["carrot cake no nuts","The menu lists walnuts in Carrot Cake. Ask the bakery."], ["how much deposit for a cake","Cakes take a 50% deposit when you order, in the shop or online."],
     ["can i pay online","Cakes take a 50% deposit when you order, in the shop or online."], ["what sizes do you have","Cakes come in 9 in round, 8 × 12, 12 × 16 and 18 × 24 in."],
-    ["cost","The menu doesn’t give this. Ask the bakery."], ["carrot cake no walnuts","The menu names walnuts in Carrot Cake. Ask the bakery."],
-    ["carrot cake, no coconut","The menu names coconut in Carrot Cake. Ask the bakery."], ["german chocolate cake without coconut","The menu names coconut in German Chocolate Cake. Ask the bakery."],
-    ["black forest no cherries","The menu names cherries in Black Forest Cake. Ask the bakery."],
-    ["carrot cake no walnuts or coconut","The menu names walnuts and coconut in Carrot Cake. Ask the bakery."],
-    ["carrot cake no walnuts 9 inch tomorrow","The menu names walnuts in Carrot Cake. Ask the bakery."],
-    ["haupia cake without the coconut for 20","The menu names coconut in Haupia Cake. Ask the bakery."], ["oreo cake no ganache","The menu names ganache in Oreo Cake. Ask the bakery."], ["lose the cherries, black forest cake for 15", "The menu names cherries in Black Forest Cake. Ask the bakery."],
-    ["carrot cake no walnts","The menu names walnuts in Carrot Cake. Ask the bakery."],
+    ["cost","The menu doesn’t say. Ask the bakery."], ["carrot cake no walnuts","The menu lists walnuts in Carrot Cake. Ask the bakery."],
+    ["carrot cake, no coconut","The menu lists coconut in Carrot Cake. Ask the bakery."], ["german chocolate cake without coconut","The menu lists coconut in German Chocolate Cake. Ask the bakery."],
+    ["black forest no cherries","The menu lists cherries in Black Forest Cake. Ask the bakery."],
+    ["carrot cake no walnuts or coconut","The menu lists walnuts and coconut in Carrot Cake. Ask the bakery."],
+    ["carrot cake no walnuts 9 inch tomorrow","The menu lists walnuts in Carrot Cake. Ask the bakery."],
+    ["haupia cake without the coconut for 20","The menu lists coconut in Haupia Cake. Ask the bakery."], ["oreo cake no ganache","The menu lists ganache in Oreo Cake. Ask the bakery."], ["lose the cherries, black forest cake for 15", "The menu lists cherries in Black Forest Cake. Ask the bakery."],
+    ["carrot cake no walnts","The menu lists walnuts in Carrot Cake. Ask the bakery."],
     ["can u deliver a cake to dededo friday","Cakes can be delivered for a fee based on distance, with advance notice."],
     ["are you open friday","The shop is open 6 am to 8 pm daily, including most holidays."], ["deliver a cake friday","Cakes can be delivered for a fee based on distance, with advance notice."],
     ["do you deliver cakes","Cakes can be delivered for a fee based on distance, with advance notice."], ["sizes","Cakes come in 9 in round, 8 × 12, 12 × 16 and 18 × 24 in."],
-    ["strawberry shortcake no whipped cream","The menu names vanilla whip in Strawberry Shortcake. Ask the bakery."],
-    ["black forest no whipped cream","The menu names vanilla whip in Black Forest Cake. Ask the bakery."],
-    ["guava cake no whipped cream","The menu names vanilla whip in Guava Cake. Ask the bakery."], ["haupia cake no whipped cream","The menu names whipped cream in Haupia Cake. Ask the bakery."],
+    ["strawberry shortcake no whipped cream","The menu lists vanilla whip in Strawberry Shortcake. Ask the bakery."],
+    ["black forest no whipped cream","The menu lists vanilla whip in Black Forest Cake. Ask the bakery."],
+    ["guava cake no whipped cream","The menu lists vanilla whip in Guava Cake. Ask the bakery."], ["haupia cake no whipped cream","The menu lists whipped cream in Haupia Cake. Ask the bakery."],
     ["cheesecake 12x16 for tomorrow no fruit","The menu has a plain cheesecake. Ask the bakery to confirm."],
-    ["carrot cake 12x16 tomorrow no walnuts","The menu names walnuts in Carrot Cake. Ask the bakery."], ["walnut-free carrot cake","The menu names walnuts in Carrot Cake. Ask the bakery."],
-    ["rum free tiramisu","The menu says rum is optional in the Tiramisu. Ask the bakery to leave it out."], ["nut free carrot cake","The menu names walnuts in Carrot Cake. Ask the bakery."],
+    ["carrot cake 12x16 tomorrow no walnuts","The menu lists walnuts in Carrot Cake. Ask the bakery."], ["walnut-free carrot cake","The menu lists walnuts in Carrot Cake. Ask the bakery."],
+    ["rum free tiramisu","The menu says rum is optional in the Tiramisu. Ask the bakery to leave it out."], ["nut free carrot cake","The menu lists walnuts in Carrot Cake. Ask the bakery."],
   ],
 };
 
@@ -518,8 +518,8 @@ test("each search lists what it should, and counts only when every word was unde
     for (const [typed, first, count] of list) {
       const { rows, count: counted, heading } = find(page, typed, now);
       assert.deepEqual([plain(rows[0]?.full ?? ""), counted], [first, count], `${page}: ${typed}`);
-      if (count === 0) assert.ok(rows.length > 0 && (heading === CLOSEST || heading === CANT_TELL || /^These don’t name [a-z ]+\. Ask the bakery to be sure\.$|^(?:Most flavors are ready made|In the shop at) .+ Ask which are in\.$|^The menu has (?:a )?plain .+ Ask the bakery to confirm\.$/.test(heading)), `${typed}: ${heading}`);
-      else assert.ok(heading === `${count} item${count === 1 ? "" : "s"}` || /^(?:These name|This one names) .+ on the menu\. Ask the bakery about the others\.$/.test(heading) || /^The menu names .+ in this one\. Ask the bakery about anything else\.$/.test(heading) || heading === "Marked vegan-friendly on the menu" || heading === CLOSEST, `${typed}: ${heading}`);
+      if (count === 0) assert.ok(rows.length > 0 && (heading === CLOSEST || heading === CANT_TELL || /^(?:None of these|This one doesn’t) list [a-z ,]+\. Ask the bakery to be sure\.$|^(?:Most flavors are ready made|In the shop at) .+ Ask which are in\.$|^The menu has (?:a )?plain .+ Ask the bakery to confirm\.$/.test(heading)), `${typed}: ${heading}`);
+      else assert.ok(heading === `${count} item${count === 1 ? "" : "s"}` || /^The menu lists .+ in (?:these|this one)\. Ask the bakery about the others\.$/.test(heading) || /^The menu lists .+ in this one\. Ask the bakery about anything else\.$/.test(heading) || heading === "Marked vegan-friendly on the menu" || heading === CLOSEST, `${typed}: ${heading}`);
     }
   }
 });
@@ -598,7 +598,7 @@ test("an allergy or a diet beside any item on the menu never lists one, and neve
           continue;
         }
         // Or the food the menu does name in this cake, in its own words.
-        const [, food, cake] = /^The menu names (.+) in (.+)\. Ask the bakery\.$/.exec(heading) ?? [];
+        const [, food, cake] = /^The menu lists (.+) in (.+)\. Ask the bakery\.$/.exec(heading) ?? [];
         // The one thing the menu calls optional.
         if (/^The menu says rum is optional/.test(heading)) {
           assert.deepEqual([it.name, /^(?:alcohol free|no rum)$/.test(words), rows, count], ["Tiramisu", true, [], 0], typed);
@@ -661,7 +661,7 @@ test("a question about a food the menu names lists every item that says so, and 
     assert.deepEqual(rows.map(({ full }) => full).sort(), says(page, food.replace(/s$/, "")).filter((full) => !kind || kind.includes(full)), `${page}: ${typed}`);
     // No cake names pumpkin, and the pies aren't cakes.
     if (rows.length === 0 && kind) assert.equal(heading, CANT_TELL, typed);
-    else assert.equal(heading, `${rows.length === 1 ? "This one names" : "These name"} ${food} on the menu. Ask the bakery about the others.`, typed);
+    else assert.equal(heading, `The menu lists ${food} in ${rows.length === 1 ? "this one" : "these"}. Ask the bakery about the others.`, typed);
     assert.equal(general(page, typed).asked.text, typed);
   }
   // Left out, allergic to, or not on the menu at all: only the line.
@@ -682,10 +682,10 @@ test("a thing they rule out is never on a row, however they say it", () => {
     // "Anything but maple" is the rest of the page, when it's a name and not a food that could be in the others.
     if (/^(?:any|every)thing /.test(way) && rows.length > 0) {
       const word = thing.replace(/s$/, "");
-      assert.deepEqual([heading, count, rows.filter(({ full, about = "" }) => `${full} ${about}`.toLowerCase().includes(word)).map(({ full }) => full)], [/^These don’t name /.test(heading) ? heading : CLOSEST, 0, []], `${page}: ${typed}`);
+      assert.deepEqual([heading, count, rows.filter(({ full, about = "" }) => `${full} ${about}`.toLowerCase().includes(word)).map(({ full }) => full)], [/^(?:None of these|This one doesn’t) list /.test(heading) ? heading : CLOSEST, 0, []], `${page}: ${typed}`);
     } else if (rows.length > 0) {
       // The rest can be listed. It says what they don't name, and never that it isn't in them.
-      assert.match(heading, /^These don’t name [a-z]+\. Ask the bakery to be sure\.$|^These come closest\./, `${page}: ${typed}`);
+      assert.match(heading, /^(?:None of these|This one doesn’t) list [a-z]+\. Ask the bakery to be sure\.$|^These come closest\./, `${page}: ${typed}`);
       assert.ok(count === 0 && !rows.some(({ full, about = "" }) => `${full} ${about}`.toLowerCase().includes(thing.replace(/s$/, ""))), `${page}: ${typed}`);
     } else assert.deepEqual([heading, rows.map(({ full }) => full)], [CANT_TELL, []], `${page}: ${typed}`);
     assert.equal(general(page, typed).asked.text, typed);
@@ -700,7 +700,7 @@ test("a thing they rule out is never on a row, however they say it", () => {
   ]) {
     const { heading, rows, count } = find(page, typed, now);
     assert.ok(plain(rows[0].full) === want && (count === 0 || count === rows.length), typed);
-    assert.ok(count > 0 || heading === CLOSEST || /^These don’t name /.test(heading), typed);
+    assert.ok(count > 0 || heading === CLOSEST || /^(?:None of these|This one doesn’t) list /.test(heading), typed);
     assert.ok(!rows.some(({ full, about = "" }) => not.test(`${full} ${about}`)), typed);
   }
   // A day in the part that goes still brings its rule.
@@ -1044,7 +1044,7 @@ test("a no carries through a list: no A, B or C", () => {
   // The no stops at its comma, unless an "or" carries it on.
   assert.deepEqual([find("donuts", "no maple, glazed", now).rows[0].name, find("donuts", "no maple or glazed", now).rows], ["Glazed", []]);
   // The menu's own words for a cake answer what they'd leave out of it.
-  for (const [typed, line] of [["carrot cake no walnuts", "The menu names walnuts in Carrot Cake. Ask the bakery."], ["nut free carrot cake", "The menu names walnuts in Carrot Cake. Ask the bakery."], ["carrot cake no eggs", CANT_TELL], ["carrot cake, allergic to walnuts", CANT_TELL]]) assert.deepEqual([find("cakes", typed, now).heading, find("cakes", typed, now).rows], [line, []], typed);
+  for (const [typed, line] of [["carrot cake no walnuts", "The menu lists walnuts in Carrot Cake. Ask the bakery."], ["nut free carrot cake", "The menu lists walnuts in Carrot Cake. Ask the bakery."], ["carrot cake no eggs", CANT_TELL], ["carrot cake, allergic to walnuts", CANT_TELL]]) assert.deepEqual([find("cakes", typed, now).heading, find("cakes", typed, now).rows], [line, []], typed);
 });
 
 test("the day goes in their words, and our reading stands beside it", () => {
@@ -1223,7 +1223,7 @@ test("a taste they don't want may leave the rest, with nothing promised", () => 
   for (const [page, typed, not] of [["donuts", "anything but ube", /ube/i], ["breads", "rolls but not raisin", /raisin/i], ["donuts", "glazed not chocolate", /choc|cocoa|brownie|oreo/i], ["cakes", "everything but chocolate", /choc|ganache|mocha|cocoa/i]]) {
     const { rows, heading, count } = find(page, typed, now);
     assert.ok(rows.length > 0 && count === 0 && !rows.some(({ full, about = "" }) => not.test(`${full} ${about}`)), typed);
-    assert.match(heading, /^These don’t name [a-z]+\. Ask the bakery to be sure\.$/, typed);
+    assert.match(heading, /^(?:None of these|This one doesn’t) list [a-z]+\. Ask the bakery to be sure\.$/, typed);
   }
   for (const typed of ["anything but ube, my son is allergic", "vegan, anything but ube", "no ube", "ube free", "ube free donuts"]) assert.deepEqual(find("donuts", typed, now).rows, [], typed);
 });
@@ -1243,7 +1243,7 @@ test("regular orders and savory items have no day or guarantee", () => {
 test("a question about another page's food goes to that page", () => {
   for (const page of ["breads", "donuts"]) assert.equal(find(page, "what cakes have coconut", now).elsewhere, "cakes");
   assert.deepEqual(find("cakes", "caret cake", now).rows.map(({ name }) => name), ["Carrot Cake"]);
-  assert.deepEqual([find("cakes", "carrot cake no almonds", now).heading, find("cakes", "carrot cake no walnuts", now).heading], [CANT_TELL, "The menu names walnuts in Carrot Cake. Ask the bakery."]);
+  assert.deepEqual([find("cakes", "carrot cake no almonds", now).heading, find("cakes", "carrot cake no walnuts", now).heading], [CANT_TELL, "The menu lists walnuts in Carrot Cake. Ask the bakery."]);
 });
 
 test("no and any name on the menu: that item is never listed", () => {
@@ -1465,7 +1465,7 @@ test("round twelve: a food is out under every name the menu prints for it", () =
       if (shown) assert.deepEqual(shown.rows.filter((one) => never.test(prints(one))), [], base);
     }
   }
-  assert.equal(find("cakes", "black forest no whipped cream", now).heading, "The menu names vanilla whip in Black Forest Cake. Ask the bakery.");
+  assert.equal(find("cakes", "black forest no whipped cream", now).heading, "The menu lists vanilla whip in Black Forest Cake. Ask the bakery.");
   assert.equal(find("cakes", "cheesecake no fruit", now).heading, "The menu has a plain cheesecake. Ask the bakery to confirm.");
 });
 
@@ -1552,7 +1552,7 @@ test("round twelve: the kit's newer readings hold here", () => {
 test("round twelve: a flavor they rule out, and what the menu leaves unsaid", () => {
   const rows = (page, typed) => find(page, typed, now).rows.map(({ name }) => name);
   const chocolate = find("cakes", "anything but chocolate", now);
-  assert.equal(chocolate.heading, "These don’t name chocolate. Ask the bakery to be sure.");
+  assert.equal(chocolate.heading, "None of these list chocolate. Ask the bakery to be sure.");
   assert.ok(chocolate.notes.some((line) => line.endsWith("ask which flavors these come in.")));
   for (const name of ["Velvet Cake", "Rose Garden Cake", "Tiramisu", "Cupcakes", "Jelly Rolls", "Cake pops", "Custom and photo cakes"]) assert.ok(!chocolate.rows.some((one) => one.name === name), name);
   assert.equal(find("cakes", "cupcakes but not chocolate", now).heading, "Ask which flavors these come in.");
@@ -1564,7 +1564,7 @@ test("round twelve: a flavor they rule out, and what the menu leaves unsaid", ()
   }
   for (const typed of ["anything except whole wheat", "breads except whole wheat"]) {
     const wheat = find("breads", typed, now);
-    assert.equal(wheat.heading, "These don’t name whole wheat. Ask the bakery to be sure.");
+    assert.equal(wheat.heading, "None of these list whole wheat. Ask the bakery to be sure.");
     assert.deepEqual(wheat.rows.filter((one) => /whole wheat|grain/i.test(prints(one))), []);
   }
   for (const typed of ["tiramisu no rum", "tiramisu without rum", "tiramisu no alcohol please"]) assert.equal(find("cakes", typed, now).heading, "The menu says rum is optional in the Tiramisu. Ask the bakery to leave it out.", typed);
@@ -1766,10 +1766,12 @@ test("who signed it, where it goes, and a no or an only that covers the whole li
   assert.deepEqual(full("breads", "whole wheat only: hamburger buns, hot dog buns"), ["Hamburger Buns (Whole Wheat)", "Hot Dog Buns (Whole Wheat)"]);
   const listed = find("donuts", "no chocolate: maple, glazed, twist donuts", now).rows;
   assert.ok(["Maple", "Glazed", "Twist Donuts"].every((name) => listed.some((one) => one.name === name)) && !listed.some((one) => /choc|cocoa/i.test(one.full)));
-  for (const typed of ["vanilla glazed, not the ones with nuts", "vanilla glazed but not the coconut"]) assert.ok(full("donuts", typed)[0].startsWith("Vanilla Glazed (plain") && !full("donuts", typed).some((name) => /nuts|coconut/i.test(name)), typed);
+  for (const [typed, gone] of [["vanilla glazed, not the ones with nuts", /nuts/i], ["vanilla glazed but not the coconut", /coconut/i]]) assert.ok(full("donuts", typed)[0].startsWith("Vanilla Glazed (plain") && !full("donuts", typed).some((name) => gone.test(name)), typed);
   assert.deepEqual(find("cakes", "mango and guava cake", now).rows.map(({ name }) => name), ["Haupia Sunrise Cake", "Cheesecake", "Guava Cake"]);
   // Any of these may be in the dough, or be an allergy, so nothing is listed.
-  for (const [page, typed] of [["breads", "pandesal no lard"], ["cakes", "carrot cake no eggs"], ["cakes", "carrot cake no penuts"], ["cakes", "carrot cake, no yeast"], ["cakes", "carrot cake, allergic to shrimp"], ["donuts", "no nuts: maple, glazed"]]) assert.deepEqual(shownOr(page, typed).rows, [], typed);
+  for (const [page, typed] of [["breads", "pandesal no lard"], ["cakes", "carrot cake no eggs"], ["cakes", "carrot cake no penuts"], ["cakes", "carrot cake, no yeast"], ["cakes", "carrot cake, allergic to shrimp"]]) assert.deepEqual(shownOr(page, typed).rows, [], typed);
+  // The menu has a plain maple. It says nothing about nuts in the glazed, so that one is asked about.
+  for (const typed of ["no nuts: maple, glazed", "maple, glazed, no nuts"]) assert.deepEqual([shownOr("donuts", typed).rows, find("donuts", typed, now).notes], [["Maple"], ["Ask the bakery about nuts in Glazed."]], typed);
 });
 
 test("a no takes out what it names and lists the rest, on every page", () => {
@@ -1888,7 +1890,7 @@ test("a swap the other way round, a return, and a question about what they want"
   assert.deepEqual([find("breads", "rye and challah, no bagels", now).heading, find("breads", "rye and challah, no bagels", now).left], ["3 items", ["Bagels"]]);
   for (const [page, typed, only] of [["donuts", "no donuts, just glazed", "Glazed"], ["breads", "no buns, just hot dog buns", "Hot Dog Buns"], ["cakes", "no cookies, just crinkles", "Crinkles"]]) assert.deepEqual([[...new Set(shownOr(page, typed).rows)], find(page, typed, now).left], [[only], undefined], typed);
   // Only the food in their words is named, and never a piece of the sentence.
-  assert.equal(find("breads", "challah, no raisin in it", now).heading, "These don’t name raisin. Ask the bakery to be sure.");
+  assert.equal(find("breads", "challah, no raisin in it", now).heading, "This one doesn’t list raisin. Ask the bakery to be sure.");
 });
 
 test("a name typed one letter at a time", () => {
@@ -1978,10 +1980,10 @@ test("round fourteen: a sheet asks before it drops an item, and a food they don'
     ["cakes", "Ube Cheesecake", "cheesecake for 20"], ["breads", "Rye", "do you have sourdough too?"], ["breads", "Rye", "2 rye, no raisins"],
   ]) assert.ok(!on(page, name, words).asks, `${name}: ${words}`);
   for (const [page, name, words, line] of [
-    ["cakes", "Carrot Cake", "Need a cake for my nana, no walnuts please", "The menu names walnuts in Carrot Cake. Ask if they can leave them out."],
-    ["cakes", "Carrot Cake", "Can you make it without coconut?", "The menu names coconut in Carrot Cake. Ask if they can leave it out."],
+    ["cakes", "Carrot Cake", "Need a cake for my nana, no walnuts please", "The menu lists walnuts in Carrot Cake. Ask if they can leave them out."],
+    ["cakes", "Carrot Cake", "Can you make it without coconut?", "The menu lists coconut in Carrot Cake. Ask if they can leave it out."],
     ["cakes", "Tiramisu", "no rum please", "The menu says rum is optional in the Tiramisu. Ask the bakery to leave it out."],
-    ["donuts", "Half-Half dozen", "no chocolate, all glazed", "The menu names chocolate in the Half-Half dozen. Ask if they can leave it out."],
+    ["donuts", "Half-Half dozen", "no chocolate, all glazed", "The menu lists chocolate in the Half-Half dozen. Ask if they can leave it out."],
     ["breads", "Siopao", "6 mild not spicy", "The menu has a mild chicken siopao. Ask the bakery to confirm."],
     ["cakes", "Velvet Cake", "no chocolate please", "Crown lists Velvet Cake with cream cheese whip. Ask the bakery whether it contains chocolate."],
   ]) assert.deepEqual([on(page, name, words).asks, on(page, name, words).leave], [false, [line]], `${name}: ${words}`);
@@ -2114,7 +2116,7 @@ test("round fifteen: a plain order lists what they want, and a list after a no i
     const { heading, rows, sizes } = find(page, typed, now);
     assert.ok(heading !== CLOSEST || rows.length + (sizes?.length ?? 0) > 0, `${page}: ${typed}`);
   }
-  assert.match(find("donuts", "donuts no rye bread or anything with carrot cake", now).heading, /^These don’t name carrot cake or rye\./);
+  assert.match(find("donuts", "donuts no rye bread or anything with carrot cake", now).heading, /^(?:None of these|This one doesn’t) list carrot cake or rye\./);
 
   // One item after the no is wanted. A list is asked about, and an amount, "also" or "plus" settles it.
   has("breads", "rye, no pullman, donuts", ["Rye"], /Pullman/);
@@ -2135,4 +2137,24 @@ test("round fifteen: a plain order lists what they want, and a list after a no i
   assert.deepEqual(picturesOf("pan de sal, no rye", now), ["rye"]);
   assert.ok(picturesOf("donuts no ube", now).includes("ube") && !picturesOf("donuts no ube", now).includes("maple"));
   assert.ok(picturesOf("cakes, no coconut", now).includes("haupia"));
+});
+
+test("round sixteen: one item after a no is the one they'd like, a list with slashes, and sans", () => {
+  const names = (page, typed) => find(page, typed, now).rows.map(({ full }) => plain(full));
+  for (const typed of ["donuts no sprinkles, glazed 2 doz", "donuts, no sprinkles, glazed"]) {
+    assert.equal(names("donuts", typed)[0], "Glazed", typed);
+    assert.ok(!names("donuts", typed).some((name) => /sprinkle|maple/i.test(name)), typed);
+  }
+  assert.deepEqual(names("donuts", "donuts no ube, maple bacon 1 doz"), ["Maple Bacon"]);
+  assert.deepEqual(names("cakes", "cakes, no mocha, carrot cake"), ["Carrot Cake"]);
+  assert.deepEqual(names("breads", "breads, no rye, 2 challah"), ["Challah (Jewish braided bread)"]);
+  assert.equal(names("donuts", "donuts, no rye, challah").length, 21);
+  // Coconut is on several donuts, and is no donut by itself.
+  assert.equal(find("donuts", "donuts, no maple, coconut", now).ask, "coconut");
+  for (const typed of ["sourdough / no rye / challah", "sourdough/no rye/challah", "sourdough / rye no / challah"]) {
+    const { rows, left } = find("breads", typed, now);
+    assert.deepEqual([rows.slice(0, 2).map(({ name }) => name), rows.some(({ name }) => name === "Rye"), left], [["Sourdough", "Challah"], false, ["Rye"]], typed);
+  }
+  assert.deepEqual(names("breads", "wheat bread sans rye"), names("breads", "wheat bread, no rye"));
+  assert.deepEqual([names("breads", "pan de sal no 10 per bag")[0], find("breads", "pan de sal no 10 per bag", now).heading], ["Pan de Sal", "The menu doesn’t say how many come in a bag. Ask the bakery."]);
 });

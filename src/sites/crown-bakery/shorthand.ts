@@ -41,11 +41,22 @@ const TURNED_DOWN = [
 const WHY = new RegExp(`^\\s*(?:(?:because|since|cuz|coz|bc|as)\\s+)?(?:${WHO} (?:really |just )?(?:hates?|don['’]?t (?:like|want|buy)|didn['’]?t (?:like|want|buy)|never (?:buys?|orders?|likes?)|can['’]?t stand|complain(?:s|ed)?(?: about)?|wants?|likes?)(?: (?:it|them|that|those))?|(?:it|they|that|those)(?:['’]?s| is| are)? ?(?:never|don['’]?t|doesn['’]?t|didn['’]?t|not|isn['’]?t|aren['’]?t) (?:sells?|selling|moves?|moving|go(?:es)?(?: over)?(?: well)?)|(?:it|they|that|those)(?: (?:was|were|is|are)|['’]?s|['’]?re) (?:too|so|way too|always) (?:sweet|dry|hard|big|small|heavy|messy|expensive|pricey|much)|${WE} (?:(?:still|already) )?(?:have|got) ${PLENTY}(?: (?:of (?:it|them|that|those)|already|left))*)\\s*$`, "iu");
 const NOW_IT_ENDS = "(?=\\s*(?:$|[,.;!?]))";
 
+/** "Pan de sal no 10 per bag" is about the bag. The menu gives no count, so the bread is listed and the bakery is asked about the rest. */
+export const PER_BAG = /[\s,;]*\b(?:no|not)\s+\d+\s*(?:(?:per|to a|in a|a|\/)\s*(?:bag|pack|packet|package)|(?:packs?|ct|counts?)\b)(?=\s*(?:$|[,.;!?]))/giu;
 /** `isName` is true for the name of something the menu has, or a list of them. */
 export function shorthand(typed: string, isName: (piece: string) => boolean): string {
   const no = (name: string) => `no ${name.replace(/^\s*(?:\d+\s+(?:(?:cs|cases?|dz|doz|dozens?|loaves|boxe?s?|trays?)\s+)?(?:of\s+)?)?/i, "").replace(/\s*(?:,|&|\band\b)\s*/gi, " or ").trim()}`;
   const named = (name: string) => name.trim().length > 2 && !/^(?:it|this|that|them|those|these|one|ones)$/i.test(name.trim()) && name.split(/\s*(?:,|&|\bor\b|\band\b)\s*/i).filter(Boolean).every(isName);
-  let text = (/^\s*[-–−]\s*\p{L}/u.test(typed) ? typed.replace(/\s+\+\s*(?=\p{L})/gu, "; ") : typed)
+  // "Sourdough / no rye / challah" is a list, with the no on its own part.
+  const slashes = (words: string) => {
+    const pieces = words.split(/\s*\/\s*/);
+    const bare = pieces.map((piece) => piece.replace(/^\s*no\s+|\s+no\s*$/gi, ""));
+    return pieces.length > 1 && !/^\s*no\b/i.test(words) && bare.some((piece, i) => piece !== pieces[i]) && bare.every(named) ? pieces.map((piece, i) => (piece === bare[i] ? piece : `no ${bare[i]}`)).join("; ") : words;
+  };
+  let text = slashes(/^\s*[-–−]\s*\p{L}/u.test(typed) ? typed.replace(/\s+\+\s*(?=\p{L})/gu, "; ") : typed)
+    // "Wheat bread sans rye"
+    .replace(/\bsans\s+(?=\p{L})/giu, "without ")
+    .replace(PER_BAG, " ")
     .replace(/~~([^~\n]+)~~/g, (all: string, name: string) => (named(name) ? ` ; no ${name} ; ` : all))
     .replace(/(\d)(?=(?:dz|doz|dozens?|cs|cases?|loaves|pcs?|trays?)\b)/gi, "$1 ")
     // "Pan de sal !pullman", "rye ≠ pullman"
@@ -95,6 +106,8 @@ export function shorthand(typed: string, isName: (piece: string) => boolean): st
   const said = parts.map((part, i) => {
     if (i % 2 === 1 || !part.trim() || part.length > 160) return part;
     const name = [...TURNS_DOWN, ...TURNED_DOWN].map((words) => words.exec(part)?.[1]).find((one) => one !== undefined && named(one));
+    // "Rye, pan de sal didn't sell" is about both, and the search reads it that way as typed.
+    if (/^\s*,\s*$/.test(parts[i - 1] ?? "") && /\b(?:did|do|are|were)(?:n['’]?t| not)?\b/i.test(part) && !/^\s*\d+(?![\s-]*grain)/i.test(parts[i - 2]!) && named(parts[i - 2]!)) return part;
     // "Drop the rye, challah and bagels" may be three to drop, and then they're asked.
     if (name !== undefined && /,/.test(parts[i + 1] ?? "") && !/\d/.test(parts[i + 2] ?? "") && /\p{L}\s+(?:and|&)\s+\p{L}/u.test(parts[i + 2] ?? "") && named(parts[i + 2]!)) return `drop the ${name}`;
     if (name !== undefined && !/^\s*(?:do|can|could|is|are|will|what|which|how)\b/i.test(part)) {
