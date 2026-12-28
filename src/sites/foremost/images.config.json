@@ -561,5 +561,205 @@
       "width": 326,
       "height": 641
     }
+  },
+  "brand-coke": {
+    "file": "coke-guam-brand-coke.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-diet-coke": {
+    "file": "coke-guam-brand-diet-coke.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-diet-coke-caffeine-free": {
+    "file": "coke-guam-brand-diet-coke-caffeine-free.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-coke-zero": {
+    "file": "coke-guam-brand-coke-zero.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-cherry-coke": {
+    "file": "coke-guam-brand-cherry-coke.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-cherry-coke-zero": {
+    "file": "coke-guam-brand-cherry-coke-zero.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-sprite": {
+    "file": "coke-guam-brand-sprite.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-sprite-zero": {
+    "file": "coke-guam-brand-sprite-zero.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-fanta-orange": {
+    "file": "coke-guam-brand-fanta-orange.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-fanta-strawberry": {
+    "file": "coke-guam-brand-fanta-strawberry.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-fanta-pineapple": {
+    "file": "coke-guam-brand-fanta-pineapple.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-fanta-grape": {
+    "file": "coke-guam-brand-fanta-grape.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-barqs": {
+    "file": "coke-guam-brand-barqs.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-seagrams": {
+    "file": "coke-guam-brand-seagrams.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-gold-peak-sweet": {
+    "file": "coke-guam-brand-gold-peak-sweet.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-gold-peak-unsweetened": {
+    "file": "coke-guam-brand-gold-peak-unsweetened.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-powerade": {
+    "file": "coke-guam-brand-powerade.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-powerade-zero": {
+    "file": "coke-guam-brand-powerade-zero.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-dasani": {
+    "file": "coke-guam-brand-dasani.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-smartwater": {
+    "file": "coke-guam-brand-smartwater.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-vitaminwater": {
+    "file": "coke-guam-brand-vitaminwater.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-vitaminwater-zero": {
+    "file": "coke-guam-brand-vitaminwater-zero.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-bodyarmor": {
+    "file": "coke-guam-brand-bodyarmor.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-bodyarmor-zero": {
+    "file": "coke-guam-brand-bodyarmor-zero.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-topo-chico": {
+    "file": "coke-guam-brand-topo-chico.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
   }
 }

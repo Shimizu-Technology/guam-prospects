@@ -17,6 +17,7 @@ const ONLY_B = [
   "got A, wanted B", "you sent A, we ordered B", "yes to B, no to A", "switch from A to B", "send B. not the A one", "no problem if out of A, 2 cs B is fine",
   "A not today, 2 cs B", "A not this week, 2 cs B", "A is a no this week, 3 cs B", "2 cs B, A not this time", "B 2 cs, A not needed",
   "swap B in for the A", "swap in B for A", "sub in B for A", "switch B in for A", "swap 2 cs B in for the 2 cs A please", "substitute A with B", "sub A with B please", "substitute 2 cs A with 3 cs B", "substitute B for A", "sub B for A", "swap A for B", "replace A with B", "not A but B",
+  "cut the A, B only", "take off A and add B", "delete A, add B", "pause A, send B", "B, wala A", "B, ayaw A", "B (A x)", "no need A, B only", "overstocked on A, send B", "enough A already, need B", "never mind the A, 2 cs B", "A won't work, send B", "Can I get 2 cs B? No A please.", "B. No A.",
   "2 cs A, scratch the A, get B instead", "already have A. looking for B", "returning 2 cs A, need B", "do not swap A in for B", "don't sub A for B",
 ];
 /** The same swaps with a third item before or after. */
@@ -49,6 +50,9 @@ const IN_KIND = { soda: ["Coke", "Diet Coke", "Coke Zero", "Cherry Coke", "Sprit
 const FLAVORS = { vanilla: /vanilla/, "rocky road": /rocky/, strawberry: /strawberry/, Snickers: /snickers/, mint: /mint/, "1%": /lowfat/, whole: /whole/, Blend: /^blend/ };
 const OTHERS = ["other KIND than A", "any other KIND than A", "another KIND than A", "some other KIND besides A", "do you have any other KIND than A?", "different KIND than A", "KIND other than A", "what other KIND do you have besides A"];
 const CHOCOLATE = /choc|mocha|snickers|rocky|cookies|oreo|mint|banana$|pb-cup|mystery/;
+/** A no to a company takes out all it sells, beside an item of the other one. "No Coke" is only the drink. */
+const SOLD_BY = [["Coca-Cola", /^(?!milk|quench|blend|super|indulgence|freal|crystal|mccolls|co2|dispensers)/, ["Quench", "whole milk", "vanilla ice cream", "Super Coffee"]], ["Foremost", /^(?:milk|quench|blend|super|indulgence|freal|crystal|mccolls)/, ["Sprite", "Dasani", "orange juice", "Powerade"]]];
+const NO_COMPANY = ["B, no A products", "no A brands, just B", "B, nothing from A", "B, no A stuff", "2 cs B. No A products please.", "B but not the A side", "5 cs B and 2 cs water, no A products"];
 const allOf = (f) => [...f.items, ...f.close, ...(f.held?.items ?? []), ...(f.held?.close ?? [])];
 
 /** An item we list by that very name is never "the closest". */
@@ -100,6 +104,7 @@ export function shapesTest(turn = 0, turns = 1) {
       if (c && d) for (const form of NEITHER) check(put(form, { A: a, B: b, C: c, D: d }), { want: [THINGS[c], THINGS[d]], never: [THINGS[a], THINGS[b]] });
     });
   });
+  for (const [company, its, others] of SOLD_BY) for (const b of others) for (const form of NO_COMPANY) check(put(form, { A: company, B: b }), { want: [THINGS[b]], never: [its] });
   for (const [one, two] of SAME) for (const form of ["no A, just B", "no A just B please", "no B, just A", "no A, only B"]) check(put(form, { A: one, B: two }), { never: [/./], held: true });
   for (const [kind, one] of ONE_KIND) for (const form of ["no A, just B", "no A, only B please"]) {
     const own = new Set(searchProducts(one).items.map((p) => p.id));

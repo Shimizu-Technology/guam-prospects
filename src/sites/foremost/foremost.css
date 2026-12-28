@@ -128,7 +128,8 @@
     .hd nav a { padding-inline: 7px; font-size: 0.875rem; }
   }
   @media (min-width: 760px) {
-    .hd { gap: 20px; padding-block: 10px; }
+    /* Its background runs the full width, and the logo and the call button stand over the page's own edges. */
+    .hd { gap: 20px; padding: 10px max(var(--pad), calc((100% - 1360px) / 2 + var(--pad))); }
     .hd-logo img { height: 58px; }
     .hd nav { margin-left: 12px; gap: 6px; }
     .hd nav a { padding-inline: 20px; font-size: 1.0625rem; }
@@ -408,6 +409,12 @@
   @media (max-width: 559px) { .own-more { display: none; } }
   /* The scoop stays clear of the words beside it. */
   @media (max-width: 359px) { .own-ice .cut { right: -9%; } }
+  /* The narrowest phones: the picture beside its name, and the words across the page under both. */
+  @media (max-width: 359px) {
+    :is(.own-milk, .own-ice, .own-water, .own-coffee) .own-text { display: contents; }
+    :is(.own-milk, .own-ice, .own-water, .own-coffee) p { grid-column: 1 / -1; order: 3; max-width: none; margin-top: 12px; }
+    :is(.own-milk, .own-ice, .own-water, .own-coffee) .own-text > :last-child { grid-column: 1 / -1; order: 4; justify-self: start; }
+  }
   @media (max-width: 899px) { .own-ice .own-more { display: none; } }
   /* Clear bottles need a spot dark enough to show their edges. */
   .own-water .spot, .shelf[data-shelf="water"] .spot { fill: var(--sky); }
@@ -452,7 +459,7 @@
     .own p { margin-top: 8px; }
     .own-art { height: 400px; }
     .own-milk { grid-column: 1 / 7; margin-top: 40px; }
-    /* The four-pack is 150px wide and the tub 220, the largest that stay sharp on a dense screen. All four patches are cut to that width. */
+    /* The four-pack is 150px wide and the tub 204, the largest that stay sharp on a dense screen. All four patches are cut to that width. */
     .own-milk .own-art { height: 236px; }
     .own-milk .spot { left: -48px; width: 484px; height: 100%; }
     .own-milk .cut { bottom: 28px; }
@@ -462,7 +469,7 @@
     .own-ice { grid-column: 7 / 13; align-self: end; }
     .own-ice .own-art { height: 236px; }
     .own-ice .spot { left: -24px; right: auto; width: 484px; height: 100%; }
-    .own-ice .cut:nth-of-type(1) { left: 196px; right: auto; bottom: 46px; height: 138px; }
+    .own-ice .cut:nth-of-type(1) { left: 196px; right: auto; bottom: 46px; height: 128px; }
     .own-ice .cut:nth-of-type(2) { left: 22px; right: auto; bottom: 46px; height: 100px; }
     .own-water { grid-column: 1 / 7; margin-top: 72px; }
     .own-water .own-art { height: 300px; max-width: 436px; }
@@ -669,6 +676,15 @@
   .rows-text span { opacity: 0.84; font-size: 1rem; }
   .rows strong { font-weight: 800; font-size: 1.125rem; line-height: 1.25; }
   .rows-cut { flex: none; height: 54px; }
+  /* The brand squares are 272px, resized to 144, so 72 is the most that stays sharp. */
+  .brand { flex: none; display: block; width: 48px; height: 48px; border-radius: 9px 12px 8px 13px; outline: 1px solid #ffffff3d; outline-offset: -1px; }
+  .rows-sizes { position: relative; }
+  .rows-sizes > .brand, .rows-sizes > picture > .brand { position: absolute; top: 10px; right: 46px; }
+  .tap[id="more-names"] { display: grid; gap: 4px 28px; }
+  @media (min-width: 640px) { .tap[id="more-names"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 900px) { .tap[id="more-names"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .tap[id="more-names"] button { display: flex; align-items: center; gap: 14px; text-decoration: none; text-align: left; }
+  .tap[id="more-names"] button span { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 6px; }
   .tap { display: flex; flex-wrap: wrap; gap: 0 26px; padding-top: 10px; }
   .tap button { min-height: 46px; padding: 6px 0 2px; border: 0; background: none; font-weight: 800; font-size: 1.125rem; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 6px; }
   .side-coke { background: var(--spot); color: #fff; padding: 24px 0 48px; }
@@ -686,7 +702,7 @@
   .coke-can { position: relative; display: flex; justify-content: center; width: 100%; height: 46vw; max-height: 230px; }
   .coke-can .spot { position: absolute; left: 0; top: 12%; width: 100%; height: 80%; fill: var(--shade); transition: fill 160ms ease; }
   .first-five > button { display: none; }
-  .first-five[data-list="more-names"] > button { border-color: #fff; color: #fff; }
+  .first-five:is([data-list="more-names"], [data-list="fountain-names"]) > button { border-color: #fff; color: #fff; }
   @media (max-width: 639px) {
     .first-five > button { display: inline-flex; }
     .first-five[data-closed] li:nth-child(n + 6) { display: none; }
@@ -778,17 +794,18 @@
     /* Banana Susana stands tall at the front, two rows high, and the other six fill an even grid beside her. */
     .shelf[data-shelf="ice-cream"] { grid-template-columns: minmax(0, 1.45fr) repeat(3, minmax(0, 1fr)); }
     .shelf[data-shelf="ice-cream"] .shelf-art { height: 190px; }
-    .shelf[data-shelf="ice-cream"] .shelf-art .cut { height: auto !important; width: 92%; max-height: none; }
+    .shelf[data-shelf="ice-cream"] .shelf-art .cut { height: auto !important; width: min(92%, 200px); max-height: none; }
+    .shelf[data-shelf="ice-cream"] li:not(.shelf-lead) strong { font-size: 1.1875rem; }
     .shelf[data-shelf="ice-cream"] .shelf-lead { grid-row: span 2; }
     /* Her tub and her name stand together on the black. */
     .shelf[data-shelf="ice-cream"] .shelf-lead button { position: relative; height: 100%; align-content: center; padding: 0 17% 0 13%; color: #fff; }
     .shelf[data-shelf="ice-cream"] .shelf-lead .shelf-art { position: static; height: auto; justify-content: flex-start; margin-bottom: 18px; }
     .shelf[data-shelf="ice-cream"] .shelf-lead .spot { left: 0; top: 0; width: 100%; height: 100%; fill: var(--spot); }
     /* Drawn no wider than its photo can show sharply. */
-    .shelf[data-shelf="ice-cream"] .shelf-lead .shelf-art .cut { width: 240px; }
+    .shelf[data-shelf="ice-cream"] .shelf-lead .shelf-art .cut { width: 205px; }
     .shelf[data-shelf="ice-cream"] .shelf-lead :is(strong, .shelf-pack, .ask) { position: relative; color: #fff; }
     .shelf[data-shelf="ice-cream"] .shelf-lead .ask { text-decoration-color: var(--red); text-decoration-thickness: 3px; }
-    .shelf[data-shelf="ice-cream"] .shelf-lead strong { font-size: 1.375rem; }
+    .shelf[data-shelf="ice-cream"] .shelf-lead strong { font-size: 1.625rem; }
     .grp { padding-block: 10px 36px; }
     .coke-row { padding-block: 8px 34px; }
     .coke-row button { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 40px; }

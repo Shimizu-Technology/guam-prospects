@@ -2233,6 +2233,8 @@ const SHORT: [RegExp, string][] = [
   [/\brootbeers?\b/gi, "root beer"],
   [/\bdt\.? (?=cokes?\b)/gi, "diet "],
   [/\b(?:(?:that|which) )?(?:(?:is|are) not|isn[’']?t|aren[’']?t|ain[’']?t) (?:(?:that|so|very|too|really) )*sweet\b/gi, "not too sweet"],
+  // "Sprite (Quench 6L x)": an x by itself at the end of the brackets is a no.
+  [/,? *\(([^()\d][^()]*?) x\)/gi, ", no $1"],
   // "Fountain syrup only, Coke and Sprite" is those two as syrup.
   [/^\s*(fountain(?: syrups?)?|syrups?|bag[- ]in[- ]box|bibs?|cans|bottles) only[,:;]? (?=\S)(.+?)[\s.!]*$/i, "$2, $1 only"],
 ];
@@ -2287,8 +2289,8 @@ function byClauses(typed: string, f: Found): Found | undefined {
 const ROW_KIND: Record<string, string> = { milk: "milk", water: "water", sparkling: "sparkling", coffee: "iced coffee", icecream: "ice cream", milkshake: "milkshake shake", smoothie: "smoothie", dairy: "dairy", soda: "soda", sports: "sports drink", tea: "tea", juice: "juice" };
 const ROW_FORM: Partial<Record<Form, string>> = { bib: "fountain syrup bag in box", base: "fountain base", concentrate: "fountain concentrate", can: "can", bottle: "bottle", carton: "carton", jug: "jug", tub: "tub" };
 const PRINTED = new Map(LIST.map((e) => [e.p, [e.p.name, e.p.full, e.p.pack, e.p.kind, e.p.flavors, /coke/.test(e.p.id) ? "Coke Coca-Cola" : "", /^(?:dasani|smartwater)/.test(e.p.id) ? "purified" : "", sideOfItem(e.p) === "foremost" ? "foremostcompany" : isCoke(e.p) && e.p.id !== "co2" ? "cokecompany" : "cokecompany foremostcompany", ROW_FORM[e.form], ...[...e.cats].map((cat) => ROW_KIND[cat])].filter(Boolean).join(" , ")]));
-/** The kit stops on the word "constructor". Sizes the kit treats as everyday words, kept as words of their own: "no quart cartons" is about quarts, not every carton. "Cookies and cream" is one flavor. "No gallons" isn't about a 1.6 gal jug. A box's count isn't a size. */
-const sized = (text: string) => text.replace(/\bconstructor\b/gi, "builder").replace(/\bcookies? ?(?:and|n|&|[’']n[’']?) ?cream\b/gi, "cookiescream").replace(/\bquarts?\b/gi, "quartsize").replace(/(?<!\d\.\d[\s-]?)\bgal(?:lon)?s?\b/gi, "gallonsize");
+/** The kit stops on the word "constructor", and reads no name shorter than three letters. Sizes the kit treats as everyday words, kept as words of their own: "no quart cartons" is about quarts, not every carton. "Cookies and cream" is one flavor. "No gallons" isn't about a 1.6 gal jug. A box's count isn't a size. */
+const sized = (text: string) => text.replace(/\bconstructor\b/gi, "builder").replace(/\bco ?[2₂]\b/gi, "co2gas").replace(/\bcookies? ?(?:and|n|&|[’']n[’']?) ?cream\b/gi, "cookiescream").replace(/\bquarts?\b/gi, "quartsize").replace(/(?<!\d\.\d[\s-]?)\bgal(?:lon)?s?\b/gi, "gallonsize");
 const printed = (p: Product) => sized((PRINTED.get(p) ?? p.name).replace(/, (?:24 to a box|two 12-packs)/, ""));
 /** "Coca-Cola products", "the Coke side", "anything from Coca-Cola" is all that company sells. "Coke" by itself is the drink. */
 const A_COMPANY = (name: string) => new RegExp(`\\b(?:(?:the |any |your |other |all )*(?:${name})(?:[’']s)?(?: (?:beverage|foods?))?(?: (?:brand(?:s|ed)?|products?|company|co\\b\\.?|stuff|side|items?|things?|goods|lines?|range)\\b)+|(?:(?:brands?|products?|stuff|items?|things?|drinks?|sodas?) (?:from|by|of)|from|by|made by|sold by) (?:the )?(?:${name})\\b(?! (?:zero|light|cans?|bottles?|syrup)))`, "gi");

@@ -69,3 +69,7 @@ export function packLine(p: Product): string {
   if (p.says && p.unsized) return `${p.pack}. Ask about size`;
   return p.pack || "Ask about sizes";
 }
+
+/** Which of the squares on the Coca-Cola company's products page is this item's. The page has none for Minute Maid, Mello Yello, Fuze or Fanta Fruit Punch. */
+const BRANDS = ["coke-zero", "coke", "diet-coke-caffeine-free", "diet-coke", "cherry-coke-zero", "cherry-coke", "sprite-zero", "sprite", "fanta-orange", "fanta-strawberry", "fanta-pineapple", "fanta-grape", "barqs", "seagrams", "gold-peak-sweet", "gold-peak-unsweetened", "powerade-zero", "powerade", "dasani", "smartwater", "vitaminwater-zero", "vitaminwater", "bodyarmor-zero", "bodyarmor", "topo-chico"];
+export const brandOf = (p: Product) => (isCoke(p) ? BRANDS.find((name) => p.id === name || p.id.startsWith(`${name}-`)) : undefined);

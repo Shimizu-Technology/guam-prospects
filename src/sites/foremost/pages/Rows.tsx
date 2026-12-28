@@ -1,20 +1,28 @@
 import { Fragment } from "react";
 import { Cutout } from "../art/LazyCutout";
-import { packLine, type Product } from "../data";
-import { contactsFor, tel, WHO, whole, type Island, type Side } from "../places";
+import { brandOf, packLine, type Product } from "../data";
+import { SitePhoto } from "../../../kit/SitePhoto";
+import { contactsFor, SLUG, tel, WHO, whole, type Island, type Side } from "../places";
 import { useAsk } from "../useAsk";
 
+/** The brand's own square, as the Coca-Cola company's products page shows it. A build without the pictures shows only the names. */
+export function Brand({ item }: { item: Product }) {
+  const name = brandOf(item);
+  return name ? <SitePhoto slug={SLUG} name={`brand-${name}`} alt="" sizes="72px" className="brand" /> : null;
+}
+
 /** One line for each name. "Diet Coke" comes in two sizes of syrup, so its name stands once, over both. */
-export function Named({ items }: { items: Product[] }) {
+export function Named({ items, id }: { items: Product[]; id?: string }) {
   const ask = useAsk();
   const names = [...new Set(items.map((p) => p.name))];
   return (
-    <ul className="rows">
+    <ul className="rows" id={id}>
       {names.map((name) => {
         const sizes = items.filter((p) => p.name === name);
         return sizes.length > 1 ? (
           <li key={name} className="rows-sizes">
             <strong>{name}</strong>
+            {sizes[0] && <Brand item={sizes[0]} />}
             {sizes.map((p) => (
               <button key={p.id} type="button" onClick={() => ask(p.id)}>
                 <span className="rows-text">
@@ -42,6 +50,7 @@ function Row({ item: p, thumbs = false, onAsk }: { item: Product; thumbs?: boole
           <span>{packLine(p)}</span>
         </span>
         {thumbs && p.cut && <Cutout name={p.cut} tint={p.tint} alt="" className="rows-cut" />}
+        <Brand item={p} />
         <span className="ask">Ask</span>
       </button>
     </li>

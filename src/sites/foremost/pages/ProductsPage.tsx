@@ -3,10 +3,10 @@ import { Search, X } from "lucide-react";
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { Patch, Spot, type SpotShape } from "../art/art";
 import { Cutout } from "../art/LazyCutout";
-import { GROUPS, PRODUCTS, type Group, type Product } from "../data";
+import { brandOf, GROUPS, PRODUCTS, type Group, type Product } from "../data";
 import { whole } from "../places";
 import { dropWaiting, pickPlace, sendNow, sendSoon, useAsk, useKeep, usePlace } from "../useAsk";
-import { Named, Office } from "./Rows";
+import { Brand, Named, Office } from "./Rows";
 import { KEEP_GOING, retrySearch, useSearch } from "./search";
 
 const SHAPES: SpotShape[] = ["shoulder", "cheek", "knee"];
@@ -40,7 +40,8 @@ function Names({ items, id }: { items: Product[]; id?: string }) {
       {items.map((p) => (
         <li key={p.id}>
           <button type="button" onClick={() => ask(p.id)}>
-            {p.name}
+            <Brand item={p} />
+            <span>{p.name}</span>
           </button>
         </li>
       ))}
@@ -66,7 +67,8 @@ function FirstFive({ id, label, open, children }: { id: string; label: string; o
 
 function Section({ group, items, lead, open = false, children }: { group: Group; items: Product[]; lead?: ReactNode; open?: boolean; children?: ReactNode }) {
   const packs = items.filter((p) => p.cut);
-  const names = group.id === "more" ? items : group.id === "dairy" ? items.filter((p) => !p.cut) : [];
+  // The ones with a picture stand first, so the names under them line up.
+  const names = group.id === "more" ? [...items.filter(brandOf), ...items.filter((p) => !brandOf(p))] : group.id === "dairy" ? items.filter((p) => !p.cut) : [];
   return (
     <section className="grp" aria-labelledby={`g-${group.id}`}>
       <div className="grp-head">
@@ -99,7 +101,15 @@ function Section({ group, items, lead, open = false, children }: { group: Group;
         ) : (
           <Names items={names} />
         ))}
-      {packs.length === 0 && names.length === 0 && <Named items={items} />}
+      {packs.length === 0 &&
+        names.length === 0 &&
+        (group.id === "fountain" ? (
+          <FirstFive id="fountain-names" label={`Show all ${items.length}`} open={open}>
+            <Named items={items} id="fountain-names" />
+          </FirstFive>
+        ) : (
+          <Named items={items} />
+        ))}
     </section>
   );
 }
