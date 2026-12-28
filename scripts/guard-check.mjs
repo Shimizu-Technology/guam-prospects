@@ -112,6 +112,9 @@ const CASES = {
   "kraft: yes / tyson: no / simplot: yes": [["Tyson wings"], ["Kraft cheese", "Simplot fries"]],
   "brisket no. 120": [[], ["Brisket no. 120"]],
   "yes no onions please, burger buns": [["Onions"], ["Burger buns"]],
+  "rye? no. sourdough": [["Rye"], ["Sourdough"]],
+  "hold the rye for me": [[], ["Rye"]],
+  "why is there no 9-grain": [[], ["9-Grain"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };

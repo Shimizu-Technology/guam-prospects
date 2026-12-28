@@ -91,6 +91,8 @@ const notANo = (text: string) =>
     .replace(/\bif (?:(?:theres|there is|there are|its|(?:you|u|they) (?:have|got|are)) )?not?,? (?=\w)/g, " or ")
     // "Don't cancel the taro"
     .replace(/\b(?:dont|do not|never|not)(?: (?:want|need|have) to)? (?:cancel|drop|skip|remove|hold|leave (?:out|off)|exclude|omit|ditch|forget|scratch)\b/g, " ")
+    // "Hold the rye for me": keep it for them.
+    .replace(/\bhold (?=[^,;.!?]* for (?:me|us|pick ?up)\b)/g, " ")
     // "No taro left", "no more taro, need 2 cases": they ran out.
     .replace(/\bno (?:more )?(?=[^,;.!?]+ left\b)/g, " ")
     .replace(
@@ -124,7 +126,7 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
     const rest = typed.slice(start);
     const before = typed.slice(at, m.index);
     if (AFTER.test(m[0].trim()) && /^\s*(?:[,;.!?)]|- |$)/.test(rest)) {
-      const about = before.replace(/[\s(-]*$/, "").replace(/(?: (?:is|are|was))?(?: (?:the|an?|something))?(?: (?:ones?|what|thing))?(?: (?:that|which))?(?: (?:i|we))?(?: really)?$/, "");
+      const about = before.replace(/[\s(?-]*$/, "").replace(/(?: (?:is|are|was))?(?: (?:the|an?|something))?(?: (?:ones?|what|thing))?(?: (?:that|which))?(?: (?:i|we))?(?: really)?$/, "");
       const from = Math.max(...[...about.matchAll(/[,;!?()]|\.(?!\d)| (?:and|but|or|-) /g)].map((x) => x.index + x[0].length), 0);
       wanted += ` ${about.slice(0, from)} `;
       refused.push(about.slice(from));
