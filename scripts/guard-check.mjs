@@ -267,6 +267,9 @@ const CASES = {
   "taro never sells out here, 2 cs": [[], ["Taro"]],
   "nobody buys taro, send matcha": [["Taro"], ["Matcha"]],
   "you don't sell taro?": [[], ["Taro"]],
+  "bacon \u2260 hormel": [["Hormel bacon"], ["Bacon"]],
+  "3 cs brisket, 2 cs t-bone, no ribeye this time": [["Ribeye"], ["Brisket", "T-bone"]],
+  "short rib, t-bone, no tri tip, fries": [["Tri tip"], ["Short rib", "T-bone", "Fries"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
