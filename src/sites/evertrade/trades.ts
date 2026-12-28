@@ -43,8 +43,7 @@ const NOT_OURS = /^((?:hi|hello|please|pls)[ ,]+)?no ([a-z][a-z -]{2,24}?)[,;]? 
 /** The same order with the thing that goes told apart from the thing that comes: "gloves. No napkins". */
 export function traded(typed: string, words: Words): string {
   const both = marked(typed, words);
-  if (both) return both;
-  let text = typed.replace(PACKING, "").replace(NOT_OURS, (all, _hi, thing: string) => (words.names(thing) || thing.split(/[ -]/).some((word) => words.tells(word) || words.kind(word)) ? all : "need "));
+  let text = (both ?? typed).replace(PACKING, "").replace(NOT_OURS, (all, _hi, thing: string) => (words.names(thing) || thing.split(/[ -]/).some((word) => words.tells(word) || words.kind(word)) ? all : "need "));
   // "W/o napkins: gloves 2, aprons 3".
   text = text.replace(/^(?:w\/o|without|minus|no|less|skip) ([a-z][a-z -]{2,30}?) ?: ?(?=[a-z\d])([^\n]+)$/i, (all, gone: string, rest: string) => (words.names(gone) && words.names(rest) && !/\b(?:no|not)\b|w\/o/i.test(rest) && !/\bor\b/.test(gone) && gone.split(" ").some((word) => words.kind(word.toLowerCase())) ? `${rest.replace(/[\s.!]+$/, "")}. No ${gone}` : all));
   // "Dome lids, no foam cups": the cups they don't want have no say in which lids.

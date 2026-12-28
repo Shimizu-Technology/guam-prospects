@@ -2468,6 +2468,8 @@ function heldTo(one: Wanted, group: string): Answer {
   const words = one.no.flatMap(({ word }) => (!word ? [] : (/^\d/.test(word) ? spelledSize(word) : [word])));
   const core = one.phrase + refusing(words);
   const refused = words.length ? read(core) : undefined;
+  const measured = one.no.flatMap(({ word }) => (word && /^\d/.test(word) ? spelledSize(word) : []));
+  const sizes = measured.length ? read(one.phrase + refusing(measured)) : undefined;
   /** What it answers to when shoppers name it, though its listing doesn't say so: a tumbler is a plastic cup. */
   const called = one.no.some(({ what }) => what === "Material" || what === "Color") ? read(one.phrase + refusing(one.no.flatMap(({ what, word }) => (what === "Size" || !word ? [] : [word])))) : undefined;
   const soft: Item[] = [];
@@ -2477,7 +2479,7 @@ function heldTo(one: Wanted, group: string): Answer {
   const other: { row: Item; missed: string }[] = [];
   for (const row of rows) {
     const no = one.no.map((trait) => ({ trait, says: says(row, trait, false) }));
-    if (no.some((each) => each.says === "yes") || (refused && no.some((each) => each.says === "some" || /^\d/.test(each.trait.word ?? "")) && !facesLeft(ENTRY.get(row.id)!, refused).length)) continue;
+    if (no.some((each) => each.says === "yes") || (refused && no.some((each) => each.says === "some") && !facesLeft(ENTRY.get(row.id)!, refused).length) || (sizes && !facesLeft(ENTRY.get(row.id)!, sizes).length)) continue;
     // A dispenser or a spare part goes with the thing and isn't one.
     if (partOf(row) && !one.phrase.includes(partOf(row))) continue;
     if (called && !/\bwrapped\b/.test(row.title) && !facesLeft(ENTRY.get(row.id)!, called).length) {
