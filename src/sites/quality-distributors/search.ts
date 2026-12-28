@@ -817,7 +817,13 @@ function feasts(text: string): string {
 }
 
 /** "Rice: no yogurt: yes", "rice (no) yogurt (yes)", "rice no yogurt yes": each answer belongs to the food before it. */
-function eachAnswered(typed: string): string {
+function eachAnswered(said: string): string {
+  // "Hi, chicken yes, pork no, tnx": the courtesies say nothing about either.
+  const bare = said.replace(/^\s*(?:hi|hello|hey|good (?:morning|afternoon|evening)|h[aå]fa adai)(?: there| guys| all)?\s*[,.!]*\s+/i, "").replace(new RegExp(`(?:[\\s,.]*\\b${POLITE})+[\\s.!]*$`, "i"), "");
+  const read = answered(bare);
+  return read === bare ? said : read;
+}
+function answered(typed: string): string {
   const MARKED = /([a-z]\s*(?:[:=(]|\s[-–—]\s)\s*)(no|yes)\b(\s*\))?[\s,;.]*(?=([a-z\d]?))/gi;
   const marks = [...typed.matchAll(MARKED)];
   if (marks.length > 1 && marks.some(([, , one]) => /no/i.test(one!)))
@@ -835,7 +841,7 @@ const ASKS_FOR = "(?:(?:(?:can|could|may) (?:we|i|you)|we|i|please|pls|just|id|i
 function swapped(typed: string): string {
   const off = (say: string, food: string, wanted: string) => {
     const no = joinedNames(food)?.every((name) => isName(ruledWords(name))) && (!wanted || partsOf(wanted).some(isOne)) ? refusing(food) : undefined;
-    return no ? `${no} ${wanted}` : say;
+    return no ? `${no} ${wanted.replace(new RegExp(`(?:[\\s,]*\\b${POLITE})+[\\s.!]*$`, "i"), "")}` : say;
   };
   return eachAnswered(typed)
     // "No dragonfruits, just rice and milk": we've never had any, so the rest is the whole order.
