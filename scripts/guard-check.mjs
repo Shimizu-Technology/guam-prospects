@@ -276,6 +276,7 @@ const CASES = {
   "hamburger buns no 4 pieces": [["King Hamburger Buns, 4 to a pack"], ["Hamburger Buns, 6 to a pack"]],
   "10 pc pandesal": [[], ["Pan de Sal, 10 to a pack"]],
   "cups no lids + 2 cs forks": [["Lids"], ["Forks", "Cups"]],
+  "cut the romaine, 2 cs please": [[], ["Romaine"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
