@@ -67,7 +67,11 @@ const SAID = {
   "A and B, no straws":"ab",
   "2 cs A 3 cs B, no receipts":"ab",
   "2 cs A. Attn: Maria":"a",
-  "A, B. Text me when ready.":"ab"
+  "A, B. Text me when ready.":"ab",
+  "last time A, this time B":"b", "last week 2 cs A, this week 3 cs B":"b", "A last time, B this time":"b", "last month we got A, this month B":"b", "last order was A, now B":"b",
+  "besides A we also need B":"ab", "besides A we need B too":"ab", "A if you have it, if not B":"ab", "B if no A":"ab",
+  "do not include A with my B":"b", "the customers dont like A, send B":"b", "nobody buys A, send B":"b", "B exclude A":"b", "B except A":"b",
+  "2 cs B. no A":"b", "I need B. Please leave out A and candles":"b", "B. skip the A":"b", "no A or candles just B":"b",
 };
 const wrong = [];
 let count = 0;
@@ -86,6 +90,7 @@ for (const [a, b, isA, isB] of PAIRS)
     const shown = [rows.some((one) => first.test(one)), rows.some((one) => second.test(one))];
     const alone = (one, other) => first.test(one) && !other.test(one);
     if (want === "0" ? rows.length : want === "ab" ? !shown[0] || !shown[1] : want === "b" ? !shown[1] || rows.some((one) => alone(one, second)) : !shown[0]) wrong.push(`${query}: shows ${[...new Set(rows)].slice(0, 4).join(", ") || "nothing"}`);
+    if (want === "ab" && answer.out?.length) wrong.push(`${query}: says it left out ${answer.out.join(", ")}`);
     if (want === "a!" && (answer.near.length || answer.more.length)) wrong.push(`${query}: shows something close beside it`);
     if (left && rows.some((one) => new RegExp(`\\b${left}s?$|^${left}`, "i").test(one))) wrong.push(`${query}: shows ${left}s`);
   }
@@ -109,6 +114,14 @@ const SHOWS = [
   ["12 oz cups, spare me the foam", /cup/i, /styrofoam/i],
   ["clear cups no 12, 16 or 20 oz", /clear/i, /^Lid/],
   ["cookie sheets full size", /pan|sheet|liner/i, /^Fork/],
+  ["last time we got napkins and forks, this time gloves", /glove/i, /napkin|fork/i],
+  ["last time napkins, this time gloves and forks", /fork/i, /napkin/i],
+  ["thermometer to check chicken", /^Pocket test/, /^Refrigerator/],
+  ["replace 6 broken hi-ball glasses", /Hi-Ball/, /wine/i],
+  ["clean up supplies: broom, dust pan, mop, bucket", /dust pan/i, /napkin|frying/i],
+  ["serving trays, square not round", /tray/i, /round/i],
+  ["black plastic cutlery", /^Plastic fork/, /^Dinner/],
+  ["paper bags too", /paper bag/i, /toothpick/i],
   ["toothpicks with the frills, no plain ones", /^Frill/, /^Toothpick, regular/],
 ];
 for (const [query, has, never] of SHOWS) {

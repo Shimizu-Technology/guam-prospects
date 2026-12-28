@@ -51,9 +51,6 @@ function Results({ answer, line }: { answer: Answer; line?: string }) {
   );
 }
 
-/** The same results, asked about in the words typed since. */
-const typedAs = (answer: Answer, raw: string): Answer => ({ ...answer, raw, parts: answer.parts?.map((part) => ({ ...part, answer: typedAs(part.answer, raw) })) });
-
 export function Items() {
   const [params, setParams] = useSearchParams();
   const ask = useAsk();
@@ -72,19 +69,19 @@ export function Items() {
   const broke = Boolean(query && find && !read);
   // What was matched for a sentence that may mean something else, once they've asked to see it. A new search closes it.
   const [opened, setOpened] = useState("");
-  // Halfway through a word, the last results stay up. Once they stop typing, or paste a sentence, it's checked.
-  const [last, setLast] = useState<{ query: string; answer: Answer } | null>(null);
+  // Halfway through a word, it says it's looking. The last results are gone by then: the new words may turn them down.
+  const [last, setLast] = useState<string | null>(null);
   const [stopped, setStopped] = useState("");
-  const midWord = Boolean(read?.unclear && last && stopped !== query && query.startsWith(last.query) && !/\S\s+\S/.test(query.slice(last.query.length)));
+  const midWord = Boolean(read?.unclear && last !== null && stopped !== query && query.startsWith(last) && !/\S\s+\S/.test(query.slice(last.length)));
   useEffect(() => {
     if (!midWord) return;
     const timer = window.setTimeout(() => setStopped(query), 500);
     return () => window.clearTimeout(timer);
   }, [midWord, query]);
   const answer = useMemo(() => {
-    if (midWord) return typedAs(last!.answer, query);
+    if (midWord) return null;
     return read?.held && opened === query ? read.held : read;
-  }, [midWord, last, query, read, opened]);
+  }, [midWord, query, read, opened]);
   const waiting = Boolean(query) && !answer;
   const shown = ITEMS.filter((i) => i.group === group?.id);
   const whole = answer && (answer.left || answer.order || answer.chart || !answer.found.length);
@@ -101,7 +98,7 @@ export function Items() {
 
   const write = useAddress();
   function type(text: string) {
-    if (read && !read.unclear) setLast({ query, answer: read });
+    if (read && !read.unclear) setLast(query);
     // Inside a kind, the first letter is a step of its own, so Back returns to that kind.
     write({ q: text }, Boolean(group && !typing && text));
     setTyping(text);
@@ -159,12 +156,12 @@ export function Items() {
           <p className="items-count" role="status" data-none={answer && !find!.some(answer) ? "" : undefined}>
             {open ? "A few of each kind. Open one to see all of it." : waiting ? (broke ? "We couldn't search for that. Your words are still here." : failed ? "The search didn't load. Your words are still here." : "Looking…") : answer ? find!.heading(answer, where) : `${shown.length} items in ${inside(group!.name)}`}
           </p>
-          {waiting && (failed || broke) && (
+          {waiting && (failed || broke || midWord) && (
             <div className="items-none">
               <button type="button" className="button" onClick={() => ask({ name: "", title: "Ask a question", rows: [], question: query, suggest: PLAIN, typed: true })}>
                 Ask a question
               </button>
-              {!broke && (
+              {failed && !broke && (
                 <button type="button" className="items-held" onClick={again}>
                   Try the search again
                 </button>

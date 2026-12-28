@@ -309,7 +309,7 @@ function attached(typed: string, words: Words, { thing, elsewhere }: Spelling): 
       // "Napkins white, dinner size", "salad tongs, clear plastic", "12 oz each": nothing in it is a thing, so it's about the one before.
       const describes = (one: string) => {
         const said = one.trim().toLowerCase().split(/[^a-z\d.″"#/]+/).filter(Boolean);
-        return said.length > 0 && said.length < 6 && !named(one) && !said.some((word) => elsewhere(word) || elsewhere(word.replace(/s$/, ""))) && said.some((word) => words.tells(word) || words.names(word) || /\d/.test(word)) && said.every((word) => /^(?:\d[\d.x]*(?:oz|in|gal|mm|"|″)?|oz|ounces?|gal|gallons?|inch(?:es)?|in|mm|size|sized|length|kind|color|colou?red|each|ones?|the|all|please|pls)$/.test(word) || words.tells(word) || words.names(word) !== "");
+        return said.length > 0 && said.length < 6 && !named(one) && !/\d+ ?x ?\d+/i.test(one) && (said.length < 2 || words.names(one) === "") && !said.some((word) => elsewhere(word) || elsewhere(word.replace(/s$/, ""))) && said.some((word) => words.tells(word) || words.names(word) || /\d/.test(word)) && said.every((word) => /^(?:\d[\d.x]*(?:oz|in|gal|mm|"|″)?|oz|ounces?|gal|gallons?|inch(?:es)?|in|mm|size|sized|length|kind|color|colou?red|each|ones?|the|all|please|pls)$/.test(word) || words.tells(word) || words.names(word) !== "");
       };
       const next = parts[i + 2] ?? "";
       const measured = /\d(?:\.\d+)?\s*(?:oz|ounces?|gal(?:lons?)?|inch(?:es)?|in|mm|["″])(?![a-z])/i;

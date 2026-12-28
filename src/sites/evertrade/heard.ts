@@ -29,8 +29,18 @@ const AT_THE_DOOR = /(?:^|[.,;\n–—-])\s*(?:(?:and|please|pls|just) )*(?:leav
 const FOR_WHAT = /^(?!.*\b(?:no|not|without|except|skip|cancel|only)\b[^:]*:)([a-z][^:,;\n]{3,50}):\s+(?=[a-z\d])/i;
 /** "2 cs forks, call before delivery - ask for Joe", "text me when ready". */
 const CALL_FIRST = /[\s,;.–—-]+(?:and |then )?(?:please |pls )?(?:call|text|ring|phone|buzz)(?: (?:me|us|the (?:kitchen|office|front desk|store|manager)))?(?: (?:first|when (?:ready|it['’]?s ready|you(?:['’]re| are)? (?:here|outside|arrive|there)|done)|before (?:delivery|you (?:come|deliver)|delivering|coming|drop(?:ping)?(?: off)?)|on arrival))(?:[\s,;.–—-]+(?:and )?ask for [a-z]+)?(?=\s*(?:$|[,.;!?\n]))/gi;
-const SHORT: [RegExp, string][] = [
+const SHORT: [RegExp, string | ((all: string, word: string) => string)][] = [
   [/^(?:aloha|buenas(?: (?:yan )?h[aå]fa adai)?|good day|greetings|yo|sup|howdy)[\s,!.]+(?=[a-z\d])/i, ""],
+  // "I need to replace our old mop heads", "replace 6 broken hi-ball glasses". "Replace A with B" is a swap, and it's read as one.
+  [/(?<!(?:not|never|n['’]t|no need) (?:to )?)\b(?:(?:need|want|have|got|trying|time) to |gotta |must )?replac(?:e|ing) (?=[^,.;!?\n]*[a-z]{3})(?![^.;!?\n]*\b(?:with|for|by|instead)\b)(?!(?:it|them|that|those|these|this|all|everything)\b(?! [a-z]))/gi, "need "],
+  [/(?<=(?:\bneed |^)(?:(?:our|my|the|some|those|these|a|an|\d+|two|three|four|five|six|all) ){0,3})(?:old|broken|busted|cracked|chipped|worn[- ]?out|damaged|missing|lost|stolen|melted|beat[- ]up) (?=[a-z]{2})(?!fashioned)/gi, ""],
+  // "A thermometer to check chicken": which food doesn't tell one from another.
+  [/(\bthermometers?\b(?: \w+)?),? (?:to|for) (?:check(?:ing)?|test(?:ing)?|temp(?:ing)?|prob(?:e|ing)|measur(?:e|ing)|tak(?:e|ing) (?:the )?temp(?:erature)?s?(?: of)?)(?: (?:the|our|my))?(?: temps?(?: of)?)?(?: (?!(?:fridge|refrigerator|freezer|cooler|walk|oven|oil|no|not)\b)[a-z]+){1,2}(?=\s*(?:$|[,.;!?\n]))/gi, "$1 for meat"],
+  // "Foam cups 12z".
+  [/(?<=(?:^|[^\w.-])\d{1,2}) ?z(?![\w-])/gi, " oz"],
+  // "Cleaning supplies: broom, mop".
+  [/(?:^|(?<=\n))(?:(?:my|our|the|some|need|we need|i need) )?(?:clean(?:ing|[- ]?up)?|kitchen|paper|party|bar|catering|to[- ]?go|takeout|restaurant|janitorial|disposable|office|restroom|weekly|monthly|event) (?:supplies|supply|stuff|things|items|needs|goods|products|list|order)(?: (?:list|order|needed|for [a-z ]{3,30}))?\s*[:–—-]\s+(?=[a-z\d])/gi, ""],
+  [/(?<=^|\bneed |[,;\n] ?)(two|three|four|five|six|seven|eight|nine|ten|twelve) (?=[a-z]{2})(?!(?:oz|in|inch|inches|ounces?|ply|gal|gallons?|quarts?|qt|comp\w*|sections?|dozen|people|guests|of|or|and|to|foot|feet|ft|piece|x|by)\b)/gi, (_all, word: string) => `${{ two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 }[word.toLowerCase()]} `],
   // "Mop heads #24, handle too".
   [/(\bmop heads?\b[^;.\n]*?(?:,| and| &| plus)\s*(?:the |with |a )*)(handles?)\b(?!\s+(?:only|no))/gi, "$1mop $2"],
   [/\b(?:or )?else (?:just |only )?(?:the )?(?=[a-z]{3})/gi, "if not "],
@@ -99,7 +109,7 @@ export interface Heard {
 }
 /** The search in plain words. Anything it takes out names nothing on the list, and what's sent is always as typed. */
 export function heard(typed: string, words: Words): Heard {
-  let text = SHORT.reduce((all, [short, long]) => all.replace(short, long), typed).replace(/\b(do|did|can|will) do you have\b/gi, "do you have");
+  let text = SHORT.reduce((all, [short, long]) => all.replace(short, long as string), typed).replace(/\b(do|did|can|will) do you have\b/gi, "do you have");
   // "Napkins, straws too".
   if (!ANY_NO.test(text) && !/\b(?:out|off|gone|enough|plenty|stop|done|over)\b/i.test(text)) text = text.replace(/(?<=[a-z]) (?:too|also|as well)(?=\s*(?:$|[,;.!?\n]))/gi, (all, at: number) => ((words.kind(wordsOf(text.slice(0, at)).at(-1) ?? "") || /\bmop handles?$/i.test(text.slice(0, at))) && !/\blids?\s*$/i.test(text.slice(0, at)) ? "" : all));
   text = traded(text.replace(CALL_FIRST, "").replace(AT_THE_DOOR, "").replace(FOR_WHAT, (all, what: string) => (words.names(what) || wordsOf(what).some((word) => words.kind(word) || words.tells(word)) ? all : "")).replace(WHO_FOR, (all) => (all.length < text.length ? "" : all)), words);

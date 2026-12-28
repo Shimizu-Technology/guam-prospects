@@ -5,7 +5,7 @@ import { CONTACT, flat, GROUPS, ITEMS, kindOf, PLAIN, SOURCE, STEAM, subjectOf, 
 import { codesKept, factsOf, rulesIn, sayRules, verdict, type Rule } from "./facts";
 import { heard, turnedDown, type Words } from "./heard";
 import { chartFor, FIT, lidsOf, shapeOf, type Chart } from "./lids";
-import { notListed, saysOf, wantedIn, type Says, type Trait, type Wanted } from "./asked";
+import { notListed, saysOf, traitAt, wantedIn, type Says, type Trait, type Wanted } from "./asked";
 import { amountsIn, cutsOf, LIST, stripAmounts, type Cut, type Known } from "./orders";
 import { AFTER_NUMBER, DIVIDED, NO_NUMBER, NO_WALLS, numbersAt, refusedIn, sayRefused, spelled, type Refused, type Unit } from "./numbers";
 import { pairSubject, type CupLids } from "./pairs";
@@ -2659,7 +2659,7 @@ const COUNTED_AFTER = /(^|[,;.\n:] ?)((?:[a-z][a-z-]* ){0,3}[a-z]+s) (\d{1,3})(?
 /** "Serrated bread knife", "steak knives with pointed tips": a word for how one looks that no listing here prints. None of these can turn a sentence around. */
 const LOOKS = "stemless|chinet|solo|dixie|hefty|vollrath|oxo|winco|rubbermaid|tablecraft|pyrex|corelle|victorinox|dexter|mercer|bounty|scott|kleenex|tork|georgia[- ]pacific|kirkland|reynolds|saran|ziploc|huhtamaki|waterproof|splashproof|stainproof|stain-resistant|heatproof|leakproof|serrated|pointed|pointy|rounded|precut|pre-cut|pre cut|curved|straight|sharp|stackable|stacking|nesting|insulated|ribbed|textured|frosted|etched|vintage|antique|fancy|elegant|modern|rustic|weighted|forged|stamped|tapered|footed|handled(?= [a-z])|soft|fluffy|absorbent|quilted|unscented|scented|glossy|matte|shiny|polished|brushed|cute|colorful|decorative|ergonomic|comfortable|sleek|slim|skinny|chunky|wide-mouth|narrow|seamless|crimped|fluted|slotted|woven|braided|looped|foldable|collapsible|telescoping|adjustable|industrial|commercial-grade|restaurant-grade|kid-size|kids|childrens|bulk-pack";
 const PARTS_OF = "handles?|tips?|ends?|edges?|rims?|bases?|bottoms?|sides?|blades?|grips?|teeth|stems?|necks?|legs?|feet|walls?|corners?|mouths?|spouts?";
-const LOOKING = new RegExp(`[,\\s]*\\b(?:ones? )?with (?:a |an |the )?(?:(?:${LOOKS}|long|short|big|small|thick|thin|wide|flat|round|sturdy|good|nice|strong|heavy|cool-touch|cool touch) )+(?:${PARTS_OF})\\b|[,\\s]*\\bwith (?:a |the )?(?:(?:clear|see-through|small) )?windows?\\b|\\b(?:${LOOKS})(?![\\w-])|\\b(?:long|short)[- ]handled?(?= [a-z])`, "gi");
+const LOOKING = new RegExp(`[,\\s]*\\b(?:and |but )?(?:not|no|nothing|none of (?:the|that|those)) (?:too |the |so |that )?(?:flimsy|cheapo?|crappy|junky|junk|wimpy|weak|ugly|scratchy|fragile|bendy)(?: (?:ones?|kinds?|stuff|type))?\\b|[,\\s]*\\b(?:ones? )?with (?:a |an |the )?(?:(?:${LOOKS}|long|short|big|small|thick|thin|wide|flat|round|sturdy|good|nice|strong|heavy|cool-touch|cool touch) )+(?:${PARTS_OF})\\b|[,\\s]*\\bwith (?:a |the )?(?:(?:clear|see-through|small) )?windows?\\b|\\b(?:${LOOKS})(?![\\w-])|\\b(?:long|short)[- ]handled?(?= [a-z])`, "gi");
 /** The search without the words nobody can check, and those words. */
 function plainer(query: string): { text: string; odd: string[] } | undefined {
   if (query.length > 1000) return undefined;
@@ -2685,11 +2685,47 @@ function missingToo(answer: Answer, query: string): Answer {
   });
   return lost.length ? { ...answer, also: [...(answer.also ?? []), ...new Set(lost)], left: true } : answer;
 }
+/** Each size, color, material, shape and origin they asked for, without the ones they turned down. */
+function askedTraits(text: string): { trait: Trait; words: string; at: number }[] {
+  const out: { trait: Trait; words: string; at: number }[] = [];
+  const low = text.toLowerCase();
+  for (let i = 0; i < low.length; i += 1) {
+    if (!/[a-z\d]/.test(low[i]!) || (i && /[a-z\d″"./-]/.test(low[i - 1]!))) continue;
+    const hit = traitAt(low.slice(i));
+    if (!hit) continue;
+    const last = out.at(-1);
+    const either = last && /^ or $/.test(low.slice(last.at + last.words.length, i));
+    if (either || !/\b(?:no|not|non|without|nor|neither|or|and|except|but)\s+(?:the |any |a )?$/.test(low.slice(0, i))) out.push({ trait: hit.trait, words: text.slice(i, i + hit.length), at: i });
+    i += hit.length - 1;
+  }
+  return out;
+}
+/** "Black plastic cutlery": with no black here, the plastic comes closest, not the steel. */
+function sameStuff(answer: Answer, query: string): Answer {
+  if (!answer.near.length || answer.found.length || answer.parts || query.length > 200 || NEGATED.test(query.replace(/\bnot \w+\s*$/i, ""))) return answer;
+  const material = askedTraits(query).filter(({ trait }) => trait.what === "Material");
+  if (material.length !== 1) return answer;
+  const same = answer.near.filter((one) => saysOf(one, material[0]!.trait, false) === "yes");
+  return same.length ? { ...answer, near: same } : answer;
+}
+/** "Serving trays, square not round": no tray here says square, so the trays come closest, and it says why. */
+function without(query: string, group: string): Answer | undefined {
+  if (query.length > 200) return undefined;
+  const asked = askedTraits(query).filter(({ trait }) => trait.what !== "Size");
+  if (!asked.length || asked.length > 2) return undefined;
+  let text = query;
+  for (const { words, at } of [...asked].reverse()) text = `${text.slice(0, at)}${text.slice(at + words.length)}`;
+  const rest = answered(text.replace(/^[\s,]+|\b(?:only|just)\b/gi, "").replace(/(?:,\s*)? or (?=\s|$|,)/gi, " ").replace(/\s+(?=[,.;])|,\s*(?=not?\b)/g, " ").replace(/ {2,}/g, " ").trim(), group);
+  if (!shows(rest) || rest.unclear || rest.parts || rest.chart || rest.held || rest.go) return undefined;
+  const all = [...rest.found, ...rest.near, ...rest.more.flatMap(({ items }) => items)];
+  if (!all.length || all.some((one) => asked.some(({ trait }) => saysOf(one, trait, false) !== "unsaid"))) return undefined;
+  return { ...rest, title: undefined, found: [], near: all, more: [], nearTitle: notListed(asked[0]!.trait.what), say: rest.say ?? `None of these say “${asked.map(({ words }) => words).join("” or “")}”.`, left: true };
+}
 const shows = (answer: Answer) => some(answer) || Boolean(answer.parts);
 export const search = (query: string, group = ""): Answer => {
   looksLeft = 60;
   LOOKED.clear();
-  const answer = missingToo(answered(query, group), query);
+  const answer = sameStuff(missingToo(answered(query, group), query), query);
   const longer = HANDLED.test(query) ? plainer(query) : undefined;
   const instead = longer && answered(longer.text, group);
   if (instead && shows(instead) && !instead.unclear && !instead.parts) return worded(unsaidOf(instead, answer.raw, longer.odd));
@@ -2711,7 +2747,10 @@ export const search = (query: string, group = ""): Answer => {
   const plain = plainer(query);
   const rest = plain && answered(plain.text, group);
   if (rest && / listed (?:is|are) /.test(rest.head ?? "") && !shows(rest)) return worded({ ...rest, raw: answer.raw });
-  if (!rest || !shows(rest) || rest.unclear) return worded(answer);
+  if (!rest || !shows(rest) || rest.unclear) {
+    const bare = without(query, group);
+    return worded(bare ? { ...bare, raw: answer.raw } : answer);
+  }
   return worded(unsaidOf(rest, answer.raw, plain.odd));
 };
 /** What came back without a word nobody can check: the closest there is, and it says which word. */

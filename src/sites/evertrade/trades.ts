@@ -17,6 +17,18 @@ const TRADES: [RegExp, "gone first" | "gone last"][] = [
   [new RegExp(`${START}${THING} out[,;]? (?:and )?${THING} in${END}`, "gi"), "gone first"],
   [new RegExp(`${START}(?:we |i )?(?:never|don['’]?t(?: ever)?|do not) (?:use|need|buy|want|like|serve) ${THING}[,;.] ?(?:so |but )?(?:what|which) ${THING} (?:do|have) you (?:have|got|carry|sell)\\??`, "gi"), "gone first"],
 ];
+const THEN = "(?:last (?:time|week|month|year|order|delivery)|before|previously|yesterday)";
+const THIS = "(?:this (?:time|week|month|year|order|delivery|round)|now|today)";
+const HAD = "(?:(?: it)? was|(?:,? we| i|,? you)? ?(?:got|had|ordered|bought|took|did|sent(?: us)?))?";
+/** "Last week 2 cs napkins, this week 3 cs gloves": the first was then, and only the second is for now. */
+const THEN_NOW: RegExp[] = [
+  new RegExp(`^${POLITE}(?:our |my |the )?${THEN}${HAD},? ${THING}(?:,| and| but|\\.|;)? ?(?:so |but |and )?${THIS},?(?: (?:it['’]?s|is|we (?:need|want)|i (?:need|want)|need|want|send|get|do|let['’]?s do|make it|just|only))* ${THING}${AFTER}${END}`, "i"),
+  new RegExp(`^${POLITE}(?:(?:got|had|ordered|bought) )?${THING} ${THEN},? ?(?:so |but |and )?${THING} ${THIS}${AFTER}${END}`, "i"),
+];
+/** "Nobody buys napkins, send gloves", "the customers dont like napkins, send gloves". */
+const NOT_LIKED = new RegExp(`^${POLITE}(?:nobody|no one|no-one|noone|(?:(?:the|our|my) )?(?:customers?|guests?|people|kids|staff|clients?|diners|boss|chef|cooks?|they|everyone|everybody)(?: (?:really|just|all|here))* (?:don['’]?t|do not|doesn['’]?t|does not|never|hates?|dislikes?))(?: (?:ever|really|even))*(?: (?:buys?|likes?|wants?|uses?|eats?|orders?|takes?|touch(?:es)?|cares? for))? ${THING}(?:,| so|\\.|;) ?(?:(?:so|please|pls|just|then|instead|can you|we(?:['’]ll)?|i['’]?ll) )*(?:send|get|give|bring|need|want|take|order|have|do)(?: us| me| over)? ${THING}${AFTER}${END}`, "i");
+/** "Besides napkins we also need gloves": both. */
+const AS_WELL_AS = new RegExp(`^${POLITE}(?:besides|aside from|in addition to|on top of|apart from|other than) ${THING},? (?:we|i) (?:(?:(?:also|still) (?:need|want|could use|would like))|(?:(?:need|want|could use|would like)(?= [^.;!?\\n]* (?:too|also|as well)\\s*[.!]?\\s*$))) ${THING}(?: (?:too|also|as well))?${END}`, "i");
 /** Telling them not to, or saying what came last time. */
 const NOT_A_TRADE = /\b(?:don['’]?t|do not|never|not to|won['’]?t|sent|got|gave|received|came|delivered|shipped|why|wrong|brought|if)\b/i;
 /** "Napkins: no gloves: yes", "napkins(no) gloves(yes)", "napkins no, gloves yes". */
@@ -38,6 +50,7 @@ function marked(typed: string, words: Words): string | undefined {
   return no.length && yes.length ? `${yes.join(", ")}. ${no.map((one) => `No ${one}`).join(". ")}` : undefined;
 }
 
+const COUNT = /^\d+ (?:(?:cs|cases?|bx|boxes|packs?) (?:of )?|(?!(?:oz|in|inch|gal|x|ply|mm|comp\w*)\b))/i;
 /** "No labels", "no substitutes": how to pack it, and nothing to look for. */
 const PACKING = /[\s,;.–—-]+(?:(?:and|but) )?no (?:labels?|stickers?|ice|receipts?|invoices?|substitut(?:es?|ions?)|subs|alternatives?|replacements?|exceptions?|rush|hurry)(?: (?:please|pls|thanks))?(?=\s*(?:$|[,.;!?\n]))|^no (?:labels?|stickers?|ice|receipts?|substitut(?:es?|ions?)|alternatives?),\s*/gi;
 /** "We don't have pizza cutters on the order, just forks": a no to something this list never had, before what they want. */
@@ -49,6 +62,21 @@ export function traded(typed: string, words: Words): string {
   let text = (both ?? typed).replace(PACKING, "").replace(NOT_OURS, (all, _hi, thing: string) => (words.names(thing) || thing.split(/[ -]/).some((word) => words.tells(word) || words.kind(word)) ? all : "need "));
   // "W/o napkins: gloves 2, aprons 3".
   text = text.replace(/^(?:w\/o|without|minus|no|less|skip) ([a-z][a-z -]{2,30}?) ?: ?(?=[a-z\d])([^\n]+)$/i, (all, gone: string, rest: string) => (words.names(gone) && words.names(rest) && !/\b(?:no|not)\b|w\/o/i.test(rest) && !/\bor\b/.test(gone) && gone.split(" ").some((word) => words.kind(word.toLowerCase())) ? `${rest.replace(/[\s.!]+$/, "")}. No ${gone}` : all));
+  const bare = (said: string) => said.replace(/^(?:(?:the|our|my|your|those|these|some|any|just|send|need|want|get|add|us|me) )+/i, "").trim();
+  const clean = (...said: string[]) => said.every((one) => words.names(one) && !/\b(?:no|not|or|same|again|except|but|without|never|didn['’]?t|and then)\b/i.test(one));
+  text = text.replace(AS_WELL_AS, (all: string, one: string, two: string) => (clean(one, two) ? `${bare(one)}, ${bare(two)}` : all));
+  for (const pattern of [...THEN_NOW, NOT_LIKED]) text = text.replace(pattern, (all: string, one: string, two: string) => (clean(one, two) ? `${bare(two)}. No ${bare(one).replace(COUNT, "")}` : all));
+  // "I need gloves. Please leave out napkins and candles", "no napkins or candles just gloves": the one that isn't sold here says nothing.
+  const sold = (list: string) => {
+    const all = list.split(/,? (?:and|or|&) |, /i);
+    const ours = all.filter((one) => words.names(one));
+    return all.length > 1 && ours.length && ours.length < all.length && all.every((one) => /^[a-z][a-z -]{2,}$/i.test(one)) ? ours.join(" or ") : list;
+  };
+  text = text.replace(/(?<=^|[.;!\n] ?)((?:(?:please|pls|and|but|also|just|so) )*(?:leave out|leave off|skip|no|without|hold|drop|cancel|minus|do not send|don['’]?t send) (?:the |any )?)([a-z][a-z ,&-]{5,60}?)(?= (?:just|only) |\s*[.!]*\s*(?:$|\n))/gi, (_all, no: string, list: string) => `${no}${sold(list)}`);
+  // "No napkins just gloves".
+  text = text.replace(new RegExp(`^((?:(?:hi|hello|please|pls|so|ok)[ ,]+)*)no ${THING},? (?:just|only) ${THING}${AFTER}${END}`, "i"), (all: string, _hi: string, one: string, two: string) => (clean(...one.split(" or "), two) && one.split(" ").some((word) => words.kind(word.toLowerCase())) ? `${bare(two)}. ${one.split(" or ").map((each) => `No ${bare(each)}`).join(". ")}` : all));
+  // "Gloves if no napkins": either one will do, so both are shown.
+  text = text.replace(new RegExp(`^${POLITE}${THING},? if (?:there(?:['’]?s| is| are) |you have |you['’]?re out of |it['’]?s )?(?:no|no more|out of) ${THING}(?: left)?${END}`, "i"), (all: string, one: string, two: string) => (clean(one, two) ? `${bare(two)}, ${bare(one)}` : all));
   // "Dome lids, no foam cups": the cups they don't want have no say in which lids.
   const cups = /[\s,;.–—-]+(?:(?:and|but) )?no (?:(?:foam|styrofoam|paper|plastic|clear|hot|cold) )*cups?(?=\s*(?:$|[,.;!?\n]))/i;
   for (const [pattern, order] of TRADES)
