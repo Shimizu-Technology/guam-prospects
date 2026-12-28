@@ -23,9 +23,17 @@ const wordsOf = (text: string) => text.toLowerCase().split(/[^a-z]+/).filter(Boo
 
 /** "I'm a private chef, need 2 trash bags", "Circle K Tamuning, dome lids 2 cs". */
 const WHO_FOR = /^(?:(?:hi|hello|hey|hafa adai)[ ,!.]+)?(?:(?:i['’]?m|i am|we['’]?re|we are) (?:a|an|the) (?:[a-z]+ ){1,4}?(?=(?:and |so )?(?:i |we )?(?:need|want|looking|order)\b)|(?:circle k|k-?mart|cost-?u-?less|pay-?less|abc stores?|7[- ]?(?:11|eleven)|foremost|mobil|shell)(?: (?:tamuning|tumon|dededo|yigo|maite|mangilao|agana|hagatna|hagåtña|sinajana|barrigada|agat|yona|harmon|oka|micronesia mall))?(?: here)?[\s,:–—-]+)/i;
+/** "Leave at the back door", "gate code 1234". */
+const AT_THE_DOOR = /(?:^|[.,;\n–—-])\s*(?:(?:and|please|pls|just) )*(?:leave (?:it |them |everything |the order )?(?:at|by|in|with|on|inside|outside) (?:the |our |my )?[a-z ]{3,30}|knock|ring the (?:bell|doorbell)|use the (?:back|side|front|loading) (?:door|dock|entrance)|park (?:in|at|by) (?:the )?[a-z ]{3,20}|(?:gate|door) code \S+)(?=\s*(?:$|[.,;!?\n]))/gi;
+/** "Wedding for 300: plates, forks": what it's for, before the list. */
+const FOR_WHAT = /^(?!.*\b(?:no|not|without|except|skip|cancel|only)\b[^:]*:)([a-z][^:,;\n]{3,50}):\s+(?=[a-z\d])/i;
 /** "2 cs forks, call before delivery - ask for Joe", "text me when ready". */
 const CALL_FIRST = /[\s,;.–—-]+(?:and |then )?(?:please |pls )?(?:call|text|ring|phone|buzz)(?: (?:me|us|the (?:kitchen|office|front desk|store|manager)))?(?: (?:first|when (?:ready|it['’]?s ready|you(?:['’]re| are)? (?:here|outside|arrive|there)|done)|before (?:delivery|you (?:come|deliver)|delivering|coming|drop(?:ping)?(?: off)?)|on arrival))(?:[\s,;.–—-]+(?:and )?ask for [a-z]+)?(?=\s*(?:$|[,.;!?\n]))/gi;
 const SHORT: [RegExp, string][] = [
+  [/^(?:aloha|buenas(?: (?:yan )?h[aå]fa adai)?|good day|greetings|yo|sup|howdy)[\s,!.]+(?=[a-z\d])/i, ""],
+  // "Mop heads #24, handle too".
+  [/(\bmop heads?\b[^;.\n]*?(?:,| and| &| plus)\s*(?:the |with |a )*)(handles?)\b(?!\s+(?:only|no))/gi, "$1mop $2"],
+  [/\b(?:or )?else (?:just |only )?(?:the )?(?=[a-z]{3})/gi, "if not "],
   // "A few napkins" and "a few cases of napkins" are napkins.
   [/\b(?:(?:a )?few|a couple(?: of)?|several) (?:cases?|cs|boxes|packs?|cartons?|rolls?) of (?=[a-z]{3,})/gi, ""],
   [/\b(?:(?:a )?few|a couple(?: of)?|several|a (?:bunch|handful|lot|ton) of|(?:lots|tons|loads) of) (?=[a-z]{3,})(?!(?:of|days?|weeks?|months?|years?|hours?|minutes?|things?|items?|people|guests|customers|kids|orders|times|questions?|more|other|others|different|hundred|thousand|dozen|cases?|boxes of|packs?|cartons?|rolls?|ideas|options|options|events|parties|catering|the|these|those|them|our|your|my|stuff|supplies)\b)/gi, ""],
@@ -92,7 +100,9 @@ export interface Heard {
 /** The search in plain words. Anything it takes out names nothing on the list, and what's sent is always as typed. */
 export function heard(typed: string, words: Words): Heard {
   let text = SHORT.reduce((all, [short, long]) => all.replace(short, long), typed).replace(/\b(do|did|can|will) do you have\b/gi, "do you have");
-  text = traded(text.replace(CALL_FIRST, "").replace(WHO_FOR, (all) => (all.length < text.length ? "" : all)), words);
+  // "Napkins, straws too".
+  if (!ANY_NO.test(text) && !/\b(?:out|off|gone|enough|plenty|stop|done|over)\b/i.test(text)) text = text.replace(/(?<=[a-z]) (?:too|also|as well)(?=\s*(?:$|[,;.!?\n]))/gi, (all, at: number) => ((words.kind(wordsOf(text.slice(0, at)).at(-1) ?? "") || /\bmop handles?$/i.test(text.slice(0, at))) && !/\blids?\s*$/i.test(text.slice(0, at)) ? "" : all));
+  text = traded(text.replace(CALL_FIRST, "").replace(AT_THE_DOOR, "").replace(FOR_WHAT, (all, what: string) => (words.names(what) || wordsOf(what).some((word) => words.kind(word) || words.tells(word)) ? all : "")).replace(WHO_FOR, (all) => (all.length < text.length ? "" : all)), words);
   text = text.replace(/\b(?:replacement|spare|backup) (?=[a-z])(?!(?:me|us|you|the|them|it|no|any)\b)|(?<=[a-z]) replacements?(?=\s*(?:$|[,.;!?\n]))(?<!\b(?:need|want|get|order|some|the|for|a|few|buy) replacements?)/gi, "");
   const story = STORY.reduce((all, [ask, plainly]) => all.replace(ask, plainly), text);
   // "The wine glasses broke", "two mugs got stolen".

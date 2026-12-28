@@ -1162,7 +1162,8 @@ const expect = (query, right, why) => {
 const homePage = readFileSync(`${here}pages/Home.tsx`, "utf8");
 const brands = JSON.parse(/\{(\["Libbey"[^\]]*\])\.map/.exec(homePage)[1]);
 if (brands.length < 9) wrong.push("the brand links weren't read");
-const OF_BRAND = { Libbey: (one) => one.group === "glass" };
+// Camwear is a line of Cambro's.
+const OF_BRAND = { Libbey: (one) => one.group === "glass", Cambro: (one) => /cambro|camwear/i.test(one.title) };
 for (const brand of brands) {
   const its = OF_BRAND[brand] ?? ((one) => new RegExp(`\\b${brand}\\b|\\d${brand}$`, "i").test(`${one.title} ${one.detail ?? ""} ${(one.codes ?? []).flat().join(" ")}`) || (brand === "3M" && codes(one).some((c) => c.startsWith("3M"))));
   expect(brand, (answer) => answer.found.length > 0 && answer.found.every(its) && items.filter(its).every((one) => answer.found.some((each) => each.id === one.id)), "isn't that brand, all of it");
@@ -1471,11 +1472,11 @@ expect("not only paper cups, forks too", (answer) => answer.found.some((one) => 
 for (const query of ["latex free gloves", "latex-free gloves", "latex free powder free gloves"]) expect(query, (answer) => answer.found.length > 0 && !answer.found.some((one) => /latex/i.test(one.title)) && /allergy/.test(answer.say ?? ""), "not the gloves in another material, with a word about allergies");
 for (const query of ["powder free gloves", "powder-free gloves", "gloves powder free"]) expect(query, (answer) => !answer.held && answer.found.length > 0 && everything(answer).every((one) => /powder[- ]free/i.test(`${one.title} ${one.detail ?? ""}`)), "not only the powder free ones");
 // "Switch us to paper" asks for paper. "To paper from foam" never lists the foam.
-for (const query of ["switch to paper cups from foam", "change to paper straws from plastic", "moving to paper cups from foam", "swap to bagasse plates from foam", "switch us over to paper cups, from foam", "switch the foam cups to paper", "change to vinyl gloves from latex", "switch us to something other than foam cups"]) {
+for (const query of ["switch to paper cups from foam", "change to paper straws from plastic", "moving to paper cups from foam", "swap to bagasse plates from foam", "switch us over to paper cups, from foam", "change to vinyl gloves from latex", "switch us to something other than foam cups"]) {
   count += 1;
   if (!quiet(searched(query))) wrong.push(`${query}: lists something`);
 }
-for (const query of ["no more styrofoam cups, switch us to paper 12 oz", "no more foam cups, change to paper 12 oz", "switch us to paper 12 oz cups", "swap the foam for paper cups 12 oz"]) expect(query, (answer) => !answer.held && answer.found.length > 0 && everything(answer).every((one) => /^paper cup/i.test(one.title)), "not only the paper cups");
+for (const query of ["no more styrofoam cups, switch us to paper 12 oz", "no more foam cups, change to paper 12 oz", "switch us to paper 12 oz cups", "swap the foam for paper cups 12 oz", "switch the foam cups to paper"]) expect(query, (answer) => !answer.held && answer.found.length > 0 && everything(answer).every((one) => /^paper cup/i.test(one.title)), "not only the paper cups");
 // Every search before this, but for the ones above.
 if (held.length > asked / 200) wrong.push(`${held.length} of ${asked} searches were held back`);
 

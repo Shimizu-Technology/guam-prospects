@@ -398,7 +398,7 @@ for (const [query, ...tests] of [
   ["12oz double wall coffee cups", (answer) => code1(answer) === "C-K512W C-K512" && answer.also.join() === "double wall"],
   ["Good morning, this is Maria from the bakery. Could we please get 2 cases of 9x9 boxes?", (answer) => answer.found.length === 5 && !answer.parts],
   ["how many come in a case of 16oz clear cups", (answer) => /C-KC16/.test(code1(answer))],
-  ["napkins, the fluffy dinner kind", (answer) => answer.also.join() === "the fluffy dinner kind" && !/knife/i.test(all(answer).map((one) => one.title).join())],
+  ["napkins, the fluffy dinner kind", (answer) => /fluffy/.test(answer.say) && answer.left && !/knife/i.test(all(answer).map((one) => one.title).join())],
   ["napkins, the dinner kind", (answer) => code1(answer) === "KN-D1517-2W"],
   ["the health inspector wants us to have a thermometer in the fridge", (answer) => answer.found.length === 2 && answer.found.every((one) => /^Refrigerator/.test(one.title))],
   ["is there a cheaper option than bagasse for togo boxes", (answer) => answer.found.length > 4 && answer.found.every((one) => !/bagasse/i.test(one.title))],

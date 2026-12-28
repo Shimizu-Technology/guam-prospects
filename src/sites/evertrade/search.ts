@@ -201,6 +201,8 @@ const ALSO: [RegExp, string][] = [
   [/food (container|bowl)/, "soup container soup bowl to go noodle saimin ramen container"],
   [/Camwear/, "cambro"],
   [/^Goblet/, "water beer stemmed"],
+  [/^Frill toothpick/, "frill pick party pick"],
+  [/^Cutlery kit/, "packet pack napkin"],
   [/^Cutlery kit/, "utensil set cutlery set disposable cutlery"],
   [/^Plastic (fork|spoon|knife|spork)|^Wooden (fork|spoon)/, "disposable cutlery utensil"],
   [/^Housekeeping gloves/, "rubber gloves cleaning gloves"],
@@ -359,7 +361,7 @@ const REAL = new Set(
   ("squeegee ladle packet tub shrimp egg pizza cutter rolling pin peeler zester mandoline sieve funnel corkscrew dishwasher whisk wool fuel scale platter saucer candle kettle mixer blender grater greater basket scissor shear sterno pizza cake carrier sleeve holder coat shoe mat rag soap bleach sanitizer degreaser bucket cart table chair wok burner stove oven toaster " +
     "teapot thermos cooler ice machine rice cooker juicer sieve colander funnel tray plate rack shelf timer torch lighter label tape marker pen towel cloth linen menu sign syrup sugar salt pepper sauce soup salad sandwich burger bread butter beef pork " +
     "fish chicken noodle pasta coffee tea water wine beer soda milk cream dixie rubbermaid hobart vitamix parking saran solo ziploc glad charger bowl dish mug pot stock mask goggle vest boot trap filter battery bulb wax butcher waffle crepe donut cookie cone cork opener corkscrew " +
-    "peeler zester masher tenderizer tablecloth doily skewer potato sushi hood vent sink faucet drain grease freezer refrigerator fridge wire cable paint hammer drill screw nail wrench ladder hose spray bottle jar tin box crate pallet bin").split(" ").flatMap((word) => [word, single(word)]),
+    "flour sifter offset pancake silicone cooling jigger muddler strainers cloche carafe decanter chafer chafing slicer dicer pitter baster timer apple whisky dough batter spreader spurtle trivet placemat runner centerpiece vase tealight lantern bench cutters sifters jiggers bussing gloveboxes hotplate griddles smoker rotisserie spatter splatter peelers zester masher tenderizer tablecloth doily skewer potato sushi hood vent sink faucet drain grease freezer refrigerator fridge wire cable paint hammer drill screw nail wrench ladder hose spray bottle jar tin box crate pallet bin").split(" ").flatMap((word) => [word, single(word)]),
 );
 /** Everyday words that are a letter or two from something on the list. They're never a misspelling of it: "place" isn't "plate". */
 const EVERYDAY = new Set(
@@ -2404,7 +2406,8 @@ function pansOnly(answer: Answer): Answer {
   const ask = read(answer.core);
   if (!/\bpans?\b|\b(?:baking|cookie) (?:sheets?|trays?)\b/i.test(answer.core) || ask.codes.length || answer.chart || answer.unclear || /\b(?:liners?|parchment|paper|dust)\b/i.test(answer.core.replace(/ not \S+/g, ""))) return answer;
   const liner = (one: Item) => /^Parchment pan liner/.test(one.title);
-  let next = answer;
+  const swept = (items: Item[]) => items.filter((one) => !/dust pan/i.test(one.title));
+  let next = { ...answer, found: swept(answer.found), near: swept(answer.near), more: answer.more.map((part) => ({ ...part, items: swept(part.items) })).filter((part) => part.items.length) };
   const close = (items: Item[]) => {
     if (!items.length) return;
     if (!next.found.length) next = { ...next, near: [...next.near, ...items], nearTitle: next.nearTitle ?? CLOSE };
@@ -2490,6 +2493,8 @@ function heldTo(one: Wanted, group: string): Answer {
     if (no.some((each) => each.says === "yes") || (refused && no.some((each) => each.says === "some") && !facesLeft(ENTRY.get(row.id)!, refused).length) || (sizes && !facesLeft(ENTRY.get(row.id)!, sizes).length)) continue;
     // A dispenser or a spare part goes with the thing and isn't one.
     if (partOf(row) && !one.phrase.includes(partOf(row))) continue;
+    if (/^Cutlery kit/.test(row.title) && named && !/kit|cutlery|silverware|utensil/.test(one.phrase)) continue;
+    if (close && /^(?:Parchment|.*dust pan)/i.test(row.title) && !/dust|liner|parchment|paper/.test(one.phrase)) continue;
     if (called && !/\bwrapped\b/.test(row.title) && !facesLeft(ENTRY.get(row.id)!, called).length) {
       soft.push(row);
       continue;
@@ -2596,7 +2601,7 @@ function partNamed(typed: string, answer: Answer): string {
   const lone = /^(?:and|or|with|of|for|in|to|the)\b|\b(?:and|or|with|of|for|in|to|the|a|an|no|not)$/i;
   const measured = /\d in$/i.test(title);
   const talk = TALKING.test(title);
-  if (title.length < 61 && (measured || !lone.test(title)) && !talk && !SAYS_NO.test(title) && (ask.codes.length || words.length < 5 || words.every(known))) return title;
+  if (title.length < 61 && (measured || ask.codes.length || !lone.test(title)) && !talk && !SAYS_NO.test(title) && (ask.codes.length || words.length < 5 || words.every(known))) return title;
   const own = understood(answer);
   if (own && !/^Results for/.test(own)) return own;
   // "Need aprons for 6 servers": the name of the thing, and the words in front of it that are part of the name.
@@ -2625,14 +2630,20 @@ function partNamed(typed: string, answer: Answer): string {
   return title.length < 61 ? `“${title}”` : "Something else you typed";
 }
 const SAYS_NO = /\b(?:avoid|omit|exclude|excluding|skip|minus|(?<!-)less|except|besides|hold|keep|leave|instead)\b|n['’]t\b/i;
-const NAMED = /^(?:sleeve|parchment|deli|insert|flute|ramekin|grater|kettle|knob|bucket|cooler)$/;
-const TALKING = /\b(?:i|we|our|my|he|she|they|you|u|is|are|was|do|does|can(?= (?:i|we|you|u|they|he|she|my|it)\b)|could|would|need|want|get|give|send|looking|thinking|checking|running|gonna|ones?|like|same|old|new|again|good|following|before|after|price|cost|how|what|whats|when)\b/i;
+const NAMED = /^(?:paper|sleeve|parchment|deli|insert|flute|ramekin|grater|kettle|knob|bucket|cooler)$/;
+const TALKING = /\b(?:i|we|our|my|he|she|they|you|u|is|are|was|do|does|can(?= (?:i|we|you|u|they|he|she|my|it)\b)|could|would|need|want|get|give|send|looking|thinking|checking|running|gonna|ones?|like|same|old(?! fashioned)|new|again|good|following|before|after|price|cost|how|what|whats|when)\b/i;
 /** Every heading, read once more as a person would. */
 function worded(answer: Answer): Answer {
   const parts = answer.parts && worthNaming(answer.parts).map((part) => {
     const title = readsWell(partNamed(part.title, part.answer));
     return { title, answer: worded(part.answer) };
   });
+  // Words with no thing in them get no rows of their own: "heavy ones for the bar".
+  const plain = parts?.filter(({ title }) => !/^“(?!\d)/.test(title));
+  if (parts && plain!.length && plain!.length < parts.length) {
+    const also = parts.filter(({ title }) => /^“(?!\d)/.test(title)).map(({ title }) => title.slice(1, -1));
+    return worded({ ...answer, parts: plain, also: [...(answer.also ?? []), ...also], found: [...new Set(plain!.flatMap((part) => part.answer.found))], left: true });
+  }
   return { ...answer, ...(answer.title && { title: readsWell(answer.title) }), ...(parts && { parts }), ...(answer.held && { held: worded(answer.held) }) };
 }
 /** "Our espresso machine finally came in, what's your price on 8 oz paper cups": the first half isn't a thing to look for. */
@@ -2646,40 +2657,72 @@ const CLAUSE = /^(?:(?:and|so|but) )?(?:i|we|our|my|he|she|they|you|u|can|could|
 /** "Aprons 2": how many, when no apron on the list is a 2 of anything. */
 const COUNTED_AFTER = /(^|[,;.\n:] ?)((?:[a-z][a-z-]* ){0,3}[a-z]+s) (\d{1,3})(?=\s*(?:$|[,;.\n]))/gi;
 /** "Serrated bread knife", "steak knives with pointed tips": a word for how one looks that no listing here prints. None of these can turn a sentence around. */
-const LOOKS = "serrated|pointed|pointy|rounded|precut|pre-cut|pre cut|curved|straight|sharp|stackable|stacking|nesting|insulated|ribbed|textured|frosted|etched|vintage|antique|fancy|elegant|modern|rustic|weighted|forged|stamped|tapered|footed|handled|soft|fluffy|absorbent|quilted|unscented|scented|glossy|matte|shiny|polished|brushed|cute|colorful|decorative|ergonomic|comfortable|sleek|slim|skinny|chunky|wide-mouth|narrow|seamless|crimped|fluted|slotted|woven|braided|looped|foldable|collapsible|telescoping|adjustable|industrial|commercial-grade|restaurant-grade|kid-size|kids|childrens|bulk-pack";
+const LOOKS = "stemless|chinet|solo|dixie|hefty|vollrath|oxo|winco|rubbermaid|tablecraft|pyrex|corelle|victorinox|dexter|mercer|bounty|scott|kleenex|tork|georgia[- ]pacific|kirkland|reynolds|saran|ziploc|huhtamaki|waterproof|splashproof|stainproof|stain-resistant|heatproof|leakproof|serrated|pointed|pointy|rounded|precut|pre-cut|pre cut|curved|straight|sharp|stackable|stacking|nesting|insulated|ribbed|textured|frosted|etched|vintage|antique|fancy|elegant|modern|rustic|weighted|forged|stamped|tapered|footed|handled(?= [a-z])|soft|fluffy|absorbent|quilted|unscented|scented|glossy|matte|shiny|polished|brushed|cute|colorful|decorative|ergonomic|comfortable|sleek|slim|skinny|chunky|wide-mouth|narrow|seamless|crimped|fluted|slotted|woven|braided|looped|foldable|collapsible|telescoping|adjustable|industrial|commercial-grade|restaurant-grade|kid-size|kids|childrens|bulk-pack";
 const PARTS_OF = "handles?|tips?|ends?|edges?|rims?|bases?|bottoms?|sides?|blades?|grips?|teeth|stems?|necks?|legs?|feet|walls?|corners?|mouths?|spouts?";
-const LOOKING = new RegExp(`[,\\s]*\\b(?:ones? )?with (?:a |an |the )?(?:(?:${LOOKS}|long|short|big|small|thick|thin|wide|flat|round|sturdy|good|nice|strong|heavy|cool-touch|cool touch) )+(?:${PARTS_OF})\\b|\\b(?:${LOOKS})(?![\\w-])|\\b(?:long|short)[- ]handled?(?= [a-z])`, "gi");
+const LOOKING = new RegExp(`[,\\s]*\\b(?:ones? )?with (?:a |an |the )?(?:(?:${LOOKS}|long|short|big|small|thick|thin|wide|flat|round|sturdy|good|nice|strong|heavy|cool-touch|cool touch) )+(?:${PARTS_OF})\\b|[,\\s]*\\bwith (?:a |the )?(?:(?:clear|see-through|small) )?windows?\\b|\\b(?:${LOOKS})(?![\\w-])|\\b(?:long|short)[- ]handled?(?= [a-z])`, "gi");
 /** The search without the words nobody can check, and those words. */
 function plainer(query: string): { text: string; odd: string[] } | undefined {
   if (query.length > 1000) return undefined;
   const odd: string[] = [];
   const text = query.replace(LOOKING, (all, at: number) => {
     // "No serrated" is a no, and it's read as one.
-    if (/\b(?:no|not|non|nothing|without|except)\s+(?:the |any |a |too )?$/i.test(query.slice(0, at)) || all.toLowerCase().split(/[^a-z]+/).some((word) => word && !/^(?:ones?|with|a|an|the|handles?)$/.test(word) && ENTRIES.some((entry) => entry.own.has(word)) && namesIn(word))) return all;
+    if (/\b(?:no|not|non|nothing|without|except|is|are|was|were|be|get|got)\s+(?:the |any |a |too )?$/i.test(query.slice(0, at)) || all.toLowerCase().split(/[^a-z]+/).some((word) => word && !/^(?:ones?|with|a|an|the|handles?)$/.test(word) && ENTRIES.some((entry) => entry.own.has(word)) && namesIn(word))) return all;
     odd.push(all.trim().replace(/^[,\s]+/, "").replace(/^ones? /i, ""));
     return " ";
   });
   return odd.length ? { text: text.replace(/\s+(?=[,.;])/g, "").replace(/ {2,}/g, " ").trim(), odd: [...new Set(odd)] } : undefined;
 }
+const NEGATED = /\b(?:no|not|nor|never|none|neither|without|skip|except|but|than|instead|cancel|hold|leave|drop|avoid|minus|free|only|stop|less|out|off|against|hate|dislike|allergic|allergy|ban(?:ned)?|(?:do|does|did|ca|wo|is|are|was)n['’]?t)\b|w\/o|[-(]/i;
 const HANDLED = /\b(?:strainers?|dishers?|scoops?|skimmers?|scrapers?|brush(?:es)?|openers?|pans?|spoons?)\b[,\s]*(?:ones? )?with (?:a |an |the )?(?:long|short|big|small|good|sturdy) handles?\b/i;
+/** "Hot cups 12 oz, sleeves, lids": the sleeves aren't on the list, and they're said to be missing. */
+function missingToo(answer: Answer, query: string): Answer {
+  if (!shows(answer) || answer.unclear || query.length > 1000 || NEGATED.test(query)) return answer;
+  const told = JSON.stringify([answer.also ?? [], (answer.parts ?? []).map(({ title }) => title), answer.say ?? ""]).toLowerCase();
+  const lost = query.split(/[,;\n&+]|\band\b/i).map((one) => stripAmounts(one, KNOWN).trim().replace(/[.!?]+$/, "")).filter((one) => {
+    const words = one.toLowerCase().split(/\s+/);
+    const last = words.at(-1) ?? "";
+    return words.length < 3 && words.every((word) => /^[a-z-]{3,}$/.test(word)) && SPELLING.elsewhere(last) && !words.some((word) => KIND.test(single(word)) || LID_WORD.test(single(word))) && !told.includes(last);
+  });
+  return lost.length ? { ...answer, also: [...(answer.also ?? []), ...new Set(lost)], left: true } : answer;
+}
 const shows = (answer: Answer) => some(answer) || Boolean(answer.parts);
 export const search = (query: string, group = ""): Answer => {
   looksLeft = 60;
   LOOKED.clear();
-  const answer = answered(query, group);
+  const answer = missingToo(answered(query, group), query);
   const longer = HANDLED.test(query) ? plainer(query) : undefined;
   const instead = longer && answered(longer.text, group);
-  if (instead && shows(instead) && !instead.unclear && !instead.parts) return worded({ ...instead, raw: answer.raw, title: undefined, say: `The list doesn't say anything about “${longer.odd.join("” or “")}”, so we can't tell that part.`, left: true, ...(!instead.near.length && !instead.chart && { found: [], near: instead.found }) });
-  if (shows(answer) || answer.go || query.length > 1000) return worded(answer);
+  if (instead && shows(instead) && !instead.unclear && !instead.parts) return worded(unsaidOf(instead, answer.raw, longer.odd));
+  if (shows(answer) || answer.go || query.length > 1000) {
+    // "Aprons, vinyl, waterproof": the word nobody can check shouldn't cost them the vinyl.
+    const loose = answer.also?.length && !answer.go ? plainer(query) : undefined;
+    const tight = loose && answered(loose.text, group);
+    if (tight && shows(tight) && !tight.unclear && (tight.also?.length ?? 0) < answer.also!.length) return worded(unsaidOf(tight, answer.raw, loose.odd));
+    return worded(answer);
+  }
   const counted = query.replace(COUNTED_AFTER, (all, before: string, name: string, many: string) => (namesIn(name) ? `${before}${many} ${name}` : all));
   const again = counted === query ? answer : answered(counted, group);
   if (shows(again)) return worded({ ...again, raw: answer.raw });
+  // "Wax paper or parchment": either will do, and only one of them is here.
+  if (/ or /i.test(query) && !NEGATED.test(query)) {
+    const either = answered(query.replace(/ or /gi, ", "), group);
+    if (shows(either) && !either.unclear) return worded({ ...either, raw: answer.raw, left: true });
+  }
   const plain = plainer(query);
   const rest = plain && answered(plain.text, group);
+  if (rest && / listed (?:is|are) /.test(rest.head ?? "") && !shows(rest)) return worded({ ...rest, raw: answer.raw });
   if (!rest || !shows(rest) || rest.unclear) return worded(answer);
-  const say = `The list doesn't say anything about “${plain.odd.join("” or “")}”, so we can't tell that part.`;
-  return worded({ ...rest, raw: answer.raw, title: undefined, say: rest.say ?? say, left: true, ...(!rest.parts && !rest.near.length && !rest.chart && { found: [], near: rest.found, nearTitle: undefined }) });
+  return worded(unsaidOf(rest, answer.raw, plain.odd));
 };
+/** What came back without a word nobody can check: the closest there is, and it says which word. */
+const unsaidOf = (answer: Answer, raw: string, odd: string[]): Answer => ({
+  ...answer,
+  raw,
+  title: undefined,
+  say: answer.say ?? `The list doesn't say anything about “${odd.join("” or “")}”, so we can't tell that part.`,
+  left: true,
+  ...(!answer.parts && !answer.near.length && !answer.chart && { found: [], near: answer.found, nearTitle: undefined }),
+});
 /** Everything a search brings back, unless the sentence may mean something else. */
 function answered(query: string, group: string): Answer {
   const typed = once(query.trim().slice(0, 6000));
