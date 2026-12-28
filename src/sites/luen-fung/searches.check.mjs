@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(mkdtempSync(path.join(tmpdir(), "luen-fung-")), "search.mjs");
 await build({
   stdin: {
-    contents: `export { findWanted, findLines as safely, caught, asTyped } from "./find"; export { hidden, lessRefused } from "./lastcheck"; export { alsoCalled } from "./names"; export { partsToShow } from "../../kit/plain"; export { splitOrder, withoutHeading } from "../../kit/order"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
+    contents: `export { findWanted, findLines as safely, caught, asTyped } from "./find"; export { hidden, lessRefused, turnsDown } from "./lastcheck"; export { alsoCalled } from "./names"; export { partsToShow } from "../../kit/plain"; export { splitOrder, withoutHeading } from "../../kit/order"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
     resolveDir: here,
     loader: "ts",
   },
@@ -32,7 +32,7 @@ await build({
     },
   ],
 });
-const { partsToShow, splitOrder, withoutHeading, findWanted, safely, caught, hidden, lessRefused, asTyped, alsoCalled, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, openNow, daySays, goneSays, unclearSays, unlistedSays, oneOf, catalog } = await import(pathToFileURL(file).href);
+const { partsToShow, splitOrder, withoutHeading, findWanted, safely, caught, hidden, lessRefused, turnsDown, asTyped, alsoCalled, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, openNow, daySays, goneSays, unclearSays, unlistedSays, oneOf, catalog } = await import(pathToFileURL(file).href);
 rmSync(path.dirname(file), { recursive: true });
 const all = catalog.items.map((item) => {
   const words = wordsFor(item);
@@ -645,6 +645,19 @@ group("every name, brand and kind typed a letter at a time is never called missi
   return lost ? `${JSON.stringify(so)} on the way to ${lost[0]}: gone` : wait ? `${JSON.stringify(so)}: nothing to say` : "";
 });
 group("a no still takes its rows away at once", PAIRS.flatMap(([y, x]) => [`${y} no ${x}`, `${y}, no ${x}`, `no ${x}`, `${y}, hold the ${x}`]).map((t, i) => [t, PAIRS[Math.floor(i / 4)][1]]), ([typed, x]) => { const l = shown(asTyped(all, typed, findLines(all, typed), true).found).find((l) => rowsOf(x).split(" ").includes(l.itemNumber)); return l ? `${typed} shows ${row(l)}` : ""; });
+
+/* ---- the question box ---- */
+
+// Each against the exact row they tapped: what it's called, another thing, its size and another size.
+const TAPPED = [["102502", "jasmine rice", "coconut milk", "50 lb", "25 lb"], ["102252", "jasmine rice", "forks", "25 lb", "50 lb"], ["379802", "cocktail napkins", "forks", "60/100 ct", "40/250 ct"], ["379802", "napkins", "lunch napkins", "", ""], ["009398", "white vinegar", "jasmine rice", "128 oz", "32 oz"], ["639863", "foam cups", "forks", "16 oz", "12 oz"], ["228100", "chicken wings", "pork belly", "60 lb", "10 lb"], ["228100", "chicken wings", "chicken thighs", "", ""], ["102502", "rice", "brown rice", "", ""], ["753577", "forks", "spoons", "", ""], ["937190", "shrimp", "squid", "", ""], ["909454", "oxtail", "short ribs", "50 lb", "10 lb"]];
+const ASKS = ["I don't want X anymore", "forget X. I need 2 Y", "forget the X, 2 cases Y", "never mind the X, 2 cases Y", "actually I want the Y instead", "not this one, do you have Y?", "I changed my mind, how do I open an account instead?", "no longer need X", "no S please", "no S, just the T"];
+const STAYS = ["can I get X instead", "2 cases of X for Friday", "how much is this one", "can I get the S", "do you have X in stock", "X please, no rush", "is the S the biggest you have", "just the S, no T"];
+const fill = (s, [, x, y, size, other]) => s.replace(/\b[XYST]\b/g, (m) => ({ X: x, Y: y, S: size, T: other })[m]);
+group("the question box asks whether they still want it, only when they've turned it down or moved on", TAPPED.flatMap((t) => [...ASKS.map((s) => [t, s, true]), ...STAYS.map((s) => [t, s, false])]).filter(([t, s]) => t[3] || !/\b[ST]\b/.test(s)), ([t, s, asks]) => {
+  const line = all.find((l) => l.itemNumber === t[0]);
+  const text = fill(s, t);
+  return turnsDown(text, line) === asks ? "" : `${line.description} ${line.packSize}: ${text}  →  ${asks ? "doesn't ask" : "asks"}`;
+});
 
 /* ---- the last look ---- */
 

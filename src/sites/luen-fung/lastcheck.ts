@@ -1,5 +1,6 @@
-import { refusals, ruledOut } from "../../kit/guard";
+import { refusals, ruledOut, turnsAway } from "../../kit/guard";
 import { readPack, spellOut } from "./plain";
+import { alsoCalled } from "./names";
 import type { Found, Line } from "./find";
 
 /** Everything a row prints. "Head off" says there's no head, so it doesn't count as printing one. */
@@ -18,8 +19,30 @@ const said = (typed: string, rows: Line[]) =>
     .replace(/\b((?:heads?|tails?|shells?)(?:[ -]o(?:n|ff))?) (?=\d+ ?[/-] ?\d+)/g, "$1, ")
     .replace(/\bnon[- ]?foods?\b/gi, "shelf").replace(/(?<=\s)-([a-z][a-z\d]+)/gi, (code: string, number: string) => (rows.some((l) => l.description.toLowerCase().includes(code.toLowerCase())) ? number : code));
 
-/** Whether what they wrote turns this one down. The Ask form asks about it before the preview. */
-export const turnsDown = (text: string, line: Line) => ruledOut(said(text, [line]), printed(line));
+/** Words that go around any name at all: "the napkins instead" is no other kind of napkin. */
+const ANY_KIND = new Set(
+  ("the a an some any more my our your this that these those it one ones of for on in at by with and or but not no if so as from get got want wanted need have send give order buy take try see add keep make about just only same case cases cs box boxes bag bags " +
+    "pack packs lb lbs oz please pls like do does did is are was to i we you us me can could would will what how much many when where actually instead anymore longer forget never mind nvm changed cancel skip drop scratch remove dont don t " +
+    "today tomorrow now later again soon asap thanks thank hi hello hey monday tuesday wednesday thursday friday saturday sunday week weekend month rather also too then").split(" "),
+);
+const root = (w: string) => w.replace(/(?<=[a-z]{3})(?:es|s)$/, "");
+/**
+ * Whether what they wrote turns this one down, or has moved on to something else. The Ask form asks about it before the
+ * preview, and nothing is hidden for it. People say "napkins" for any of ours, so that's still this one, and "lunch
+ * napkins" isn't when it's the cocktail kind they tapped.
+ */
+export function turnsDown(text: string, line: Line): boolean {
+  const words = said(text, [line]);
+  const row = printed(line);
+  if (ruledOut(words, row)) return true;
+  // "Forget the napkins, 2 cases lunch napkins": by itself, the first half turns it down.
+  if (!turnsAway(words, "") && !words.split(/[,;.!?\n]/).some((half) => ruledOut(half, row))) return false;
+  const own = new Set((`${row} ${alsoCalled(line.description).join(" ")}`.toLowerCase().match(/[a-z]+/g) ?? []).map(root));
+  /** Every name in it, word by word: "lunch napkins", "chicken thighs". */
+  const names = words.replace(/['’]/g, "").split(/[^a-z ]+/).flatMap((half) => half.split(" ").reduce<string[][]>((all, w) => { if (ANY_KIND.has(w)) all.push([]); else if (w) all.at(-1)?.push(root(w)); return all; }, [[]]));
+  const near = names.filter((name) => name.some((w) => own.has(w)));
+  return near.length === 0 || near.some((name) => name.some((w) => !own.has(w)));
+}
 
 /** The rows this has taken off a page, for the checks to read. */
 export const hidden = { rows: 0, on: new Map<string, string[]>() };
