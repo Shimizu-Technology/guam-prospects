@@ -2465,13 +2465,71 @@ test("the last check keeps what they turned down off the page and out of the Ask
   for (const typed of ["mango can go in the cooler, 3 cs", "can I get treet", "treet", "need 3 cs mango"]) for (const item of PUBLISHED_ITEMS) if (shownFor(typed).includes(item.id)) assert.ok(!refuses(typed, item.id), typed);
 });
 
-test("how to order is by phone or the sales rep, with both numbers", () => {
-  for (const typed of ["how do i order", "Where do I order?", "can i order online", "how to place an order", "how can we order from you", "do you take online orders"]) {
-    const said = sentence(wordsFor(answerTo(typed, true)));
-    assert.equal(said, "Order by phone, or through your sales rep. Guam (671) 649-6978. Saipan (670) 288-1231.", typed);
-  }
+const ORDERS = {
+  both: "On Guam, order by phone, or through your sales rep. Guam (671) 649-6978. To confirm for Saipan, call (670) 288-1231.",
+  guam: "Order by phone, or through your sales rep. Guam (671) 649-6978.",
+  saipan: "Call Saipan at (670) 288-1231 to confirm how to order.",
+};
+test("how to order is by phone or the sales rep on Guam, and Saipan's own office says how it's done there", () => {
+  for (const [island, lines] of Object.entries({
+    both: ["how do i order", "Where do I order?", "can i order online", "how to place an order", "how can we order from you", "do you take online orders", "how do I order in Guam and Saipan", "order by email", "orders by email", "can I order by email?"],
+    guam: ["how do I order in Guam", "Order by email Guam", "Can I order by email in Guam?", "email order guam", "can I email my order in Guam?", "guam email for orders", "send order by email guam", "fax my order guam"],
+    saipan: ["How do I order in Saipan?", "how to order from saipan", "how can we place an order in Saipan", "I'm in Saipan, how do I order", "ordering in saipan", "can I order by phone in Saipan", "email orders saipan", "where do i order on saipan"],
+  })) for (const typed of lines) assert.equal(sentence(wordsFor(answerTo(typed, true))), ORDERS[island], typed);
   for (const typed of ["how do i order treet", "can i order treet online"]) assert.deepEqual(shownFor(typed), [ID.treet], typed);
-  for (const typed of ["order", "how many cases can i order", "where is my order", "can i cancel my order", "how do i return an order"]) assert.doesNotMatch(sentence(wordsFor(answerTo(typed, true))), /^Order by phone/, typed);
+  for (const typed of ["order", "how many cases can i order", "where is my order", "can i cancel my order", "how do i return an order"]) assert.doesNotMatch(sentence(wordsFor(answerTo(typed, true))), /order by phone/i, typed);
+  for (const typed of ["guam email", "what is your guam email"]) assert.match(sentence(wordsFor(answerTo(typed, true))), /^service@pacificgrocers\.com/, typed);
+});
+
+test("pickup is welcome on Guam, and Saipan is for that office to confirm", () => {
+  for (const typed of ["Can I pick up in Guam and Saipan?", "can we pick up at both Guam and Saipan", "is pickup available in Saipan and Guam", "pickup guam saipan", "walk-in customers welcome in guam and saipan?", "does saipan have pickup or just guam"])
+    assert.equal(sentence(wordsFor(answerTo(typed, true))), "Walk-in and pickup customers are welcome on Guam. To confirm for Saipan, call (670) 288-1231.", typed);
+  for (const typed of ["do you have pickup", "can I pick up in Guam"]) assert.match(sentence(wordsFor(answerTo(typed, true))), /^Walk-in and pickup customers are welcome on Guam\. Our Guam address is 196 Juan C\. Fejeran St\./, typed);
+  assert.doesNotMatch(sentence(wordsFor(answerTo("can I pick up in Saipan", true))), /welcome/);
+});
+
+test("a no to what's inside offers nothing of any brand, on both pages, while typing and in the Ask sheet", () => {
+  const ASKED = [
+    "AriZona no mango ingredients", "AriZona no strawberry juice", "AriZona without fruit juice", "arizona no mango purée", "arizona, no mango at all", "arizona no mango in it", "arizona without any mango", "arizona no mango of any kind", "arizona no mango juice please",
+    "arizona no strawberry or mango puree", "no mango ingredients arizona", "arizona no fruit ingredients", "drinks no fruit juice", "arizona no juice", "arizona no watermelon juice", "arizona no artificial sweeteners", "arizona no added sugar", "arizona no red dye", "arizona no caffeine",
+    "arizona mango-free", "arizona that doesn't contain mango", "which arizona has no mango", "arizona, allergic to mango", "arizona, can't have strawberry", "arizona vegan", "arizona, nothing with mango in it", "arizona no pear", "arizona, no cherry",
+    "fruit punch no mango", "watermelon, no mango", "fruit punch without strawberry", "treet no artificial color", "armour no meat by-products", "treet no mango ingredients", "stew with no onions in it", "clorox no dye", "vienna no chicken ingredients",
+  ];
+  for (const typed of ASKED) {
+    const answer = answerTo(typed, true);
+    assert.deepEqual([answer.kind, answer.guess, shownFor(typed)], ["question", undefined, []], typed);
+    assert.equal(sentence(wordsFor(answer)), "We can’t tell from here. Ask us.", typed);
+    assert.equal(rulesOut(typed), true, typed);
+  }
+  // Letter by letter, nothing with the fruit in it comes up once the fruit is there.
+  for (const [typed, from, bad] of [["arizona no mango ingredients", "arizona no mango", ["punch", "watermelon", "mango"]], ["arizona no strawberry juice", "arizona no straw", ["punch", "lemonade"]], ["arizona without fruit juice", "arizona without f", ["punch", "watermelon", "mango", "lemonade"]]]) for (let n = from.length; n <= typed.length; n++) for (const rested of [false, true]) {
+    if (rested && typed.slice(0, n) === "arizona no straw") continue;
+    const answer = answerTo(typed.slice(0, n), rested);
+    for (const item of answer.items ?? answer.likely ?? []) assert.ok(!bad.some((id) => ID[id] === item.id), `${typed.slice(0, n)}: ${item.short}`);
+  }
+  for (const id of [ID.punch, ID.watermelon, ID.mango]) {
+    assert.equal(refuses("arizona no mango ingredients", id), true);
+    assert.equal(movedOn("no mango ingredients", id, "arizona"), true, id);
+  }
+  // Out of it isn't against it.
+  assert.deepEqual(shownFor("you don't have any mango?"), [ID.mango]);
+});
+
+test("a no to a flavor leaves out every drink with that fruit on its label, and never says why", () => {
+  const MANGO = ["mango", "punch", "watermelon"];
+  const BERRY = ["lemonade", "punch"];
+  for (const [typed, out] of [
+    ...["AriZona no mango", "arizona except mango", "arizona, hold the mango", "drinks, no mango", "arizona w/o mango", "arizona > mango", "all arizona flavors apart from mango"].map((line) => [line, MANGO]),
+    ...["AriZona no strawberry", "arizona without strawberry", "arizona, not strawberry", "arizona minus the strawberry", "arizona avoiding strawberry", "arizona, leave out strawberry"].map((line) => [line, BERRY]),
+  ]) {
+    const left = ["punch", "watermelon", "mango", "lemonade"].filter((id) => !out.includes(id)).map((id) => ID[id]);
+    assert.deepEqual([...shownFor(typed)].sort(), left.sort(), typed);
+    for (const id of out) assert.equal(refuses(typed, ID[id]), true, `${typed}: ${id}`);
+    assert.doesNotMatch(sentence(wordsFor(answerTo(typed, true))), /label|contain|ingredient|pur[eé]e|made with/i, typed);
+  }
+  // Which bottle, and not what's in it.
+  for (const [typed, ids] of [["arizona no mucho mango", ["punch", "watermelon", "lemonade"]], ["no mango, 2 cs watermelon", ["watermelon"]], ["hold the mango, 2 cs watermelon", ["watermelon"]], ["fruit punch yes, mango no", ["punch"]], ["fruit punch in lieu of mango", ["punch"]], ["we don't need any mango, 2 cs watermelon", ["watermelon"]], ["mango, no strawberry", ["mango"]]])
+    assert.deepEqual([...shownFor(typed)].sort(), ids.map((id) => ID[id]).sort(), typed);
 });
 
 test("a size belongs to its own item, Vienna is found however it's spelled, and an exact match says so beside a question", () => {

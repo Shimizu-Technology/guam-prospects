@@ -11,6 +11,7 @@ import { asAsked, NO_JUST } from "./asked.ts";
 import { plainOf, SIZE_ONLY, type Plain, type Which } from "./plainly.ts";
 import { OTHER_BRAND, takenBack, type TakenBack } from "./takeback.ts";
 import { eitherOne } from "./either.ts";
+import { asksNoneInside, asOne, holds, refusesFruit } from "./inside.ts";
 import { rightNow } from "./hours.ts";
 import { turnedDown, turnsFrom } from "./last.ts";
 import { asksClaim, asksContents, asksInside, FILLER, FILLER_PHRASES, isBusiness, isContext, isPlain, mayTurn, NEGATIONS, NEUTRAL, publishedFor, QUESTION, singlesOut, toConfirm, TOPIC_WORDS, DELIVERED, type Said } from "./words.ts";
@@ -1535,7 +1536,7 @@ export function rulesOut(raw: string): boolean {
   const typed = tappedIn(raw);
   const { line, tokens, named, unclear, narrowed } = requestIn(typed);
   const diet = dietIn(line, tokens, named);
-  return unclear || narrowed || (diet !== null && diet.kind !== "contents") || asksClaim(typed) || tokens.some((t) => t.refused) || unreadNo(line, tokens) || oneOfThose(tokens, named) || unsure(line, tokens).length > 0;
+  return unclear || narrowed || noneInside(typed) || (diet !== null && diet.kind !== "contents") || asksClaim(typed) || tokens.some((t) => t.refused) || unreadNo(line, tokens) || oneOfThose(tokens, named) || unsure(line, tokens).length > 0;
 }
 /**
  * Foods to leave out, which are the kit's to read. "No fruit punch" at the end of an order is one of our bottles and not a
@@ -1651,7 +1652,7 @@ export function answerTo(typed: string, rested = false, wants?: boolean): Answer
   const items = "items" in answer ? answer.items.filter((item) => !theirs.includes(item)) : [];
   if (items.length === 0) return wants === false ? { kind: "question", said: LEAVE_OUT, aside: false } : { kind: "question", said: { lead: whichOf(which), more: "" }, aside: false, which };
   const left = answer.kind === "closest" ? answer : closest({ items, asks: answer.kind === "many" ? answer.asks : 1, said: null, also: [] }, line);
-  return left.kind === "closest" ? { ...left, items, ...(wants === false ? { out: [...left.out, ...theirs.filter((item) => !left.out.includes(item))] } : { which }) } : left;
+  return left.kind === "closest" ? { ...left, items, ...(wants === false ? { out: [...left.out, ...theirs.filter((item) => !left.out.includes(item))] } : { which, out: left.out.filter((item) => !theirs.includes(item)) }) } : left;
 }
 const whichOf = ({ them }: Which) => `Do you want ${them}, or no ${them}?`;
 function answerFor(raw: string, rested: boolean): Answer {
@@ -1664,13 +1665,19 @@ function answerFor(raw: string, rested: boolean): Answer {
   // "Luncheon meat other brand": not the one we'd show.
   if (answer.kind === "closest" && answer.size && SIZE_ONLY.test(raw)) return { kind: "question", said: { lead: answer.size.ours, more: answer.size.theirs }, aside: false };
   if ("items" in answer && OTHER_BRAND.test(raw)) return { kind: "question", said: LEAVE_OUT, aside: false };
+  // "AriZona no straw" is on its way to strawberry.
+  if (!rested && /\b(?:no|not|without|minus|w\/o)\s+(?:any\s+|the\s+)?straw$/i.test(raw)) return { kind: "writing", likely: [] };
+  // "AriZona no mango ingredients", "Treet, no artificial color": we print no labels, so no item is offered for any brand.
+  if (noneInside(raw) && (answer.kind !== "question" || answer.guess || answer.said === LEAVE_OUT || answer.said === NOT_SHOWN)) return answer.kind === "writing" ? { kind: "writing", likely: [] } : { kind: "question", said: CANT_TELL, aside: false };
+  if (answer.kind === "question" && !answer.guess && answer.said === LEAVE_OUT && refusesFruit(raw) && requestIn(raw).named.some((run) => run.items.every((item) => item.category === "Beverages"))) return { ...answer, said: CANT_TELL };
   const last = lastCheck(answer.kind === "question" && answer.said === NOT_SHOWN && namesOurs(requestIn(raw).tokens) ? { ...answer, said: LEAVE_OUT } : answer, raw, !rested);
   return last.kind === "question" && last.said === LEAVE_OUT && onlyPacksOut(requestIn(raw).tokens) ? { ...last, said: NO_OTHER_PACK } : last;
 }
 /** Whatever got this far, an item that says all of something they turned down goes no further. With none left, it's their own words and Ask. */
 function lastCheck(answer: Answer, typed: string, typing: boolean): Answer {
   const sized = sizedOut(typed);
-  const no = (item: PublishedItem) => saidNo(typed, item, typing) || sized(item);
+  const held = alsoHolds(typed);
+  const no = (item: PublishedItem) => saidNo(typed, item, typing) || sized(item) || held(item);
   if (answer.kind === "writing") return answer.likely.some(no) ? { kind: "writing", likely: answer.likely.filter((item) => !no(item)) } : answer;
   if (answer.kind === "question") {
     const guess = answer.guess && lastCheck(answer.guess, typed, typing);
@@ -1679,9 +1686,35 @@ function lastCheck(answer: Answer, typed: string, typing: boolean): Answer {
   const gone = answer.items.filter(no);
   if (gone.length === 0) return answer;
   const items = answer.items.filter((item) => !gone.includes(item));
-  if (items.length === 0) return { kind: "question", said: LEAVE_OUT, aside: true };
+  if (items.length === 0) return gone.some(held) ? { kind: "question", said: CANT_TELL, aside: false } : { kind: "question", said: LEAVE_OUT, aside: true };
   const left = answer.kind === "closest" ? answer : closest({ items, asks: answer.kind === "many" ? answer.asks : 1, said: null, also: [] }, typed);
   return left.kind === "closest" ? { ...left, items, out: [...left.out.filter((item) => !gone.includes(item)), ...gone] } : left;
+}
+const noneInside = (typed: string) => asksNoneInside(typed, requestIn(typed).named.some((run) => run.items.some((item) => item.category === "Beverages")));
+/** "Watermelon no mango", "fruit punch without the mango" could be about what's in the bottle. "Watermelon, skip the mango", "mango x" and "instead of mango" are about which bottle. */
+const BARE_NO = /\b(?:no|not|without|w\/o|zero|minus|hold)\s+(?:(?:the|any|more)\s+)*$/i;
+/**
+ * "AriZona no mango": Mucho Mango goes, and so does each drink with mango on its label. A drink they asked for by name goes
+ * only when the "no" could be about what's in it, and not when it comes after ("no mango, 2 cs watermelon"). "No Mucho Mango"
+ * is an item's own name and takes nothing with it.
+ */
+function alsoHolds(typed: string): (item: PublishedItem) => boolean {
+  const { line, tokens, named } = requestIn(typed);
+  const fruits: { fruit: string; bare: boolean; to: number }[] = [];
+  for (let at = 0; at < tokens.length; at++) {
+    if (!tokens[at]?.refused || tokens[at]?.role === "break") continue;
+    let to = at;
+    while (tokens[to + 1]?.refused && tokens[to + 1]?.role !== "break") to++;
+    const words = tokens.slice(at, to + 1).flatMap((token) => token.words.map(asOne));
+    const full = words.includes("mucho") || words.includes("punch") || (words.includes("strawberry") && words.some((word) => /^(?:lemonade|lite|light|golden|bear|nicklaus)$/.test(word)));
+    const found = full ? [] : words.filter((word) => PUBLISHED_ITEMS.some((item) => holds(item.id, word)));
+    const bare = BARE_NO.test(line.slice(0, tokens[at]?.start ?? 0));
+    fruits.push(...found.map((fruit) => ({ fruit, bare, to })));
+    at = to;
+  }
+  if (fruits.length === 0) return () => false;
+  const byName = named.filter((run) => run.items.length === 1);
+  return (item) => fruits.some(({ fruit, bare, to }) => holds(item.id, fruit) && !byName.some((run) => run.items[0] === item && (!bare || run.from > to)));
 }
 /** "Treet, 3 cs Vienna 8 pack only", "24 count only, vienna": the only size they'll take isn't this one's. "Rice 24 pack only, vienna" is about the rice. */
 function sizedOut(typed: string): (item: PublishedItem) => boolean {
@@ -2080,7 +2113,8 @@ export function movedOn(raw: string, id: string, before = ""): boolean {
   if (OTHER_KIND.test(text) && !isQuestion(text)) return true;
   if (otherSizeThan(PUBLISHED_ITEMS.find((item) => item.id === id), text, before)) return true;
   const { line, tokens, named } = requestIn(text.replace(NO_SWAPS, " "));
-  if (PUBLISHED_ITEMS.some((item) => item.id === id && turnsFrom(text, item))) return true;
+  // "No mango" under a drink with mango on its label: ask whether it still belongs.
+  if (PUBLISHED_ITEMS.some((item) => item.id === id && (turnsFrom(text, item) || alsoHolds(text)(item)))) return true;
   if ([...refusedIn(tokens)].some((item) => item.id === id) || NOT_THIS.test(withoutRead(line, tokens))) return true;
   // A swap we couldn't read, with the item in it: only they know which way it goes.
   const both = named.some((run) => run.items.some((item) => item.id === id)) && named.some((run) => !run.items.some((item) => item.id === id));
@@ -2102,7 +2136,7 @@ export function movedOn(raw: string, id: string, before = ""): boolean {
 
 /** The search they tapped the item from turns it down, by its name or by what's printed on it. */
 export const refuses = (raw: string, id: string): boolean => refusesIn(tappedIn(raw), id);
-const refusesIn = (typed: string, id: string): boolean => [...refusedIn(requestIn(typed).tokens)].some((item) => item.id === id) || PUBLISHED_ITEMS.some((item) => item.id === id && (turnedDown(typed, item) || sizedOut(typed)(item)));
+const refusesIn = (typed: string, id: string): boolean => [...refusedIn(requestIn(typed).tokens)].some((item) => item.id === id) || PUBLISHED_ITEMS.some((item) => item.id === id && (turnedDown(typed, item) || sizedOut(typed)(item) || alsoHolds(typed)(item) || (item.category === "Beverages" && noneInside(typed) && requestIn(typed).named.some((run) => run.items.includes(item)))));
 
 /** "Armour Potted Meat in a 3 oz can". */
 function featuredAs(items: PublishedItem[], asks = 1): string {
