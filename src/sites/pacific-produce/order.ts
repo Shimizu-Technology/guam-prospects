@@ -20,6 +20,23 @@ const REFERENCE = /\b(?:acct|account|p\.?o\.?|invoice|ref|customer|cust)\.? ?(?:
 const PERSON = /\b(?:[Mm]rs?|MRS?|[Mm]s|[Mm]iss|[Cc]hef|[Aa]ttn:?)\.? [A-Z][a-z]+\b\.?/g;
 const ASKING = /^chef\.? (?:needs?|wants?|asks?|says?|orders?)/i;
 
+/** "Not this week:" on a line of its own is about every line under it, down to a gap or the next heading. */
+export function underHeading(text: string): string {
+  let no = "";
+  return text
+    .split(/\r?\n/)
+    .map((line) => {
+      const label = /^([^:]{1,48}):?\s*$/.exec(line)?.[1];
+      if (label && NOT_ORDERED.test(label) && (line.includes(":") || /\b(?:list|items?)\b/i.test(label))) {
+        no = label;
+        return "";
+      }
+      if (!line.trim() || line.includes(":")) no = "";
+      return no ? `${no}: ${line.replace(/^\s*(?:[•*·▪◦‣–—-]|\d{1,2}[.)])\s+/, "")}` : line;
+    })
+    .join("\n");
+}
+
 /** "Lunch:", "PO 1123", "Item 1", a row of column names: none of them is a food. Everything left is still the buyer's own words, one food to a line where that can be told. */
 export function withoutHeadings(text: string, { isFood, saysNo }: Reader): string {
   const lines = text
@@ -45,7 +62,8 @@ export function withoutHeadings(text: string, { isFood, saysNo }: Reader): strin
 }
 
 /** "Overstock: 2 cs bananas" and "Received: 3 cs bacon" are what they already have or are sending back. */
-const NOT_ORDERED = /^\W*(?:(?:we|i|already|the|our) )*(?:over(?:stock(?:ed)?|sent|shipped|supply|age)|excess|surplus|leftovers?|return(?:s|ed|ing)?|refunds?|damaged?|damages|broken|spoil(?:ed|age)|expired|recall(?:ed|s)?|discontinued|disposal|received|have|on hand)\W*$/i;
+const NOT_ORDERED =
+  /^\W*(?:(?:we|i|already|the|our|items?|foods?|stuff) )*(?:over(?:stock(?:ed)?|sent|shipped|supply|age)|excess|surplus|leftovers?|return(?:s|ed|ing)?|refunds?|damaged?|damages|broken|spoil(?:ed|age)|expired|recall(?:ed|s)?|discontinued|disposal|received|have|on hand|not (?:for |on )?(?:today|tonight|tomorrow|now|yet|needed|wanted|(?:this|next) (?:week|month|time|order|round|delivery|one|invoice))|86(?:['’]?d|ed)?|cancell?(?:ed|ations?|s)?|removed?|removals?|banned|out(?: of stock)?|skip(?:ped)?|dropped|struck|(?:taken |crossed )?off(?: the (?:list|menu|order))?)(?: (?:list|items?|foods?|orders?|products?|stuff|ones?|this (?:week|month|time|order)|today))*\W*$/i;
 
 function withoutLabels(line: string, reader: Reader): string {
   const found = /^(.*?)(^|[;.,\n]\s*|\s[-–]\s+)([^;:.,\n]{1,48}?)\s*:(?![/\d]{2})(.*)$/s.exec(line);
@@ -53,12 +71,12 @@ function withoutLabels(line: string, reader: Reader): string {
   const [, before = "", mark = "", label = "", rest = ""] = found;
   const after = rest.trimStart();
   const start = `${before}${mark}`;
-  if (/\d$/.test(label) && /^\d/.test(rest)) return line;
-  if (reader.saysNo(label)) return `${start}${label} ${withoutLabels(after, reader)}`;
-  if (NOT_ORDERED.test(label) && !/\?/.test(after)) {
+  if (NOT_ORDERED.test(label) && !(/\bhave\b/i.test(label) && /\?/.test(after))) {
     const [own = "", ...more] = after.split(/(?=[;.]\s)/);
     return `${start}\n${own.split(/\s*(?:,|&|\band\b(?! beans))\s*/i).map((food) => (food.trim() ? `no ${food.replace(/^\s*\d+ ?(?:cs|cases?|bx|box(?:es)?|bags?|cans?|lbs?)?\b ?(?:of )?/i, "")}` : "")).join(", ")}${withoutLabels(more.join(""), reader)}`;
   }
+  if (/\d$/.test(label) && /^\d/.test(rest)) return line;
+  if (reader.saysNo(label)) return `${start}${label} ${withoutLabels(after, reader)}`;
   const state = STATE.exec(label)?.[1];
   if (state) {
     const [own = "", ...more] = after.split(/(?=[;.]\s)/);

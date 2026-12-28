@@ -198,9 +198,15 @@ const OVER_IT: RegExp[] = [
 ];
 /** "No taro, pita instead", "taro is too expensive, pita instead", "get rid of the taro, add pita". */
 function overIt(text: string, isFood: IsFood, isGoods: IsFood): Told {
+  // "No red or yellow onions, white onions 2 bags"
+  const color = /^\W*no (?:(?:red|yellow|green|white|orange|purple|brown)(?:,? (?:or|and) |, ?| ))+([\p{L}]{3,})[,.;]\s*((?:\d[^,;]*? )?(red|yellow|green|white|orange|purple|brown) \1\b[^,;]*)$/iu.exec(text);
+  if (color && !new RegExp(`\\b${color[3]!}\\b`, "i").test(text.slice(0, text.length - color[2]!.length))) return { text: color[2]!, no: [] };
   for (const read of OVER_IT) {
     const found = read.exec(text);
     if (!found) continue;
+    // "Last time we got canned pineapple, this time fresh" is still about pineapple.
+    const way = /^(fresh|frozen|canned)(?: ones?)?$/i.exec(found[2]!.trim())?.[1];
+    if (way && isFood(found[1]!)) return { text: `${way} ${found[1]!.replace(/\b(?:fresh|frozen|canned) /gi, "")}`, no: [] };
     const [no, wanted] = [foodsIn(found[1]!), found[2]!.replace(ASKS, "").replace(TRAIL, "")];
     if (no.length === 0 || !no.every(isFood) || !foodsIn(wanted).every(isGoods) || !foodsIn(wanted).length || NOT_ANY_MORE.test(wanted)) continue;
     return { text: no.length === 1 && !/,|\band\b/.test(wanted) ? `${wanted} instead of ${no[0]!}` : `${wanted}, ${no.map((food) => `no ${food}`).join(", ")}`, no };

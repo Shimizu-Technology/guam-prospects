@@ -13,7 +13,7 @@ import { byPlace, namesPlace, type Line as Origin } from "./places.ts";
 import { asMeant, KINDS, labelled, notThatSize, plainNoes, sayEach, sizesAsOnes } from "./wording.ts";
 import { plainly } from "./said.ts";
 import { corrected, couldBeGoods, noThenAsk, turnedDownIn, turnedDownSize, withoutDishes, type TurnedDown } from "./last.ts";
-import { eachSaid, swappedAway, withoutHeadings, withoutNoes, withoutSwaps, type Refused } from "./order.ts";
+import { underHeading, eachSaid, swappedAway, withoutHeadings, withoutNoes, withoutSwaps, type Refused } from "./order.ts";
 
 export type State = "fresh" | "frozen" | "canned";
 
@@ -962,7 +962,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
 
   /** The way in from the page. */
   const hear = (words: string): Heard<T> => {
-    const { text, no, strict } = inPlain(words);
+    const { text, no, strict } = inPlain(underHeading(words));
     const read = hearPlain(text, no);
     // "You sent kiwi instead of bananas" is about a delivery that came wrong. Nothing in it is an order.
     if (read.kind === "foods" && /\b(?:sent|gave|got|received|delivered|came|brought)\b[^.;!?\n]*\b(?:instead of|rather than)\b/i.test(words) && !/\b(?:need|want|send|please|pls|can|could|\d+ ?(?:cs|cases?))\b/i.test(words)) return { kind: "need", matches: [], near: [] };
@@ -1072,7 +1072,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     if (FOR_HEALTH.test(text) || /[\n;:]/.test(own)) return null;
     const but = /^([^,]+?),? (?:but )?(?:not|no|without|nothing|non) (?:the |any |in |on |from )*([^,]+?)(?: (?:ones?|kinds?|types?|stuff|please))*$/i.exec(own);
     const just = but ? null : (/^([^,]+?),? only$/i.exec(own) ?? /^(?:only|just) ([^,]+)$/i.exec(own) ?? /^([^,]+? )only( [^,]+)$/i.exec(own));
-    const typed = but?.[1] ?? `${just?.[1] ?? ""}${just?.[2] ?? ""}`;
+    const typed = but?.[1]!.replace(/ only$/i, "") ?? `${just?.[1] ?? ""}${just?.[2] ?? ""}`;
     if (!typed.trim() || inParts(typed).length !== 1) return null;
     const all = split(typed).filter((w) => !FILLER.has(w));
     // "Mixed vegetables" and "fruit cocktail" are names, so "mixed" isn't a way they come.

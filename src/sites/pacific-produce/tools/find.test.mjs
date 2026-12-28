@@ -1111,6 +1111,30 @@ for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "p
   check(ids(hear("fruit exclude bananas").matches).join() === ids(hear("fruit except bananas").matches).join() && hear("everything exclude onions").byGroup, "exclude isn't except");
 }
 
+/* 52. A list headed "Not this week:" or "Removed:" is never shown, on one line or under it, and a trait refused at the end covers every food. */
+{
+  const HEADS = ["not this week", "not today", "86 list", "86", "cancelled items", "canceled", "removed", "returns", "out", "banned items", "out of stock"];
+  for (const [i, it] of items.entries()) {
+    const name = it.names[0];
+    const other = items[(i + 31) % items.length];
+    const theirs = [...hear(name).matches, ...hear(name).near];
+    for (const head of HEADS) for (const text of [`${head}: ${name}`, `${head}: 2 cs ${name}, ${other.names[0]}`, `${head}:\n${name}\n${other.names[0]}`]) check(!drawn(hear(text)).length, `${JSON.stringify(text)} shows ${ids(drawn(hear(text)))}`);
+    const want = theirs.some((row) => /carrot/i.test(row.name)) || /carrot|vegetable/.test(name) ? "raisins" : "carrots";
+    // "No sugar" may be a diet, so it stays with a person.
+    if (theirs.some((row) => hear(want).matches.includes(row)) || /sugar/.test(name)) continue;
+    for (const text of [`not this week: ${name}. need ${want}`, `Removed:\n${name}\n\nThis week:\n${want}`]) {
+      const seen = drawn(hear(text));
+      check(!seen.some((row) => theirs.includes(row)) && hear(want).matches.every((row) => seen.includes(row)), `${JSON.stringify(text)} shows ${ids(seen)}`);
+    }
+  }
+  const FRESH = ["carrots", "broccoli", "celery", "bananas", "tomatoes", "pears", "green cabbage"];
+  for (const [i, A] of FRESH.entries()) for (const state of ["frozen", "canned"]) for (const text of ["A, B and C all non W", "A, B, C, everything non W", "A and B both without W", "A, B (no W)", "A, B and C, all not W"]) {
+    const said = text.replace("A", A).replace("B", FRESH[(i + 1) % 7]).replace(/C(?=[ ,])/, FRESH[(i + 3) % 7]).replace("W", state);
+    const seen = drawn(hear(said));
+    check(seen.length > 0 && seen.every((row) => row.state !== state), `${JSON.stringify(said)} shows ${ids(seen)}`);
+  }
+}
+
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);
 console.log(`${count - failed.length} of ${count} right`);
 process.exit(failed.length > 0 ? 1 : 0);
