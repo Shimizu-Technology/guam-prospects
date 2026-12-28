@@ -72,7 +72,9 @@ function cooler(id: string, name: string, form: "can" | "bottle", label: LabelNa
   const { detail, one = "a box of 24", ...rest } = extra;
   const pack: Pack = { form, size: form === "can" ? 12 : 20, unit: "oz", one };
   const says = `${name} ${pack.size} oz ${form}s`;
-  const question = rest.older ? `Do you have ${says} now? If so, what would ${one} cost us?` : `What would ${one} ${says} cost us, and do you have them now?`;
+  // The drink is already named, so "a box of two 12-packs of" loses its last word and a bare "24" says 24 what.
+  const those = one === "24" ? `24 ${form}s` : one.replace(/ of$/, "");
+  const question = rest.older ? `Do you have ${says} now? If so, what would ${those} cost us?` : `What would ${one} ${says} cost us, and do you have them now?`;
   return { id, name, detail: detail ?? `${pack.size} oz ${form}s, 24 per box`, pack, group: "cans", art: form, label, says, many: true, question, ...rest };
 }
 /** The orders say "24/12 oz" for these and name no box or case. */
