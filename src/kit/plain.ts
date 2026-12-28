@@ -355,6 +355,9 @@ function lastTime(parts: readonly string[]): readonly string[] {
 /** "Besides taro we also need pita": they want both, so we read it as "with taro". Not "besides taro, what else do you have?" */
 const ALSO_NEED = /^(\W*(?:(?:hi|hello|hey|so|and|please|pls|good (?:morning|afternoon|evening|day))[\s,]+)*)(?:besides|aside from|other than)(?= [^.;?\n]{2,60}\b(?:also|too|as well)\b)(?![^.;\n]*\b(?:what|which|any|anything|else|no|not|never|don['\u2019]?t)\b)/i;
 
+/** "cups and plates all non foam", "forks, spoons both without plastic": a no at the end that covers every item. Not "that's all, no lids". */
+const ALL_OF_THEM = /(?<!\b(?:that['\u2019]?s|thats|that is|is|at|above|after|first of) )\b(?:all|everything|both|each|every one)(?: of (?:it|them|those|these))?(?: (?:to be|be|is|are|must be|should be|has to be|have to be))? (?:non|no|not|without|w\/?o|minus)\b[^,;.!?\n]*[.!\s]*$/i;
+
 /**
  * What "Show what we matched" may list when `unsureWords` found something: the items of the order that read plainly on their own.
  * "rice only, shrimp can wait" gives ["rice only"]. Match only these, never the whole text. When it gives [], leave the button out and offer Ask.
@@ -365,6 +368,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   const asking = knows && whoAsks(all[0] ?? "", knows).trimStart();
   if (asking) return partsToShow([(all[0] ?? "").trimStart().slice(asking.length), ...all.slice(1)], matched, knows, text);
   if (text && ALSO_NEED.test(text)) return partsToShow(all.map((part) => part.replace(/\b(?:besides|aside from|other than)\b/i, "with")), matched, knows, text.replace(ALSO_NEED, "$1with"));
+  if (all.length > 1 && ALL_OF_THEM.test(text ?? all.join(" , "))) return [];
   const last = all.at(-1) ?? "";
   const signed = knows && (signOff(last, knows) || (text && all.length > 1 && last === signOff(text, knows).replace(/^[\s,.!-]+/, "") ? last : ""));
   if (signed) return partsToShow([...all.slice(0, -1), last.slice(0, last.length - signed.length)].filter((part) => /[\p{L}\d]/u.test(part)), matched, knows, text?.slice(0, text.length - signOff(text, knows).length));
