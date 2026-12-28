@@ -819,17 +819,21 @@
     line-height: 1.22;
   }
   .eg-chart {
-    --dock: 38px;
+    --dock: 36px;
   }
   .eg-chart:not([data-read]) .eg-pad {
     top: calc(6px - var(--dock));
     height: calc(var(--dock) - 8px);
   }
   .eg-switch button {
-    padding: 2px 9px 6px;
+    padding: 2px 9px 5px;
   }
   .eg-switch-place {
     font-size: 18px;
+    line-height: 1;
+  }
+  .eg-switch-strip {
+    line-height: 1.1;
   }
   .eg-switch-scale {
     height: 6px;

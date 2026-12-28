@@ -159,7 +159,8 @@ function printed(p: Product) {
   const inside = [...(p.names ?? []), ...(p.models ?? [])];
   // One visit for all of them: "no ants" isn't a no to somebody for the rats.
   if (p.id === "pest-elimination") return p.name;
-  return `${p.name}. ${inside.reduce((t, name) => t.replaceAll(name, " "), (p.what ?? "").replace(WARNS, " "))}`;
+  // "Spray-and-wipe" is how it's used, and isn't a wipe.
+  return `${p.name}. ${inside.reduce((t, name) => t.replaceAll(name, " "), (p.what ?? "").replace(WARNS, " ").replace("spray-and-wipe", "spraying"))}`;
 }
 /**
  * What each row is and what it's for, in a buyer's words, since not every row prints them: Orange Force is the

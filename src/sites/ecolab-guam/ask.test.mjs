@@ -782,9 +782,9 @@ for (const engine of ["chromium", "webkit"]) {
         assert.ok(after.every((t) => /hand care/i.test(t)), `${typed}: ${after}`);
       }
       for (const [typed, never, ends] of [
-        ["Oasis 146 gallon only", /137|64 oz/, ["Ask about Oasis™ 146 Multi-Quat Sanitizer", "1 × 2.5 gal", "15 gal", "4 × 1 gal"]],
+        ["Oasis 146 gallon only", /137|64 oz/, ["1 × 2.5 gal", "15 gal", "4 × 1 gal", "Ask about Oasis™ 146 Multi-Quat Sanitizer"]],
         ["oasis 146 no big drum", /137|15 gal/, undefined],
-        ["no wipes just empty canisters", /rolls/, ["Ask about Disposable Dry Wipe Cleaning System", "Ask about Disposable Dry Wipe Cleaning System, 6 empty canisters, code 6102047. Also printed for Sink & Surface, 4 × 1 gal. Say which you want."]],
+        ["no wipes just empty canisters", /rolls/, ["Ask about Reusable canisters", "Ask about Reusable canisters, 6 empty canisters, code 6102047. Also printed for Sink & Surface, 4 × 1 gal. Say which you want."]],
       ]) {
         const { along, after } = await tapped(typed);
         // From the word that rules something out, it's never offered again.
@@ -807,6 +807,25 @@ for (const engine of ["chromium", "webkit"]) {
       assert.equal(await question(page).inputValue(), "Oasis 146 gallon only");
       await fillIn(page);
       assert.match(squash(await preview(page)), /Pack: 1 × 2\.5 gal \(6100536\)/);
+      await page.close();
+    });
+
+    test("a list after a no is asked about once, and a no lasts until Clear", async () => {
+      const page = await open(engine, products("degreaser, no wipes, floor cleaner and hand soap"));
+      const either = page.getByRole("group", { name: "Do you want floor cleaner and hand soap?" });
+      await either.waitFor();
+      assert.equal(await page.locator(".eg-row").count(), 1);
+      await either.getByRole("button", { name: "I want floor cleaner and hand soap" }).click();
+      assert.equal(await box(page).inputValue(), "degreaser, floor cleaner and hand soap, no wipes");
+      await page.locator("#hand-care").waitFor();
+      assert.deepEqual([await page.locator(".eg-row").count(), await either.count()], [3, 0]);
+      // The whole list keeps out what they turned down, and the words stay in the box.
+      await page.getByRole("button", { name: "Show everything else" }).click();
+      await page.locator("#oasis-146").waitFor();
+      assert.equal(await page.locator("#dry-wipe").count(), 0);
+      assert.equal(await box(page).inputValue(), "degreaser, floor cleaner and hand soap, no wipes");
+      await page.getByRole("button", { name: "Clear" }).click();
+      await page.locator("#dry-wipe").waitFor();
       await page.close();
     });
 
@@ -852,7 +871,7 @@ for (const engine of ["chromium", "webkit"]) {
         const page = await open(engine, products(), width);
         const block = page.locator(".eg-never");
         const says = async () => squash(await block.innerText()).trim();
-        for (const typed of ["", "bleach", "hello", "4 cases of oasis 146 and 2 pails ultra san", "🍜", "bleach and ammonia"]) {
+        for (const typed of ["", "bleach", "hello", "4 cases of oasis 146 and 2 pails ultra san", "🍜", "we ran out of bleach"]) {
           await search(page, typed);
           await page.waitForTimeout(80);
           assert.equal(await says(), SHORT_BAR.slice(0, width < 360 ? -6 : undefined), `${width}: ${typed}`);
@@ -930,7 +949,7 @@ for (const engine of ["chromium", "webkit"]) {
           const whole = said.split(/(?<=\.)\s+/).filter((line) => !card.includes(line.replace(/^(Call [\d-]+)\.$/, "$1").replace(/^(Eyes|Skin or clothes|Swallowed|Breathed in): /, "$1 ")));
           assert.deepEqual(whole, [], `${typed}: ${said}`);
           assert.ok(said.includes("Call 911."), typed);
-          if (/^kid drank Sink/.test(typed)) assert.doesNotMatch(said, /vomiting/);
+          if (/^kid drank Sink/.test(typed)) assert.match(said, /The Sink & Surface label has no steps for swallowing\. The Ultra San™ and Oasis™ 146 labels do: [^.]*vomiting unless they tell you to\./);
           last = said;
         }
       }
@@ -984,7 +1003,7 @@ for (const engine of ["chromium", "webkit"]) {
         if (!path) {
           assert.doesNotMatch(await page.locator("main").innerText(), /Log the number/);
           await page.locator(".eg-band").nth(3).click();
-          await page.locator(".eg-below .eg-answer[data-on]").getByText(/Log the number/).first().waitFor();
+          await page.locator(".eg-said[data-on], .eg-print, .eg-below .eg-answer[data-on]").getByText(/Log the number/).first().waitFor();
         }
         await page.close();
       }
