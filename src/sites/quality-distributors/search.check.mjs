@@ -92,6 +92,8 @@ function rules(text, found) {
     if (found.foods.some((food) => food.name.toLowerCase() === name)) wrong.push(`says it left out ${name}, and shows it`);
   }
   const { heading, line = "", also = "" } = sayFound(found);
+  const twice = saysBoth(found);
+  if (twice.length > 0) wrong.push(`says ${twice.join(", ")} is wanted and left out`);
   // The foods go by the names they typed or by ours, or they only come closest. "1 item" is never said.
   const over = overFoods(found).includes(heading);
   if (!over && !HEADINGS.some((one) => (one instanceof RegExp ? one.test(heading) : one === heading))) wrong.push(`headed “${heading}”`);
@@ -890,11 +892,74 @@ function preparedOut() {
     }
   }
 }
+/** What the page names as wanted: every line, button and suggestion but "Left out". Nothing in it may also be said to be left out, or be off the order. */
+function saysBoth(found) {
+  const { heading, line = "", also = "" } = sayFound(found);
+  const all = [heading, line, also].join(" ");
+  const names = [...all.matchAll(/(?:Left|We’ve left|We left) out:? ([^.]+?)(?: by name)?\./g)].flatMap(([, list]) => list.split(/, | and (?!sour\b)/));
+  const wanted = [all.replace(/(?:Left|We’ve left|We left) out:? [^.]+\./g, ""), ...found.foods.map((food) => food.name), found.either?.names ?? ""].map((one) => ` ${plainly(one)} `);
+  return names.filter((name) => wanted.some((one) => one.includes(` ${plainly(name)} `)));
+}
+/** "Get Y instead" always turns X down, and asks about the amount they gave last. [typed, X, foods, line] */
+const INSTEAD = [
+  ["2 cases wings, get thighs instead", "Chicken wings", "Chicken thighs", "Two cases of thighs instead?"],
+  ["2 cases cod, get salmon instead", "Cod fillets", "Salmon fillets", "Two cases of salmon instead?"],
+  ["2 cases wings, make it thighs instead", "Chicken wings", "Chicken thighs", "Two cases of thighs instead?"],
+  ["3 cs bacon, send ham instead", "Sliced bacon", "Ham", "Three cases of ham instead?"],
+  ["2 bags rice, want flour instead", "Rice", "Flour", "Two bags of flour instead?"],
+  ["2 cases wings. Can we get thighs instead?", "Chicken wings", "Chicken thighs", "Two cases of thighs instead?"],
+  ["2 cs shrimp, get tofu instead", "Shrimp", "", "Two cases of tofu instead?"],
+  ["wings, get thighs instead", "Chicken wings", "Chicken thighs", "Left out: wings."],
+  ["2 cases chicken wings, scratch the wings, get a case of thighs instead", "Chicken wings", "Chicken thighs", "One case of thighs instead?"],
+  ["2 cases wings, get a case of thighs instead", "Chicken wings", "Chicken thighs", "One case of thighs instead?"],
+  ["2 cases wings, get 5 cases of thighs instead", "Chicken wings", "Chicken thighs", "Five cases of thighs instead?"],
+  ["2 cs cod, make it one case salmon instead", "Cod fillets", "Salmon fillets", "One case of salmon instead?"],
+  ["2 bags rice, send 4 bags flour instead", "Rice", "Flour", "Four bags of flour instead?"],
+  ["2 cs bacon, want 10 lb of ham instead", "Sliced bacon", "Ham", "10 lb of ham instead?"],
+];
+const [TEN, TEN_FLOUR] = ["Ask us about 25 lb bags of rice.", "Ask us about 50 lb bags of flour."];
+/** [typed, what it asks about the pack, what's left out] */
+const PACKS_SAID = [
+  ...["No 10-pound bags of rice, 25-pound only", "no 10 pound bags of rice, 25 pounds only", "no 10-lb bags of rice, 25-lb only", "no 10 lbs bags of rice, 25 lbs only", "no 10# bags of rice, 25# only", "no 10lb bags of rice, 25lb only"].map((typed) => [typed, TEN, undefined]),
+  ["no 5-pound bags of flour, 50-pound only", TEN_FLOUR, undefined],
+  ["No 10 lb bags of rice, 25 lb only. Actually no rice, just eggs", undefined, "rice"],
+  ["No 10-pound bags of rice, 25-pound only. Actually no rice, just eggs", undefined, "rice"],
+  ["no 5 lb bags of flour, 50 lb only, 2 cs eggs, no flour", undefined, "flour"],
+  ["no 5 lb bags of flour, 50 lb only. Cancel the flour, just milk", undefined, "flour"],
+  ["No 10 lb bags of rice, 25 lb only. Skip the rice, send eggs", undefined, "rice"],
+  ["No 10 lb bags of rice, 25 lb only. Get eggs instead", undefined, "rice"],
+];
+/** [typed, the one thing left out, still there, gone] */
+const ONE_NAME_OUT = [
+  ["Chicken, no breaded chicken wings", "breaded chicken wings", "Chicken tenderloins, Chicken nuggets", "Chicken wings"],
+  ["chicken, no cooked chicken wings", "cooked chicken wings", "Chicken tenderloins", "Chicken wings"],
+  ["chicken no breaded chicken nuggets", "breaded chicken nuggets", "Chicken tenderloins, Chicken wings", "Chicken nuggets"],
+  ["chicken, no raw chicken breasts", "raw chicken breasts", "Chicken wings", "Chicken breasts"],
+  ["chicken, no boneless chicken thighs", "boneless chicken thighs", "Chicken wings", "Chicken thighs"],
+  ["fish, no breaded fish portions", "breaded fish portions", "Cod fillets", "Breaded fish portions"],
+];
+function changedMinds() {
+  const row = (typed, wrong) => {
+    checked += 1;
+    const found = find(typed);
+    const both = saysBoth(found);
+    miss(typed, [...rules(typed, found), ...wrong(found, sayFound(found), found.foods.map((food) => food.name)), both.length > 0 && `says ${both.join(", ")} is wanted and left out`].filter(Boolean));
+  };
+  for (const [typed, gone, foods, line] of INSTEAD)
+    row(typed, (found, says, names) => [names.join(", ") !== foods && `lists ${names}`, says.line !== line && `says “${says.line}”`, !nettedDrop(FOODS.find((food) => food.name === gone), typed) && `opens ${gone} without asking`]);
+  for (const [typed, pack, out] of PACKS_SAID) row(typed, (_, { line = "", also = "" }) => [pack ? line !== pack && `says “${line}”` : `${line}${also}`.includes("Ask us about") && `still says “${also}”`, out && !line.startsWith(`Left out: ${out}.`) && `says “${line}”`]);
+  for (const [typed, out, stay, gone] of ONE_NAME_OUT) row(typed, (found, { line = "" }, names) => [found.out?.join() !== out && `left out ${found.out}`, !line.startsWith(`Left out: ${out}.`) && `says “${line}”`, !stay.split(", ").every((one) => names.includes(one)) && `lists ${names}`, names.includes(gone) && `shows ${gone}`]);
+  for (const [typed] of EITHER) for (const want of [true, false]) {
+    checked += 1;
+    const both = saysBoth(settled(find(typed), want));
+    miss(typed, both.length > 0 ? [`answered, says ${both.join(", ")} is wanted and left out`] : []);
+  }
+}
 /** [typed, foods, heading, line] */
 const PUT_PLAINLY = [
   ["No 10 lb bags of rice, 25 lb only", "Rice", "Rice", "Ask us about 25 lb bags of rice."],
   ["2 cases chicken wings, scratch the wings, get thighs instead", "Chicken thighs", "Chicken thighs", "Two cases of thighs instead?"],
-  ["2 cases chicken wings, scratch the wings, get 3 cases thighs instead", "Chicken thighs", "Chicken thighs come closest.", "Left out: wings. Your question goes as you typed it."],
+  ["2 cases chicken wings, scratch the wings, get 3 cases thighs instead", "Chicken thighs", "Chicken thighs", "Three cases of thighs instead?"],
   ["Fish, no seafood", "", "Fish is seafood. Ask us, and say which you mean.", undefined],
   ["no seafood, just fish", "", "Fish is seafood. Ask us, and say which you mean.", undefined],
   ["chicken, no fancy cuts", "", CANT_TELL, undefined],
@@ -2732,6 +2797,7 @@ for (const { ask, foods } of HINTS) for (const id of foods?.split(" ") ?? []) if
 holdsRuledOut();
 preparedOut();
 putPlainly();
+changedMinds();
 askedOnce();
 catalog();
 check("rice ".repeat(600).trim(), { kind: find("rice ".repeat(600)).kind });
