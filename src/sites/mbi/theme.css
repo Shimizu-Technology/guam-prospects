@@ -1143,6 +1143,10 @@
     .mbi-hours b {
       font-size: 1rem;
     }
+    /* "After closing" keeps clear of the edges of its cell. */
+    .mbi-wall .mbi-hours button span {
+      font-size: 0.9375rem;
+    }
     .mbi-wall .mbi-hours button[aria-pressed="true"] {
       background: var(--yellow);
       color: var(--brown);
