@@ -9,7 +9,7 @@ import { LIQUIDS } from "./art/liquids";
 import { OnePack } from "./art/Packs";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
-import { BUSINESS, DRINKS, GROUPS, LISTED, packOf, pastOrders, whenOrdered, type Group, type Product } from "./data";
+import { BUSINESS, DRINKS, GROUPS, LISTED, packOf, saidOnce, whenOrdered, type Group, type Product } from "./data";
 import type { AskRequest } from "./index";
 import { inTheirWords, requestFor } from "./ask";
 import type { Found } from "./lookup";
@@ -45,21 +45,22 @@ const DEW = DRINKS.find((d) => d.id === "dew")!;
 function families(items: Product[]): Product[][] {
   const rows = new Map<string, Product[]>();
   for (const item of items) {
-    const key = `${item.group} ${item.name}`;
+    const key = `${item.group} ${item.row?.name ?? item.name}`;
     rows.set(key, [...(rows.get(key) ?? []), item]);
   }
-  return [...rows.values()];
+  // "Other brands" comes after the ones with a name.
+  return [...rows.values()].map((row) => (row.length > 1 && row[0]!.row ? [...row].sort((a, b) => Number(a.row!.line.startsWith("Other")) - Number(b.row!.line.startsWith("Other"))) : row));
 }
 
 /** A bottle and a can are worth two pictures, and so is a glass beside a can: that order never said how it came. Two glasses are one. */
 const pictured = (family: Product[]) => family.filter((item, i) => family.findIndex((f) => f.art === item.art) === i);
 
-/** `found` rows came from a search, so each one also says where it is from. */
-function Rows({ items, onAsk, dark = false, found = false }: { items: Product[]; onAsk: Ask; dark?: boolean; found?: boolean }) {
+/** `found` rows came from a search, so each one also says where it is from. With `once`, the sizes we don't know are spoken for over the list. */
+function Rows({ items, onAsk, dark = false, found = false, once = false }: { items: Product[]; onAsk: Ask; dark?: boolean; found?: boolean; once?: boolean }) {
   return (
     <ul className="pg-rows">
       {families(items).map((family) => (
-        <li key={family[0]!.id}>
+        <li key={family[0]!.id} data-wide={family[0]!.art === "tank" || undefined}>
           <span className="pg-row-art" data-pair={pictured(family).length > 1 || undefined}>
             {pictured(family).map((item) => (
               <span key={item.id} data-art={item.art}>
@@ -67,17 +68,22 @@ function Rows({ items, onAsk, dark = false, found = false }: { items: Product[];
               </span>
             ))}
           </span>
-          <div className="pg-row-words">
-            <strong>{family[0]!.name}</strong>
+          <div className="pg-row-words" data-bare={(family.length === 1 && once && !family[0]!.pack && !saidOnce(packOf(family[0]!).size) && whenOrdered(family[0]!).length === 0) || undefined}>
+            <strong>{(family.length > 1 && family[0]!.row?.name) || family[0]!.name}</strong>
             {family.map((item) => {
-              const { size, count } = packOf(item);
+              const { size: whole, count } = packOf(item);
+              // Beside the bottle and the can, "Sizes on request" is all a 7UP nobody gave a size has to say.
+              const size = once && !(family.length > 1 && !item.row && whole.endsWith("on request")) ? saidOnce(whole) : whole;
+              const line = family.length > 1 && item.row?.line;
               const said = whenOrdered(item);
               const date = said.find((words) => words.startsWith("Ordered"));
               const ask = said.find((words) => words !== date);
+              const words = Boolean(line || size || date || ask || (found && item.seal));
               return (
                 <div key={item.id} className="pg-pack">
-                  <p>
-                    {item.pack ? <b>{size}</b> : <span>{size}</span>}
+                  {words && <p>
+                    {line && <b>{line}</b>}
+                    {item.pack ? <b>{size}</b> : size && <span>{size}</span>}
                     {count && (
                       <span className="pg-count">
                         <span className="sr-only">, </span>
@@ -87,7 +93,7 @@ function Rows({ items, onAsk, dark = false, found = false }: { items: Product[];
                     {date && <small className="pg-when">{date}</small>}
                     {found && item.seal && <small>{item.seal}</small>}
                     {ask && <small>{ask}.</small>}
-                  </p>
+                  </p>}
                   <AskButton item={item} onAsk={onAsk} line />
                 </div>
               );
@@ -184,7 +190,8 @@ function useLookup() {
  * With `onWhole` we couldn't tell what they turned down, and the whole list is one tap away.
  */
 function NoRows({ found, title, onAskAbout, onShow, onWhole, onReading }: { found: Found; title?: string; onAskAbout: (r: AskRequest) => void; onShow?: () => void; onWhole?: () => void; onReading?: (reading: string) => void }) {
-  const said = title ? title : onShow ? DOUBT : found.card === "call" ? "Call us, or ask." : noMatch(found);
+  const one = onShow && theOne(found);
+  const said = title ? title : one ? weFound(one) : onShow ? DOUBT : found.card === "call" ? "Call us, or ask." : noMatch(found);
   return (
     <div className="pg-none">
       {found.card === "address" ? (
@@ -195,7 +202,7 @@ function NoRows({ found, title, onAskAbout, onShow, onWhole, onReading }: { foun
       ) : (
         <>
           <h2>{said}</h2>
-          {said === DOUBT && <p>{SIMPLER}</p>}
+          {one ? <p>{THE_REST}</p> : said === DOUBT && <p>{found.single ? AS_WRITTEN : SIMPLER}</p>}
         </>
       )}
       <div data-call={found.card !== undefined || undefined}>
@@ -233,14 +240,32 @@ function NoRows({ found, title, onAskAbout, onShow, onWhole, onReading }: { foun
 
 const UNSURE = "We can’t tell from here. Ask us.";
 const DOUBT = "We may have read that wrong, so we haven’t guessed.";
-/** How to put it so we can read it. */
+/** The drink they named, when there is only one and it's the rest of the sentence we can't read. */
+function theOne({ hits }: Found): string | undefined {
+  if (hits.length === 1) return hits[0]!.item.says;
+  const names = hits.map((h) => h.item.name.split(" "));
+  const shared = names[0]?.filter((_, i, all) => names.every((name) => all.slice(0, i + 1).every((w, n) => name[n] === w)));
+  if (!shared?.length) return undefined;
+  const form = hits[0]!.item.pack?.form;
+  return `${shared.join(" ")}${form && form !== "syrup" && hits.every((h) => h.item.pack?.form === form) ? ` ${form}s` : ""}`;
+}
+const weFound = (one: string) => `We found ${one}.`;
+const THE_REST = "Ask us about the rest of your request.";
+const AS_WRITTEN = "Send it as you wrote it.";
+/** How to put a list so we can read it. */
 const SIMPLER = "Try one drink at a time, or send it as you wrote it.";
+/** What the rows in any answer are. Where their dates come from is said once, under them. */
+const IN_NOW = "Ask what’s in now.";
 const COLORS = "We can’t tell the colors from here. Ask us.";
+/** They want an exact match, and there isn't one. */
+const NOT_EXACT = "Nothing on this list matches that exactly. Ask us.";
+/** What they asked about these rows that no record of ours says. */
+const UNTOLD = { colors: "We can’t confirm the colors of the others, so ask us.", sweet: "We can’t tell from here which of these are unsweetened. Ask us." };
 const CHANGE = "Send us this change as you typed it.";
 const BROWSE = "Here’s our list. Ask us about any of it.";
 const START = "Tell us what you need.";
 const noMatch = (found: Found) =>
-  found.question ? found.question : found.start ? START : found.browse ? BROWSE : found.why === "change" ? CHANGE : found.why === "no" ? DOUBT : found.why === "color" ? COLORS : found.unsure ? UNSURE : found.noPack ? "No record of ours says how it’s packed. Ask us." : found.elsewhere ? "That isn’t on this list. Ask us." : "We couldn’t match that wording. Ask us.";
+  found.strict && !found.unsure && !found.question && !found.card && !found.unseen && !found.elsewhere ? (found.differs ?? NOT_EXACT) : found.question ? found.question : found.start ? START : found.browse ? BROWSE : found.why === "change" ? CHANGE : found.why === "no" ? DOUBT : found.why === "color" ? COLORS : found.unsure ? UNSURE : found.noPack ? "No record of ours says how it’s packed. Ask us." : found.elsewhere ? "That isn’t on this list. Ask us." : "We couldn’t match that wording. Ask us.";
 const NO_SEARCH = "The search didn’t load. Ask us.";
 /** An empty box, or a search that isn't here yet. */
 const NOTHING: Found = { searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [] };
@@ -250,6 +275,9 @@ const covers = (form: HTMLElement | null) => {
   const bar = form?.closest<HTMLElement>(".pg-finder");
   return bar?.offsetHeight || (form?.offsetHeight ?? 0) + (bar?.querySelector<HTMLElement>(".pg-filterbar")?.offsetHeight ?? 0);
 };
+
+/** Slides a row of buttons until this one is in the middle, so it's never under the cut-off at either end. */
+const toMiddle = (row: HTMLElement, on: HTMLElement) => row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: "instant" });
 
 export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void }) {
   const { text, show, type, settle, choose } = useLookup();
@@ -354,11 +382,13 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   useEffect(() => {
     const row = strip.current;
     const on = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (row && on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: "instant" });
+    if (row && on) toMiddle(row, on);
   }, [show]);
 
   const listed = !waiting && (!found.searched || whole);
   const dated = !doubt && [...hits, ...beside].some((h) => whenOrdered(h.item).some((words) => words.startsWith("Ordered")));
+
+  const once = hits.filter((h) => packOf(h.item).size.endsWith("on request")).length > 2;
 
   // How many, or how near. Never what they are.
   const near = found.near === true && hits.length > 0;
@@ -371,7 +401,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const asTyped = found.rest ? `${count}. Your question goes as you typed it.` : [found.change ? CHANGE : near && "Your question goes as you typed it.", found.unseen && `We don’t see ${found.unseen} here.`, without].filter(Boolean).join(" ");
   // Under a filter with nothing in it, the question still has somewhere to go.
   const asking = found.ask ?? (hits.length === 0 ? inTheirWords(query, "Do you have this now, and what would it cost us?") : undefined);
-  const status = !query || waiting ? (failed && query ? NO_SEARCH : "") : doubt || (found.why === "no" && found.hits.length === 0) ? `${DOUBT} ${SIMPLER}` : found.hits.length > 0 ? `${heading} ${asTyped}`.trim() : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : noMatch(found);
+  const status = !query || waiting ? (failed && query ? NO_SEARCH : "") : doubt && theOne(found) ? `${weFound(theOne(found)!)} ${THE_REST}` : doubt || (found.why === "no" && found.hits.length === 0) ? `${DOUBT} ${found.single ? AS_WRITTEN : SIMPLER}` : found.hits.length > 0 ? `${heading} ${asTyped}`.trim() : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : noMatch(found);
 
   return (
     <div className="pg-drinks">
@@ -380,8 +410,11 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
           <div>
             <h1 className="pg-title">The drinks, front to back.</h1>
             <p>
-              Cans, bottles and local drinks for out front, syrup and CO2 for the back. Tell us what you need, and ask what&rsquo;s in
-              now. Buying around an allergy or a diet? Ask us first.
+              Cans, bottles and local drinks for out front, syrup and CO2 for the back. Buying around an allergy or a diet? Ask us
+              first.
+            </p>
+            <p className="pg-from">
+              From 2025 and 2026 public orders, local launches and Guam Product Seal listings. Ask what&rsquo;s in stock.
             </p>
           </div>
           <div className="pg-lineup" aria-hidden="true">
@@ -446,16 +479,13 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
             )}
           </form>
           <div className="pg-filterbar">
-            <div ref={strip} className="pg-filters" role="group" aria-label="Show">
+            <div ref={strip} className="pg-filters" role="group" aria-label="Show" onFocus={(e) => e.target.matches(":focus-visible") && toMiddle(e.currentTarget, e.target)}>
               <button type="button" aria-pressed={!show} onClick={() => pick(null)}>
                 All<span className="sr-only"> on this list</span>
               </button>
               {FILTERS.map((g) => (
                 <button key={g.id} type="button" aria-pressed={show === g.id} onClick={() => pick(g.id)}>
-                  {/* Two lines on a phone, so all five fit side by side with their whole names */}
-                  {g.label.split(/(?= &)/).map((words) => (
-                    <span key={words}>{words}</span>
-                  ))}
+                  {g.label}
                 </button>
               ))}
             </div>
@@ -490,7 +520,8 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                 <div className="pg-answer">
                   <h2 ref={answer} tabIndex={-1} className="pg-answer-name">{heading}</h2>
                   {asTyped && <p>{asTyped}</p>}
-                  {hits.length > 0 && <p className="pg-past">{pastOrders(hits.map((h) => h.item))}</p>}
+                  {hits.length > 0 && <p className="pg-past">{IN_NOW}{once && " Sizes on request where none is shown."}</p>}
+                  {found.untoldOf && hits.length > 0 && <p className="pg-unplaced">{UNTOLD[found.untoldOf]}</p>}
                   {found.untold && <p className="pg-unplaced">Ask us about {found.untold} too. They may count as Pepsi products.</p>}
                   {found.lost.length > 0 && <p className="pg-unplaced">Also in your question: {found.lost.join(", ").replace(/[.,;!?\s]+$/, "")}.</p>}
                   {asking && (
@@ -498,7 +529,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                       {found.several ? "Ask about all of this" : "Ask us"}
                     </button>
                   )}
-                  {hits.length > 0 && <Rows items={hits.map((h) => h.item)} onAsk={ask} found />}
+                  {hits.length > 0 && <Rows items={hits.map((h) => h.item)} onAsk={ask} found once={once} />}
                   {elsewhere.length > 0 && (
                     <p className="pg-also">
                       {hits.length > 0 ? "Also under " : "See "}
@@ -519,7 +550,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               {!doubt && beside.length > 0 && (
                 <div className="pg-instead">
                   <h3>{found.unsure ? "“Sugar-free” or “Zero” in the name" : "Not the same, but close"}</h3>
-                  {hits.length === 0 && <p className="pg-past">{pastOrders(beside.map((h) => h.item))}</p>}
+                  {hits.length === 0 && <p className="pg-past">{IN_NOW}</p>}
                   <Rows items={beside.map((h) => h.item)} onAsk={ask} found />
                 </div>
               )}
@@ -537,11 +568,11 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                   <div className="pg-wrap pg-group-pair">
                     <section aria-labelledby="pg-g-local">
                       <GroupWords id="pg-g-local" title={g.title} note={g.note} />
-                      <Rows items={drinks} onAsk={ask} dark />
+                      <Rows items={drinks} onAsk={ask} dark once />
                     </section>
                     <section aria-labelledby="pg-g-water">
-                      <GroupWords id="pg-g-water" title="Water and ice" />
-                      <Rows items={water} onAsk={ask} dark />
+                      <GroupWords id="pg-g-water" title="Water and ice" note="Brands and sizes on request." />
+                      <Rows items={water} onAsk={ask} dark once />
                     </section>
                   </div>
                 </div>
@@ -552,7 +583,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                 {behind && <Blocks />}
                 <div className="pg-wrap">
                   <GroupWords id={`pg-g-${g.id}`} title={g.title} note={g.note} />
-                  <Rows items={items} onAsk={ask} dark={behind} />
+                  <Rows items={items} onAsk={ask} dark={behind} once />
                 </div>
               </section>
             );
@@ -560,7 +591,6 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
         {(listed || dated) && (
           <div className="pg-run-note">
             <p className="pg-wrap pg-drawn">
-              {listed && "This list comes from past orders, local launches and Guam Product Seal listings. "}
               Dates marked &ldquo;Ordered in&rdquo; come from public federal orders.
             </p>
           </div>

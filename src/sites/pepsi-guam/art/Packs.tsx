@@ -65,10 +65,9 @@ function RoundDefs({ id }: { id: string }) {
       <linearGradient id={`${id}round`} x1="0" x2="1">
         <stop offset="0" stopColor="#000" stopOpacity="0.66" />
         <stop offset="0.07" stopColor="#000" stopOpacity="0.26" />
-        <stop offset="0.14" stopColor="#fff" stopOpacity="0.06" />
-        <stop offset="0.19" stopColor="#fff" stopOpacity="0.6" />
-        <stop offset="0.25" stopColor="#fff" stopOpacity="0.46" />
-        <stop offset="0.33" stopColor="#fff" stopOpacity="0.06" />
+        <stop offset="0.14" stopColor="#fff" stopOpacity="0.02" />
+        <stop offset="0.22" stopColor="#fff" stopOpacity="0.14" />
+        <stop offset="0.34" stopColor="#fff" stopOpacity="0.04" />
         <stop offset="0.56" stopColor="#000" stopOpacity="0" />
         <stop offset="0.83" stopColor="#000" stopOpacity="0.46" />
         <stop offset="0.93" stopColor="#000" stopOpacity="0.26" />
@@ -81,6 +80,15 @@ function RoundDefs({ id }: { id: string }) {
         <stop offset="0.14" stopColor="#fff" stopOpacity="0.85" />
         <stop offset="0.6" stopColor="#fff" stopOpacity="0.4" />
         <stop offset="1" stopColor="#fff" stopOpacity="0" />
+      </linearGradient>
+      {/* The same light down the side of a can, which goes out behind the name */}
+      <linearGradient id={`${id}side-light`} x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stopColor="#fff" stopOpacity="0.5" />
+        <stop offset="0.1" stopColor="#fff" stopOpacity="0.85" />
+        <stop offset="0.2" stopColor="#fff" stopOpacity="0.06" />
+        <stop offset="0.76" stopColor="#fff" stopOpacity="0.06" />
+        <stop offset="0.88" stopColor="#fff" stopOpacity="0.55" />
+        <stop offset="1" stopColor="#fff" stopOpacity="0.1" />
       </linearGradient>
       <linearGradient id={`${id}bead`} x1="0" x2="0" y1="0" y2="1">
         <stop offset="0" stopColor="#fff" stopOpacity="0.36" />
@@ -326,7 +334,7 @@ function CanArt({ id, label, turn = 0 }: { id: string; label: Label; turn?: numb
       </g>
       <path d={SIDE} fill={`url(#${id}round)`} />
       <path d={SIDE} fill={`url(#${id}mist)`} />
-      <path d="M25 66Q26 58 32 59L42 61V196Q35 206 25 196Z" fill={`url(#${id}window)`} />
+      <path d="M25 66Q26 58 32 59L42 61V196Q35 206 25 196Z" fill={`url(#${id}side-light)`} />
       <path d="M125 62L130 61V188L125 190Z" fill={`url(#${id}window)`} opacity="0.7" />
       {/* Neck: in from the side to the rim, brightest across its shoulder */}
       <path d="M23 15C23 30 10 31 10 46Q75 60 140 46C140 31 127 30 127 15Q75 27 23 15Z" fill={`url(#${id}can)`} />
@@ -371,7 +379,7 @@ function Defs({ id, kind, label }: { id: string; kind: Kind; label: Label }) {
 }
 
 const MIDDLE = { bottle: 308, can: 128 };
-const WIDE = { bottle: 116, can: 124 };
+const WIDE = { bottle: 114, can: 114 };
 /** Where a name is, the water keeps off it, so it can be read. */
 const readable = (kind: Kind) => (y: number) => Math.abs(y - (kind === "bottle" ? 306 : 130)) > (kind === "bottle" ? 38 : 42);
 

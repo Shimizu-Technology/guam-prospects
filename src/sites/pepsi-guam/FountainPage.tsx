@@ -5,7 +5,7 @@ import { LIQUIDS } from "./art/liquids";
 import { Valve } from "./art/Valve";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
-import { DRINKS, EQUIPMENT, product, whenOrdered } from "./data";
+import { DRINKS, EQUIPMENT, product } from "./data";
 import type { AskRequest } from "./index";
 import { Plate } from "./Plate";
 import { useArrowKeys } from "./useArrowKeys";
@@ -112,7 +112,7 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
         </div>
         <div className="pg-run-note">
           <p className="pg-wrap pg-drawn">
-            These come from past orders, so ask what&rsquo;s in now. <span className="pg-whole">The boxes, hoses and tank are drawings.</span>
+            These come from past orders, so ask what&rsquo;s in now.
           </p>
         </div>
       </div>
@@ -125,28 +125,28 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
             <h2 className="pg-title">CO2 for the fountain.</h2>
             <AskButton item={product("co2")} onAsk={onAsk} words="Ask about CO2" />
           </div>
-          <div>
+          <div className="pg-need-too">
             <h2 className="pg-title">Ask about these too.</h2>
             <ul className="pg-need-more">
               {["orange-lemon-lime-base", "7up-loose"].map(product).map((more) => (
                 <li key={more.id}>
-                  <button type="button" onClick={() => onAsk(more)}>
-                    {more.name}
-                  </button>
-                  <small>
-                    {whenOrdered(more)[0]}
-                    {more.id === "7up-loose" && ". Ask whether it comes for the fountain."}
-                  </small>
+                  <p>
+                    <strong>{more.name}</strong>
+                    {more.id === "7up-loose" && <small>Ask whether it comes for the fountain.</small>}
+                  </p>
+                  <AskButton item={more} onAsk={onAsk} line />
                 </li>
               ))}
             </ul>
           </div>
           <div className="pg-need-machine">
             <h2 className="pg-title">Putting in a machine?</h2>
-            <p>Tell us what you have in mind and what you&rsquo;d like to pour.</p>
-            <button type="button" className="pg-btn pg-btn-line" onClick={() => onAskAbout(EQUIPMENT)}>
-              Ask about a fountain
-            </button>
+            <div>
+              <p>Tell us what you have in mind and what you&rsquo;d like to pour.</p>
+              <button type="button" className="pg-btn pg-btn-line" onClick={() => onAskAbout(EQUIPMENT)}>
+                Ask about a fountain
+              </button>
+            </div>
           </div>
         </div>
       </section>

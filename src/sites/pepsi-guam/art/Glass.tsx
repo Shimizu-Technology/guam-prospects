@@ -162,7 +162,8 @@ export function Glass({
       const x = CX + (rand() * 2 - 1) * (half(y) - WALL - 10);
       return { x: r1(x), y: r1(y), r: r1(1.1 + rand() ** 3 * 4.4) };
     });
-    const beads = Array.from({ length: lite ? 16 : 78 }, () => {
+    // On a still drink they read as fizz, so its glass stays dry.
+    const beads = Array.from({ length: liquid.fizz === 0 ? 0 : lite ? 16 : 78 }, () => {
       const y = lerp(LEVEL + 14, HEEL_Y + 6, rand() ** 0.85);
       // Water gathers toward the sides, where the glass turns away.
       const side = rand() < 0.5 ? -1 : 1;

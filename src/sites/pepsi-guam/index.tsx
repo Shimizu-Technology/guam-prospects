@@ -7,6 +7,7 @@ import { HarmonPage } from "./HarmonPage";
 import { HomePage } from "./HomePage";
 import { SiteFrame } from "./Layout";
 import { RangePage } from "./RangePage";
+import { missing } from "./missing";
 import { ASK_CONTACT, type Product } from "./data";
 import { requestFor } from "./ask";
 import "./theme.css";
@@ -104,6 +105,7 @@ export default function PepsiGuamSite() {
           ref={sheet}
           style={{ display: "contents" }}
           onSubmitCapture={look}
+          {...missing}
           onClickCapture={(e) => {
             // Done ends this question, so the next one starts clean.
             if (opened.current && (e.target as Element).closest("button")?.textContent === "Done") {

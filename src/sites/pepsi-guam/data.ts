@@ -43,6 +43,8 @@ export interface Product {
   sugarFree?: boolean;
   /** We can't say it's current: last ordered in 2025 or before. */
   older?: boolean;
+  /** Rows that stand together under one name, and what this one is called there. */
+  row?: { name: string; line: string };
   /** Listed under "Water and ice". */
   apart?: boolean;
   /** Found by searching, but not in the list. */
@@ -53,6 +55,8 @@ export interface Product {
   last?: number;
   /** The month of the last one, for an older row that is still on the list. */
   ordered?: string;
+  /** Say that month on the row, where it changes what a buyer would do. The rest are covered by the line over the list. */
+  dated?: boolean;
   question: string;
   /** The name in the middle of a sentence, for "We'd like 10 cases of ___". */
   says: string;
@@ -60,7 +64,7 @@ export interface Product {
   many?: boolean;
 }
 
-type Extra = Partial<Pick<Product, "older" | "sugarFree" | "ordered">> & { ask?: string };
+type Extra = Partial<Pick<Product, "older" | "sugarFree" | "ordered" | "dated">> & { ask?: string };
 
 function cooler(id: string, name: string, form: "can" | "bottle", label: LabelName, extra: Extra & { detail?: string; one?: string } = {}): Product {
   const { detail, one = "a box of 24", ...rest } = extra;
@@ -124,7 +128,7 @@ export const PRODUCTS: Product[] = [
   cooler("aw-root-beer-20oz", "A&W Root Beer", "bottle", "aw"),
   cooler("aw-root-beer-cans", "A&W Root Beer", "can", "aw", LOOSE),
   cooler("dew-cans", "Mountain Dew", "can", "dew", { older: true, ordered: "September 2025" }),
-  cooler("diet-dr-pepper-cans", "Diet Dr Pepper", "can", "dietDrPepper", { older: true, ordered: "March 2026", sugarFree: true, detail: "12 oz cans, two 12-packs", one: "a box of two 12-packs of" }),
+  cooler("diet-dr-pepper-cans", "Diet Dr Pepper", "can", "dietDrPepper", { older: true, ordered: "March 2026", dated: true, sugarFree: true, detail: "12 oz cans, two 12-packs", one: "a box of two 12-packs of" }),
   cooler("7up-cans", "7UP", "can", "sevenUp", { older: true, ordered: "July 2025", detail: "12 oz cans, 24 per case", one: "a case of 24" }),
   // Another order says "7 UP, lemon-lime" and never how it comes.
   loose({ id: "7up-loose", name: "7UP", detail: WHICH_SIZES, group: "cans", art: "glass", liquid: "lemonLime", older: true, ordered: "August 2025", ask: "how does it come" }),
@@ -177,9 +181,9 @@ export const PRODUCTS: Product[] = [
   },
   loose({ id: "chamorro-punch", name: "Chamorro Punch", detail: WHICH_SIZES, seal: SEAL, group: "local", art: "glass", liquid: "punch", vessel: "low", ask: SIZES }),
   loose({ id: "chamorro-cha", name: "Chamorro Cha Lemon Tea", detail: "Launched in 2015", group: "local", art: "glass", liquid: "tea", vessel: "tea", older: true, ask: SIZES }),
-  sealed("sealed-water", "Locally bottled water", "Guam Product Seal, January and March 2026", "water", { vessel: "water", apart: true, seal: undefined }),
-  loose({ id: "drinking-water", name: "Drinking water", detail: BRANDS_TOO, group: "local", art: "glass", liquid: "water", vessel: "jug", apart: true, says: "drinking water", ask: "which brand is it, which sizes does it come in" }),
-  loose({ id: "hanom-water", name: "Hanom water", detail: WHICH_SIZES, group: "local", art: "glass", liquid: "water", vessel: "tumbler", apart: true, older: true, ordered: "June 2025", ask: SIZES }),
+  sealed("sealed-water", "Locally bottled water", "Guam Product Seal, January and March 2026", "water", { vessel: "water", apart: true, seal: undefined, row: { name: "Water", line: "Locally bottled" } }),
+  loose({ id: "drinking-water", name: "Drinking water", detail: BRANDS_TOO, group: "local", art: "glass", liquid: "water", vessel: "jug", apart: true, row: { name: "Water", line: "Other brands" }, says: "drinking water", ask: "which brand is it, which sizes does it come in" }),
+  loose({ id: "hanom-water", name: "Hanom water", detail: WHICH_SIZES, group: "local", art: "glass", liquid: "water", vessel: "tumbler", apart: true, row: { name: "Water", line: "Hanom" }, older: true, ordered: "June 2025", dated: true, ask: SIZES }),
   loose({ id: "ice", name: "Packaged ice", detail: "Guam Product Seal, January 2026. Bag sizes on request.", group: "local", art: "ice", apart: true, says: "packaged ice", ask: "which bag sizes does it come in" }),
   sealed("sealed-tea", "Locally bottled or packaged tea", BRANDS_TOO, "tea", { vessel: "tea", searchOnly: true }),
   sealed("sealed-soda", "Locally bottled or packaged soft drinks", BRANDS_TOO, "cola", {
@@ -252,9 +256,9 @@ export const DRINKS: Drink[] = [
 /** In the order they stand on the page, from the cooler out front to the wall in back. */
 export const GROUPS: { id: Group; label: string; title: string; note?: string }[] = [
   { id: "cans", label: "Cans & bottles", title: "Cans and bottles" },
-  { id: "more", label: "Gatorade & more", title: "Gatorade and more" },
-  { id: "local", label: "Local & ice", title: "Local drinks", note: "Chamorro Punch is on our March 2026 Guam Product Seal listing." },
-  { id: "fountain", label: "Fountain & CO2", title: "For the fountain" },
+  { id: "more", label: "Gatorade & more", title: "Gatorade and more", note: "Pack sizes on request." },
+  { id: "local", label: "Local & ice", title: "Local drinks", note: "Chamorro Punch is on our March 2026 Guam Product Seal listing. Sizes on request." },
+  { id: "fountain", label: "Fountain & CO2", title: "For the fountain", note: "Ask us how the bases and the CO2 come." },
 ];
 
 /** The pack said first and large, the count after it: "20 oz bottles" then "24 per box". */
@@ -267,22 +271,21 @@ export function packOf(item: Product): { size: string; count?: string } {
 /** What an Ask button says it is about, so two buttons on one row never sound the same. */
 export const spoken = (item: Product) => (item.id === "7up-loose" ? "7UP in other sizes" : item.pack?.form === "syrup" || item.id === "gatorade-2025" ? `${item.name} ${item.detail}` : item.pack ? item.says : item.name);
 
-/** Said wherever a list or a pack is shown. What only a listing or a launch names isn't an order, so one of those leaves the words out for all. */
-export const pastOrders = (items: Product[]) => (items.some((item) => item.group === "local" && !["drinking-water", "hanom-water"].includes(item.id)) ? "Ask what’s in now." : "Past orders. Ask what’s in now.");
+/** A row's own words without "Sizes on request", for a list that says so once, over all of them. */
+export const saidOnce = (words: string) => words.replace(/(?:^|(?<=\.) )[^.]*on request\.?$/, "").replace(/\.$/, "");
 
 /** "Ask if it's in", for what we can't say is current. */
 export const askIfIn = (item: Product) => (!item.older ? undefined : item.many && !item.pack ? "Ask if they’re in" : "Ask if it’s in");
 
 /**
- * Under an older row: when it was ordered. The line over the list already says to ask what's in now, so it is
- * said again only where a row stands for one order, or for something years back.
+ * Under a row where the date changes what a buyer would do: one order of it, or years since the last. The line over
+ * the list already says to ask what's in stock, so the everyday rows leave it at that.
  */
 export const whenOrdered = (item: Product): string[] => {
-  const when = item.last ?? item.ordered;
+  const when = item.last ?? (item.dated ? item.ordered : undefined);
   const ask = askIfIn(item);
-  if (!ask) return [];
-  if (!when) return [ask];
-  return [`Ordered in ${when}`.replace(/ (?=20\d\d$)/, "\u00a0"), ...(item.last || item.id === "diet-dr-pepper-cans" ? [ask] : [])];
+  if (!ask || (item.ordered && !when)) return [];
+  return when ? [`Ordered in ${when}`.replace(/ (?=20\d\d$)/, "\u00a0"), ask] : [ask];
 };
 
 /** For someone who needs the machine as well as what runs through it. */

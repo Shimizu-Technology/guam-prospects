@@ -8,7 +8,7 @@ import { Bay } from "./art/Packs";
 import { Vessel } from "./art/Vessel";
 import { askIfIn, BUSINESS, packOf, product } from "./data";
 import { LABELS } from "./art/labels";
-import { useWide } from "./useWide";
+import { useWide, useWidest } from "./useWide";
 
 /** What stands on the shelf, left to right. */
 const BAYS: { id: string; kind: "bottle" | "can" }[] = [
@@ -24,7 +24,9 @@ const UNPACKED = ["gatorade", "baja-blast", "brisk-raspberry", "tropicana-punch"
 
 /** One lit shelf of a store cooler, with a tag in the strip under each drink. */
 function CoolerShelf({ onAsk }: { onAsk: Ask }) {
-  const across = useWide() ? 2 : 3;
+  const wide = useWide();
+  // On the widest screens each bay is wider too, so it takes a third one.
+  const across = useWidest() || !wide ? 3 : 2;
   return (
     <section className="pg-cooler" aria-labelledby="pg-cooler-title">
       <div className="pg-wrap pg-cooler-words">
@@ -34,10 +36,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
         <p>This shelf comes from past orders, so ask what&rsquo;s in now. Pepsi, Dr&nbsp;Pepper, A&amp;W, Mountain Dew, 7UP, and Orange and Strawberry Crush have come in cans too.</p>
       </div>
       <ul className="pg-shelfrow">
-        <li className="pg-bay-more" aria-hidden="true">
-          <Bay kind="bottle" label="pepsi" seed={6} across={2} />
-          <div className="pg-edge" />
-        </li>
+        <li className="pg-post" aria-hidden="true" />
         {BAYS.map(({ id, kind }, i) => {
           const item = product(id);
           const { size, count } = packOf(item);
@@ -65,10 +64,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
             </li>
           );
         })}
-        <li className="pg-bay-more" aria-hidden="true">
-          <Bay kind="can" label="hawaiianPunch" seed={17} across={2} />
-          <div className="pg-edge" />
-        </li>
+        <li className="pg-post" aria-hidden="true" />
       </ul>
       <div className="pg-wrap pg-cooler-more">
         <div>
@@ -116,7 +112,7 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
         <div>
           <div className="pg-harmon-words">
             <h2 className="pg-title">Local drinks.</h2>
-            <p>Soft drinks, Chamorro Punch, tea and water, bottled or packaged on Guam. They&rsquo;re on our March 2026 Guam Product Seal listing.</p>
+            <p>Chamorro Punch is on our March 2026 Guam Product Seal listing, along with locally bottled or packaged soft drinks, tea and water. It doesn&rsquo;t say which tea.</p>
           </div>
           <ul className="pg-glasses">
             <OnShelf id="chamorro-punch" seed={3} say="Sizes on request." onAsk={onAsk} />

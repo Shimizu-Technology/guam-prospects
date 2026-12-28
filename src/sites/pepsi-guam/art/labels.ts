@@ -29,7 +29,7 @@ export const LABELS = {
   orangeCrush: { lines: ["Orange", "Crush"], color: "#e5680c", dark: "#a03f02", liquid: "orange", can: "citrus" },
   strawberryCrush: { lines: ["Strawberry", "Crush"], color: "#d9304c", dark: "#93142b", liquid: "punch", can: "slash" },
   hawaiianPunch: { lines: ["Hawaiian", "Punch"], color: "#d8202a", dark: "#8d0d16", liquid: "punch", can: "splash" },
-  briskLemon: { lines: ["Brisk", "Lemon"], color: "#c98a04", dark: "#7d5200", liquid: "tea", can: "lemon" },
+  briskLemon: { lines: ["Brisk", "Lemon"], color: "#9a6100", dark: "#5f3b00", liquid: "tea", can: "lemon" },
   dietPepsi: { lines: ["Diet", "Pepsi"], color: "#5f7086", dark: "#38465a", liquid: "dietCola" },
   wildCherry: { lines: ["Wild", "Cherry"], color: "#8f1a3c", dark: "#560c22", liquid: "cola" },
   codeRed: { lines: ["Code", "Red"], color: "#c41c1c", dark: "#7a0e0e", liquid: "punch" },

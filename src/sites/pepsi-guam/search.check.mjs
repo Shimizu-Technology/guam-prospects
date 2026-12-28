@@ -205,7 +205,7 @@ for (const [word, name] of Object.entries({ ...RULED, "root beer": "Root Beer", 
 }
 for (const typed of ["no diet", "not diet", "no diet or pepsi", "no zero drinks", "gatorade, no diet"]) for (const h of check(typed).hits) if (/diet|zero|sugar-free/i.test(`${h.item.name} ${h.item.detail}`)) fail(typed, `offers what they ruled out: ${h.item.name}`);
 /** No record says what color a drink is, so we never say one is left out. "Cool Blue" is a name. */
-for (const color of ["blue", "red", "green", "yellow", "purple"]) for (const typed of [`no ${color}`, `no ${color} drinks`, `gatorade no ${color}`, `gatorade not ${color}`, `anything but ${color}`, `gatorade, hold the ${color}`, `no pepsi or ${color}`]) if (check(typed).why !== "color") fail(typed, `guesses which drinks are that color: ${rows(lookUp(typed))}`);
+for (const color of ["blue", "red", "green", "yellow", "purple"]) for (const typed of [`no ${color}`, `no ${color} drinks`, `anything but ${color}`, `no pepsi or ${color}`, ...(color === "blue" ? [] : [`gatorade no ${color}`, `gatorade not ${color}`, `gatorade, hold the ${color}`])]) if (check(typed).why !== "color") fail(typed, `guesses which drinks are that color: ${rows(lookUp(typed))}`);
 
 /** Three at a time, through commas, "and" and "or". Nothing on the list may show, and what they asked for beside it must. */
 const isNamed = (item, word) => new RegExp(`\\b${RULED[word]}\\b`).test(`${item.name} ${item.id.startsWith("gatorade") ? item.detail : ""}`);
@@ -938,6 +938,99 @@ for (const odd of ODD) {
 
 const WHY = ["for our quinceanera", "for a robotics club", "for typhoon season", "for the soccer kids in Dededo", "by Friday morning please", "how much is a case", "do you still carry it", "for my food truck in Tumon", "same as last month", "delivered to our warehouse"];
 for (const p of some) for (const why of WHY) if (check(`${named(p)} ${why}`).doubt) fail(`${named(p)} ${why}`, "holds back an ordinary search");
+
+/* ---------- Exact packs, coolers, store names, and yes and no by drink ---------- */
+
+/** Exactly these rows, in any order, and nothing offered beside them unless `beside` says so. */
+const PEPSI = "pepsi-20oz pepsi-cans pepsi-bib";
+const DOCTOR = "dr-pepper-20oz dr-pepper-cans dr-pepper-bib";
+const DEW_ROWS = "dew-cans dew-bib";
+const AW = "aw-root-beer-20oz aw-root-beer-cans";
+const TWO_GATORADES = "gatorade gatorade-2025";
+const WATERS = "sealed-water drinking-water hanom-water";
+const NOT_BLUE = "gatorade-fruit-punch gatorade-lemon-lime gatorade-orange gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry gatorade-strawberry-watermelon gatorade-zero";
+const EXACTLY = [
+  // Exact packs only: nothing beside, and nothing near.
+  { is: "dr-pepper-cans", strict: true, typed: ["Dr Pepper cans, no substitutes", "Dr Pepper cans, no substitutions", "Dr Pepper cans, no subs", "Dr Pepper cans, no alternatives", "Dr Pepper cans, exact only", "dr pepper cans exact match only", "Dr Pepper cans no substitutes please", "no substitutes: Dr Pepper cans", "Dr Pepper cans. No alternatives please.", "dr pepper cans (no subs)", "Dr Pepper cans - no swaps", "Dr Pepper cans, please do not substitute", "dr pepper cans, don't sub", "Dr Pepper cans, no replacements", "dr pepper cans without substitutions", "exact match only, dr pepper cans"] },
+  { is: "", strict: true, differs: "No 2-liter Pepsi on this list.", typed: ["Pepsi 2L no substitutes", "Pepsi 2L, no alternatives", "pepsi 2 liter, exact only", "2 liter pepsi no subs", "no substitutions, pepsi 2L", "Pepsi 2 L, do not substitute", "pepsi 2 liter exact match only please", "Pepsi 2-liter, no swaps"] },
+  { is: "pepsi-cans", strict: true, typed: ["pepsi cans no swaps please", "2 cases pepsi cans, no alternatives", "pepsi cans, exact items only", "pepsi 12 oz cans, no subs at all"] },
+  { is: "pepsi-cans mug-bib", strict: true, typed: ["pepsi cans and mug, no substitutes", "pepsi cans, mug syrup. no subs"] },
+  { is: "mug-bib", strict: true, typed: ["pepsi 2L and mug syrup, no substitutes", "mug syrup, pepsi 2 liter, no alternatives please"] },
+  // Each pack belongs to its own drink.
+  { is: "pepsi-cans dr-pepper-20oz", typed: ["Pepsi cans, not bottles, and Dr Pepper bottles, not cans", "pepsi cans not bottles and dr pepper bottles not cans", "pepsi in cans not bottles, dr pepper in bottles not cans", "Pepsi cans, no bottles, Dr Pepper bottles, no cans", "Dr Pepper bottles, not cans, and Pepsi cans, not bottles", "Pepsi 12 oz cans, not bottles; Dr Pepper 20 oz bottles, not cans", "pepsi cans (not bottles), dr pepper bottles (not cans)", "2 cs pepsi cans not bottles, 3 cs dr pepper bottles not cans", "Pepsi cans, not bottles. Dr Pepper bottles, not cans."] },
+  { is: "pepsi-20oz aw-root-beer-cans", typed: ["pepsi bottles, not cans, and a&w cans, not bottles"] },
+  { is: "dew-bib aw-root-beer-20oz", typed: ["dew syrup, not cans, a&w bottles, not cans"] },
+  // "Just cans" covers the whole order.
+  { is: "pepsi-cans dew-cans dr-pepper-cans", beside: "diet-dr-pepper-cans", typed: ["no bottles please just cans, pepsi dew and dr pepper", "no bottles please, just cans: pepsi, dew and dr pepper", "no bottles just cans pepsi, dew, dr pepper", "no bottles, cans only, pepsi, dew, dr pepper", "pepsi, dew and dr pepper cans, no bottles", "just cans no bottles, pepsi dew and dr pepper", "no bottles pls only cans. pepsi, dew, dr pepper", "no bottles, only cans for pepsi, dew and dr pepper"] },
+  { is: "pepsi-cans dew-cans", typed: ["no bottles, cans only pepsi, dew", "no bottles just cans, pepsi and dew", "no syrup just cans, pepsi and dew", "no bottles, cans only: 2 pepsi, 3 dew"] },
+  { is: "pepsi-20oz dr-pepper-20oz", typed: ["no cans just bottles, pepsi and dr pepper", "no cans, bottles only: pepsi, dr pepper", "no cans please just bottles pepsi and dr pepper"] },
+  // Water is named, so it's shown.
+  { is: `${WATERS} ${TWO_GATORADES}`, typed: ["no sodas just water and gatorade", "no soda just water and gatorade", "no sodas, just water and gatorade", "no soda only gatorade and water", "no sodas please, just gatorade and water", "no pop just water and gatorade", "no soft drinks just water and gatorade", "no more soda, just water and gatorade"] },
+  { is: `${WATERS} brisk-lemon-cans brisk-raspberry chamorro-cha`, typed: ["no soda just water and tea", "no sodas, just tea and water", "no soda only water and tea"] },
+  { is: `ice ${WATERS}`, typed: ["no soda just water and ice", "no sodas only ice and water"] },
+  // A store's name isn't a no.
+  { is: "pepsi-cans", typed: ["10 cases pepsi cans deliver to Pay-Less Supermarkets Maite", "10 cases pepsi cans deliver to Pay-Less Maite", "pepsi cans for payless", "pepsi cans for Pay-Less Supermarket", "Pay-Less Markets needs pepsi cans", "deliver pepsi cans to pay-less mangilao", "pepsi cans, circle k harmon", "circle k needs pepsi cans", "Circle K Tumon: pepsi cans", "pepsi cans for circle k"] },
+  { is: "pepsi-20oz", typed: ["circle k tamuning pepsi 20 oz", "pepsi 20 oz for Circle K Dededo", "Hi this is Circle K, need pepsi 20 oz", "pepsi 20 oz deliver to No Ka Oi Grill"] },
+  { is: "pepsi-bib", typed: ["Never Forget cafe needs 2 pepsi bib", "Never Forget Cafe needs 2 pepsi bib", "never forget cafe needs 2 pepsi bib", "Nothing Fancy Diner wants 2 pepsi bib", "Less Is More Cafe is ordering 2 pepsi bib", "2 pepsi bib deliver to Never Forget Cafe", "2 pepsi bib for No Name Bar", "Last Stop Grill needs 2 pepsi bib", "Drop Zone Cafe needs 2 pepsi bib", "2 pepsi bib to Never Forget Cafe please"] },
+  // Still a no, whatever comes after it.
+  { out: "Mug", typed: ["No Mug, Joe's Cafe needs pepsi", "no mug for the cafe, pepsi please", "Joe's Cafe needs pepsi, no mug", "never mug, pepsi", "No One Needs Mug, pepsi please", "nobody needs mug, send pepsi", "Pay-Less needs pepsi, no mug", "circle k: pepsi, not mug"] },
+  // Get rid of, and swaps.
+  { is: `${PEPSI} ${TWO_GATORADES}`, without: "Mountain Dew", typed: ["get rid of the mtn dew, add pepsi and gatorade", "get rid of mountain dew, add pepsi and gatorade", "please get rid of the dew and add pepsi and gatorade", "getting rid of the mountain dew, need pepsi and gatorade", "Get rid of the mtn dew. Add pepsi and gatorade.", "remove the mtn dew, add pepsi and gatorade", "get rid of the mountain dew, send pepsi and gatorade", "add pepsi and gatorade, get rid of the mtn dew"] },
+  { is: AW, without: "7UP", typed: ["7up isn't moving, swap it for a&w", "7up is not selling, swap it for a&w", "the 7up isn't selling, replace it with a&w", "7up isnt moving so switch it to a&w"] },
+  { is: PEPSI, without: "Mug", typed: ["pepsi instead of mug", "instead of mug, pepsi", "instead of mug can we get pepsi", "swap mug for pepsi", "replace mug with pepsi", "no mug, pepsi instead", "no mug; pepsi instead please", "switch from mug to pepsi", "no more mug, pepsi instead", "mug next month, pepsi now", "pepsi, mug not till friday", "pepsi, mug not until next week", "I'm good on mug, just the pepsi", "pepsi only, the kids wont drink mug", "pepsi please, customers don't buy mug", "pepsi, nobody drinks mug", "get rid of the mug, add pepsi"] },
+  // Yes and no, drink by drink.
+  { is: PEPSI, without: "Mug", typed: ["mug(no) pepsi(yes)", "mug: no pepsi: yes", "mug=no pepsi=yes", "mug no pepsi yes", "mug: no, pepsi: yes", "pepsi: yes, mug: no", "pepsi yes mug no", "Mug - no\nPepsi - yes", "mug (no), pepsi (yes)"] },
+  { is: `${PEPSI} ${DEW_ROWS}`, without: "Mug", beside: "baja-blast", typed: ["w/o mug: pepsi 2, dew 2", "no mug: pepsi, dew", "without mug: pepsi and dew", "pepsi: yes, mug: no, dew: yes"] },
+  // For the cooler.
+  { is: "14 rows", typed: ["cooler drinks", "vending machine drinks", "drinks for the cooler", "drinks for our cooler", "sodas for the vending machine", "need drinks for our vending machine", "drinks for the fridge", "cooler sodas", "stock our cooler with drinks", "looking for cooler drinks"] },
+  { is: `pepsi-20oz pepsi-cans dr-pepper-20oz dr-pepper-cans ${AW} orange-crush-cans`, beside: "diet-dr-pepper-cans", typed: ["want to stock our cooler with Pepsi, Dr Pepper, A&W, and Orange Crush", "need to stock the cooler with pepsi, dr pepper, a&w and orange crush", "cooler drinks: pepsi, dr pepper, a&w, orange crush", "pepsi, dr pepper, a&w and orange crush for our cooler", "fill our vending machine with pepsi, dr pepper, a&w, orange crush", "for the cooler: pepsi, dr pepper, a&w, orange crush", "restock our cooler: pepsi, dr pepper, a&w, orange crush", "vending machine: pepsi, dr pepper, a&w, orange crush", "drinks for the cooler: pepsi, dr pepper, a&w, orange crush"] },
+  { is: "pepsi-20oz pepsi-cans", typed: ["pepsi for the cooler", "pepsi for our vending machine", "pepsi to go in the fridge", "stocking our cooler with pepsi"] },
+  { is: "14 rows", without: "Gatorade", typed: ["cooler drinks, no gatorade", "cooler drinks but no gatorade", "cooler drinks except gatorade", "vending drinks, no gatorade"] },
+  { is: "13 rows", without: "diet and sugar-free drinks", typed: ["vending drinks but nothing diet", "cooler drinks, nothing diet", "drinks for the cooler but no diet"] },
+  // The one that comes by the 12-pack is the diet one.
+  { is: "dr-pepper-cans diet-dr-pepper-cans", ordered: true, near: true, typed: ["dr pepper 12 pack", "dr pepper 12-pack", "dr pepper 12pk", "12 pack dr pepper", "12 pack of dr pepper", "Dr. Pepper 12 packs", "dr pepper cans 12 pack", "a 12 pack of dr pepper", "dr pepper twelve pack"] },
+  { is: "diet-dr-pepper-cans", typed: ["diet dr pepper 12 pack", "diet dr pepper two 12-packs"] },
+  // No blue Gatorade: the two named blue go, and we say we can't tell about the rest.
+  { is: NOT_BLUE, untold: "colors", without: "Cool Blue and Fierce Blue Cherry", typed: ["gatorade no blue", "gatorade not blue", "gatorade any flavor but blue", "any flavor but blue", "gatorade, no blue", "gatorade, not the blue", "gatorade but not blue", "gatorade except blue", "gatorade without the blue ones", "gatorade, hold the blue", "gatorade, any flavor except blue", "gatorade every flavor but blue", "no blue gatorade, any other flavor", "gatorade no blue please"] },
+  // Spelled wrong.
+  { is: "hawaiian-punch-cans", typed: ["hawian punch", "hawain punch", "hawaian punch", "hawiian punch", "hawaiin punch", "hawayan punch", "2 cases hawian punch", "Hawian Punch cans", "hawiaan punch"] },
+  { is: "baja-blast", typed: ["bajablast", "baja-blast", "bahja blast", "BajaBlast", "mtn dew bajablast"] },
+  { is: "wild-cherry", beside: "pepsi-bib", typed: ["cheery pepsi", "chery pepsi", "cherrie pepsi", "cherry pepsi"] },
+  // The "no" is one drink, and the list after it is the order.
+  { is: `${TWO_GATORADES} ${PEPSI}`, without: "Crush", typed: ["no crush: gatorade, pepsi", "no crush: gatorade and pepsi", "without crush: gatorade, pepsi", "skip the crush: gatorade, pepsi"] },
+  { is: "brisk-lemon-cans brisk-raspberry chamorro-cha", untold: "sweet", typed: ["iced tea unsweetened", "unsweetened iced tea", "unsweet tea", "tea, unsweetened", "iced tea, not sweetened", "unsweetened tea", "un-sweetened iced tea", "ice tea unsweet"] },
+  { is: DOCTOR, without: "Pepsi", typed: ["dr pepper only, the kids wont drink pepsi", "dr pepper only, the kids won't drink pepsi", "dr pepper only, my kids don't like pepsi", "dr pepper only, customers dont buy pepsi", "dr pepper only because the kids wont drink pepsi", "just dr pepper, the kids won't drink pepsi", "dr pepper only. They don't drink pepsi.", "dr pepper only, kids hate pepsi"] },
+  { is: PEPSI, without: "Mug", typed: ["take mug off, put pepsi on", "take the mug off and put pepsi on", "put pepsi on, take mug off", "take mug off, put pepsi on please"] },
+  { is: "pepsi-cans dr-pepper-cans", beside: "diet-dr-pepper-cans", typed: ["get rid of all the syrup, cans only from now on: pepsi, dr pepper", "remove the syrup, cans only: pepsi, dr pepper", "no syrup, only cans from now on: pepsi, dr pepper"] },
+  // What was left out, by the name on the list.
+  { without: "Mountain Dew", typed: ["no mtn dew", "no mtn due", "no mountain due", "no mountain dew", "no mt dew", "no dew", "dont want mtn dew", "everything but mtn due", "skip the mountain due"] },
+  { without: "Mountain Dew and A&W", typed: ["dont want mountain due or a&w", "no mtn dew or a&w", "no mtn due or a&w", "no mountain dew or a&w", "no mountain due or a & w", "everything except mtn dew and a&w"] },
+  { without: "Dr Pepper", typed: ["no dr peper", "no dr. pepper", "no doctor pepper", "no dr peppr"] },
+  // The first words say what it's for.
+  { is: `hawaiian-punch-cans brisk-lemon-cans ice ${WATERS}`, typed: ["need drinks for fiesta this weekend: 5 cases Hawaiian Punch, 3 cases Brisk Lemon, 4 bags ice and water", "need drinks for our fiesta: 5 cases Hawaiian Punch, 3 cases Brisk Lemon, 4 bags ice and water", "drinks for fiesta - 5 cases Hawaiian Punch, 3 cases Brisk Lemon, 4 bags ice and water", "Need drinks for the village fiesta. 5 cases Hawaiian Punch, 3 cases Brisk Lemon, 4 bags ice and water"] },
+  { is: `${PEPSI} mug-bib`, typed: ["drinks for our party, pepsi and mug", "drinks for our party: pepsi and mug", "drinks for our party pepsi and mug", "need drinks for a wedding, pepsi and mug", "sodas for the church fiesta: pepsi, mug", "we need drinks for our office party, pepsi and mug", "drinks for my daughter's birthday, pepsi and mug", "looking for drinks for graduation: pepsi and mug", "beverages for fiesta on saturday, pepsi, mug"] },
+  // Who is asking, who to ask for, and when to call.
+  { is: "pepsi-20oz pepsi-cans", lost: "", typed: ["2 cs pepsi, call before delivery - ask for Joe", "2 cs pepsi, call before delivery", "2 cs pepsi before Friday", "5 cs pepsi. Invoice to Joe's Diner", "circle k tamuning pepsi 2 cs", "2 cs pepsi, no substitutes"] },
+  { is: PEPSI, typed: ["im a private chef need 2 pepsi", "I'm a private chef, need 2 pepsi", "we're a small cafe and need pepsi", "its joe at the grill, need 2 pepsi"] },
+];
+for (const { is, typed, beside = "", strict, differs, without, untold, lost, near, ordered, out } of EXACTLY) for (const text of typed) {
+  const f = check(text);
+  const got = f.hits.length > 12 ? `${f.hits.length} rows` : f.hits.map((h) => h.item.id).join(" ");
+  const sorted = (ids) => ids.split(" ").filter(Boolean).sort().join(" ");
+  if (is !== undefined && (ordered ? got !== is : sorted(got) !== sorted(is))) fail(text, `is ${rows(f)}, and should be ${is || "no rows"}`);
+  if (is !== undefined && !is.endsWith("rows") && sorted(f.beside.map((h) => h.item.id).join(" ")) !== sorted(beside)) fail(text, `offers ${f.beside.map((h) => h.item.id).join(" ") || "nothing"} beside it, and should offer ${beside || "nothing"}`);
+  if (!out && (f.doubt || f.question || (is !== "" && f.unsure))) fail(text, `is held back: ${rows(f)}`);
+  if (strict && (!f.strict || f.near)) fail(text, "offers what is near when they want an exact match");
+  if (differs && f.differs !== differs) fail(text, `says "${f.differs}", and should say "${differs}"`);
+  if (without && f.without !== without) fail(text, `says we left out "${f.without}", and should say "${without}"`);
+  if (untold && f.untoldOf !== untold) fail(text, "doesn't say what we can't tell");
+  if (lost !== undefined && f.lost.join("; ") !== lost) fail(text, `lists "${f.lost.join("; ")}" as not found`);
+  if (!!near !== !!f.near) fail(text, f.near ? "calls an exact match only close" : "doesn't say these are only close");
+  if (out && [...f.hits, ...f.beside].some((h) => h.item.name.startsWith(out))) fail(text, `shows ${out}, which they turned down`);
+}
+/** The cooler itself is for a person, and "no blue dye" is about what's in it. */
+for (const text of ["cooler", "can we get a cooler", "do you rent coolers", "our cooler is broken", "need a new vending machine"]) if (check(text).hits.length > 0) fail(text, `is about the cooler, and shows ${rows(lookUp(text))}`);
+for (const text of ["gatorade no blue dye", "no blue 1", "gatorade without blue food coloring"]) if (check(text).hits.length > 0) fail(text, `is about a dye, and shows ${rows(lookUp(text))}`);
 
 /* ---------- Every search with a written answer ---------- */
 
