@@ -91,7 +91,7 @@ cream cheese |  | Blueberry cream cheese croissant; Cream cheese filled croissan
 butter |  | Butter croissant; Peanut butter cookie |
 cro | *croissants | *croissant doughs |
 crois | *croissants | *croissant doughs |
-bag |  |  |
+bag | *bagels |  |
 chabatta | Sandwich ciabatta square |  |
 mufin | *muffins | *batters |
 cheescake | *cheesecakes |  |
@@ -3076,7 +3076,7 @@ new muffins | *muffins | *batters |
 something new |  |  |
 anything new besides muffins | Plain bagel; Everything bagel … 40 |  |
 tired of muffins |  |  | can’t tell
-new y |  |  |
+new y | New York cheesecake |  |
 yes to blueberry scones, no to chocolate scones | Blueberry scone |  |
 white bread x5 | Classic white round top loaf |  |
 2 cs whte bread | Classic white round top loaf |  |
@@ -3358,3 +3358,14 @@ swap in almond croissants for the butter ones please | Almond filled croissant |
 swap natures own in for wonder | Honey wheat loaf; Butterbread loaf |  |
 swap white bread for wheat | Honey wheat loaf |  |
 we are returning bagels |  | *bagels | asks first
+# Stopped partway through a name, and a no on the pack
+plain b | Plain bagel |  |
+plain bag | Plain bagel |  |
+2 cs blueberry muf | Blueberry muffin | Blueberry muffin batter |
+peanut butter coo | Peanut butter cookie |  |
+blueberry bag | Blueberry bagel |  |
+svenhard | Swedish horns; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw |  |
+swedish horns, no trays please |  |  | can’t tell
+pastries no trays | Almond filled croissant; Chocolate bar croissant … 13 |  |
+donuts no boxes |  |  | can’t tell
+breakfast claws no trays |  | Bear claw danish |

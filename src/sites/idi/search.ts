@@ -28,11 +28,22 @@ export const namesAnother = (typed: string, tapped: string): boolean => {
   }
 };
 
+let partway: ((typed: string, found: Found) => Found | null) | null = null;
+/** What to show between two letters. Null while there's nothing to say yet. */
+export const midway = (typed: string, found: Found): Found | null => {
+  try {
+    return partway?.(typed, found) ?? null;
+  } catch {
+    return null;
+  }
+};
+
 /** Null when it couldn't load. The page then offers to try again, and asking still works. */
 export const loadSearch = (): Promise<Find | null> =>
   import("./find").then(
     (m) => {
       another = m.namesAnother;
+      partway = m.midway;
       return (search = safely(m.find));
     },
     () => null,

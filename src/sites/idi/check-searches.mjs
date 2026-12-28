@@ -22,6 +22,7 @@
  * 20. One thing swapped for another, a yes or no on each item, this week against last week, a "no" about packing, and a bread that isn't here, over every two kinds. `--trios` runs every pair.
  * 21. What they got against what they wanted, a first and a second choice, every flavor against the others of its kind, every item with another brand on it, what only the Le Chef sheet prints, and a line nobody can read. `--trios` runs every pair.
  * 22. Swaps every way round, questions about something they want, a no on something not listed, and one kind out of a refused one. `--swaps` runs every pair.
+ * 23. Every item, brand and group, one letter at a time.
  * `IDI_SHEETS=<folder> … --sheets` reads IDI's seven sheets as text (produce.txt, air.txt and so on) and checks that every food word is printed on its sheet, and that the foods we send to Sales are on none.
  * `--part=2/6` does a sixth of it, so a busy Mac can run six at once.
  * `--write` only rewrites the expected results from the current ones; read the diff before keeping it.
@@ -38,7 +39,7 @@ const { outputFiles } = await build({
   format: "esm",
   write: false,
 });
-const { find, namesAnother, askedDay, comingUp, POSTED, askBread, askSheet, askAnything, headline, BREADS, SHEET_FOODS, SHEETS, sheetById, LOOKS, NO_SHEET, SHEET_SAME, TOPPINGS } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { find, midway, namesAnother, askedDay, comingUp, POSTED, askBread, askSheet, askAnything, headline, BREADS, SHEET_FOODS, SHEETS, sheetById, LOOKS, NO_SHEET, SHEET_SAME, TOPPINGS } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 const failures = { "expected results": [], "printed text": [], "not their words": [], "needs": [], "ruled out": [], "no answer": [], "not a plain search": [] };
 
 /** "green-bean" is two words, printed "Beans, round green". These are typed as one here. */
@@ -1074,6 +1075,17 @@ let precheck = 0;
     const typed = `no ${kind}, just ${one}`;
     const f = find(typed);
     if (f.matches.length === 0 || f.without?.length || both(f).some((x) => !both(find(one)).includes(x))) bad("expected results", typed, f);
+  }
+}
+
+/* 23. Letter by letter: on the way to every item, brand and kind, no step says we couldn't match it or loses the row. */
+{
+  const wholes = [...BREADS.flatMap((b) => [[b.name, [b]], [`${b.brand} ${b.name}`, [b]]]), ...[...new Set(BREADS.map((b) => b.brand))].map((x) => [x, BREADS.filter((b) => b.brand === x)]), ...[...new Set(BREADS.map((b) => b.group))].map((g) => [g, BREADS.filter((b) => b.group === g)])];
+  for (const [name, own] of wholes) for (let i = 1; i <= name.length; i++) {
+    if (!mine()) continue;
+    const typed = name.slice(0, i).toLowerCase();
+    const f = midway(typed);
+    if (!f || f.need || f.unsure || f.other || !own.every((b) => f.matches.includes(b) || f.closest.includes(b))) failures["expected results"].push(`“${typed}” on the way to ${name} → ${f ? headline(f) : "nothing"}`);
   }
 }
 

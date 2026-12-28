@@ -8,7 +8,7 @@ import type { Found, Help } from "../find";
 import { FindBox } from "../FindBox";
 import { DesksFor, PickupLine } from "../Hours";
 import { Page, Strip } from "../parts";
-import { loadSearch, ready, retrySearch, type Find } from "../search";
+import { loadSearch, midway, ready, retrySearch, type Find } from "../search";
 import { Sticker } from "../peel/Sticker";
 
 const lechef = sheetById("lechef") as Sheet;
@@ -235,7 +235,7 @@ function Unsure({ found, open, show }: { found: Found; open: (ask: Ask) => void;
   );
 }
 
-/** Partway through a "no" there's nothing safe to list: the rows before it may be what they're ruling out. */
+/** Partway through a "no" there's nothing safe to list: the rows before it may be what they're ruling out. Other words may only need a few more letters. */
 function Typing({ typed, open }: { typed: string; open: (ask: Ask) => void }) {
   return (
     <>
@@ -375,14 +375,17 @@ export function BreadsPage() {
   const read = useMemo(() => (find && query.trim() ? find(query) : null), [find, query]);
   /** The search whose matches they asked to see. Any other search closes them again. */
   const [shown, setShown] = useState<string | null>(null);
-  /** Halfway through a word nobody knows yet, the rows stay rather than closing and opening on every letter. */
+  /** Between letters the rows are the names those letters begin, and no message says we couldn't match them. */
   const [midWord, setMidWord] = useState(false);
   /** After a "no", nothing is listed until they pause or finish the word. */
   const [holding, setHolding] = useState(false);
   const pause = useRef(0);
   const list = useRef<HTMLDivElement>(null);
-  const found = holding ? null : read;
-  const unsure = found?.unsure !== undefined && shown !== query && !(found.unsure === "last" && midWord);
+  const partly = useMemo(() => (midWord && read ? midway(query, read) : read), [midWord, query, read]);
+  const found = holding ? null : partly;
+  /** Nothing to list yet, and nothing gone wrong either. A search that came with the link says nothing until it's read. */
+  const early = query.trim() !== "" && !failed && !found && (find !== null || query !== params.get("q"));
+  const unsure = found?.unsure !== undefined && shown !== query;
   const top = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const timer = useRef(0);
@@ -425,7 +428,7 @@ export function BreadsPage() {
   };
   const wait = () => {
     window.clearTimeout(pause.current);
-    pause.current = window.setTimeout(finish, 700);
+    pause.current = window.setTimeout(finish, 800);
   };
   const type = (next: string) => {
     typing.current = next !== query;
@@ -435,7 +438,9 @@ export function BreadsPage() {
     // Pasted text is already finished.
     const letter = Math.abs(next.length - query.length) === 1;
     setMidWord(letter);
-    setHolding(letter && find !== null && HALFWAY.test(next));
+    // "But" is also the start of "butter".
+    const now = letter && find !== null && HALFWAY.test(next) ? find(next) : null;
+    setHolding(now !== null && !(/(?:^|\s)but$/i.test(next) && midway(next, now)?.matches.some((b) => /\bbut/i.test(b.name))));
     wait();
     latest.current = next;
     window.clearTimeout(timer.current);
@@ -451,9 +456,10 @@ export function BreadsPage() {
     const name = next.about[0]?.[1];
     if (!words.trim()) return ask(next);
     // This button is gone by the time they come back, so they come back to the box.
-    if (holding) box.current?.focus({ preventScroll: true });
+    if (early) box.current?.focus({ preventScroll: true });
     // Nothing goes on the message that the words in the box, as they are now, wouldn't list.
-    const now = find?.(words);
+    const whole = find?.(words);
+    const now = whole && midWord ? midway(words, whole) : whole;
     const listed = now && (now.unsure ? shown === words && offers(now.offer ?? now, name ?? "") : offers(now, name ?? ""));
     ask(name && listed ? { ...next, typed: words, question: words.trim() } : askAnything(words));
   };
@@ -494,7 +500,7 @@ export function BreadsPage() {
         onPointerUp={wait}
         onPointerCancel={wait}
       >
-        {holding ? (
+        {early ? (
           <Typing typed={query} open={open} />
         ) : found && unsure ? (
           <Unsure found={found} open={open} show={found.offer && show} />

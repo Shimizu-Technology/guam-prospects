@@ -1337,8 +1337,60 @@ function besideNo(typed: string): Found | undefined {
 }
 
 /** The whole search. When a sentence isn't a plain one, it says so instead of guessing, and the page lists nothing until they ask. */
+/** Every word printed on a row and on its group, so "past" is on the way to Pastries. */
+const lettersOf = (text: string) => text.normalize("NFD").toLowerCase().replace(/[\u0300-\u036f'’‘`]/g, "").split(/[^a-z0-9]+/).filter(Boolean);
+const ROW_WORDS = BREADS.map((bread) => ({ bread, words: lettersOf(`${bread.brand} ${bread.name} ${bread.group}`).filter((w) => w !== "and") }));
+const LEADS_IN = /^(?:\d+|cs|cases?|boxes|of|send|want|get|order|me|us|can|could|please|pls|hi|hello)$/;
+/** The rows a name is on its way to: each word is on the row, and the last may be only its beginning. "Plain b", "2 cs blueberry muf". */
+function begins(typed: string): Bread[] {
+  const words = lettersOf(typed).filter((w) => w !== "and");
+  while (words.length > 1 && (LEADS_IN.test(words[0] as string) || FILLER.has(words[0] as string))) words.shift();
+  const last = words.pop();
+  if (!last) return [];
+  return ROW_WORDS.filter((p) => words.every((w) => p.words.some((x) => x === w || single(x) === single(w))) && p.words.some((x) => x.startsWith(last) || single(x) === single(last))).map((p) => p.bread);
+}
+const leavesOut = (typed: string) => NO_WORD.test(typed) || saysNo(typed, NAMES);
+const listing = (typed: string, matches: Bread[]): Found => ({ typed, matches, all: false, clear: true, several: false, closest: [], byName: false, maybe: [], need: false, missed: [] });
+const answered = (f: Found) => !f.need && !f.unsure && !f.other && !f.absent && !f.unlisted && !f.unsaid && !f.notHere && (f.matches.length + f.closest.length > 0 || f.sheet !== undefined || f.sheets !== undefined || f.browse === true || f.help !== undefined);
+/** What to show while they're still typing. Null is neither rows nor a "we couldn't": the page waits. A "no" never gets a guess. */
+export function midway(typed: string, found: Found = find(typed)): Found | null {
+  if (leavesOut(typed)) return answered(found) ? found : null;
+  const begun = begins(typed);
+  if (answered(found)) {
+    // "Everything" is also the start of a bagel.
+    if (found.browse && begun.length > 0) return listing(typed, begun);
+    if (found.browse || found.help || found.sheets) return found;
+    const more = begun.filter((b) => !found.matches.includes(b) && !found.closest.includes(b));
+    // One line above the rows, whatever the letter, and always a way to ask.
+    const matches = found.matches.length > 0 ? found.matches : begun;
+    return { ...found, all: found.all && found.matches.length === 0 && begun.length === 0, clear: matches.length > 0, matches, closest: [...found.closest.filter((b) => !matches.includes(b)), ...more.filter((b) => !matches.includes(b))] };
+  }
+  if (begun.length > 0) return listing(typed, begun);
+  // "2 cs plain bagels, 1 cs blueberry m": the first line stays while they type the next.
+  const [, first, next] = /^(.*(?:[,;\n]|\band\b))\s*(.*)$/is.exec(typed) ?? [];
+  const before = first && find(first.replace(/(?:[,;\s]|\band\b)+$/i, ""));
+  if (before && answered(before)) return { ...before, typed, missed: [], several: true, matches: [...new Set([...before.matches, ...(next ? begins(next) : [])])] };
+  return found.unsure === "last" ? { ...(found.offer ?? found), typed, unsure: undefined } : null;
+}
+const NOT_IN = /\b(?:no|not in|without|w\/o) (?:any |the )?(trays?|boxe?s?|pkgs?|packages?)\b(?! (?:of|on|for|with|around)\b)/i;
+/** "Swedish horns, no trays": a row whose pack is printed that way goes out. The others print no container, so they stay. */
+function unpackedIn(found: Found): Found {
+  const said = NOT_IN.exec(found.typed)?.[1]?.toLowerCase();
+  if (!said || found.need || found.unsure) return found;
+  const way = said.startsWith("tray") ? /\btrays?\b/i : said.startsWith("box") ? /\bbox(?:es)?\b/i : /\b(?:pkgs?|packages?)\b/i;
+  const stays = (b: Bread) => !way.test(`${b.size ?? ""} ${b.pack}`);
+  const [matches, closest] = [found.matches.filter(stays), found.closest.filter(stays)];
+  if (matches.length + closest.length === found.matches.length + found.closest.length) return found;
+  if (matches.length + closest.length === 0) return { ...found, matches, closest, all: false, clear: false, missed: [], maybe: [], need: "order" };
+  return { ...found, matches, closest, all: false, clear: matches.length > 0, without: [...(found.without ?? []), said] };
+}
 export function find(typed: string): Found {
-  return justOneKind(typed) ?? besideNo(typed) ?? readAll(typed);
+  const found = unpackedIn(justOneKind(typed) ?? besideNo(typed) ?? readAll(typed));
+  // "Blueberry bag" is halfway to a bagel. "Ham" alone is ham.
+  const another = found.other !== undefined && !/\w\s+\w/.test(typed.trim());
+  if (found.need === "diet" || answered(found) || another || found.absent || found.unlisted || found.unsaid || found.notHere || leavesOut(typed)) return found;
+  const begun = begins(typed);
+  return begun.length > 0 ? listing(typed, begun) : found;
 }
 function readAll(typed: string): Found {
   // Who's writing and where it goes are never part of the order. "Order from Rota" has no amount, and is about the island.
