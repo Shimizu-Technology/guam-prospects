@@ -82,7 +82,7 @@ function soFar(text: string): Product[] {
 /** The answer to show before they've stopped, or undefined when there is nothing to say yet. */
 export function whileTyping(text: string, found: Found): Found | undefined {
   const now = begun(text, found);
-  const left = now && kept(text, now);
+  const left = now && kept(text, now, true);
   // With every row gone, the line that says so waits like the others.
   return left === now ? now : left?.unsure ? undefined : left;
 }

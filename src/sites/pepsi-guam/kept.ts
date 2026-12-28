@@ -28,13 +28,10 @@ const BRAND = "(?:pepsi|dr\\.? pepper|a&w|mug|mountain dew|dew|7 ?up|crush|gator
  */
 const clearer = (text: string) =>
   text
-    // "If not, Dew" and "Dew if no Pepsi": either one will do.
-    .replace(/\bif (?:there(?:['\u2019]?s| is| are)? |you (?:have|got) )?(?:not|no)\b,?/gi, "or")
-    // "Mug no, Dr Pepper yes", "Dew? No, Pepsi", "the one I don't want. Pepsi please".
-    .replace(/\bno, ?/gi, "; ")
-    .replace(/\b(?:don['\u2019]?t|do not) (?:want|need)(?= ?[.;!?])/gi, "")
-    // "No more Pepsi, need 2 cases": they've run out.
-    .replace(/\bno more ([^,;.!?\n]+)(?=,? (?:please )?(?:need|send|can we get) (?:\d|a |one|two|three|four|five))/gi, "$1")
+    // "Can we get Pepsi, no cans": the first "can" isn't one they want.
+    .replace(/\bcan (?=(?:i|we|you|u)\b)|(?<=\b(?:i|we|you|u)) can\b/gi, "")
+    // "No more Pepsi, send two cases": they've run out.
+    .replace(/\bno more ([^,;.!?\n]+)(?=,? (?:please )?(?:need|send|can we get) (?:one|two|three|four|five|six|ten)\b)/gi, "$1")
     .replace(/\b(remove [^,;.!?\n]+?) from /gi, "$1; ")
     // "Pepsi, Dew, no Dew cans" is about the Dew alone, and "no cans of Pepsi or Dew" is about the cans of both.
     .replace(new RegExp(`\\b(?:no|not|without) (?:the )?(${BRAND}) ${PACK}`, "gi"), (whole, brand: string, at: number, all: string) => ((all.slice(0, at) + all.slice(at + whole.length)).toLowerCase().includes(brand.toLowerCase()) ? "" : whole))
@@ -51,17 +48,17 @@ const clearer = (text: string) =>
     .replace(/\b(?:no|without) [^,;.!?\n]{2,25}? (?:except|other than)(?: for)? /gi, "; just ")
     // An amount starts the next drink: "without Tropicana and 2 7UP". So does an "&" where one joined the drinks before it.
     .replace(/(?: ?,| and| &) (?=\d+ (?!(?:oz|ounces?|gal\w*|liters?|and|or|&)\b))/gi, "; ")
-    .replace(/^([^&+]*\S ([&+]) )([\s\S]*)$/, (_, first: string, mark: string, rest: string) => first + rest.replaceAll(` ${mark} `, "; "));
+    .replace(/^([\s\S]*?\S ([&+]) )([\s\S]*)$/, (_, first: string, mark: string, rest: string) => first + rest.replaceAll(` ${mark} `, "; "));
 
 /** True when the buyer turned down something this row prints. */
-export const refused = (text: string, item: Product) => {
+export const refused = (text: string, item: Product, typing = false) => {
   const said = clearer(text);
-  return printed(item).some((one) => ruledOut(said, one));
+  return printed(item).some((one) => ruledOut(said, one, typing));
 };
 
 /** The last look at an answer, after the search has had its say. It only takes rows away. */
-export function kept(text: string, found: Found): Found {
-  const stays = ({ item }: { item: Product }) => !refused(text, item);
+export function kept(text: string, found: Found, typing = false): Found {
+  const stays = ({ item }: { item: Product }) => !refused(text, item, typing);
   const [hits, beside] = [found.hits.filter(stays), found.beside.filter(stays)];
   if (hits.length === found.hits.length && beside.length === found.beside.length) return found;
   if (hits.length === 0) return { searched: true, exact: false, hits: [], beside: [], several: false, unsure: true, why: "no", lost: [], ask: inTheirWords(text.trim(), "Do you have something that fits, and what would it cost us?") };

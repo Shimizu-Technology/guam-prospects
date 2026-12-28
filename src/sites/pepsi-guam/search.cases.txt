@@ -1808,7 +1808,7 @@ order everything except for the gatorade | = 32 rows
 everything except for gatorade | = 32 rows
 can the pepsi | nothing ? no
 scratch the root beer, I'll go with dr pepper | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
-we can live without pepsi cans | ~ 31 rows
+we can live without pepsi cans | = 33 rows
 hold off on the co2 this month, just the pepsi syrup | ~ pepsi-bib
 mug isn't happening this time | = 33 rows
 gatorade but please not the orange | ~ gatorade-2025 gatorade-cool-blue gatorade-fruit-punch gatorade-lemon-lime gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry gatorade-zero
@@ -4651,3 +4651,11 @@ drinks for the crew: no soda, no tea | ~ hawaiian-punch-cans gatorade gatorade-2
 dew cans x3, baja blast is a no go | ~ dew-cans
 replace our usual mug with a&w, no 20 oz | nothing ? change
 just the local stuff, excluding ice and water | nothing ? no
+why is there no 7up | = 7up-cans 7up-loose
+how come no 7up | = 7up-cans 7up-loose
+how come there's no 7up | = 7up-cans 7up-loose
+can we get pepsi, no cans | ~ pepsi-20oz pepsi-bib
+you can skip the cans, pepsi please | ~ pepsi-20oz pepsi-bib
+can i get dew no bottles | ~ dew-cans dew-bib
+I can take pepsi but no cans | ~ pepsi-20oz pepsi-bib
+no cans can i get pepsi | ~ pepsi-20oz pepsi-bib
