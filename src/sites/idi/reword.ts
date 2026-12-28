@@ -167,7 +167,7 @@ export const orderly = (text: string) =>
 
 /** Two ways an order changes: "hold the bagels, double the croissants" and "muffins next month, bagels now". `names` says whether words are only things on the list. */
 type Names = (words: string) => boolean;
-const LEAD = /^(?:[\s,;.!:–—-]+|(?:and|but|so|then|also|please|pls|can|could|you|we|i|me|us|just|only|send|need|want|give|order|get|bring|for|the|my|our|your|all|those|any|some|of|more|do|have|had|got|took|bought|ordered|was|is|it|ok|okay|possible|if|like|to|let|lets|let['’]s|go|ahead|would|could|may|might|(?:we|i)['’]?(?:d|ll))\b)+/i;
+const LEAD = /^(?:[\s,;.!:–—-]+|(?:and|but|so|then|also|please|pls|can|could|you|we|i|me|us|just|only|send|need|want|give|order|get|bring|for|the|my|our|your|all|those|any|some|too (?:many|much)|of|more|do|have|had|got|took|bought|ordered|was|is|it|ok|okay|possible|if|like|to|let|lets|let['’]s|go|ahead|would|could|may|might|(?:we|i)['’]?(?:d|ll))\b)+/i;
 const TAIL = /(?:[\s,;.!:–—-]+|\b(?:and|but|so|then|also|please|pls|instead|for now|right now|now|already|this time|this week|today|tomorrow|asap|at the moment|(?:starting|beginning|effective) [a-z]+|(?:for|by|on) (?:this |next )?\w+day|(?:until|till|til) [a-z ]+|(?:to|on|in|for|from) (?:my|our|the|this|next|\w+day['’]?s) (?:(?:next|last|current|\w+day) )?(?:order|list|delivery)))+$/i;
 const bare = (words: string) => words.replace(LEAD, "").replace(TAIL, "").trim();
 const eachOf = (words: string) => words.split(/\s*[,;]\s*(?:(?:and|or) )?|\s+(?:and|or|&)\s+/i).map(bare).filter(Boolean);
@@ -209,8 +209,13 @@ function nowAndLater(text: string, names: Names): string {
   const waits = (w: string) => new RegExp(`^${WAIT}$`, "i").test(w);
   const later = whens.filter((w) => LATER.test(w[0]));
   const past = (w: string) => new RegExp(`^(?:${PAST})$`, "i").test(w);
+  // "Last week we didn't get bagels, this week send them."
+  const them = new RegExp(`^\\s*(?:${PAST})[\\s,]+(?:we|i) (?:did not|didn['’]?t|never) (?:get|receive|order)(?: any| the| our)? (${THING})[\\s,;.]+(?:so )?(?:(?:this week|today|now)[\\s,]+)?(?:(?:please|pls) )?(?:send|need|want|get)(?: us)?(?: them| it| some)(?: (?:this week|today|now))?[\\s.!]*$`, "i").exec(text);
+  if (them && names(bare(them[1] ?? ""))) return `need ${bare(them[1] ?? "")}`;
   // "Bagels last week, the same again today."
-  if (later.some((w) => past(w[0])) && /\b(?:again|same|like|also|too|as well|repeat|plus|more|both)\b/i.test(text)) return text;
+  const same = later.some((w) => past(w[0])) ? bare(text.replace(WHEN, " ").replace(/\b(?:the )?same(?: again| thing)?\b|\bagain\b|\brepeat\b/gi, " ").replace(/\s+/g, " ").replace(/^[\s,;.]+|[\s,;.]+$/g, "").replace(/\s+and$/i, "")) : "";
+  if (same && !/\d/.test(text) && /\b(?:again|same|repeat|and (?:this|today|now))\b/i.test(text) && names(same)) return `need ${same}`;
+  if (later.some((w) => past(w[0])) && /\b(?:again|same|like|also|too(?! many| much)|as well|repeat|plus|more|both)\b/i.test(text)) return text;
   if (later.length === 0 || (later.length === whens.length && !later.some((w) => waits(w[0])))) return text;
   // The words between one time and the next.
   const between = [...whens, undefined].map((w, i) => text.slice(i === 0 ? 0 : (whens[i - 1]?.index ?? 0) + (whens[i - 1]?.[0].length ?? 0), w?.index));
@@ -275,6 +280,128 @@ function swaps(text: string, names: Names, goods: Names): string {
   return some ? said([], [...rest, left, yes], but) : said([left], [...rest, yes], but);
 }
 
+/** "Blueberry" beside "plain bagels" is the blueberry bagels. Gives nothing when either isn't something a kitchen orders. */
+function pair(out: string, into: string, names: Names, goods: Names): [no: string, yes: string] | undefined {
+  const last = (words: string) => (/[a-z'’-]+$/i.exec(words)?.[0] ?? "");
+  let [no, yes] = [amountless(out), bare(into)];
+  if (!no || !yes) return undefined;
+  const kind = (words: string, other: string) => (!names(words) || !/s$/i.test(words)) && names(other) && !names(last(words)) && names(last(other)) && names(`${words} ${last(other)}`) ? `${words} ${last(other)}` : words;
+  [no, yes] = [kind(no, yes), kind(yes, no)];
+  return [...eachOf(no), ...eachOf(yes)].every(goods) ? [no, yes] : undefined;
+}
+const THING = "[^,;.!?\\n]+?";
+const WHO = "(?:(?:we|i|you|u|they|yall|y['’]all)(?:['’](?:ve|d|re|m)|(?: (?:have|had|are|were))?)? )?";
+const SENT = `${WHO}(?:just )?(?:got|received|sent(?: (?:me|us))?|gave (?:me|us)|delivered|shipped(?: (?:me|us))?|brought(?: (?:me|us))?)`;
+const MEANT = `(?:(?:but|and) )?${WHO}(?:actually |really )?(?:wanted|ordered|needed|asked for|meant)`;
+const SPLIT = "\\s*(?:[,;.–—-]\\s*|\\s(?=but\\b))";
+/** What each way of saying it leaves off, and what it orders. */
+const ONE_FOR_ANOTHER: [RegExp, no: number, yes: number][] = [
+  // "Got bagels, wanted scones", "we ordered scones, you sent bagels".
+  [new RegExp(`^\\s*${SENT} (${THING})${SPLIT}${MEANT} (${THING})(?: instead)?[\\s.!]*$`, "i"), 1, 2],
+  [new RegExp(`^\\s*${WHO}(?:wanted|ordered|needed|asked for) (${THING})${SPLIT}(?:but )?${SENT} (${THING})(?: instead)?[\\s.!]*$`, "i"), 2, 1],
+  // "Switch from bagels to scones".
+  [new RegExp(`^(?:[\\s,]|\\b(?:hi|hello|hey|we|i|you|can|could|would|please|pls|like|want|wanna|need|to|are|is|re|m|d|ll|looking|going|let|lets|s|us|now|time|thinking|of|about)\\b|['’])*(?:switch|chang|mov|swapp?|go)(?:e|ing|ed)?(?: (?:over|out|things))? from (${THING}) (?:over )?(?:to|into|for) (${THING})[\\s.!?]*$`, "i"), 1, 2],
+];
+/** "Do not include bagels with my scones". */
+const NOT_WITH = new RegExp(`^\\s*(?:please |pls )?(?:do not|don['’]?t) (?:include|send|put|add|pack|give(?: me| us)?) (?:any |the )?(${THING}) with (?:my|our|the) (${THING})[\\s.!]*$`, "i");
+/** "Besides bagels we also need scones": both. */
+const AS_WELL = new RegExp(`^\\s*(?:besides|in addition to|on top of|along with|as well as|apart from|aside from|other than)(?: the| our| my)? (${THING}),? (?:we|i|they)(?:['’](?:ll|d)| will| would)? (?:(?:also|still|too) )?(?:need|want|like|take|order)(?: some)? (${THING})(?:,? (?:too|as well|also))?[\\s.!]*$`, "i");
+/** "Besides bagels, what do you have?" */
+const WHAT_ELSE = new RegExp(`^\\s*(?:besides|other than|apart from|aside from|except(?: for)?)(?: the)? (${THING}),? (?:what|which|anything|got anything)(?: (?:else|other|others|things?|items?|stuff|do|does|can|are|is|you|u|yall|have|got|carry|sell|stock|offer|available|i|we|get|order|there|in))*[\\s.?!]*$`, "i");
+/** "Scones if no bagels", "if you're out of bagels send scones": a first choice and a second, and both are worth seeing. */
+const NONE_LEFT = "(?:(?:you(?:['’]?re| are)?|there(?:['’]?s| is| are)?|u|yall) )?(?:(?:have |got )?no(?: more)?|(?:(?:do not|don['’]?t) have|(?:are |is |run )?out of)(?: any| the)?|can['’]?t get)";
+const IF_NONE = [new RegExp(`^\\s*(${THING}),? if (?:(?:you|u|yall|we) )?(?:(?:have|got|get|can)|available|possible|in stock)(?: (?:it|them|some|any|those))?[,;.]? (?:and )?(?:if not|otherwise|or else)(?: then)?,? (?:just |send |get )?(${THING})[\\s.!]*$`, "i"), new RegExp(`^\\s*(${THING}),? if ${NONE_LEFT} (${THING})(?: left)?[\\s.!]*$`, "i"), new RegExp(`^\\s*if ${NONE_LEFT} (${THING})(?: left)?,? (?:then |just )*(?:(?:please |pls )?(?:send|get|give|do|need|bring|we['’]?ll take|i['’]?ll take)(?: me| us)? )(${THING})(?: instead)?[\\s.!]*$`, "i")];
+/** "Tired of muffins, need something new": everything but the muffins. */
+const TIRED = new RegExp(`^\\s*(?:(?:we|i)(?:['’]?(?:re|m)| are| am)? )?(?:(?:so|getting|all) )?(?:(?:tired|sick|bored) (?:of|with)|over|done with|no(?: more)?)(?: the| these| those| our)? (${THING})(?:[\\s,;.!–—-]+|\\s)(?:(?:and|so|but) )?(?:${WHO}(?:need|want|looking for|like|try|do|get|send|give|have)(?: me| us)? |(?:do )?you (?:got|have) |(?:got|have) )?(?:something|anything|what)(?: else)?(?: (?:new|different|else|other))+(?: (?:do )?you (?:got|have))?[\\s.!?]*$`, "i");
+/** "Yes to croissants, no to danish". */
+const TO = /(?:^|[\s,;.!–—-]+)(?:(?:and|but) )?(yes|yeah|yep|ok|okay|no|nope|nah) (?:to|on|for)(?: the| your| any| all)? /gi;
+const ONE_KIND = "(?:bagel|muffin|croissant|scone|cookie|cheesecake|do(?:ugh)?nut|(?:muffin )?batter)s?|danish(?:es)?";
+const LISTED = "(?:plain|everything|blueberry|(?:double )?chocolate(?: chip| bar| fudge)?|choc(?: chip)?|banana(?: nut)?|cappuccino|butter|almond|peanut butter|oatmeal(?: raisin)?|oat raisin|cinnamon(?: raisin)?|powdered(?: sugar)?|frosted|crunch|apple|bear claw|new york|oreo)";
+const HOW_MANY = "(?:\\d{1,3} ?(?:cs|cases?|bx|boxe?s?|dz|dozen|ea|x)? (?:of )?)";
+/** "Scones: 2 blueberry, 1 chocolate", "muffins, chocolate and blueberry": the kind once, then its flavors. */
+const HEADED = new RegExp(`^\\s*(?:(?:need|send|want|we need|i need|please send|get|can i get|do you have) )?(${ONE_KIND})(?: (?:pls|plz|please))?[\\s:,–—-]+(${HOW_MANY}?${LISTED}(?: x ?\\d+)?(?:(?:\\s*[,&+/]\\s*|\\s+)(?:(?:and|or) )?${HOW_MANY}?${LISTED}(?: x ?\\d+)?)+)(?: (?:pls|plz|please|thanks|thx))?[\\s.!?]*$`, "i");
+/** "Cookies: chocolate chip yes, peanut butter no". */
+const TICKS = "(?:yes|yep|yeah|ok|okay|no|nope)";
+const TICKED = new RegExp(`^\\s*(?:(${ONE_KIND})\\s*[:,./\\n–—-]\\s*)?(${THING}(?:\\s*[:=–—-]\\s*|\\s)${TICKS}(?:(?:\\s*[,;./&\\n]\\s*|\\s+)(?:(?:and|but) )?${THING}(?:\\s*[:=–—-]\\s*|\\s)${TICKS})+)[\\s.!]*$`, "i");
+const TICK = new RegExp(`(${THING})(?:\\s*[:=–—-]\\s*|\\s)(${TICKS})(?![a-z])(?:\\s*[,;./&\\n]\\s*|\\s+|$)(?:(?:and|but) )?`, "gi");
+/** Whole sentences that order one thing and leave off another, said the plain way. Nothing when it's none of them. */
+function turns(text: string, names: Names, goods: Names): string | undefined {
+  for (const [re, no, yes] of [...ONE_FOR_ANOTHER, [NOT_WITH, 1, 2] as const]) {
+    const m = re.exec(text);
+    const both = m && pair(m[no] ?? "", m[yes] ?? "", names, goods);
+    if (both) return said([both[0]], [both[1]]);
+  }
+  const headed = HEADED.exec(text);
+  if (headed) return said([], [...(headed[2] ?? "").matchAll(new RegExp(LISTED, "gi"))].map((m) => `${m[0]} ${headed[1]}`));
+  const [, heading = "", ticks = ""] = TICKED.exec(text) ?? [];
+  const each_ = [...ticks.matchAll(TICK)].map((m) => ({ words: bare(m[1] ?? ""), yes: /^[yo]/i.test(m[2] ?? "") }));
+  const [in_, out_] = [true, false].map((yes) => each_.filter((x) => x.yes === yes).map((x) => x.words)) as [string[], string[]];
+  if (in_.length > 0 && out_.length > 0 && [...in_, ...out_].flatMap(eachOf).every((w) => w && !/[:/]/.test(w) && goods(heading ? `${w} ${heading}` : w))) return said(out_, in_.map((w) => (heading ? `${w} ${heading}` : w)));
+  const well = AS_WELL.exec(text);
+  if (well && goods(bare(well[1] ?? "")) && goods(bare(well[2] ?? ""))) return said([], [bare(well[1] ?? ""), bare(well[2] ?? "")]);
+  const else_ = WHAT_ELSE.exec(text);
+  if (else_ && eachOf(else_[1] ?? "").every(names)) return `everything except ${eachOf(else_[1] ?? "").join(" and ")}`;
+  const tired = TIRED.exec(text);
+  if (tired && eachOf(tired[1] ?? "").every(names)) return `everything except ${eachOf(tired[1] ?? "").join(" and ")}`;
+  for (const [i, re] of IF_NONE.entries()) {
+    const m = re.exec(text);
+    const [first, second] = [bare(m?.[i === 1 ? 2 : 1] ?? ""), bare(m?.[i === 1 ? 1 : 2] ?? "")];
+    if (first && second && [...eachOf(first), ...eachOf(second)].every(goods)) return said([], [first, second]);
+  }
+  const cues = [...text.matchAll(TO)];
+  if (cues.length > 1 && !bare(text.slice(0, cues[0]?.index))) {
+    const each = cues.map((c, i) => ({ yes: /^(?:y|o)/i.test(c[1] ?? ""), words: bare(text.slice(c.index + c[0].length, cues[i + 1]?.index)) }));
+    const [yes, no] = [true, false].map((want) => each.filter((x) => x.yes === want).map((x) => x.words)) as [string[], string[]];
+    if (yes.length > 0 && no.length > 0 && [...yes, ...no].flatMap(eachOf).every((w) => w && goods(w))) return said(no, yes);
+  }
+  return undefined;
+}
+/** "5 cs scones. Bagels later": only the scones, now. "Bagels, muffins next month" may be both. */
+function laterOnly(text: string, goods: Names): string | undefined {
+  const parts = text.split(/(\s*[,;.\n]+\s+)/);
+  const each = parts.filter((_, i) => i % 2 === 0).map((words) => ({ words, later: LATER.test(words) && !new RegExp(`\\b(?:${PAST})\\b`, "i").test(words), counted: /\d/.test(words) }));
+  const joints = parts.filter((_, i) => i % 2 === 1);
+  const [now, wait] = [each.filter((x) => !x.later), each.filter((x) => x.later)];
+  if (now.length === 0 || wait.length === 0) return undefined;
+  const firm = joints.every((j) => /[;.\n]/.test(j)) || (now.every((x) => x.counted) && wait.every((x) => !x.counted));
+  const no = wait.map((x) => bare(x.words.replace(new RegExp(LATER.source, "gi"), " ")));
+  const yes = now.map((x) => bare(x.words));
+  return firm && [...no, ...yes].flatMap(eachOf).every((w) => w && goods(w)) && no.length + yes.length === each.length ? said(no, yes) : undefined;
+}
+const A_KIND = /\b(?:bagels?|muffins?|croissants?|scones?|cookies?|danish(?:es)?|do(?:ugh)?nuts?|cheesecakes?|cakes?|buns?|rolls?|loa(?:f|ves)|breads?|brownies?|batters?|doughs?|claws?|horns?|snails?|napoleons?|snowballs?|pastr(?:y|ies)|tiramisu|ciabattas?)\b/i;
+/** "5 cs scones, bagels not needed" leaves off the bagels. "Brownies, bagels not needed" may leave off both, so it isn't read here. */
+const ownTurn = (whole: string, at: number, before: string) => !/^,/.test(before) || /\d|\b(?:need|send|want|get|order|please|pls|plz|only|just|yes|ok)\b/i.test(/[^,;.!?\n]*$/.exec(whole.slice(0, at))?.[0] ?? "");
+/** Shorter turns inside a longer request. */
+const inside = (text: string, goods: Names) =>
+  text
+    .replace(/\bnon[- ]butter (croissants?(?: doughs?)?)\b/gi, "$1, not butter")
+    // "Do you have croissants? Not the almond one."
+    .replace(/\s*\?+\s*(?=(?:(?:but|and|just) )?(?:not|no|except|without) (?!(?:today|now|yet|really|this|anymore|thanks?|thank|way|problem|rush|worries|need|hurry|more)\b)[a-z])/gi, ", ")
+    // "Nobody buys bagels, send scones."
+    // "Blueberry only, chocolate didn't move."
+    .replace(/(^|[,;.!?\n]\s*|\b(?:and|but|because|cuz|since|the|as) )([a-z][a-z' ]*?) (?:did(?: not|n['’]?t)|do(?: not|n['’]?t)|does(?: not|n['’]?t)|(?:is|are|was|were)(?: not|n['’]?t)) (?:sell|move|selling|moving)(?: (?:well|here|at all|much|good))?(?=\s*(?:$|[,;.!?\n]))/gi, (all, before: string, what: string, at: number, whole: string) => (goods(bare(what)) && ownTurn(whole, at, before) ? `${before}no ${bare(what)}` : all))
+    .replace(/\b(?:nobody|no ?one|no body)(?: here| ever| really)* (?:buys?|likes?|wants?|eats?|orders?|bought|ordered|ate|touch(?:es|ed)|is (?:buying|eating|ordering|touching)) (?:the |our |your |those |any )?([^,;.!?\n]+?)(?=\s*(?:$|[,;.!?\n]|\b(?:so|but|just)\b))/gi, (all, what: string) => (goods(bare(what)) ? `no ${bare(what)}` : all))
+    // "Bagels, no longer needed. 5 cs scones."
+    .replace(/(^|[;.\n,]\s*)(?:the |our |my )?([^;.!?\n,]+?),? (?:(?:is|are) )?(?:no longer|not|never) (?:needed|wanted|required)(?: any ?more| now)?\s*(?:[.,;\n]+\s*|$)/gi, (all, before: string, what: string, at: number, whole: string) => (goods(bare(what)) && ownTurn(whole, at, before) ? `${before}no ${amountless(what)}${at + all.length < whole.length ? ` ; ${/^(?:need|send|want|get|give|we|i|can|just|only|but|and|no|not|please|\W|\d)/i.test(whole.slice(at + all.length)) ? "" : "need "}` : ""}` : all))
+    // "No chocolate croissants, just butter or almond": those are croissants too.
+    .replace(/\b((?:no|not|without|skip|(?:don['’]?t|do not) (?:want|need|send))(?: the| any)? )([a-z][a-z' ]*? (bagel|muffin|croissant|scone|cookie|danish|donut|cheesecake|bun)s?)(\s*[,;.]?\s*(?:but )?(?:just|only) (?:the )?)([^;.!?\n]+?)(?=\s*(?:$|[;.!?\n]|(?:please|pls|thanks?)\b))/gi, (all, no: string, what: string, kind: string, just: string, want: string) => {
+      const each = eachOf(want);
+      return goods(what) && each.every((w) => !A_KIND.test(w) && goods(`${w} ${kind}`)) ? `${no}${what}${just}${each.map((w) => `${w} ${kind}`).join(" and ")}` : all;
+    })
+    // "No dough or batter just muffins and croissants": the "no" ends at "just".
+    .replace(/\b((?:no|not|without|skip|hold) (?:the |any )?)([a-z][a-z' ]*?) ((?:just|only) (?!yet\b|for\b|now\b|the (?:one|two)\b))(?=[a-z\d])/gi, (all, no: string, what: string, just: string) => (eachOf(what).every((w) => goods(w)) ? `${no}${what} ; ${just}` : all));
+
+/** "Leave out banana nut and batter" is both. After "without", the "and" may start another item. */
+const LEAVE = /\b(leav(?:e|ing) (?:out|off) )([^;.!?\n]+?)(?=\s*(?:$|[;.!?\n]|(?:please|pls|thanks?)\b))/gi;
+const PRICES = /\b(?:price ?)?(?:sheets?|lists?)\b|\bpdf\b|\bprices?\b/i;
+const leaving = (text: string, goods: Names) =>
+  text
+    .replace(LEAVE, (all, leave: string, what: string) => (/\band\b/i.test(what) && eachOf(what).every(goods) ? `${leave}${eachOf(what).join(" or ")}` : all))
+    // "Dough but not blueberry".
+    .replace(/\b((?:dough|batter)s?),? but (?:not|no) (?=[a-z])/gi, "$1, no ")
+    // "The produce price sheet, not the air one".
+    .replace(/\b((?:no|not|except|without|skip|minus)(?: the)?) air(?:[- ]?(?:flown|freight(?:ed)?))?(?: produce)?\b/gi, (all, no: string) => (PRICES.test(text) ? `${no} air-flown` : all));
+
 const MARK = "(?:yes|yep|yeah|yup|ok|okay|no|nope|nah|y|n|✓|✔|✅|✗|✘|❌)";
 const MARKED = new RegExp(`(\\s*[:=(\\[–—-]+\\s*|\\s+)(${MARK})(?![\\w'’])[\\s)\\]]*(?:[,;./|&+–—-]|and\\b|but\\b)*\\s*`, "gi");
 /** "Croissants(no) muffins(yes)": every item has its own mark, and nothing is left over. */
@@ -313,10 +440,12 @@ export const changes = (text: string, names: Names, goods: Names) => {
 const changed = (typed: string, names: Names, goods: Names) => {
   const kept = typed.replace(ONLY_THESE, "");
   if (kept !== typed && eachOf(kept).every(names)) return `only ${bare(kept)}`;
-  const text = ofThem(typed, names);
+  const turned = turns(typed, names, goods);
+  if (turned !== undefined) return turned;
+  const text = leaving(inside(ofThem(typed, names), goods), goods);
   const marks = markedOff(text, names);
   const traded = marks === text ? swaps(text, names, goods) : marks;
-  return traded === text ? nowAndLater(onAndOff(text, names), names) : traded;
+  return traded === text ? (laterOnly(text, goods) ?? nowAndLater(onAndOff(text, names), names)) : traded;
 };
 
 const WRAP = "(?:(?:plastic|paper|extra|individual|single|carrier|grocery|shopping|take ?out|to[- ]go|gift|cardboard|bread|sandwich|cling|bubble|printed|separate|disposable|clear|coffee|twist|price) )*(?:bag(?:s|gies?)?|lids?|napkins?|box(?:es)?|straws?|labels?|utensils?|cutlery|silverware|forks?|spoons?|kni(?:fe|ves)|plates?|cups?|sleeves?|stickers?|tags?|logos?|packag(?:ing|es?)|wrapp(?:ing|ers?)|wraps?|foil|trays?|containers?|clamshells?|liners?|ties|tape|plastic|cardboard|paper|paper towels?|tissues?|gloves?|toothpicks?|doil(?:y|ies)|ribbons?)";

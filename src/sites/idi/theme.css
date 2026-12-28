@@ -56,6 +56,17 @@
   flex: 1 0 100%;
   font-weight: 600;
 }
+.id-sheet .from-before p {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.id-sheet .from-before button {
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
 [data-site="idi"] :where(h1, h2, h3, p, ul, dl, dd, form) {
   margin: 0;
   padding: 0;
@@ -223,7 +234,8 @@
   --most: max(225px, min(76vw, (100svh - 371px - var(--note) - var(--peek)) / 1.36, 340px));
   --u: var(--most);
   /* Big enough that the picture reaches the top of the stage */
-  --tall: calc(660px + var(--note));
+  --low: calc(660px + var(--note));
+  --tall: max(var(--low), var(--need, 0px));
   --cover: calc((max(var(--tall), min(1000px, 100svh - var(--peek))) - var(--tray) - var(--u) * 0.5 - var(--under, 26px)) / (1.728 - var(--dy)) + 3px);
   --k: max(var(--u), 67.4vw, var(--cover));
   /* How far the food slides down under the sticker, in stickers */
@@ -528,7 +540,7 @@
 
 /* Reduced motion: the sticker with its details under it, nothing to peel */
 [data-site="idi"] .stage[data-still] {
-  --tall: calc(752px + var(--note));
+  --low: calc(752px + var(--note));
   /* The sticker, and the height of the card under it */
   --still: clamp(128px, 62svh - 383px, var(--u) * 0.86);
   --card: 162px;
@@ -536,7 +548,7 @@
 /* Where the words are at their biggest, the orange needs a little more under them */
 @media (max-width: 699px) and (min-height: 760px) {
   [data-site="idi"] .stage[data-still] {
-    --tall: calc(784px + var(--note));
+    --low: calc(784px + var(--note));
   }
 }
 @media (min-width: 700px) {
@@ -641,8 +653,11 @@
   line-height: 1.25;
 }
 @media (min-width: 431px) {
+  [data-site="idi"] .stage {
+    --note: 26px;
+  }
   [data-site="idi"] .tray .tray-note {
-    margin-top: 7px;
+    margin-top: 15px;
   }
 }
 
@@ -714,7 +729,7 @@
 /* Most phones, once the browser's own bars are up */
 @media (max-height: 759px) and (max-width: 699px) {
   [data-site="idi"] .stage {
-    --tall: calc(600px + var(--note));
+    --low: calc(600px + var(--note));
     --tray: calc(134px + var(--note));
     --under: 20px;
     --dy: 0.12;
@@ -794,15 +809,30 @@
     transform: rotate(-5deg);
   }
 }
+@media (max-width: 430px) and (min-height: 760px) {
+  [data-site="idi"] .stage {
+    --note: 28px;
+  }
+  [data-site="idi"] .tray .tray-note {
+    margin-top: 11px;
+  }
+}
 @media (max-width: 430px) and (max-height: 759px) {
   [data-site="idi"] .stage {
-    --tall: calc(648px + var(--note));
-    --tray: calc(154px + var(--note));
-    --under: 12px;
+    --low: calc(624px + var(--note));
+    --tray: calc(146px + var(--note));
+    --under: 2px;
   }
   [data-site="idi"] .tray-row button {
     gap: 0;
-    height: 58px;
+    height: 54px;
+    padding-top: 2px;
+  }
+  [data-site="idi"] .tray {
+    padding-top: 5px;
+  }
+  [data-site="idi"] .tray .tray-note {
+    margin-top: 3px;
   }
   [data-site="idi"] .tray-row .st {
     width: 37px;
@@ -812,9 +842,9 @@
 @media (max-width: 359px) {
   [data-site="idi"] .stage {
     --most: 190px;
-    --tall: calc(627px + var(--note));
-    --tray: calc(162px + var(--note));
-    --under: 6px;
+    --low: calc(582px + var(--note));
+    --tray: calc(136px + var(--note));
+    --under: -4px;
     --dy: 0.25;
   }
   [data-site="idi"] .stage:has([data-sheet="lechef"].stage-now) {
@@ -823,22 +853,26 @@
   [data-site="idi"] .label[data-sheet="specialty"]:not([data-still]) .press {
     min-height: 44px;
   }
-  [data-site="idi"] .tray p b {
-    display: block;
-  }
-  [data-site="idi"] .put-back {
-    top: -19px;
-  }
-  [data-site="idi"] .tray p[data-off] > span {
-    position: static;
-    clip-path: none;
-  }
   [data-site="idi"] .tray-row button {
     gap: 0;
-    height: 56px;
+    height: 52px;
+    padding-top: 2px;
   }
   [data-site="idi"] .tray-row .st {
     width: 34px;
+  }
+}
+/* The oval is small here, so its button is narrower and sits up from the dotted line */
+@media (max-width: 359px) {
+  [data-site="idi"] .label[data-sheet="produce"]:not([data-still]) {
+    .label-text {
+      gap: 3px;
+      margin-bottom: 10px;
+    }
+    .press {
+      padding-inline: 10px;
+      font-size: 0.9375rem;
+    }
   }
 }
 /* The band of the hat is narrow on these, and its dotted line shows on both sides of the button */
@@ -865,30 +899,38 @@
   }
 }
 /* The edge of the orange stays under the words, so no line of them crosses it. In the picture the edge is 0.276 of --k above the foot of the stem.
-   Where there isn't the height for that, the stage is a little taller and this sticker a little smaller. */
+   Every stage is tall enough for that at any width (--need), so its height never changes with the sticker, and this sticker gets a little smaller. */
 @media (max-width: 699px) {
-  [data-site="idi"] .stage:has([data-sheet="produce"].stage-now) {
+  [data-site="idi"] .stage {
     --lines: 2;
-    /* Down to the last line, and 12px more */
-    --words: calc(var(--hd) + 28px + min(13.4vw, 7.4svh, 62px) * 1.96 + var(--lines) * 1.4625rem);
+    /* Down to the last line, and a little more */
+    --words: calc(var(--hd) + var(--clear, 28px) + min(13.4vw, 7.4svh, 62px) * 1.96 + var(--lines) * 1.4625rem);
     --foot: max(var(--words) + 18.6vw, var(--words) / 0.778);
+    --need: calc(var(--foot) + var(--tray) + var(--under, 26px) + 6px + 153px);
+  }
+  [data-site="idi"] .stage[data-still] {
+    --lines: 2;
+    --need: calc(var(--foot) + var(--tray) + 34px + 144px + 105px);
+  }
+  [data-site="idi"] .stage:has([data-sheet="produce"].stage-now) {
     --k: max(67.4vw, var(--cover));
     --u: max(164px, min(var(--most), (var(--high) - var(--tray) - var(--under, 26px) - 6px - var(--foot)) / 0.93));
   }
   [data-site="idi"] .stage[data-still]:has([data-sheet="produce"].stage-now) {
-    --lines: 2;
     --card: 144px;
     --u: var(--most);
     --still: max(112px, min(62svh - 383px, var(--u) * 0.86, (var(--high) - var(--tray) - 34px - var(--card) - var(--foot)) / 0.93));
   }
 }
 @media (max-width: 359px) {
-  [data-site="idi"] .stage:has([data-sheet="produce"].stage-now) {
+  [data-site="idi"] .stage {
     --lines: 3;
+    --clear: 20px;
+    --need: calc(var(--foot) + var(--tray) + var(--under) + 6px + 144px);
   }
 }
 /* The same on a tablet held upright, where the words are bigger still */
-@media (min-width: 700px) and (max-width: 1023px) and (orientation: portrait) {
+@media (min-width: 700px) and (max-width: 1100px) and (orientation: portrait) {
   [data-site="idi"] .stage {
     --foot: calc(var(--hd) + 28px + 11vw * 1.96 + 2 * 1.4625rem + 18.6vw);
     --tall: calc(var(--foot) + var(--tray) + 20px + 180px);
@@ -1258,7 +1300,7 @@
     --ox: 0.625;
   }
   [data-site="idi"] .bands [data-sheet="produce"] {
-    --ox: 0.605;
+    --ox: 0.59;
   }
   [data-site="idi"] .bands [data-sheet="air"] {
     --ox: 0.61;
@@ -1280,6 +1322,9 @@
   [data-site="idi"] .bands li {
     --k: 128px;
   }
+  [data-site="idi"] .bands [data-sheet="produce"] {
+    --ox: 0.565;
+  }
   [data-site="idi"] .band > *.press {
     max-width: none;
     padding-inline: 12px;
@@ -1292,7 +1337,7 @@
     --k: 116px;
   }
   [data-site="idi"] .bands [data-sheet="produce"] {
-    --ox: 0.585;
+    --ox: 0.53;
   }
   [data-site="idi"] .bands [data-sheet="air"] {
     --ox: 0.61;
@@ -1516,12 +1561,13 @@ html:has([data-site="idi"] .find) {
     outline-offset: 1px;
     padding-inline: 16px;
   }
-  /* Only the search box stays with you. The groups scroll away with the page, and sideways, which the faded edge shows. */
+  /* The groups stay with the search box, in one row that scrolls sideways, which the faded edge shows. */
   [data-site="idi"] .jump {
-    position: static;
+    top: 94px;
   }
   [data-site="idi"] .jump ul {
     gap: 6px;
+    padding-block: 5px 7px;
   }
   [data-site="idi"] .jump:not([data-end]) ul {
     mask-image: linear-gradient(270deg, transparent, #000 64px);
@@ -1531,7 +1577,12 @@ html:has([data-site="idi"] .find) {
     font-size: 1rem;
   }
   [data-site="idi"] .list .group {
-    scroll-margin-top: 72px;
+    scroll-margin-top: 150px;
+  }
+}
+@media (max-width: 699px) and (max-height: 499px) {
+  [data-site="idi"] .jump {
+    position: static;
   }
 }
 [data-site="idi"] .find-clear {
@@ -1692,9 +1743,17 @@ html:has([data-site="idi"] .find) {
 [data-site="idi"] .yard-now {
   margin-top: 14px;
 }
-[data-site="idi"] .yard .yard-now a {
+[data-site="idi"] .yard .yard-now :is(a, button) {
   min-height: 44px;
-  margin-right: 22px;
+  margin: 8px 22px 0 0;
+}
+[data-site="idi"] .yard .yard-now button {
+  padding-block: 6px;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  cursor: pointer;
 }
 [data-site="idi"] .right-now {
   display: grid;
@@ -1724,8 +1783,8 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .yard {
     display: grid;
     align-items: center;
-    /* The whole picture, so the address on the truck and "Locally Owned" are never cut */
-    --shot: min(38vw, 600px);
+    /* No bigger than the photo stays sharp */
+    --shot: min(34vw, 440px);
     min-height: calc(var(--shot) + var(--hd));
   }
   [data-site="idi"] .yard-photo {
@@ -1753,6 +1812,12 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .yard h1 {
     max-width: none;
     white-space: nowrap;
+  }
+  [data-site="idi"] .yard-words > .yard-now {
+    max-width: 44%;
+  }
+  [data-site="idi"] .yard .yard-now :is(a, button) {
+    margin-right: 14px;
   }
   [data-site="idi"] .yard-photo {
     inset: auto 0 0 auto;
@@ -2196,6 +2261,18 @@ html:has([data-site="idi"] .find) {
   }
   [data-site="idi"] .still-sticker {
     width: calc(var(--u) * 0.8);
+  }
+}
+/* With the width for it, the seven names get more room, and the words stand higher over them */
+@media (min-width: 1200px) {
+  [data-site="idi"] .stage-words {
+    bottom: calc(142px + var(--note) + min(5svh + 80px, 15svh));
+  }
+  [data-site="idi"] .tray-row {
+    grid-template-columns: repeat(7, 76px);
+  }
+  [data-site="idi"] .tray-row .st {
+    width: 58px;
   }
 }
 @media (min-width: 700px) and (max-width: 1100px) and (orientation: landscape) {

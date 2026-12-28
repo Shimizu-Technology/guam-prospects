@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
 import { askAnything, askBread, askSheet, headline, type Ask } from "../asks";
-import { ACCOUNTING, ADDRESS, BREAD_GROUPS, BREADS, dated, HOME, ISLANDS, MAP, SALES, sheetById, type Bread, type Sheet } from "../data";
+import { ACCOUNTING, ADDRESS, BREAD_GROUPS, BREADS, dated, HOME, ISLANDS, MAP, SALES, sheetById, WHERE, type Bread, type Sheet } from "../data";
 import type { Found, Help } from "../find";
 import { FindBox } from "../FindBox";
 import { DesksFor, PickupLine } from "../Hours";
@@ -87,8 +87,7 @@ function Answer({ help, typed }: { help: Help; typed: string }) {
     return (
       <div className="answer">
         <p>
-          {asked ? `${asked} is one of the five islands where we serve customers: ` : "We serve customers on "}
-          {ISLANDS.slice(0, -1).join(", ")} and {ISLANDS[ISLANDS.length - 1]}.
+          {WHERE}. Ask Sales about ordering{asked && ` from ${asked}`}.
         </p>
         {more}
       </div>
@@ -207,7 +206,7 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
       {(!all || (card && !rows)) && !several && (
         <div className="own-words">
           {(rows || card || two) && <p>Something else in mind?</p>}
-          {whole(rows || card || two || help ? "Ask a question" : found.need === "order" ? "Ask about this order" : "Ask us")}
+          {whole(rows || card || two || help ? "Ask a question" : found.need === "order" ? "Ask Sales with my wording" : "Ask us")}
         </div>
       )}
     </>
@@ -223,7 +222,7 @@ function Unsure({ found, open, show }: { found: Found; open: (ask: Ask) => void;
       </div>
       <div className="unsure">
         <button type="button" className="press" onClick={() => open(askAnything(found.typed))}>
-          Ask us
+          Ask Sales with my wording
         </button>
         {show && (
           <button type="button" className="press" data-quiet="" onClick={show}>
@@ -234,6 +233,28 @@ function Unsure({ found, open, show }: { found: Found; open: (ask: Ask) => void;
       {found.help && <Answer help={found.help} typed={found.typed} />}
     </>
   );
+}
+
+/** Partway through a "no" there's nothing safe to list: the rows before it may be what they're ruling out. */
+function Typing({ typed, open }: { typed: string; open: (ask: Ask) => void }) {
+  return (
+    <>
+      <div className="said">
+        <h2>Keep typing, or ask us.</h2>
+      </div>
+      <div className="unsure">
+        <button type="button" className="press" onClick={() => open(askAnything(typed))}>
+          Ask us
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** Whether what's in the box still offers the thing they tapped. Rows can be a moment older than the words. */
+function offers(found: Found, name: string): boolean {
+  const sheets = [...(found.sheets ?? []), ...(found.sheet ? [found.sheet] : [])];
+  return [...found.matches, ...found.closest].some((b) => b.name === name) || sheets.some((id) => sheetById(id)?.name === name);
 }
 
 /** The search file didn't arrive. Their words stay in the box, and asking doesn't need it. */
@@ -316,9 +337,9 @@ function Jump() {
   );
 }
 
-/** Partway through a "no": "bagels but n", "bagels but no", "bagels but no blueb". */
+/** Partway through a "no": "bagels no", "bagels but no blueb". */
 const NO = "(?:no|not|non|none|without|w\\/o|minus|except|excluding|skip|hold|nix|scratch|cancel|omit|avoid|leave|drop|but|don['’]?t)";
-const HALFWAY = new RegExp(`(?:^|[\\s,;.])(?:n|${NO}\\s*|(?:${NO}\\b[^,;.!?\\n]*[\\s-]|-)[\\p{L}'’/]+)$`, "iu");
+const HALFWAY = new RegExp(`(?:^|[\\s,;.])(?:${NO}\\s*|(?:${NO}\\b[^,;.!?\\n]*[\\s-]|-)[\\p{L}'’/]+)$`, "iu");
 
 export function BreadsPage() {
   const ask = useAsk();
@@ -354,14 +375,13 @@ export function BreadsPage() {
   const read = useMemo(() => (find && query.trim() ? find(query) : null), [find, query]);
   /** The search whose matches they asked to see. Any other search closes them again. */
   const [shown, setShown] = useState<string | null>(null);
-  /** Halfway through a word, the list stays as it was rather than closing and opening on every letter. */
+  /** Halfway through a word nobody knows yet, the rows stay rather than closing and opening on every letter. */
   const [midWord, setMidWord] = useState(false);
-  /** After a "no", what was showing stays until they pause or finish the word, so nothing is left out for half of one. */
-  const [kept, setKept] = useState<{ was: Found | null } | null>(null);
+  /** After a "no", nothing is listed until they pause or finish the word. */
+  const [holding, setHolding] = useState(false);
   const pause = useRef(0);
   const list = useRef<HTMLDivElement>(null);
-  // The rows are the last ones, and the question is still what they've typed.
-  const found = kept ? kept.was && { ...kept.was, typed: query } : read;
+  const found = holding ? null : read;
   const unsure = found?.unsure !== undefined && shown !== query && !(found.unsure === "last" && midWord);
   const top = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -401,7 +421,11 @@ export function BreadsPage() {
   }, [query]);
   const finish = () => {
     setMidWord(false);
-    setKept(null);
+    setHolding(false);
+  };
+  const wait = () => {
+    window.clearTimeout(pause.current);
+    pause.current = window.setTimeout(finish, 700);
   };
   const type = (next: string) => {
     typing.current = next !== query;
@@ -411,9 +435,8 @@ export function BreadsPage() {
     // Pasted text is already finished.
     const letter = Math.abs(next.length - query.length) === 1;
     setMidWord(letter);
-    setKept((now) => (letter && find && HALFWAY.test(next) ? (now ?? { was: found }) : null));
-    window.clearTimeout(pause.current);
-    pause.current = window.setTimeout(finish, 700);
+    setHolding(letter && find !== null && HALFWAY.test(next));
+    wait();
     latest.current = next;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(settle, 250);
@@ -424,7 +447,15 @@ export function BreadsPage() {
   };
   const open = (next: Ask) => {
     settle();
-    ask(next);
+    const words = box.current?.value ?? query;
+    const name = next.about[0]?.[1];
+    if (!words.trim()) return ask(next);
+    // This button is gone by the time they come back, so they come back to the box.
+    if (holding) box.current?.focus({ preventScroll: true });
+    // Nothing goes on the message that the words in the box, as they are now, wouldn't list.
+    const now = find?.(words);
+    const listed = now && (now.unsure ? shown === words && offers(now.offer ?? now, name ?? "") : offers(now, name ?? ""));
+    ask(name && listed ? { ...next, typed: words, question: words.trim() } : askAnything(words));
   };
 
   return (
@@ -455,14 +486,23 @@ export function BreadsPage() {
         </div>
       </div>
       {!query.trim() && <Jump />}
-      <div ref={list} className="id-wrap list">
-        {found && unsure ? (
+      <div
+        ref={list}
+        className="id-wrap list"
+        // Nothing changes under a finger that's already down.
+        onPointerDown={() => window.clearTimeout(pause.current)}
+        onPointerUp={wait}
+        onPointerCancel={wait}
+      >
+        {holding ? (
+          <Typing typed={query} open={open} />
+        ) : found && unsure ? (
           <Unsure found={found} open={open} show={found.offer && show} />
         ) : found?.browse ? (
           <Whole found={found} open={open} />
         ) : found ? (
           <Results found={found.unsure ? { ...((shown === query && found.offer) || found), unsure: undefined } : found} open={open} />
-        ) : query.trim() && !kept ? (
+        ) : query.trim() ? (
           failed && (
             <NoSearch
               onAsk={() => open(askAnything(query))}
@@ -473,7 +513,7 @@ export function BreadsPage() {
             />
           )
         ) : (
-          <Groups found={kept ? { typed: query, matches: [], all: false, several: false, closest: [], byName: false, maybe: [], need: false, missed: [] } : undefined} open={open} />
+          <Groups open={open} />
         )}
       </div>
     </Page>

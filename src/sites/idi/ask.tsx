@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { AskSheet } from "../../kit/AskSheet";
 import type { Ask } from "./asks";
@@ -24,16 +24,63 @@ const marked = (ask: Ask, name: string, times: number) => ask.about.map(([label,
 
 /** "Make that 2 cases of plain bagels only", written about the croissant they tapped. */
 function StillThis({ name, answer }: { name: string; answer: (keep: boolean) => void }) {
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    first.current?.focus({ preventScroll: true });
+    // Down to the end of the form, so Preview, right below, is whole.
+    const body = first.current?.closest(".kit-panel-body");
+    body?.scrollTo(0, body.scrollHeight);
+  }, []);
   return (
     <div className="still" role="group" aria-labelledby="still-this">
       <p id="still-this">Your question names something else. Keep &ldquo;{name}&rdquo; on the message?</p>
-      <button type="button" className="kit-button" data-quiet="" ref={(el) => el?.focus()} onClick={() => answer(true)}>
+      <button type="button" className="kit-button" data-quiet="" ref={first} onClick={() => answer(true)}>
         Keep
       </button>
       <button type="button" className="kit-button" data-quiet="" onClick={() => answer(false)}>
         Remove
       </button>
     </div>
+  );
+}
+
+/** The box opened with what they wrote last time, not with what this tap brings, so it says so, with a way to start over. */
+function FromBefore({ sheet, opens }: { sheet: RefObject<HTMLDivElement | null>; opens: string }) {
+  const id = useId();
+  const [note] = useState(() => document.createElement("div"));
+  // Not a layout effect: those run before the wrapper around the sheet has its ref.
+  useEffect(() => {
+    const box = sheet.current?.querySelector("textarea");
+    if (!box?.value.trim() || box.value.trim() === opens.trim()) return;
+    note.className = "from-before";
+    box.closest("label")?.before(note);
+    box.setAttribute("aria-describedby", id);
+    const gone = () => {
+      note.remove();
+      box.removeAttribute("aria-describedby");
+    };
+    box.addEventListener("input", gone);
+    return () => {
+      gone();
+      box.removeEventListener("input", gone);
+    };
+  }, [sheet, opens, note, id]);
+  const clear = () => {
+    const box = sheet.current?.querySelector("textarea");
+    if (!box) return;
+    // The shared sheet owns the box, so this is the same as their deleting it.
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box, "");
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    box.focus();
+  };
+  return createPortal(
+    <p>
+      <span id={id}>Your question from before is still here.</span>{" "}
+      <button type="button" onClick={clear}>
+        Clear it
+      </button>
+    </p>,
+    note,
   );
 }
 
@@ -131,6 +178,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
             contact={SALES}
             onClose={close}
           />
+          <FromBefore key={`before ${open.name} ${open.times}`} sheet={sheet} opens={open.ask.question} />
           {check && createPortal(<StillThis name={open.ask.about[0]?.[1] ?? ""} answer={answer} />, check)}
         </div>
       )}

@@ -20,7 +20,7 @@ export const ASKING = list(
 
 /** The same word written another way. */
 export const SAME: Record<string, string> = {
-  krosant: "croissant", krossant: "croissant", kroissant: "croissant", krosont: "croissant", krasant: "croissant", cooky: "cookie", cookys: "cookie", cookey: "cookie",
+  bred: "bread", brd: "bread", whte: "white", krosant: "croissant", krossant: "croissant", kroissant: "croissant", krosont: "croissant", krasant: "croissant", cooky: "cookie", cookys: "cookie", cookey: "cookie",
   doughnut: "donut", dognut: "donut", hotdog: "hotdog", burger: "hamburger", choc: "chocolate", choco: "chocolate", ny: "newyork", nature: "naturesown", lechef: "lechef",
   cwasant: "croissant", cwassant: "croissant", cwasont: "croissant", kwasant: "croissant", kwassant: "croissant", quasant: "croissant", crossant: "croissant", snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", puf: "puff", oatmeal: "oat", weat: "wheat", wheet: "wheat", pnut: "peanut", pnuts: "peanut", choclate: "chocolate", bluberry: "blueberry", tastycake: "tastykake", tastykakes: "tastykake",
 };
@@ -90,6 +90,8 @@ export const PAIRS: [RegExp, string][] = [
   // Wishes about the order. They never rule an item out.
   [/\b(?:no|not|without|except|minus) (?:(?:a|an|any|the|your|for) )*(?:(?:pric(?:e|es|ing)|quotes?)(?! (?:increase|hike|change|jump|rise)s?\b)(?! (?:is )?(?:needed |required |necessary )?(?:on|for) (?!(?:[a-z]+day|today|tomorrow|tonight|now|this|next)\b))|deliver(?:y|ies)|deliver(?:ed)?|shipping|invoices?|receipts?|rush|hurry|substitut\w*|subs|back ?orders?|deposits?|minimums?|contracts?)\b(?! ?(?:sheets?|lists?)\b)(?: (?:needed|required|necessary)\b)?/g, "pls"],
   [/\bnew york\b/g, "newyork"],
+  // Not the start of "New York".
+  [/\b(something|anything|stuff|things?|items?|whats|what is|try) new\b/g, "$1"],
   [/\btast(?:y|e|ie) ?[ck]akes?\b/g, "tastykake"],
   [/\bcheese cakes?\b/g, "cheesecake"],
   [/\bsno(?:w )?balls?\b|\bsno balls?\b/g, "snowball"],
@@ -110,6 +112,7 @@ export const PAIRS: [RegExp, string][] = [
   [/\benglish muffins?\b/g, "englishmuffin"],
   [/\bstr(?:eudel|udle|uddle|oodle|udel)(s?)\b/g, "strudel$1"],
   [/\bcream puffs?\b/g, "creampuff"],
+  [/\btres leches?\b/g, "tresleches"],
   [/\bbread ?sticks?\b/g, "breadstick"],
   [/\b(?:egg|spring|sushi|lumpia|california) rolls?\b/g, "otherroll"],
   [/\bdragon ?fruits?\b/g, "dragonfruit"],
@@ -163,19 +166,30 @@ export const OTHER_AFTER = list("flour crumb crumbs tin tins pan pans mix mixes 
 
 /** Breads and pastries a kitchen may ask for that aren't printed here. They only point at the bakery sheet. */
 export const OTHER_BREADS = list(
-  "pandesal pandeleche ensaymada ensaimada sourdough brioche naan pita focaccia baguette batard boule rye pumpernickel challah flatbread lavash roti chapati paratha panettone stollen babka biscuit pretzel crumpet hopia monay malasada empanada " +
+  "tresleches mousse pandesal pandeleche ensaymada ensaimada sourdough brioche naan pita focaccia baguette batard boule rye pumpernickel challah flatbread lavash roti chapati paratha panettone stollen babka biscuit pretzel crumpet hopia monay malasada empanada " +
     "eclair profiterole tart strudel cannoli churro turnover cobbler pie tortilla titiyas titiya crouton breadstick breadroll kaiser hoagie bolillo toast waffle pancake cupcake cornbread englishmuffin creampuff phyllo filo panini",
 );
 
 /** The ones printed on IDI's Le Chef sheet. The rest are on neither bread sheet. */
-export const ON_LECHEF = list("hoagie");
+export const ON_LECHEF = list("hoagie tresleches mousse");
+/** The same for a kind that is on this page: a flavor or a size of it that only the sheet prints. */
+export const ONLY_ON_LECHEF: [flavor: RegExp, kind: RegExp][] = [
+  [/\bjalape(?:n|ñ)os?\b/, /\bbagels?\b/],
+  [/\b(?:strawberr(?:y|ies)|spinach|kale)\b/, /\bcroissants?\b/],
+  [/\b(?:mini(?! ?mar(?:t|ket)s?\b)|bran)\b/, /\bmuffins?\b/],
+  [/\b(?:mini(?! ?mar(?:t|ket)s?\b)|raspberr(?:y|ies)|apricots?|assort\w*)\b/, /\bdanish(?:es)?\b/],
+  [/\bwhite (?:choc|cookie|maca?d)|\bmaca?d[ae]mias?\b/, /\bcookies?\b/],
+  [/\bdouble\b/, /\bbrownies?\b/],
+];
+/** The frank or the patty itself is on the Freeze sheet; the bun is here. */
+export const ON_FREEZE = /\b(?:hotdogs?|hamburgers?)\b/;
 
 /** Other makers and other words for breads and price lists. They match nothing; they only show that a sentence is a plain search. */
 export const ABOUT_BREAD = list("glazed slider sliders pullman chocolat artisan bake bakes proofed proofing parbaked thaw thaws thawed thawing hostess entenmann entenmanns sara lee kings latest");
 
 /** For one of those, the printed items nearest to it. */
 export const KIN: Record<string, string> = {
-  phyllo: "puff", filo: "puff", toast: "loaf", panini: "ciabatta", focaccia: "ciabatta", hoagie: "ciabatta", baguette: "ciabatta", breadroll: "bun", cupcake: "muffin", turnover: "danish", strudel: "danish", brioche: "bun",
+  tresleches: "cake", mousse: "cake", phyllo: "puff", filo: "puff", toast: "loaf", panini: "ciabatta", focaccia: "ciabatta", hoagie: "ciabatta", baguette: "ciabatta", breadroll: "bun", cupcake: "muffin", turnover: "danish", strudel: "danish", brioche: "bun",
 };
 
 /** Other ways to say a word that's printed on a sheet. */

@@ -252,16 +252,16 @@
     "file": "fleet-color.png",
     "kind": "photo",
     "widths": [
-      640,
-      960,
-      1500
+      540,
+      810,
+      1080
     ],
     "extract": {
-      "left": 740,
-      "top": 740,
-      "width": 1500,
-      "height": 1000
+      "left": 380,
+      "top": 416,
+      "width": 1080,
+      "height": 720
     },
-    "quality": 52
+    "quality": 60
   }
 }

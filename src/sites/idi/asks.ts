@@ -45,19 +45,22 @@ export const askBread = (b: Bread, typed = "", close = false): Ask => ({
 export const askAnything = (typed: string): Ask => ({ title: "Ask a question", about: [], question: typed.trim(), typed });
 
 /** What an answer is about, for searches that asked nothing about an item. */
-const ANSWERS: Record<Help, string> = { hours: "Office and pick-up hours", address: "Where we are", contact: "Phone, fax and email", accounts: "Accounting and Sales", join: "New customers", islands: "The islands we serve", sheets: "Price sheets" };
+const ANSWERS: Record<Help, string> = { hours: "Office and pick-up hours", address: "Where we are", contact: "Phone, fax and email", accounts: "Accounting and Sales", join: "New customers", islands: "Where our customers are", sheets: "Price sheets" };
 
 const KINDS: Record<string, string> = { bagel: "bagels", muffin: "muffins", croissant: "croissants", donut: "donuts", cookie: "cookies", scone: "scones", bun: "buns", loaf: "loaves", batter: "batters", brownie: "brownies", cheesecake: "cheesecakes" };
 
 /** Read as one word; this is how they're written. */
-const WRITTEN: Record<string, string> = { breadstick: "bread stick", breadroll: "bread roll", englishmuffin: "English muffin", creampuff: "cream puff", pandesal: "pan de sal", pandeleche: "pan de leche" };
+const WRITTEN: Record<string, string> = { breadstick: "bread stick", breadroll: "bread roll", englishmuffin: "English muffin", creampuff: "cream puff", pandesal: "pan de sal", pandeleche: "pan de leche", tresleches: "tres leches" };
 /** Says how much of the search was understood, and never what an item is. */
 export function headline(found: Found): string {
   const { matches, all, clear, without, kind, browse, sheets, unlisted, closest, need, sheet, named, help, other, order, unsure, unsaid, absent, notHere } = found;
   if (need === "leave") return "Tell Sales what to leave out.";
   if (need === "order") return "We couldn’t match the whole order. Ask Sales with your exact wording.";
   if (need) return "We can’t tell from here. Ask us.";
-  if (unsure) return "We may have read that wrong, so we haven’t guessed.";
+  if (unsure) {
+    const part = found.offer?.read;
+    return part?.length ? `We understood ${new Intl.ListFormat("en-US").format(part.map((w) => `“${w}”`))}, but not the rest.` : "We couldn’t read all of that, so we haven’t guessed.";
+  }
   if (browse) return `${matches.length} breads and pastries. Ask Sales about anything else.`;
   if (notHere) {
     const none = `There’s no ${new Intl.ListFormat("en-US", { type: "disjunction" }).format(notHere.map((w) => WRITTEN[w] ?? w))} on this list.`;

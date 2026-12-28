@@ -5,7 +5,7 @@ import { useAsk } from "../ask";
 import { askIsland } from "../asks";
 import { FindBox } from "../FindBox";
 import { Desks, Holidays, PickupLead } from "../Hours";
-import { ADDRESS, BREADS, COMPANY, HOME, ISLANDS, SALES, SHEETS, sheetById, SLUG, type Sheet } from "../data";
+import { ADDRESS, BREADS, COMPANY, HOME, ISLANDS, SALES, SHEETS, sheetById, SLUG, WHERE, type Sheet } from "../data";
 import { Page, Surface } from "../parts";
 import { Sticker } from "../peel/Sticker";
 import { loadSearch } from "../search";
@@ -48,8 +48,8 @@ export function HomePage() {
 
       <section className="islands">
         <div className="id-wrap">
-          <h2>We serve customers on five islands.</h2>
-          <p>Pick your island to ask Sales about ordering.</p>
+          <h2>Where our customers are.</h2>
+          <p>{WHERE}. Pick yours to ask Sales about ordering.</p>
         </div>
         <ul className="liner">
           {ISLANDS.map((name) => (

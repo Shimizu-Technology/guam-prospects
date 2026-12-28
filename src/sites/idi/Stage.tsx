@@ -6,7 +6,7 @@ import { Surface, useStill } from "./parts";
 import { ROOM, type PeelEngine, type Rest } from "./peel/engine";
 import { lightFor } from "./peel/light";
 import { borrow, release } from "./peel/shared";
-import { Sticker } from "./peel/Sticker";
+import { SmallSticker, Sticker } from "./peel/Sticker";
 import { STICKERS } from "./peel/stickers";
 import shapes from "./stickers/shapes.json";
 
@@ -33,7 +33,9 @@ function Label({ sheet, hidden, still }: { sheet: Sheet; hidden: boolean; still:
             {sheet.dated[0]} {sheet.dated[1]}
           </span>
           <span className="label-small">
-            {sheet.dated[0]} {short(sheet.dated[1])}
+            {/* "Price sheet" is right above it, and there's one line */}
+            {sheet.dated[0] === "Prices" ? "" : `${sheet.dated[0]} `}
+            {short(sheet.dated[1])}
           </span>
         </p>
         <button type="button" className="press" onClick={() => ask(askSheet(sheet))}>
@@ -340,6 +342,18 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
     [sheet.id],
   );
 
+  // The big stickers are ready before anyone chooses one, but after everything the page opens with.
+  useEffect(() => {
+    let wait = 0;
+    const fetchAll = () => (wait = window.setTimeout(() => SHEETS.forEach((s) => (new Image().src = STICKERS[s.id])), 600));
+    if (document.readyState === "complete") fetchAll();
+    else window.addEventListener("load", fetchAll);
+    return () => {
+      window.clearTimeout(wait);
+      window.removeEventListener("load", fetchAll);
+    };
+  }, []);
+
   // Once someone is looking through the sheets, have the next picture ready.
   const next = SHEETS[(SHEETS.indexOf(sheet) + 1) % SHEETS.length];
 
@@ -399,7 +413,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
         <div className="tray-row" role="radiogroup" aria-label="Choose a price sheet" onKeyDown={onArrow}>
           {SHEETS.map((s) => (
             <button key={s.id} type="button" role="radio" aria-label={s.name} aria-checked={s.id === sheet.id} tabIndex={s.id === sheet.id ? 0 : -1} onClick={() => go(s)}>
-              <Sticker id={s.id} />
+              <SmallSticker id={s.id} />
               <span>{s.tag}</span>
             </button>
           ))}

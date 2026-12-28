@@ -44,7 +44,7 @@ export interface Sheet {
   tag: string;
   /** Mid-sentence: "the current produce sheet". */
   inline: string;
-  /** What the sheet is for, never what's in stock: "The Freeze sheet covers meat, seafood and cheese." */
+  /** What the sheet is for, never what's in stock: "The Freeze sheet covers frozen meat and seafood." */
   covers: string;
   /** The date IDI prints on the sheet, in its words. Cheese and Air-flown print only an order deadline and a delivery day, so theirs is the day the file was posted. */
   dated: [word: "Prices" | "Effective" | "Posted", day: string];
@@ -63,7 +63,7 @@ export const SHEETS: Sheet[] = [
   { id: "produce", name: "Produce", tag: "Produce", inline: "produce", covers: "fresh fruit, vegetables and eggs", dated: ["Prices", "December 24 to 30"], art: "orange", picture: "An orange, close up, with its stem scar", ink: "#180600", ground: "#EFA451", print: "#17307C" },
   { id: "air", name: "Air-flown produce", tag: "Air-flown", inline: "air-flown produce", covers: "berries, herbs and vegetables", dated: ["Posted", "December 23"], art: "grapes", picture: "Green grapes on the stem", ink: "#172200", ground: "#DFE6A0", print: "#1B4FD1" },
   { id: "cheese", name: "Cheese", tag: "Cheese", inline: "cheese", covers: "cheese and sour cream", dated: ["Posted", "November 28"], art: "cheese", picture: "A block of cheese with round holes and its rind, close up", ink: "#2B1600", ground: "#F0E0C2", print: "#A50F1A" },
-  { id: "freeze", name: "Freeze", tag: "Freeze", inline: "freeze", covers: "meat, seafood and cheese", dated: ["Effective", "December 28"], art: "ice", picture: "Clear ice cubes", ink: "#04193A", ground: "#B2DCEB", print: "#C22A05" },
+  { id: "freeze", name: "Freeze", tag: "Freeze", inline: "freeze", covers: "frozen meat and seafood", dated: ["Effective", "December 28"], art: "ice", picture: "Clear ice cubes", ink: "#04193A", ground: "#B2DCEB", print: "#C22A05" },
   { id: "specialty", name: "Specialty", tag: "Specialty", inline: "specialty", covers: "chocolate, nuts and fruit puree", dated: ["Effective", "November 23"], art: "chocolate", picture: "A broken slab of dark chocolate with almonds and pistachios", ink: "#140A00", ground: "#EFB241", print: "#3A1050" },
   { id: "lechef", name: "Le Chef bakery", tag: "Le Chef", inline: "Le Chef bakery", covers: "breads, pastries and desserts", dated: ["Effective", "November 23"], art: "croissant", picture: "A whole croissant and a few flakes", ink: "#2A1002", ground: "#EDD1A9", print: "#12306E" },
   { id: "snack", name: "Bread and snack", tag: "Snack", inline: "bread and snack", covers: "bread, buns, mini donuts and pastries", dated: ["Effective", "August 10"], art: "donuts", picture: "Mini donuts under powdered sugar", ink: "#1E1000", ground: "#E9AB1A", print: "#1A2BD8" },
@@ -75,6 +75,8 @@ export const dated = (s: Sheet) => `${s.dated[0]} ${short(s.dated[1])}`.replace(
 export const sheetById = (id: string | null) => SHEETS.find((s) => s.id === id);
 
 export const ISLANDS = ["Guam", "Rota", "Tinian", "Saipan", "Majuro"] as const;
+/** Not "five islands": Majuro is an atoll. */
+export const WHERE = `${ISLANDS.slice(0, -1).join(", ")} and ${ISLANDS[ISLANDS.length - 1]}`;
 
 export interface Bread {
   id: string;

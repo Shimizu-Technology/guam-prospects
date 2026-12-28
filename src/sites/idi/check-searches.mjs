@@ -20,6 +20,7 @@
  * 18. Every food word written beside `AS_OF` leads to its own sheet, and a food on no sheet leads to Sales.
  * 19. One kind off and another on, now and later, all but one group, and a "no" about something the list doesn't print, over every kind.
  * 20. One thing swapped for another, a yes or no on each item, this week against last week, a "no" about packing, and a bread that isn't here, over every two kinds. `--trios` runs every pair.
+ * 21. What they got against what they wanted, a first and a second choice, every flavor against the others of its kind, every item with another brand on it, what only the Le Chef sheet prints, and a line nobody can read. `--trios` runs every pair.
  * `IDI_SHEETS=<folder> … --sheets` reads IDI's seven sheets as text (produce.txt, air.txt and so on) and checks that every food word is printed on its sheet, and that the foods we send to Sales are on none.
  * `--part=2/6` does a sixth of it, so a busy Mac can run six at once.
  * `--write` only rewrites the expected results from the current ones; read the diff before keeping it.
@@ -350,7 +351,7 @@ for (const [typed, want] of [
 // Peanut butter and banana nut are flavors here only beside the thing they come in, and never beside an allergy.
 for (const typed of ["no peanut butter", "bagels, no peanut butter", "cookies, no peanut butter, we have an allergy", "muffins, allergic to banana nut", "muffins, no nuts", "cookies no peanuts", "nut-free cookies, no peanut butter"]) if (find(typed).need !== "diet" || order(typed).length > 0) failures.needs.push(typed);
 // Each kind of "nothing to show" has its own words.
-for (const [typed, want] of [["no bagels", "Tell Sales what to leave out."], ["no bagels or muffins please", "Tell Sales what to leave out."], ["gluten free bagels", "We can’t tell from here. Ask us."], ["do the muffins contain nuts", "We can’t tell from here. Ask us."], ["milk (-croissants)", "We couldn’t match the whole order. Ask Sales with your exact wording."], ["ribeye", "The Freeze sheet covers meat, seafood and cheese."], ["ahi tuna", "This list is breads and pastries. Ask Sales about ahi tuna."], ["longanisa", "This list is breads and pastries. Ask Sales about longanisa."]])
+for (const [typed, want] of [["no bagels", "Tell Sales what to leave out."], ["no bagels or muffins please", "Tell Sales what to leave out."], ["gluten free bagels", "We can’t tell from here. Ask us."], ["do the muffins contain nuts", "We can’t tell from here. Ask us."], ["milk (-croissants)", "We couldn’t match the whole order. Ask Sales with your exact wording."], ["ribeye", "The Freeze sheet covers frozen meat and seafood."], ["ahi tuna", "This list is breads and pastries. Ask Sales about ahi tuna."], ["longanisa", "This list is breads and pastries. Ask Sales about longanisa."]])
   if (headline(find(typed)) !== want) failures["expected results"].push(`“${typed}” is headed “${headline(find(typed))}”`);
 
 /* 9. Manners */
@@ -921,6 +922,120 @@ let precheck = 0;
   for (const typed of ["no rye", "rye allergy", "rye free", "no rye flour", "white bread, wheat bread, no rye flour", "white bread, wheat bread, rye allergy", "rye free white bread, wheat bread", "white bread, wheat bread, no rye, no gluten", "white bread, wheat bread, no rye in it", "bagels, no rye", "celiac, white bread, wheat bread, no rye", "white bread, wheat bread, without rye", "no rye, white bread, wheat bread", "muffins and scones, no rye"]) {
     const f = find(typed);
     if (headline(f) !== "We can’t tell from here. Ask us." || f.matches.length + f.closest.length > 0) failures["expected results"].push(`“${typed}” gives ${headline(f)}`);
+  }
+}
+
+/* 21. What they got against what they wanted, a change of order, a second choice, a kind but for one, the wrong brand, what only the Le Chef sheet prints, and a line nobody can read. */
+{
+  const KIND = { bagels: /bagel$/i, buns: /buns$/i, loaves: /loaf$/i, croissants: /croissant$/i, cheesecakes: /cheesecake$/i, cookies: /cookie$/i, brownies: /brownie$/i, muffins: /muffin$/i, "muffin batter": /batter$/i, scones: /scone$/i, "cinnamon rolls": /cinnamon roll$/i, danish: /danish$/i, donuts: /donuts$/i, ciabatta: /ciabatta/i, snowballs: /snowball$/i, "puff pastry": /puff pastry/i, "croissant dough": /croissant dough/i, tiramisu: /tiramisu/i, napoleons: /napoleon$/i, claws: /claw/i, horns: /horns/i, snails: /snails$/i, "hot dog buns": /hot dog buns/i, "blueberry muffins": /^blueberry muffin$/i };
+  const rows = (k) => BREADS.filter((b) => KIND[k].test(b.name));
+  const both = (f) => [...f.matches, ...f.closest];
+  const head = (f) => headline(f).toLowerCase();
+  const bad = (what, typed, f) => failures[what].push(`“${typed}” gives ${headline(f)}: ${both(f).slice(0, 5).map((b) => b.name).join("; ")}`);
+  const step = process.argv.includes("--trios") ? 1 : 5;
+  let n = 0;
+  // `a` is out and `b` is wanted.
+  const ONLY_B = [
+    (a, b) => `last time ${a}, this time ${b}`, (a, b) => `${a} last time, ${b} this time`, (a, b) => `last week 2 cs ${a}, this week 3 cs ${b}`, (a, b) => `we got ${a} last week so this week only ${b}`,
+    (a, b) => `do not include ${a} with my ${b}`, (a, b) => `the customers dont like ${a}, send ${b}`, (a, b) => `nobody buys ${a}, send ${b}`, (a, b) => `send ${b}, nobody buys the ${a}`, (a, b) => `no one wants ${a} so send ${b}`,
+    (a, b) => `2 cs ${b}. no ${a}`, (a, b) => `I need ${b}. Please leave out ${a}`, (a, b) => `${b}. skip the ${a}`, (a, b) => `cancel ${a}. keep ${b}`, (a, b) => `${a}, no longer needed. 5 cs ${b}`, (a, b) => `${a} not needed. 5 cs ${b}`, (a, b) => `5 cs ${b}, ${a} no longer needed`,
+    (a, b) => `5 cs ${b}. ${a} later`, (a, b) => `5 cs ${b}, ${a} next week`, (a, b) => `${a} later. 5 cs ${b}`, (a, b) => `5 cs ${b}; ${a} next month`,
+    (a, b) => `got ${a}, wanted ${b}`, (a, b) => `we got ${a} but wanted ${b}`, (a, b) => `got ${a}. needed ${b}`, (a, b) => `you sent ${a}, we ordered ${b}`, (a, b) => `you sent us ${a} but we asked for ${b}`, (a, b) => `we ordered ${b}, you sent ${a}`, (a, b) => `wanted ${b}, got ${a}`,
+    (a, b) => `yes to ${b}, no to ${a}`, (a, b) => `no to ${a}, yes to ${b}`, (a, b) => `yes to ${b} but no to the ${a}`, (a, b) => `switch from ${a} to ${b}`, (a, b) => `we'd like to switch from ${a} to ${b} please`, (a, b) => `can we change from ${a} to ${b}?`, (a, b) => `switching from ${a} to ${b}`,
+    (a, b) => `send ${b}. not the ${a}`, (a, b) => `do you have ${b}? not the ${a}`, (a, b) => `no ${a} just ${b}`, (a, b) => `no ${a} only ${b}`, (a, b) => `${a} ❌ ${b} ✅`,
+    (a, b) => `${a} - no, ${b} - yes`, (a, b) => `${a}: no; ${b}: yes`, (a, b) => `${b} yes, ${a} no`, (a, b) => `${a} no / ${b} ok`, (a, b) => `send ${b}, the ${a} don't sell`, (a, b) => `${b} please, ${a} didn't move`, (a, b) => `${a} not needed, ${b} please`,
+  ];
+  // `a` is what they'd rather have, or also have.
+  const BOTH = [
+    (a, b) => `besides ${a} we also need ${b}`, (a, b) => `besides ${a} we need ${b} too`, (a, b) => `in addition to ${a}, we need ${b}`, (a, b) => `${a} if you have it, if not ${b}`, (a, b) => `${b} if no ${a}`, (a, b) => `${b} if you don't have ${a}`, (a, b) => `if you're out of ${a}, send ${b}`, (a, b) => `if no ${a} then send ${b}`,
+  ];
+  const taken = (a) => (a === "cookies" ? /cookie/i : a === "blueberry muffins" ? /blueberry muffin/i : KIND[a]);
+  for (const a of Object.keys(KIND)) for (const b of Object.keys(KIND)) {
+    const want = rows(b).filter((x) => !taken(a).test(x.name));
+    if (a === b || want.length === 0) continue;
+    for (const way of ONLY_B) {
+      if ((n += 1) % step !== 0 || !mine()) continue;
+      const typed = way(a, b);
+      const f = find(typed);
+      if ([...both(f), ...(f.offer ? both(f.offer) : [])].some((x) => rows(a).includes(x) && !rows(b).includes(x))) bad("ruled out", typed, f);
+      if (f.need || f.unsure || !want.every((x) => f.matches.includes(x))) bad("expected results", typed, f);
+    }
+    for (const way of BOTH) {
+      if ((n += 1) % step !== 0 || !mine()) continue;
+      const typed = way(a, b);
+      const f = find(typed);
+      if (f.need || f.unsure || ![...rows(a), ...rows(b)].every((x) => both(f).includes(x)) || /leaving out/.test(head(f))) bad("expected results", typed, f);
+    }
+  }
+  // Two out and two wanted.
+  const names = Object.keys(KIND);
+  for (const a of names) for (const b of names) for (const way of [(a2, b2) => `no ${a} or ${a2} just ${b} and ${b2}`, (a2, b2) => `no ${a} or ${a2}, just ${b} and ${b2}`, (a2) => `I need ${b}. Please leave out ${a} and ${a2}`, (a2) => `${b}, leave out ${a} and ${a2}`]) {
+    if (!mine()) continue;
+    const [a2, b2] = [1, 2].map((i) => names[(names.indexOf(a) * 3 + names.indexOf(b) * 5 + i * 4) % names.length]);
+    const out = [a, a2];
+    const typed = way(a2, b2);
+    const wanted = typed.includes(b2) ? [b, b2] : [b];
+    if (new Set([...out, ...wanted]).size < 2 + wanted.length || out.some((o) => wanted.some((w) => rows(w).some((x) => taken(o).test(x.name)))) || wanted.some((w) => wanted.some((v) => v !== w && v.includes(w)))) continue;
+    const f = find(typed);
+    if ([...both(f), ...(f.offer ? both(f.offer) : [])].some((x) => out.some((o) => rows(o).includes(x)))) bad("ruled out", typed, f);
+    if (f.need || f.unsure || !wanted.flatMap(rows).every((x) => f.matches.includes(x)) || wanted.some((w) => head(f).split("leaving out")[1]?.includes(w))) bad("expected results", typed, f);
+  }
+  for (const k of names) for (const typed of [`besides ${k} what do you have`, `other than ${k}, what else do you sell?`, `tired of ${k} need something new`, `tired of ${k}, want something different`, `no more ${k}, something else`]) {
+    if (!mine()) continue;
+    const f = find(typed);
+    if (both(f).some((x) => rows(k).includes(x))) bad("ruled out", typed, f);
+    if (!f.grouped) bad("expected results", typed, f);
+  }
+  // One of a kind against the others.
+  const FAMILY = { bagels: /bagel$/, muffins: /muffin$/, croissants: /croissant$/, scones: /scone$/, cookies: /cookie$/ };
+  for (const [kind, re] of Object.entries(FAMILY)) {
+    const all = BREADS.filter((b) => re.test(b.name));
+    const one = kind.slice(0, -1);
+    const flavor = (b) => b.name.toLowerCase().replace(re, "").trim();
+    for (const b of all) {
+      const f1 = flavor(b);
+      for (const typed of [`other ${kind} than ${f1}`, `${kind} other than ${f1}`, `other kind of ${kind} than ${f1}`, `any other ${one} than ${f1}`, `another ${one} than ${f1}`, `any other kind of ${one} than ${f1}`, `another kind of ${one} than ${f1}`, `${kind} exclude ${f1}`, `${kind}. not the ${f1} one`, `do you have ${kind}? not the ${f1} one`, `I need ${kind}. Please leave out ${f1}`, `${kind}, no ${f1}`, `${kind} besides ${f1}`]) {
+        if (!mine()) continue;
+        const f = find(typed);
+        if ([...both(f), ...(f.offer ? both(f.offer) : [])].includes(b)) bad("ruled out", typed, f);
+        if (f.need || f.unsure || !all.some((x) => x !== b && f.matches.includes(x))) bad("expected results", typed, f);
+      }
+      for (const c of all) {
+        const f2 = flavor(c);
+        // "Chocolate chip" says "chocolate" too.
+        if (b === c || f2.includes(f1) || f1.includes(f2)) continue;
+        for (const typed of [`got ${f1}, wanted ${f2} ${kind}`, `got ${f1} ${kind}, wanted ${f2} ${kind}`, `you sent ${f1} ${kind}, we ordered ${f2} ${kind}`, `switch from ${f1} ${kind} to ${f2} ${kind}`, `yes to ${f2} ${kind}, no to ${f1} ${kind}`, `${f1} ${kind} last time, ${f2} ${kind} this time`]) {
+          if (!mine()) continue;
+          const f = find(typed);
+          if ([...both(f), ...(f.offer ? both(f.offer) : [])].includes(b)) bad("ruled out", typed, f);
+          if (f.need || f.unsure || !f.matches.includes(c)) bad("expected results", typed, f);
+        }
+      }
+    }
+  }
+  for (const typed of ["croissants without butter", "butter free croissants", "croissants with no butter in them", "croissants, dairy allergy, no butter", "croissants, no butter in it"]) if (both(find(typed)).length > 0) failures.needs.push(`“${typed}” gives ${headline(find(typed))}`);
+  // The item with somebody else's brand on it comes first.
+  const BRANDS = { "le chef": /Le Chef/, wonder: /Wonder/, "nature's own": /Nature/, "natures own": /Nature/, tastykake: /Tastykake/, svenhards: /Svenhard/ };
+  for (const b of BREADS) for (const [brand, re] of Object.entries(BRANDS)) {
+    if (re.test(b.brand) || !mine()) continue;
+    const typed = `${brand} ${b.name.toLowerCase()}`;
+    const f = find(typed);
+    if (both(f)[0] !== b) bad("expected results", typed, f);
+  }
+  const PRINTED = { bagel: ["jalapeno", "jalapeno cheese", "jalapeño"], croissant: ["spinach", "strawberry", "strawberry cream cheese", "spinach and cheese", "kale"], muffin: ["mini", "bran"], cookie: ["white chocolate macadamia", "macadamia", "white chocolate", "macademia nut"], brownie: ["double chocolate"], danish: ["mini", "raspberry", "apricot"] };
+  for (const [kind, flavors] of Object.entries(PRINTED)) for (const flavor of flavors) for (const way of ["F K", "F Ks", "2 cs F Ks", "do you have F Ks?", "need F Ks please"]) {
+    if (!mine()) continue;
+    const typed = way.replace("F", flavor).replace("Ks", kind === "danish" ? kind : `${kind}s`).replace("K", kind);
+    const f = find(typed);
+    if (f.sheet !== "lechef" || !f.closest.some((x) => new RegExp(kind, "i").test(x.name)) || f.matches.length > 0) bad("expected results", typed, f);
+  }
+  for (const k of ["bagels", "croissants", "muffins", "cookies"]) for (const typed of [k, `plain ${k}`, `${k} for the mini mart`]) if (find(typed).sheet) bad("expected results", typed, find(typed));
+  // A line of an order that says nothing we know is still named.
+  for (const k of Object.keys(KIND)) for (const word of ["zorvit", "florbles", "gribbet packs", "wizzle"]) for (const way of [(x) => `${k} x10, ${x} x5`, (x) => `${x} x5, ${k} x10`, (x) => `${k} 10\n${x} 5`, (x) => `10 cs ${k}, 5 cs ${x}`, (x) => `${k} - 10 cs\n${x} - 5 cs`]) {
+    if (!mine()) continue;
+    const typed = way(word);
+    const f = find(typed);
+    if (!f.unsure && !f.need && !f.missed.some((m) => m.toLowerCase().includes(word.split(" ")[0]))) failures["expected results"].push(`“${typed}” never says ${word} (${headline(f)})`);
   }
 }
 
