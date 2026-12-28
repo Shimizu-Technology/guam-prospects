@@ -2182,7 +2182,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["udon + long-life tofu - soba", "tofu"],
   ["rice - 5 cases", "rice"],
   ["米＋豆腐－魚＋醤油", "rice tofu soy"],
-  ["rice: yes, nori: no", "nothing · unsure"],
+  ["rice: yes, nori: no", "rice"],
   ["nori n", "seaweed · close"],
   ["tofu next week", "tofu"],
   ["2 cases tofu next week please", "tofu"],
@@ -4251,6 +4251,15 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["納豆と豆腐、納豆はたれなしで", "tofu · whole message"],
   ["冷凍うどんと冷凍枝豆、枝豆はさやなしで", "noodles frozen-foods · close"],
   ["かまぼこと昆布、かまぼこは着色料抜きで", "frozen-foods seaweed · whole message"],
+  ["うどん：必要、そば：不要", "noodles as うどん"],
+  ["うどん：あり、そば：なし、海苔：3袋", "noodles as うどん seaweed"],
+  ["餃子と焼売、焼売は冷凍以外でお願いします。すみません", "nothing · left out"],
+  ["餃子と焼売、焼売は冷凍以外でよろしくお願いします", "nothing · left out"],
+  ["餃子と焼売、焼売は冷凍以外でお願いできますか", "nothing · left out"],
+  ["うどんと豆腐、うどんは冷凍以外でお願いできますか？", "noodles as うどん tofu · whole message"],
+  ["昆布とかつお節、かつお節は業務用以外でよろしくお願いします", "seaweed · whole message"],
+  ["豆腐と味噌、味噌はだしなしでよろしくお願いします", "tofu soy · whole message"],
+  ["豆腐と味噌、味噌はだしなしがいいです。", "tofu soy · whole message"],
 ];
 
 /** One thing, however it is written. */
@@ -4548,7 +4557,6 @@ export const ON_TAP: [query: string, lines: string][] = [
   ["I want my money back for the tofu, send rice", "rice"],
   ["who eats this tofu, need rice", "rice"],
   ["rice pls. the miso situation is under control", "rice"],
-  ["rice: yes, nori: no", "rice"],
   ["豆腐を他の業者から買っていますが、値段を教えてください", ""],
   ["we buy tofu from another supplier, can you beat their price?", ""],
   ["i get my rice elsewhere now but want a quote from you", ""],

@@ -1701,7 +1701,7 @@ export function search(query: string, wanted?: boolean): Result {
 /** Things people can't have, as often as not. */
 const IN_FOOD = /魚|えび|エビ|海老|かに|カニ|蟹|卵|たまご|玉子|小麦|グルテン|乳|牛乳|そば粉|ナッツ|落花生|ピーナ|アレル|豚|ポーク|アルコール|添加物|shrimp|egg|wheat|gluten|dairy|milk|nuts?\b|pork/i;
 /** 豆腐と味噌、味噌はだしなしで: the miso was asked for already, and this is how they want it. */
-const WITHOUT = /[、,。\s]+([^\s、,。はがをも]{1,10})(?:は|が|も)(?!今回|今週|今日|今月|本日|当面|もう|まだ|別に|特に|とりあえず|一旦|しばらく|在庫|注文|追加|好き|やっぱり|やはり)([^\s、,。]{1,10}?)(?:は|を)?(?:(?:なし|無し|抜き|ぬき|以外)(?:の(?:もの|やつ|方))?|(?:じゃ|では)ない(?:もの|やつ|方))(?:で|が|を)?(?:お願い(?:します|いたします)|ください|下さい|希望(?:です)?|いい(?:です)?)?(?=\s*(?:$|[、,。\n]))/g;
+const WITHOUT = /[、,。\s]+([^\s、,。はがをも]{1,10})(?:は|が|も)(?!今回|今週|今日|今月|本日|当面|もう|まだ|別に|特に|とりあえず|一旦|しばらく|在庫|注文|追加|好き|やっぱり|やはり)([^\s、,。]{1,10}?)(?:は|を)?(?:(?:なし|無し|抜き|ぬき|以外)(?:の(?:もの|やつ|方))?|(?:じゃ|では)ない(?:もの|やつ|方))(?:で|が|を)?(?:(?:どうぞ)?(?:よろしく)?お願い(?:します|いたします|致します|できますか|できますでしょうか)?|ください|下さい|希望(?:です)?|いい(?:です)?)*(?=\s*(?:$|[、,。\n!！?？]))/g;
 function asWanted(typed: string): { order: string; without: { thing: string; goods: readonly string[] }[] } {
   const without: { thing: string; goods: readonly string[] }[] = [];
   const order = typed.replace(isJapanese(typed) ? WITHOUT : /[,;.]\s*(?:the\s+)?([a-z][a-z ]*?)\s+not\s+(frozen|shelf[- ]stable)(?=[\s.!]*$)/gi, (whole, one: string, thing: string, at: number) => {
@@ -1712,18 +1712,19 @@ function asWanted(typed: string): { order: string; without: { thing: string; goo
   });
   return { order, without };
 }
+const YES_ANY = /^(?:y|yes|必要|要る?|いる|あり|[○〇◯])(?:です)?$/i;
 const NOT_ANY = /^(?:(?:今回は?)?(?:不要|なし|無し|(?:い|要)ら(?:ない|ん)|(?:い|要)りません)(?:です)?|(?:0|zero)(?:\s*[^\d\s]{1,6})?|none|no|nope|skip|not needed|[x×✕✗❌-])$/i;
 /** "Udon: 5 cases, soba: none", うどん：5ケース、そば：不要. Written out plainly, or null when a line of it can't be read. */
 function amounts(typed: string): string | null {
   const lines = typed.normalize("NFKC").split(/[、,;。\n]+/).map((line) => line.trim()).filter(Boolean).map((line) => /^([^:→]+?)\s*(?::|→|->|=>)\s*(.+?)\.?$/.exec(line));
   if (lines.length < 2 || lines.filter(Boolean).length < 2) return typed;
   if (!lines.some((line) => line && NOT_ANY.test(line[2]!))) return lines.some((line) => line && /^\d.*(?:なし|無し|抜き|不要|以外)/.test(line[2]!) && goodsIn(line[1]!).length > 0) ? null : typed;
-  const read = lines.map((line) => (line && goodsIn(line[1]!).length === 1 && !refuses(line[1]!) ? { name: line[1]!, many: line[2]!, no: NOT_ANY.test(line[2]!) } : undefined));
-  if (read.some((line) => !line || (!line.no && !/^(?:x\s*)?[1-9]\d*(?:\.\d+)?\s*[^\s\d]{0,8}$/i.test(line.many)))) return lines.some((line) => !line || new RegExp(`^(?:${NO_LABEL}|${YES_LABEL})`).test(line[1]!)) ? typed : null;
+  const read = lines.map((line) => (line && goodsIn(line[1]!).length === 1 && !refuses(line[1]!) ? { name: line[1]!, many: line[2]!.replace(YES_ANY, ""), no: NOT_ANY.test(line[2]!) } : undefined));
+  if (read.some((line) => !line || (!line.no && line.many && !/^(?:x\s*)?[1-9]\d*(?:\.\d+)?\s*[^\s\d]{0,8}$/i.test(line.many)))) return lines.some((line) => !line || new RegExp(`^(?:${NO_LABEL}|${YES_LABEL})`).test(line[1]!)) ? typed : null;
   const all = read as { name: string; many: string; no: boolean }[];
   if (all.every(({ no }) => no)) return typed;
   const japanese = isJapanese(typed);
-  return [...all.filter(({ no }) => no), ...all.filter(({ no }) => !no)].map(({ name, many, no }) => (japanese ? (no ? `${name}は今回不要` : `${name} ${many}`) : no ? `no ${name} this time` : `need ${many} ${name}`)).join(japanese ? "、" : ", ");
+  return [...all.filter(({ no }) => no), ...all.filter(({ no }) => !no)].map(({ name, many, no }) => (japanese ? (no ? `${name}は今回不要` : `${name} ${many}`.trim()) : no ? `no ${name} this time` : `need ${many && `${many} `}${name}`)).join(japanese ? "、" : ", ");
 }
 const NO_LABEL = "(?:今回)?(?:(?:い|要)ら(?:ない|ん)|必要(?:の|が|で|では)?ない|不必要|不要|除外)";
 const YES_LABEL = "(?:必要|要る|いる|欲しい|ほしい|注文|発注|希望)";
