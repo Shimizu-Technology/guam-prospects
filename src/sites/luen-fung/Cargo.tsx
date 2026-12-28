@@ -145,6 +145,9 @@ function Along({ row }: { row: RefObject<HTMLElement | null> }) {
   );
 }
 
+/** The room an arrow takes at the end of a row, and a little over. */
+const ARROW = 56;
+
 /** Where a row of words runs past the edge, says which side has more, and lets the next one show its edge there. */
 function useRunsOn(row: RefObject<HTMLElement | null>, changes: unknown) {
   useEffect(() => {
@@ -168,10 +171,19 @@ function useRunsOn(row: RefObject<HTMLElement | null>, changes: unknown) {
     const size = new ResizeObserver(fit);
     size.observe(el);
     void document.fonts.ready.then(fit);
+    // A word the keyboard lands on stops clear of the arrows.
+    const clear = (e: FocusEvent) => {
+      const at = e.target as HTMLElement;
+      if (!at.matches(":focus-visible")) return;
+      const least = at.offsetLeft + at.offsetWidth + ARROW - el.clientWidth;
+      el.scrollLeft = Math.min(Math.max(el.scrollLeft, least), at.offsetLeft - ARROW);
+    };
     el.addEventListener("scroll", fit, { passive: true });
+    el.addEventListener("focusin", clear);
     return () => {
       size.disconnect();
       el.removeEventListener("scroll", fit);
+      el.removeEventListener("focusin", clear);
     };
   }, [row, changes]);
 }

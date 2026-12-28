@@ -222,6 +222,21 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
   useEffect(() => {
     if (open) opened.current = view.under;
   }, [open, view.under]);
+  // The page keeps whatever the keyboard lands on clear of the stuck search bar, however tall it has grown.
+  useEffect(() => {
+    const el = truck.bar.current;
+    if (shut || !el) return;
+    const page = document.documentElement;
+    const size = new ResizeObserver(() => {
+      page.style.scrollPaddingTop = `${Math.ceil(el.offsetHeight) + 12}px`;
+    });
+    size.observe(el);
+    return () => {
+      size.disconnect();
+      page.style.scrollPaddingTop = "";
+    };
+  }, [shut, truck.bar]);
+
   useEffect(() => {
     const at = document.activeElement;
     if (!shut || !back || !opened.current || (at && at !== document.body && at.id !== "content")) return;
