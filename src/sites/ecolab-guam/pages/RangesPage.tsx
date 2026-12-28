@@ -1,6 +1,6 @@
 import { FirstAid } from "../components/FirstAid";
 import { TapedSheet, TileWall } from "../components/WallSheet";
-import { BRANCH, FIRST, FRESH, HARDNESS, LOG_IT, OTHER_PRODUCT, RANGE_USED, TESTS, WET } from "../data";
+import { BRANCH, FIRST, FRESH, HARDNESS, LOG_IT, OTHER_PRODUCT, TESTS, WET } from "../data";
 
 const HALVES = [
   ["Mon", "Tue", "Wed", "Thu"],
@@ -104,7 +104,6 @@ export function RangesPage() {
               <p>{FIRST.join(" ")} Hard, nonporous items only.</p>
               <p className="eg-field-limit">{WET} Drain thoroughly and air dry. No rinse.</p>
               <p>{FRESH}</p>
-              <p>{RANGE_USED.replace("This page", "This sheet")}</p>
             </div>
           </section>
 

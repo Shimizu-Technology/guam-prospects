@@ -1,9 +1,9 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
-import { FIRST_AID_LINES, FirstAid } from "../components/FirstAid";
+import { FIRST_AID_LINES, FirstAid, SWALLOWED } from "../components/FirstAid";
 import { PadArt } from "../components/PadArt";
-import { AVAILABILITY, BASE, BRANCH, EMERGENCY, FIRST_AID, NO_SPILL_LINE, NO_SWALLOW_LINE, PADS, PRODUCTS, ROUTES, SHARED_CODE, SPILL_LINE, twoPacks, type Product } from "../data";
+import { AVAILABILITY, BASE, BRANCH, EMERGENCY, FIRST_AID, NO_SPILL_LINE, NO_SWALLOW_LINE, PADS, PRODUCTS, ROUTES, SHARED_CODE, SPILL_LINE, printedToo, type Product } from "../data";
 import type { Found } from "../find";
 import type { Need } from "../needs";
 import { askAboutProduct, askAboutStrips, askAnything } from "../questions";
@@ -38,10 +38,11 @@ function Row({ p, typed, inside = [], closest, hint, wide }: { p: Product; typed
   const about = typed && loaded ? loaded.askAboutProduct : askAboutProduct;
   const here = useLocation().hash === `#${p.id}`;
   const { packs } = p;
-  const shared = packs?.some((k) => (k.code ?? SHARED_CODE.code) === SHARED_CODE.code) ? SHARED_CODE.items.find((i) => i.id === p.id) : undefined;
+  /** The size they picked, when their words could be more than one. */
+  const [size, setSize] = useState<string>();
+  const asks = !!p.which && !size;
   /** What they typed goes by a name inside this row. One that was left out of the row isn't said. */
   const includes = inside.filter((name) => p.names?.includes(name) || p.models?.includes(name));
-  const note = p.packsNote ?? twoPacks(packs) ?? shared?.flag;
   return (
     <li className="eg-row" id={p.id} data-here={here ? "" : undefined} data-wide={wide ? "" : undefined}>
       <div className="eg-row-name">
@@ -61,19 +62,39 @@ function Row({ p, typed, inside = [], closest, hint, wide }: { p: Product; typed
           </p>
         )}
       </div>
-      {packs && (packs.length > 0 || note) && (
+      {packs && (packs.length > 0 || p.packsNote) && (
         <div className="eg-packs">
-          {hint && <p className="eg-packs-hint">Tap a pack to include its code.</p>}
-          {packs.length > 0 && <ul>
-            {packs.map(({ size, code = SHARED_CODE.code, also }) => (
-              <li key={size}>
-                <button type="button" aria-label={`Ask about ${p.name}, ${size}, code ${code}`} data-typed={typed && digits(typed).includes(digits(code)) ? "" : undefined} onClick={() => ask(about(p, typed, { size, code, also }, closest))}>
+          {asks && (
+            <div className="eg-which" role="group" aria-label={`${p.which} ${p.name}`}>
+              <p>{p.which}</p>
+              <ul>
+                {packs.map((k) => (
+                  <li key={k.size}>
+                    <button type="button" onClick={() => setSize(k.size)}>
+                      {k.size}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {hint && !asks && <p className="eg-packs-hint">Tap a pack to include its code.</p>}
+          {packs.length > 0 && !asks && <ul>
+            {packs.filter((k) => !p.which || k.size === size).map(({ size, code = SHARED_CODE.code, also }) => (
+              <li key={size} data-too={printedToo(p.id, { size, code, also }) ? "" : undefined}>
+                <button type="button" aria-label={[`Ask about ${p.name}, ${size}, code ${code}`, printedToo(p.id, { size, code, also })].filter(Boolean).join(". ")} data-typed={typed && digits(typed).includes(digits(code)) ? "" : undefined} onClick={() => ask(about(p, typed, { size, code, also }, closest))}>
                   <span>{size.replace(/\d+(?:\.\d+)? × \d+ in\./, (all) => all.replaceAll(" ", "\u00a0"))}</span> <b>{code}</b>
+                  {printedToo(p.id, { size, code, also }) && <small>{printedToo(p.id, { size, code, also })}</small>}
                 </button>
               </li>
             ))}
           </ul>}
-          {note && <p>{note}</p>}
+          {p.which && size && (
+            <button type="button" className="eg-link" onClick={() => setSize(undefined)}>
+              Pick another size
+            </button>
+          )}
+          {p.packsNote && !asks && <p>{p.packsNote}</p>}
         </div>
       )}
       <button type="button" className="eg-ask" aria-label={`Ask about ${p.inAsk ?? p.name}`} onClick={() => ask(about(p, typed, undefined, closest))}>
@@ -145,13 +166,13 @@ function firstAid(routes: Route[], asked: string) {
   const steps = (all ? ROUTES : routes).map((r) => {
     const none = r === "swallowed" && named.length === 1 && named[0] === "sink-surface";
     const { first, then } = none ? NO_SWALLOW_LINE : FIRST_AID[r];
-    return { from: FIRST_AID[r].from, says: all && !none ? FIRST_AID[r].short : first, then: all && !none && r !== "breathed" ? "" : then };
+    return { from: all && !none && r === "swallowed" ? SWALLOWED : FIRST_AID[r].from, says: all && !none ? FIRST_AID[r].short : first, then: all && !none && r !== "breathed" ? "" : then };
   });
   return {
     all,
     steps,
-    /** Whether a label has a step for it. */
-    any: steps.some(({ says }) => says !== NO_SWALLOW_LINE.first),
+    /** Whether a step here is on all three labels. The others say where they're from themselves. */
+    onAll: all || routes.some((r) => r === "eyes" || r === "skin"),
     /** Something with a name of its own, and no first aid from its label here. */
     other: named.length === 0 && ANOTHER.test(reading(asked)),
   };
@@ -168,7 +189,7 @@ function Never({ hurt, could = false, asked = "" }: { hurt?: Route[]; could?: bo
   const ask = useAsk();
   const [open, setOpen] = useState(could);
   if (hurt) {
-    const { all, any, steps, other } = firstAid(hurt, asked);
+    const { all, onAll, steps, other } = firstAid(hurt, asked);
     return (
       <section className="eg-never" data-hurt="" aria-label="First aid">
         <dl className="eg-aid" data-all={all ? "" : undefined}>
@@ -183,12 +204,11 @@ function Never({ hurt, could = false, asked = "" }: { hurt?: Route[]; could?: bo
         {other && <p className="eg-aid-from">{OTHER_LABELS}</p>}
         {steps.map(({ from, then }) => then && <p key={from}>{then}</p>)}
         <p>
-          The labels say to call a poison control center or doctor for treatment advice. <span className="eg-reg">{EMERGENCY.line}</span> is their emergency
-          medical information line. Have the container or label with you.
+          <span className="eg-reg">{EMERGENCY.line}</span> is the emergency medical information line on the {ALL_LABELS} labels. Have the container or label with you.
         </p>
-        {any && (
+        {(onAll || !other) && (
           <p>
-            The steps are from the {ALL_LABELS} labels.{!other && " For another product, follow its own label."}
+            {[onAll && "The steps for eyes and skin are from those labels.", !other && "For another product, follow its own label."].filter(Boolean).join(" ")}
           </p>
         )}
         <ThenHarmon />
@@ -392,28 +412,21 @@ export function ProductsPage() {
   }, [load]);
   /** Null shows everything. */
   const typing = settled !== query;
-  const found = useMemo(() => search?.find(query, typing) ?? null, [search, query, typing]);
   /** Someone hurt, a spill or a mix is read here, without waiting for the search. */
   const first = useMemo(() => (typed ? danger(query.trim().replace(/[^\S\n]+/g, " ")) : null), [query, typed]);
-  const urgent = first && !found ? { needs: [first.need], asked: typed } : found;
-  const waiting = !!typed && !search;
   const hurt = first?.need === "hurt";
-  const sounds = useMemo(() => !!typed && couldBe(query.trim().replace(/[^\S\n]+/g, " ")), [query, typed]);
-  const aid = hurt ? firstAid(first.routes, typed) : undefined;
   /** They asked to see what an unsure search matched. The next search closes it. */
   const [shown, setShown] = useState(false);
+  /** What can be tapped is read in the same step as what it's for, so no product is ever a letter ahead of that. */
+  const look = useMemo(() => search?.look(query, { typing, shown, hurt }), [search, query, typing, shown, hurt]);
+  const { found = null, begins = null, begun = null, held = false, wait = false, rows = [], strips = false } = look ?? {};
+  const urgent = first && !found ? { needs: [first.need], asked: typed } : found;
+  const waiting = !!typed && !search;
+  const sounds = useMemo(() => !!typed && couldBe(query.trim().replace(/[^\S\n]+/g, " ")), [query, typed]);
+  const aid = hurt ? firstAid(first.routes, typed) : undefined;
   const unsure = !!found?.unsure.length;
   /** What reads plainly on its own, and only that. With nothing, there's no button to show it. */
   const maybe = !!found && (found.maybe.length > 0 || found.maybeStrips);
-  /** Held back: the sentence may say no to something. */
-  const held = unsure && !shown;
-  /** "Ul" on the way to Ultra San: what it's the beginning of. */
-  const begins = useMemo(() => (typed && !shown ? (search?.begun(query, found) ?? null) : null), [search, query, typed, found, shown]);
-  const begun = !hurt && begins && ((begins.whole && !begins.done) || typing) ? begins : null;
-  /** Nothing to show for it yet, and they're still typing. */
-  const wait = typing && !begun && !!found && !found.all && !shown && (held || (found.needs.length === 0 && (found.unread || (found.rows.length === 0 && !found.strips))));
-  const rows = begun ? begun.rows : shown ? (found?.maybe ?? []) : held ? [] : (found?.rows ?? []);
-  const strips = begun ? begun.strips : shown ? !!found?.maybeStrips : !held && !!found?.strips;
   // Something happened, and there's nothing here to show for it. Asked once they've stopped typing.
   const lost = !!found && !found.all && !maybe && !found.strips && found.rows.length === 0 && found.needs.length === 0 && !begins?.whole;
   const could = (sounds && !begins?.aName) || (lost && rested === typed && couldBeAnything(query));
@@ -566,7 +579,7 @@ export function ProductsPage() {
         {aid && [...aid.steps.map(({ from, says }) => `${from}: ${says}`), `Call 911. Call ${EMERGENCY.line}.`, aid.other && OTHER_LABELS, ...aid.steps.map(({ then }) => then)].filter(Boolean).join(" ")}
         {could && !hurt && `${COULD_BE} ${MAY_BE} `}
         {waiting && !hurt && [first && first.need !== "hurt" && SAYS[first.need].title, failed && "The search didn’t load. You can still ask."].filter(Boolean).join(" ")}
-        {found && !hurt && [...found.needs.map((n) => n !== "hurt" && !(unsure && NAMES_ONE.has(n)) && says(n, found)?.title), wait ? "" : begun || shown ? CLOSEST : held ? UNSURE : heading(found, could), !held && !typing && !begun && cantTell(found), !held && !begun && found.apart.map((p) => `${p.name}: ${doesntSay(found)}`).join(" ")].filter(Boolean).join(" ")}
+        {found && !hurt && [...found.needs.map((n) => n !== "hurt" && !(unsure && NAMES_ONE.has(n)) && says(n, found)?.title), wait ? "" : begun || shown ? CLOSEST : held ? UNSURE : heading(found, could), !held && !typing && !begun && cantTell(found), !held && !wait && !begun && found.apart.map((p) => `${p.name}: ${doesntSay(found)}`).join(" ")].filter(Boolean).join(" ")}
       </p>
 
       <div ref={results} className="eg-results">
@@ -671,11 +684,11 @@ export function ProductsPage() {
         {found && rows.length > 0 && (
           <ul className="eg-found">
             {rows.map((p) => (
-              <Row key={p.id} p={p} typed={typed} inside={found.inside.get(p.id)} closest={shown || !!begun || (!found.understood && !found.exact)} hint={p === firstWithPacks(rows)} />
+              <Row key={p.which ? `${p.id} ${typed}` : p.id} p={p} typed={typed} inside={found.inside.get(p.id)} closest={shown || !!begun || (!found.understood && !found.exact)} hint={p === firstWithPacks(rows)} />
             ))}
           </ul>
         )}
-        {found && found.apart.length > 0 && !begun && !held && !shown && !hurt && (
+        {found && found.apart.length > 0 && !begun && !held && !wait && !shown && !hurt && (
           <div className="eg-apart">
             <p>{doesntSay(found)}</p>
             <ul className="eg-found">

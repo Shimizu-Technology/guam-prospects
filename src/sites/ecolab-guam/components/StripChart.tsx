@@ -91,7 +91,8 @@ function Waiting({ test, asked, note }: { test: StripTest; asked: number; note?:
 }
 
 /** The number that was tapped, whether it's in range, what to do, and who to ask before using the dishes. */
-function Said({ reading }: { reading: Reading }) {
+function Said({ reading, wide }: { reading: Reading; /** There the next step is said with the rest, beside this. */ wide?: boolean }) {
+  const next = reading.out ? ASK_FIRST : wide ? undefined : reading.next;
   return (
     <>
       <p className="eg-number">
@@ -104,7 +105,7 @@ function Said({ reading }: { reading: Reading }) {
         </b>{" "}
         {reading.act}
       </p>
-      {reading.out && <p className="eg-first">{ASK_FIRST}</p>}
+      {next && <p className="eg-first">{next}</p>}
     </>
   );
 }
@@ -112,9 +113,10 @@ function Said({ reading }: { reading: Reading }) {
 /** The rest of the answer. On a phone, what was said is already at the top of the screen. */
 function Answer({ test, reading, said }: { test: StripTest; reading: Reading; said?: boolean }) {
   const ask = useAsk();
+  const rest = said && reading.next ? `${reading.next} ${reading.why}` : reading.why;
   const why = (
-    <p className="eg-why" data-long={reading.why.length > 200 ? "" : undefined}>
-      {reading.why}
+    <p className="eg-why" data-long={rest.length > 200 ? "" : undefined}>
+      {rest}
     </p>
   );
   const acts = (
@@ -138,7 +140,7 @@ function Answer({ test, reading, said }: { test: StripTest; reading: Reading; sa
   return (
     <>
       <div className="eg-col">
-        <Said reading={reading} />
+        <Said reading={reading} wide />
         <Uses test={test} />
       </div>
       <div className="eg-col">
@@ -312,7 +314,7 @@ export function StripChart({ test, intro, children }: { test: StripTest; intro: 
         </div>
       )}
       <p className="eg-sr" role="status" aria-atomic="true">
-        {reading && `${amount(reading)}. ${reading.verdict} ${reading.beside ? `${reading.beside} ` : ""}${reading.act} ${reading.out ? `${ASK_FIRST} ` : ""}${reading.why}`}
+        {reading && `${amount(reading)}. ${reading.verdict} ${reading.beside ? `${reading.beside} ` : ""}${reading.act} ${reading.out ? ASK_FIRST : (reading.next ?? "")} ${reading.why}`}
         {!reading && asked > 0 && `No number chosen${asked % 2 ? "." : " yet."} Tap the number you got.`}
       </p>
     </>

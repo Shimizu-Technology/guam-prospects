@@ -2,7 +2,7 @@ import { ruledOut as saysNoTo, turnsAway } from "../../kit/guard.ts";
 import { find as search, namedIn, type Found } from "./find.ts";
 import { needs } from "./needs.ts";
 import { askAboutProduct as ask, type AskAbout, type Pack } from "./questions.ts";
-import { ruledOut, sizesIn } from "./ruled-out.ts";
+import { justHalf, ruledOut, sizesIn } from "./ruled-out.ts";
 import { PADS, PRODUCTS, type Product } from "./data.ts";
 import { STRIPS, WORDS } from "./words.ts";
 
@@ -16,7 +16,7 @@ import { STRIPS, WORDS } from "./words.ts";
 export function find(query: string, typing = false): Found | null {
   try {
     const found = search(query);
-    return found && lastCheck(query, found, typing);
+    return found && lastCheck(justHalf(query), found, typing);
   } catch {
     const asked = query.trim();
     return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), cant: [], notHere: [], both: [], none: [], others: false, softener: false, skin: false, leftNames: [], apart: [], aside: new Set(), inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: true, understood: false, all: false };
@@ -175,6 +175,43 @@ const NAMES = (() => {
 const LEADS_IN = /^(?:(?:hi|hello|hey|hafa|adai|i|we|you|u|do|need|want|order|send|get|got|have|carry|sell|me|us|can|could|looking|for|please|pls|some|any|more|a|an|the|of|and|plus|also|cases?|cs|box(?:es)?|pails?|packs?|bottles?|gallons?|gal|x|\d{1,3}) ?)*$/;
 const SAYS_NO = /\b(?:no|not|non|none|never|dont|don['’]t|without|w\/o|skip|except|minus|less|cancel\w*|remove|drop|hold|forget|leave|out|instead|swap|replace|wala|walang|hindi)\b/i;
 
+/** After an item and before the next: how much, what size, and manners. */
+const HOW_MUCH = /^(?:\d+(?:\.\d+)?|x|cases?|cs|ctns?|cartons?|boxe?s?|pails?|packs?|bottles?|jugs?|gal|gals|gallons?|oz|ounces?|l|liters?|each|ea|please|pls|plz|thanks|asap)$/;
+const JOINS = /^(?:and|plus|also)$/;
+const LEAD_WORD = /^(?:hi|hello|hey|hafa|adai|i|we|you|u|do|need|want|order|send|get|got|have|carry|sell|me|us|can|could|looking|please|pls|some|any|more|a|an|the|of|cases?|cs|boxe?s?|pails?|packs?|bottles?|gallons?|gal|x|\d{1,3})$/;
+const one = (word: string) => word.replace(/(?<=[a-z]{3})s$/, "");
+const SAYS = (() => {
+  const all = NAMES.map(({ says, joined }) => ({ words: says.split(" ").map(one), joined }));
+  return { all, whole: new Set(all.map(({ words }) => words.join(" "))), most: Math.max(...all.map(({ words }) => words.length)) };
+})();
+/**
+ * Names and amounts, and at most one more name that's only begun: "2 cs oasis 146 and ora". While somebody is
+ * typing, nothing can be tapped beside anything else, since "sanitizer for d" may be on its way to drinking
+ * water. What they mean is read when they stop, and the list comes with it.
+ */
+export function plainSoFar(query: string): boolean {
+  const words = bare(query.replace(/[,;\n+/]|\.(?!\d)/g, " and ")).split(" ").filter(Boolean).map(one);
+  let named = false;
+  for (let at = 0; at < words.length; ) {
+    const left = words.slice(at);
+    if (!named) {
+      const rest = left.join(" ");
+      if (SAYS.all.some((n) => n.words.some((_, i) => n.words.slice(i).join(" ").startsWith(rest)) || (rest.length > 3 && n.joined.startsWith(rest.replaceAll(" ", ""))))) return true;
+      let size = Math.min(SAYS.most, left.length);
+      while (size > 0 && !SAYS.whole.has(left.slice(0, size).join(" "))) size--;
+      if (size > 0) {
+        at += size;
+        named = true;
+        continue;
+      }
+      if (!LEAD_WORD.test(left[0]!) && !JOINS.test(left[0]!) && !(left[0] === "for" && words[at - 1] === "looking")) return false;
+    } else if (JOINS.test(left[0]!)) named = false;
+    else if (!HOW_MUCH.test(left[0]!)) return left.length === 1 && "and".startsWith(left[0]!);
+    at++;
+  }
+  return true;
+}
+
 export interface Begun {
   rows: Product[];
   strips: boolean;
@@ -207,4 +244,36 @@ export function begun(query: string, found: Found | null): Begun | null {
     return { rows: [...rows].flatMap((p) => allowed(p, query, true) ?? []), strips: ids.has("strips") || (sure && before.strips), whole, done, aName: whole && !head && (tail.includes(" ") || tail === "cloud") };
   }
   return null;
+}
+
+/** What the page shows for what's in the box now. The page and its tests both ask here, so what can be tapped is decided once. */
+export interface Look {
+  found: Found | null;
+  begins: Begun | null;
+  begun: Begun | null;
+  /** The sentence may say no to something, and they haven't asked to see what matched. */
+  held: boolean;
+  /** Not read yet: only the question can be sent. */
+  wait: boolean;
+  rows: Product[];
+  strips: boolean;
+}
+export function look(query: string, { typing = false, shown = false, hurt = false } = {}): Look {
+  const found = find(query, typing);
+  const held = !!found?.unsure.length && !shown;
+  const begins = query.trim() && !shown ? begun(query, found) : null;
+  const early = typing && !shown && !!found && !found.all && !plainSoFar(query);
+  const now = !hurt && !early && begins && ((begins.whole && !begins.done) || typing) ? begins : null;
+  // Nothing to show for it yet, and they're still typing.
+  const wait = !hurt && (early || (typing && !now && !!found && !found.all && !shown && (held || (found.needs.length === 0 && (found.unread || (found.rows.length === 0 && !found.strips))))));
+  const none = hurt || wait;
+  return {
+    found,
+    begins,
+    begun: now,
+    held,
+    wait,
+    rows: none ? [] : now ? now.rows : shown ? (found?.maybe ?? []) : held ? [] : (found?.rows ?? []),
+    strips: none ? false : now ? now.strips : shown ? !!found?.maybeStrips : !held && !!found?.strips,
+  };
 }

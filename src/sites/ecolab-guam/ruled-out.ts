@@ -22,7 +22,7 @@ const COULD_BE = /^\s*,(?![^.;?!\n]*\d)[^,.;?!\n]+?(?:,[^,.;?!\n]+?)*\s(?:and|&)
 const SIZED = String.raw`(?:\d+\s*(?:x|×|by|-)\s*)?\d+(?:\.\d+)?\s*-?\s*(?:g|gal|gals|gallons?|oz|ounces?|l|liters?)\b(?:\s+(?:ones?|sizes?|packs?|pails?|bottles?|jugs?|drums?|buckets?))?`;
 const SIZE = new RegExp(`^${SIZED}`, "i");
 /** "64 ounce bottles only", "just the 2.5 gal": the one size they want. */
-const ONLY = new RegExp(String.raw`\b(?:only|just|strictly)\s+(?:(?:want|need|take|send|in|the|a|an|your|our)\s+){0,3}(${SIZED})|(${SIZED})\s*,?\s+(?:please\s+|pls\s+)?(?:only|strictly)\b`, "gi");
+const ONLY = new RegExp(String.raw`\b(?:only|just|strictly)\s+(?:(?:want|need|take|send|in|the|a|an|your|our)\s+){0,3}(${SIZED})|(?<![\d.])(?!(?:146|137|\d{6,})\b)(${SIZED})\s*,?\s+(?:please\s+|pls\s+)?(?:only|strictly)\b`, "gi");
 
 const same = (text: string) => tokens(text).join(" ");
 /** Ruled out by name, but no row says whether it's in there. */
@@ -308,9 +308,19 @@ const STILL_ON = new RegExp(String.raw`\b(?:don['’]?t|do not|never) (?:cancel|
 const NONE_OF_THAT = new RegExp(String.raw`\bnone of (?:that|those|the|this|these|your) ${TO_THE_END}`, "gi");
 /** "No fewer than six per pack": how many come in one, which is theirs to ask about. */
 const NO_FEWER = /\b(?:no|not) (?:fewer|less) than (?=(?:\d+|[a-z]+) (?:per|to a|in a) (?:pack|case|box)\b)/gi;
+const HALF = String.raw`(?:(?:the|any|those|dry|empty|bar|reusable) )*(canisters?|rolls?|wipes?|refills?|mats?)`;
+const sameHalf = (one: string, other: string) => /^c/i.test(one) === /^c/i.test(other) && /^m/i.test(one) === /^m/i.test(other);
+/** "No wipes, just empty canisters": the no and the only are about the two halves of one row, so the only says it all. */
+export const justHalf = (query: string) =>
+  query
+    .replace(new RegExp(String.raw`\b(?:no|not|without|skip|dont (?:want|need)|don['’]t (?:want|need)) ${HALF}\b[\s,.;]*(?:but |and )?(?=(?:just|only) (?:need |want )?${HALF}\b)`, "gi"), (all, no: string, wish: string) => (sameHalf(no, wish) ? all : ""))
+    .replace(new RegExp(String.raw`\b((?:just|only) (?:need |want )?${HALF}|${HALF},? only)\b[\s,.;]*(?:and |but )?(?:no|not|without|skip) ${HALF}\b`, "gi"), (all, kept: string, a: string | undefined, b: string | undefined, no: string) => (sameHalf(no, (a ?? b)!) ? all : kept));
+/** "No big drum": the 15 gal is the one that comes in it. */
+const BIG_DRUM = /\b(no|not|without|skip|minus|except) ((?:(?:the|any|a|those) )*)(?:(?:big|large|huge|giant|heavy) )*(?:drums?|barrels?)\b/gi;
 /** For matching only: "witout" and "-bleach" say no, and "6117-781" is one code. A list with a dash on each line says no to nothing. */
 export function tidy(query: string): string {
-  query = plainly(query)
+  query = justHalf(plainly(query))
+    .replace(BIG_DRUM, "$1 $215 gal")
     .replace(WHY_NO, "do you have ")
     .replace(/\b(stainless) (?:steal|stell|steele|stele)\b/gi, "$1 steel")
     // "Need sum bleach 4 da weekend".

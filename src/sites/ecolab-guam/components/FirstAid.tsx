@@ -1,6 +1,6 @@
 import { EMERGENCY, FIRST_AID, LABEL_ROUTES } from "../data";
 
-const SWALLOWED = "Swallowed (Ultra San™, Oasis™ 146)";
+export const SWALLOWED = "Swallowed (Ultra San™, Oasis™ 146)";
 /** The same lines, for the pages that need to say them aloud. */
 export const FIRST_AID_LINES = Object.entries(FIRST_AID).map(([route, { from, short }]) => ({ from: route === "swallowed" ? SWALLOWED : from, says: short }));
 
@@ -24,7 +24,7 @@ export const FirstAid = ({ from, all }: { from: string; /** Sink & Surface is in
         ))}
       </dl>
       <p>
-        For eyes and skin, call one too. <a href={EMERGENCY.href}>{EMERGENCY.line}</a> is the
+        <a href={EMERGENCY.href}>{EMERGENCY.line}</a> is the
         labels’ emergency medical information line. In an emergency, call <a href="tel:911">911</a>.
       </p>
     </div>

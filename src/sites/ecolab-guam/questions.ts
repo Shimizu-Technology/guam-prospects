@@ -3,7 +3,7 @@ import { amount, type Pad, type Product, type Reading, type StripTest } from "./
 /*
  * What the question sheet opens with. Whatever was typed is the question, letter for letter, spaces and
  * line breaks included, and nothing is added to it. The rows beside it are only what was tapped. A plain
- * question is offered under the box, and is the question itself only when a row was tapped with nothing typed.
+ * question is offered under the box, and goes in it only with a tap. A reading is what was tapped, so its number is there.
  */
 
 export interface AskAbout {
@@ -37,7 +37,7 @@ function plainQuestion(p: Product, name?: string): string {
   return `${p.be ?? "Is"} ${p.name} available on Guam, and what ${p.be?.startsWith("Are") ? "do they" : "does it"} cost?`;
 }
 
-const asTyped = (typed: string, plain: string) => (typed.trim() ? { question: typed, suggest: plain, typed: true } : { question: plain, suggest: plain });
+const asTyped = (typed: string, plain: string) => ({ question: typed.trim() ? typed : "", suggest: plain, typed: !!typed.trim() });
 
 const codeIn = (typed: string, code = "") => !!code && typed.replace(/\D/g, " ").split(/\s+/).join("").includes(code.replace(/\D/g, ""));
 /** What the search read in the words, when there are any: which of the row's names, and whether silver is part of it. */
@@ -62,7 +62,6 @@ export function askAboutProduct(p: Product, typed = "", pack?: Pack, closest = f
     ],
     note: [p.caution && `Label says: ${p.caution}`, p.id !== "ultra-san" && silver && SILVER].filter(Boolean).join(" ") || undefined,
     ...asTyped(typed, plain),
-    ...(two && !typed.trim() ? { question: "" } : {}),
   };
 }
 
@@ -98,6 +97,7 @@ export function askAboutReading(test: StripTest, reading: Reading): AskAbout {
       ["Product", test.product],
     ],
     note: `Label says: ${test.caution}`,
-    ...asTyped("", `My ${test.strip.toLowerCase()} read ${read}. What should I do?`),
+    question: `My ${test.strip.toLowerCase()} read ${read}. What should I do?`,
+    suggest: `My ${test.strip.toLowerCase()} read ${read}. What should I do?`,
   };
 }

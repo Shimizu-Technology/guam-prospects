@@ -36,6 +36,8 @@ export interface Reading {
   beside?: string;
   /** The one thing to do, starting with a verb. */
   act: string;
+  /** What comes right after that, on the same dishes or in the log. On a phone it's above the chart too. */
+  next?: string;
   why: string;
   /** Outside the range the page works to, so ASK_FIRST goes with it and the call button leads. */
   out?: true;
@@ -64,11 +66,9 @@ export const ASK_FIRST = "Ask your manager or call before using those dishes.";
 export const WET = "Keep dishes fully immersed in the sanitizer for at least 1 minute."; // f16
 const DRY = "Let dishes air dry, or rinse them with drinking water."; // f15
 export const FRESH = "Mix a fresh sink as soon as the water is dirty or diluted."; // f16
+const DRAIN = "Drain thoroughly and air dry. No rinse."; // f16
 const REMAKE = "Prepare fresh sanitizer at 200\u00a0ppm.";
 export const LOG_IT = "Log the number your kit shows.";
-/** Why 150 is a stop here, though the label has directions for it. */
-export const RANGE_USED =
-  "The label allows 150 only for E.\u00a0coli and Staph. This page uses 200 to 400, which also covers Listeria, Salmonella and E.\u00a0coli\u00a0O157:H7."; // f11 f16
 /** Before the third sink. */
 export const FIRST = ["Remove food.", "Wash with detergent.", "Rinse with drinking water.", "Then sanitize."]; // f16
 export const HARDNESS = "For water up to 500 ppm hardness."; // f16
@@ -88,9 +88,9 @@ export const TESTS: Record<TestId, StripTest> = {
     readings: [
       { mark: "0", color: "#F1EDE6", ink: "dark", verdict: "Stop.", act: "Adjust the dispenser.", why: `The label’s lowest is 50. Test the rinse again. ${LOG_IT}`, out: true },
       { mark: "1", to: "49", color: "#DAD3E0", ink: "dark", verdict: "Stop.", act: "Adjust the dispenser.", why: `The label’s lowest is 50. Test the rinse again. ${LOG_IT}`, out: true },
-      { mark: "50", to: "99", word: "below target", color: "#B5A8C8", ink: "dark", verdict: "Below target.", act: "Adjust the dispenser toward 100. Then test again.", why: `It’s inside the label’s limits: 50 is the lowest it allows. ${DRY} ${LOG_IT}` },
-      { mark: "100", word: "target", color: "#685990", ink: "light", verdict: "On target.", act: DRY, why: `100 is the label’s target. ${LOG_IT}` },
-      { mark: "101", to: "200", word: "above target", color: "#46397A", ink: "light", verdict: "Above target.", act: "Adjust the dispenser toward 100. Then test again.", why: `It’s inside the label’s limits: 200 is the highest it allows. ${DRY} ${LOG_IT}` },
+      { mark: "50", to: "99", word: "below target", color: "#B5A8C8", ink: "dark", verdict: "Below target.", act: "Adjust the dispenser toward 100. Then test again.", next: DRY, why: `It’s inside the label’s limits: 50 is the lowest it allows. ${LOG_IT}` },
+      { mark: "100", word: "target", color: "#685990", ink: "light", verdict: "On target.", act: DRY, next: LOG_IT, why: "100 is the label’s target." },
+      { mark: "101", to: "200", word: "above target", color: "#46397A", ink: "light", verdict: "Above target.", act: "Adjust the dispenser toward 100. Then test again.", next: DRY, why: `It’s inside the label’s limits: 200 is the highest it allows. ${LOG_IT}` },
       { mark: "200", past: "Over", color: "#211B44", ink: "light", verdict: "Stop.", act: "Adjust the dispenser.", why: `The label’s highest is 200. Test the rinse again. ${LOG_IT}`, out: true },
     ],
   },
@@ -107,9 +107,9 @@ export const TESTS: Record<TestId, StripTest> = {
     readings: [
       { mark: "0", color: "#F3B63F", ink: "dark", verdict: "Stop.", act: REMAKE, why: `This is below the label’s range. Test the new sink. ${LOG_IT}`, out: true },
       { mark: "1", to: "149", color: "#D6B747", ink: "dark", verdict: "Stop.", act: REMAKE, why: `This is below the label’s range. Test the new sink. ${LOG_IT}`, out: true },
-      { mark: "150", to: "199", word: "below our target", color: "#A9B25A", ink: "dark", verdict: "Stop.", beside: "Below our 200\u00a0ppm target.", act: REMAKE, why: `${RANGE_USED} Test the new sink. ${LOG_IT}`, out: true },
-      { mark: "200", to: "399", word: "in range", color: "#7CA875", ink: "dark", verdict: "In range.", act: WET, why: `Drain thoroughly and air dry. No rinse. ${HARDNESS} ${FRESH} ${LOG_IT}` },
-      { mark: "400", word: "highest", color: "#2B7063", ink: "light", verdict: "In range.", act: WET, why: `Drain thoroughly and air dry. No rinse. 400 is the highest the label allows, ${HARDNESS.replace("For", "for")} ${FRESH} ${LOG_IT}` },
+      { mark: "150", to: "199", word: "below our target", color: "#A9B25A", ink: "dark", verdict: "Stop.", beside: "Below our 200\u00a0ppm target.", act: REMAKE, why: `This page uses 200 to 400. Test the new sink. ${LOG_IT}`, out: true },
+      { mark: "200", to: "399", word: "in range", color: "#7CA875", ink: "dark", verdict: "In range.", act: WET, next: DRAIN, why: `${HARDNESS} ${FRESH} ${LOG_IT}` },
+      { mark: "400", word: "highest", color: "#2B7063", ink: "light", verdict: "In range.", act: WET, next: DRAIN, why: `400 is the highest the label allows, ${HARDNESS.replace("For", "for")} ${FRESH} ${LOG_IT}` },
       { mark: "400", past: "Over", color: "#14434C", ink: "light", verdict: "Stop.", act: REMAKE, why: `The label’s highest is 400. Test the new sink. ${LOG_IT}`, out: true },
     ],
   },
@@ -132,34 +132,38 @@ export const EMERGENCY = { line: "1-800-328-0026", href: "tel:+18003280026" } as
  * First aid, from the labels for 1677-52, 1677-198 and 1677-260. The last one has no line for swallowing.
  * None has one for breathing it in: fresh air is the CDC's, for chlorine gas.
  */
+const CALL_ONE = "Call a poison control center or doctor for treatment advice.";
 export const FIRST_AID: Record<Route, { from: string; short: string; first: string; then: string }> = {
   eyes: {
     from: "Eyes",
-    short: "Hold the eye open. Rinse slowly and gently with water for 15 to 20\u00a0minutes. Take out contact lenses after the first\u00a05, then keep rinsing.",
+    short: `Hold the eye open. Rinse slowly and gently with water for 15 to 20\u00a0minutes. Take out contact lenses after the first\u00a05, then keep rinsing. ${CALL_ONE}`,
     first: "Hold the eye open. Rinse slowly and gently with water for 15 to 20\u00a0minutes.",
-    then: "Take out contact lenses after the first 5 minutes, then keep rinsing.",
+    then: `Take out contact lenses after the first 5 minutes, then keep rinsing. ${CALL_ONE}`,
   },
   skin: {
     from: "Skin or clothes",
-    short: "Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20\u00a0minutes.",
+    short: `Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20\u00a0minutes. ${CALL_ONE}`,
     first: "Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20\u00a0minutes.",
-    then: "",
+    then: CALL_ONE,
   },
   swallowed: {
     from: "Swallowed",
-    short: "Call a poison control center or doctor for treatment advice. Don’t induce vomiting unless they tell you to.",
-    first: "Call right away. Don’t induce vomiting unless a poison control center or doctor tells you to.",
+    short: `${CALL_ONE} Don’t induce vomiting unless they tell you to.`,
+    first: "Call a poison control center or doctor right away. Don’t induce vomiting unless they tell you to.",
     then: "That’s from the Ultra San™ and Oasis™ 146 labels. They also say to have the person sip a glass of water if they can swallow, and to give nothing by mouth to someone who is unconscious.",
   },
   breathed: {
     from: "Breathed in",
-    short: "Get to fresh air.",
-    first: "Get to fresh air.",
-    then: "Fresh air is the CDC’s advice for chlorine gas. The Ultra San™, Oasis™ 146 and Sink & Surface labels have no step for fumes.",
+    short: "Get to fresh air. Call 911.",
+    first: "Get to fresh air. Call 911.",
+    then: "That’s the CDC’s advice for chlorine gas. The Ultra San™, Oasis™ 146 and Sink & Surface labels have no step for fumes.",
   },
 };
 /** The one sanitizer label with no line for swallowing: 1677-260. */
-export const NO_SWALLOW_LINE = { first: "Call right away.", then: "The Sink & Surface label has no steps for swallowing." };
+export const NO_SWALLOW_LINE = {
+  first: "Call for help right away.",
+  then: "The Sink & Surface label has no steps for swallowing. The Ultra San™ and Oasis™ 146 labels do: call a poison control center or doctor for treatment advice, and don’t induce vomiting unless they tell you to.",
+};
 /** The Ultra San label's storage section. The other two sanitizer labels have no line for a spill. */
 export const SPILL_LINE = "The Ultra San™ label says: “In case of spill, flood area with large quantities of water.”";
 export const NO_SPILL_LINE = "Its label has no line for a spill.";
@@ -287,6 +291,8 @@ export interface Product {
   packs?: { size: string; code?: string; also?: string }[];
   /** Said beside the packs when a search left some of them out. */
   packsNote?: string;
+  /** They asked for a size that more than one pack here could be, so the page asks this before it shows any. */
+  which?: string;
   /** For a service rather than something in a box: the question that fits it. */
   program?: string;
   /** A warning or limit on its label, shown with any question about it. */
@@ -344,7 +350,7 @@ export const PRODUCTS: Product[] = [
       { size: "1 × 2.5 gal", code: "6100536" },
       { size: "15 gal", code: "6117718" },
     ],
-    // The product page and the bar sheet differ on one, the page and an older Oasis sheet on the other. See twoPacks.
+    // The product page and the bar sheet differ on one, the page and an older Oasis sheet on the other. See printedToo.
   },
   {
     id: "sink-surface",
@@ -477,24 +483,18 @@ export const PRODUCTS: Product[] = [
   },
 ];
 
-/** Codes Ecolab has printed for two packs, of the packs that are shown. */
-export function twoPacks(packs: Product["packs"] = []): string | undefined {
-  const both = packs.filter((k) => k.also).sort((a, b) => a.code!.localeCompare(b.code!)).map((k) => `${k.code} is ${k.size} or ${k.also}`);
-  if (both.length === 0) return undefined;
-  return `Ecolab prints two packs for ${both.length > 1 ? "two of these" : "one of these"}: ${both.join(", and ")}. Confirm the pack with Harmon before you order.`;
-}
-
 /** One code the bar sheet prints for two things, so a search for it has to ask which. */
 export const SHARED_CODE = {
   code: "6102047",
   items: [
-    {
-      id: "sink-surface",
-      flag: "6102047 is also printed for empty wipe canisters. Say which one you want.",
-    },
-    {
-      id: "dry-wipe",
-      flag: "6102047 is also printed for Sink & Surface Cleaner Sanitizer, 4 × 1 gal. Say which one you want.",
-    },
+    { id: "sink-surface", size: "4 × 1 gal", also: "empty wipe canisters" },
+    { id: "dry-wipe", size: "6 empty canisters", also: "Sink & Surface, 4 × 1 gal" },
   ],
 };
+
+/** Ecolab has printed some codes for two packs. It's said on the pack itself, so it's read before the tap. */
+export function printedToo(id: string, { size, code = SHARED_CODE.code, also }: NonNullable<Product["packs"]>[number]): string | undefined {
+  if (also) return `Also printed for ${also}. Confirm with Harmon.`;
+  const other = code === SHARED_CODE.code && SHARED_CODE.items.find((i) => i.id === id && i.size === size);
+  return other ? `Also printed for ${other.also}. Say which you want.` : undefined;
+}
