@@ -2,6 +2,8 @@
 import { splitOrder, withoutHeading } from "../src/kit/order.ts";
 
 const CASES = {
+  "2 cs pita. no taro": ["2 cs pita", "no taro"], "I need pita. Please leave out taro and napkins": ["I need pita", "Please leave out taro", "napkins"], "P.O. No 4471 pita": ["P.O. No 4471 pita"], "2 cs pita. no rush": ["2 cs pita. no rush"],
+  "last time taro this time pita": ["last time taro", "this time pita"], "do not include taro with my pita": ["do not include taro", "with my pita"], "taro with my pita": ["taro with my pita"], "this time pita": ["this time pita"],
   "pita instead of taro": ["pita", "instead of taro"], "instead of taro can we get pita": ["instead of taro", "can we get pita"], "swap taro for pita": ["swap taro", "for pita"], "don't swap taro for pita": ["don't swap taro for pita"], "you sent pita instead of taro": ["you sent pita instead of taro"],
   "taro(no) pita(yes)": ["taro(no)", "pita(yes)"], "taro: no pita: yes": ["taro: no", "pita: yes"], "taro=no pita=yes": ["taro=no", "pita=yes"], "taro no pita yes": ["taro no", "pita yes"], "pita yes taro no": ["pita yes", "taro no"],
   "minus taro: 2 cs pita, 2 cs ribs": ["minus taro", "2 cs pita", "2 cs ribs"], "w/o taro: pita 2, ribs 2": ["w/o taro", "pita 2", "ribs 2"], "no: taro, pita": ["no: taro, pita"], "no taro yes pita": ["no taro yes pita"],
@@ -162,6 +164,7 @@ splitOrder("rice and ".repeat(700));
 splitOrder("a".repeat(6000));
 splitOrder("1 ".repeat(3000));
 splitOrder("swap taro instead of ".repeat(300));
+splitOrder("last time taro do not include taro ".repeat(200));
 splitOrder("taro no pita yes ".repeat(300) + "ribs");
 splitOrder("no " + "a".repeat(3000) + ": " + "b ".repeat(1500));
 if (spent() > 1500) say(`slow on long text: ${spent()} ms`);
