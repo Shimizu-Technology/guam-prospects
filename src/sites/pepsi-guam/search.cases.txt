@@ -1182,7 +1182,7 @@ pepsi-cola bib | = pepsi-bib
 mtn dew cans no baja blast | ~ dew-cans
 5 bibs pepsi 2 bibs mug 1 bib dew 2 co2 | ~ pepsi-bib mug-bib dew-bib co2
 sodas for school with no caffeine | nothing ?
-leave pepsi off this week's order | = 31 rows
+leave pepsi off this week's order | nothing ? change
 no to mug and dew | = 30 rows
 we got a&w covered, need brisk | nothing ? no
 that's enough crush for now | nothing ? no
@@ -4694,7 +4694,7 @@ no 12 oz cans, just the 20 oz bottles | = pepsi-20oz dr-pepper-20oz aw-root-beer
 2 cases pepsi and the mug can wait | nothing ? no
 2 cases pepsi, dr pepper syrup | = pepsi-bib pepsi-20oz pepsi-cans dr-pepper-bib
 2 pepsi, no mug, 3 dr pepper | ~ pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
-3 cases of 7UP and Dew is out of the question, Dr Pepper too | ~ dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans
+3 cases of 7UP and Dew is out of the question, Dr Pepper too | nothing ? no
 3 cases of dr pepper, 2 co2, pepsi | ~ dr-pepper-20oz dr-pepper-cans co2 pepsi-20oz pepsi-cans // diet-dr-pepper-cans
 A&W cans are not needed, bottles are fine | ~ aw-root-beer-20oz
 A&W cream soda | ~ aw-root-beer-20oz aw-root-beer-cans

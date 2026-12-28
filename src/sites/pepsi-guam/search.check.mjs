@@ -73,8 +73,10 @@ function check(typed) {
   for (const { about, question, suggest, item } of requests) {
     // The rows are the item that was tapped, as the list prints it. Nothing is worked out from the words.
     if (item) {
-      const printed = [item.name, item.detail];
-      if (!/^(?:Product|Closest item listed)$/.test(about[0]?.[0] ?? "") || about[0][1] !== item.name || about.some(([, value]) => !printed.includes(value))) fail(typed, `rows that aren't the item's own: ${JSON.stringify(about)}`);
+      const [size, count] = item.detail.split(/, (?=\d+ (?:per|count)|two )/);
+      const named = item.id !== "gatorade-2025" && /\d oz|\d-gallon/.test(item.detail) ? `${item.name}, ${size}` : item.name;
+      const printed = [named, count, item.detail];
+      if (!/^(?:Product|Closest item listed)$/.test(about[0]?.[0] ?? "") || about[0][1] !== named || about.some(([, value]) => !printed.includes(value))) fail(typed, `rows that aren't the item's own: ${JSON.stringify(about)}`);
     }
     if (question !== typed.trim()) fail(typed, `the box opens with something they didn't type: ${question}`);
     const same = item && (typed.trim() === item.question || typed.trim().endsWith(`\n${item.question}`));

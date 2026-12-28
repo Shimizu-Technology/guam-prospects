@@ -77,7 +77,9 @@ export function kept(text: string, found: Found, typing = false): Found {
   if (hits.length === found.hits.length && beside.length === found.beside.length) return found;
   // Taking away one drink when the search left out another means the two read the "no" differently, so neither is shown.
   const theirs = PRODUCTS.filter((p) => found.outs && !p.last && !p.searchOnly && takenBy(p, found.outs) && !refused(text, p));
-  if (hits.length === 0 || (theirs.length > 0 && found.outs?.every((thing) => theirs.some((p) => takenBy(p, [thing]))))) return { searched: true, exact: false, hits: [], beside: [], several: false, unsure: true, why: "no", lost: [], ask: inTheirWords(text.trim(), "Do you have something that fits, and what would it cost us?") };
+  // So does a whole drink gone that the search kept beside the one it left out: "3 cases of 7UP and Dew is out of the question, Dr Pepper too".
+  const whole = (found.outs?.length ?? 0) > 0 && found.hits.some((h) => !stays(h) && !hits.some((k) => k.item.name === h.item.name));
+  if (hits.length === 0 || whole || (theirs.length > 0 && found.outs?.every((thing) => theirs.some((p) => takenBy(p, [thing]))))) return { searched: true, exact: false, hits: [], beside: [], several: false, unsure: true, why: "no", lost: [], ask: inTheirWords(text.trim(), "Do you have something that fits, and what would it cost us?") };
   // What it took away is named with the rest: the whole drink, or the one way it comes.
   const shown = [...hits, ...beside].map((h) => h.item.name);
   const gone = [...found.hits, ...found.beside].filter((h) => !stays(h)).map(({ item }) => (shown.includes(item.name) && item.pack ? `${item.name} ${item.pack.form === "syrup" ? "syrup" : `${item.pack.form}s`}` : item.name));
