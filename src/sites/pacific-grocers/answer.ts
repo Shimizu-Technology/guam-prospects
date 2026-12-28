@@ -193,6 +193,19 @@ function heardAs(typed: string): string {
   const { shape } = shapeOf(line, tokensOf(line));
   // "Treet if no pork": what's in it, and that's for a person.
   if (shape.length === line.length && !REACTS.test(line) && !CANT_HAVE.test(line) && !foodAlone(tokensOf(line))) line = eitherOne(line, shape);
+  // "Regulars won't touch the lemonade" is about people, and not the regular Vienna.
+  line = line.replace(/\bregulars(?=\s+(?:(?:here|really|just|have)\s+)*(?:do|does|did|never|wo|will|love|like|want|buy|drink|eat|ask|quit|stopped|keep|go)(?:n?['’]?t|s|ed)?\b)/gi, "patrons ");
+  // "Whatever canned goods you have, minus Premium"
+  line = line.replace(/\b(?:whatever|whichever)(\s+[\p{L} ]{3,24}?\s+)((?:that )?(?:you|u|yall)(?: guys)?(?:['’]?ve| have| got| carry)(?: got)?)(?=\s*(?:$|[,;.!?\n]|(?:but|except|minus|no|not|without|and)\b))/giu, (words, kind: string, have: string) => (tokensOf(kind).every((t) => t.role === "known" || t.role === "filler" || /^(?:goods?|foods?|stuff)$/i.test(t.typed)) ? "all".padEnd(words.length - kind.length - have.length) + kind + blankly(have) : words));
+  // "Besides mango we also need punch" is both.
+  line = line.replace(BESIDES, blankly);
+  // "Last time Treet, this time Treet and stew": what they had before turns nothing down that they want now.
+  if (EARLIER.test(line)) {
+    const tokens = tokensOf(line);
+    const at = (t: Token, [from, to]: [number, number]) => t.start >= from && t.start < to;
+    const itemsIn = (some: Token[]) => namedIn(some.map((t) => ({ ...t, refused: false }))).flatMap((run) => run.items);
+    for (const { all } of passedIn(line, tokens).spans) if (EARLIER.test(line.slice(...all)) && itemsIn(tokens.filter((t) => at(t, all))).some((item) => itemsIn(tokens.filter((t) => !at(t, all))).includes(item))) line = line.slice(0, all[0]) + " ".repeat(all[1] - all[0]) + line.slice(all[1]);
+  }
   // "3 cs drinks. Call Mike.", "Invoice to Joe's Diner"
   line = line.replace(NOTE, (words) => (tokensOf(words).some((t) => t.role === "known" || t.refused || NEGATIONS.has(t.words[0] ?? "")) ? words : blankly(words)));
   // "2 cs drinks, no substitutes"
@@ -255,6 +268,12 @@ function heardAs(typed: string): string {
   // "Need Armour but only Treet" is "Armour, only Treet". Not "anything but just Treet".
   return line.replace(/(?<!\b(?:all|any\w*|every\w*|no\w*|last)\s+)\bbut(?=\s+(?:only|just|strictly)\s+(?!(?:if|when|not|no)\b))/gi, "   ");
 }
+/** "No mango or punch, just canned goods" is a list of what they won't take. */
+const NONE_JUST = /\bno\s[^,;.\n]*\bor\s[^,;.\n]*\bjust\b/i;
+/** "Besides Armour, what do you have": anything but that. */
+const WHAT_ELSE = /^\W*(?:besides|aside from|apart from|other than|except(?: for)?|not counting)\s[^.;!?\n]*\b(?:what|which|anything|do you|got)\b/i;
+const EARLIER = /\b(?:last|previous|other) (?:time|week|month|order|year|trip|round|shipment|delivery)\b|\byesterday\b/i;
+const BESIDES = new RegExp(String.raw`(?<=^\s*${HI})(?:besides|along with|in addition to|on top of|aside from|other than)(?=\s[^.;!?\n]*?\b(?:(?:i|we)(?:['’]?ll| will)?\s+(?:also\s+|still\s+)?(?:need|want|take|get)|(?:also|please|pls)\s+(?:need|want|send|add|get|bring))\b)(?=[^.;!?\n]*\b(?:also|too|as well)\b)`, "iu");
 const KEEPING = /(?<!\b(?:not|to|you|u|we|i|they|can|could|will|who|what|which|where)\s+|n['’]?t\s+)\bkeep\b(?=\s+(?:(?:the|my|our)\s+)?\p{L})(?!\s+(?:it|them|that|this|me|us|in|on|going|sending|your|a|an)\b)(?![^,;.!?\n]*\b(?:out|off|away|cold|frozen|fresh|from|separate|apart|back|aside|waiting|low|under|down|until|till|in|at(?!\s*\d)|on|your|clear)\b)/giu;
 /** What an order can come without that we don't sell by itself. */
 const PACK_IT = (() => {
@@ -834,8 +853,10 @@ function refusedIn(tokens: Token[]): Set<PublishedItem> {
     words = new Set();
     sizes = [];
   };
-  for (const token of tokens) {
-    if (refusedSize(token)) sizes.push(token);
+  for (const [i, token] of tokens.entries()) {
+    // "No canned goods" is the shelf of meats, and not a drink in a can.
+    if (token.refused && token.words[0] === "canned" && /^(?:goods?|foods?|stuff)\W*$/i.test(tokens[i + 1]?.typed ?? "")) PUBLISHED_ITEMS.filter((item) => item.category === "Canned Meats").forEach((item) => out.add(item));
+    else if (refusedSize(token)) sizes.push(token);
     else if (token.refused && token.role === "known") token.words.forEach((word) => words.add(word));
     else if (!token.refused || token.role === "break") {
       close(token);
@@ -983,7 +1004,7 @@ function runsIn(tokens: Token[]): Named[] {
     const line = said(before).length > 0 ? said(before) : words.every((word) => word === "original" || word === "regular" || (word === "chicken" && (ONLY.test(right?.typed ?? "") || ONLY.test(left?.typed ?? "") || left?.words[0] === "half"))) ? said(after) : [];
     const apart = (token?: Token) => !token || !["known", "unknown"].includes(token.role);
     // "3 cs premium, 2 cs fruit punch": on its own between the commas of a list, it's the one we sell by that name.
-    const listed = words.join() === "premium" && (!left || left.role === "break" || left.amount?.kind === "count") && (!right || right.role === "break") && (left || right) && found.length > 0;
+    const listed = words.join() === "premium" && (!left || left.role === "break" || /^(?:of|need|want|send|bring|add|take)$/i.test(left.typed) || left.amount?.kind === "count") && (!right || right.role === "break" || /^(?:too|we|i)$/i.test(right.typed)) && (left || right) && found.length > 0;
     const items = listed ? itemsFor(new Set(["premium", "luncheon"]))
       : apart(left) && line.length > 0 ? itemsFor(new Set([...line, ...words]))
       // "Treet or premium", "premium not treet": beside another can from Armour, it's the luncheon meat.
@@ -1089,7 +1110,7 @@ interface PlainOrder {
  * can't place, a food someone may avoid, or a no that could be put to two things, and there's no answer from here.
  */
 function plainOrder(given: string, typed: string, spans: PassedOver["spans"] = []): PlainOrder | "either" | undefined {
-  if (REACTS.test(typed) || CANT_HAVE.test(typed) || COMPLAINT.test(typed) || /\b(?:good|set|loaded|covered|fine|ok(?:ay)?) (?:on|with|for)\b/i.test(typed) || asksClaim(typed) || /\bfree\b/i.test(typed) || (QUESTION.test(typed) && !/^\W*(?:(?:hi|hey|hello)\W+)?(?:can|could|would|will)\b/i.test(typed))) return undefined;
+  if (REACTS.test(typed) || CANT_HAVE.test(typed) || COMPLAINT.test(typed) || /\b(?:good|set|loaded|covered|fine|ok(?:ay)?) (?:on|with|for)\b/i.test(typed) || asksClaim(typed) || /\bfree\b/i.test(typed) || (QUESTION.test(typed) && !/^\W*(?:(?:hi|hey|hello|please|pls)\W+)?do not\b[^?]*$/i.test(typed) && !/^\W*(?:(?:hi|hey|hello)\W+)?(?:can|could|would|will)\b/i.test(typed))) return undefined;
   const tokens = tokensOf(given).map((token) => ({ ...token, refused: false, either: false }));
   const typedAs = tokens.map((token) => fold(token.typed).replace(/ /g, "") || token.typed);
 
@@ -1148,6 +1169,8 @@ function plainOrder(given: string, typed: string, spans: PassedOver["spans"] = [
       continue;
     }
     const [word = ""] = token.words;
+    // "Mango, drinks too"
+    if (/^too$/.test(typedAs[i] ?? "") && !/^\p{L}/u.test(typed.slice(token.end).trim())) { add("pass"); continue; }
     // "Can you", "a single one"
     if (/^(?:can|single)$/.test(typedAs[i] ?? "") && (!known(i - 1) || /^(?:i|we|you|u)$/.test(typedAs[i + 1] ?? ""))) { add("pass"); continue; }
     if (comesIn(word) || /^(?:singles?|loose)$/.test(word)) { add("pack", i, { words: [word] }); continue; }
@@ -1166,7 +1189,8 @@ function plainOrder(given: string, typed: string, spans: PassedOver["spans"] = [
   }
 
   // "AriZona: punch yes, mango no": what the list is of. So is "drinks - mango, no punch", when they're all in it.
-  const [head, gap, ...list] = signs.filter((sign) => sign.does !== "pass");
+  const spelled = signs.filter((sign) => sign.does !== "pass");
+  const [head, gap, ...list] = spelled.slice(spelled.findIndex((sign) => sign.does !== "stop"));
   const inList = list.filter((sign) => sign.does === "name");
   if (head?.does === "name" && gap?.does === "stop" && head.items.length > 1 && inList.length > 1 && (/^[:]$/.test(tokens[gap.from]?.typed ?? "") || /^[–—-]$/.test(tokens[gap.from]?.typed ?? "")) && inList.every((sign) => sign.items.length < head.items.length && sign.items.every((item) => head.items.includes(item)))) head.does = "head";
 
@@ -1180,6 +1204,8 @@ function plainOrder(given: string, typed: string, spans: PassedOver["spans"] = [
   const isThing = (sign?: Sign) => sign !== undefined && (sign.does === "name" || sign.does === "other");
   for (const sign of live) if (isThing(sign)) things.set(sign, spans.some(({ all }) => (tokens[sign.from]?.start ?? 0) >= all[0] && (tokens[sign.from]?.start ?? 0) < all[1]) ? Object.assign(sign, { mark: "no" }) : sign);
   if (things.size === 0 && !live.some((sign) => sign.does === "pack")) return undefined;
+  /** "2 cs Vienna. No mango.": the no starts a sentence. */
+  const ownSentence = (i: number) => live[i - 1]?.does === "stop" && /^[.;!\n]/.test(tokens[live[i - 1]?.from ?? 0]?.typed ?? "");
   const text = (i: number) => (live[i] ? typedAs.slice(live[i].from, live[i].to + 1).join(" ") : "");
   const put = (at: number, mark: "no" | "yes", step: 1 | -1): boolean => {
     let i = at + step;
@@ -1238,7 +1264,7 @@ function plainOrder(given: string, typed: string, spans: PassedOver["spans"] = [
       // "Mango I don't need 2 cases of watermelon"
       if (dont && isThing(live[i - 1]) && (isThing(next) || next?.does === "amount")) return undefined;
       // "Vienna, no premium" may only describe it. A size or a count they turn down is read elsewhere.
-      if ((/^(?:no|not|without)$/.test(text(i)) && text(i + 1) === "premium" && head?.does !== "head" && !/^\s*:/.test(given) && !typedAs.includes("instead")) || (next?.does === "pack" && tokens[next.from]?.amount)) return undefined;
+      if ((/^(?:no|not|without)$/.test(text(i)) && text(i + 1) === "premium" && head?.does !== "head" && !/^\s*:/.test(given) && !ownSentence(i) && !typedAs.includes("instead")) || (next?.does === "pack" && tokens[next.from]?.amount)) return undefined;
       if (next?.does !== "pack" && !put(i, "no", dont && !isThing(next) && next?.does !== "amount" ? -1 : 1)) return undefined;
     }
     // "Hold off on the stew til the 5th". "Hold 5 cases til the 5th" is for them to pick up.
@@ -1270,12 +1296,17 @@ function plainOrder(given: string, typed: string, spans: PassedOver["spans"] = [
   if (all.some((thing) => thing.does === "other" && thing.mark === "no" && thing.words.join() !== "tea")) return undefined;
   const off = all.filter((thing) => thing.mark === "no" && thing.does === "name");
   // "No mango" and "without watermelon" beside a can could be about what's in it.
-  for (const [i, sign] of live.entries()) if (!each && !typedAs.includes("instead") && head?.does !== "head" && sign.does === "no" && /^(?:no|without|wo)$/.test(typedAs[sign.from] ?? "") && live[i + 1]?.words.every((word) => FRUIT.has(word))) return undefined;
+  for (const [i, sign] of live.entries()) if (!each && !typedAs.includes("instead") && head?.does !== "head" && sign.does === "no" && /^(?:no|without|wo)$/.test(typedAs[sign.from] ?? "") && live[i + 1]?.words.every((word) => FRUIT.has(word)) && !ownSentence(i) && !NONE_JUST.test(given)) return undefined;
   // "Vienna but the chicken kind only", "AriZona, just the mango": that one of them.
   const [group, turn, ...rest] = live.filter((sign) => sign.does !== "amount");
   const one = turn?.does === "stop" || !turn ? rest : [turn, ...rest];
   const its = one.filter(isThing)[0];
-  if (group && its && group.does === "name" && one.length === 2 && one.some((sign) => sign.does === "only") && its.items.length < group.items.length && its.items.every((item) => group.items.includes(item))) things.delete(group), (group.does = "head"), (turn?.does === "stop" && (turn.does = "head")), all.splice(all.indexOf(group), 1);
+  if (group && its && group.does === "name" && one.length === 2 && one.some((sign) => sign.does === "only") && its.items.length < group.items.length && its.items.every((item) => group.items.includes(item))) {
+    things.delete(group);
+    group.does = "head";
+    if (turn?.does === "stop") turn.does = "head";
+    all.splice(all.indexOf(group), 1);
+  }
   // "Only the Treet, stew": which is it?
   const on = all.filter((thing) => thing.mark !== "no" && thing.does === "name");
   const alone = live.filter((sign) => sign.does === "only");
@@ -1310,7 +1341,7 @@ function plainOrder(given: string, typed: string, spans: PassedOver["spans"] = [
     wanted.push({ from: at, to: want?.sign.to ?? at, words: new Set(), items });
   }
   // "Everything except Treet, 5 stew"
-  else if (wide && /^(?:every ?thing|all(?: (?:of )?(?:it|them|eleven|11))?)$/.test(typedAs.slice(wide.from, wide.to + 1).join(" ")) && !isThing(live[live.indexOf(wide) - 1]) && !live.some((sign) => sign.does === "before")) wanted.unshift({ from: wide.from, to: wide.to, words: new Set(), items: PUBLISHED_ITEMS.filter((item) => !off.some((thing) => thing.items.includes(item))) });
+  else if (wide && /^(?:every ?thing|all(?: (?:of )?(?:it|them|eleven|11))?)$/.test(typedAs.slice(wide.from, wide.to + 1).join(" ")) && !isThing(live[live.indexOf(wide) - 1]) && !/^(?:flavou?rs?|kinds?|types?)$/.test(typedAs[wide.to + 1] ?? "") && !live.some((sign) => sign.does === "before")) wanted.unshift({ from: wide.from, to: wide.to, words: new Set(), items: PUBLISHED_ITEMS.filter((item) => !off.some((thing) => thing.items.includes(item))) });
   /** "Drinks", "canned goods": beside a day or another item, it's still theirs. */
   const kind = (thing: Thing) => isKind(new Set(thing.words));
   // "Apple juice" isn't one of ours, and neither is a premium AriZona.
@@ -1371,9 +1402,9 @@ export function requestIn(raw: string): Request {
   const inside = (i: number) => named.some((run) => i >= run.from && i <= run.to);
   const whole = named.length > 0 && !named.some((run) => run.near || run.not) && !unclear && tokens.every((t, i) => inside(i) || used.has(t) || t.role === "filler" || t.role === "break" || t.role === "neutral" || (t.amount !== undefined && named.some((run) => run.items.some((item) => t.amount && agrees(item, t.amount)))));
   latest = { typed, line, unclear, narrowed: tokens.some((t) => ONLY.test(t.typed) && used.has(t)), named, says: tokens.some((t) => t.role !== "filler" && t.role !== "break"), whole, tokens };
-  if (COMPLAINT.test(typed)) return (latest = { ...latest, unclear: true });
+  if (COMPLAINT.test(typed) || WHAT_ELSE.test(typed)) return (latest = { ...latest, unclear: true });
   const over = reading ? undefined : passedIn(line, tokens);
-  const plain = !over ? undefined : (plainOrder(line, typed) ?? (over.spans.length > 0 && !over.unclear ? plainOrder(line, typed, over.spans) : undefined));
+  const plain = !over ? undefined : ((over.spans.length > 0 && EARLIER.test(line) ? undefined : plainOrder(line, typed)) ?? (over.spans.length > 0 && !over.unclear ? plainOrder(line, typed, over.spans) : undefined));
   if (!plain) return latest;
   if (plain === "either") return (latest = { ...latest, unclear: true });
   // Only where the line would have gone unanswered, shown what they put off, left it out without saying so, or missed one of our names in it.
@@ -1578,7 +1609,10 @@ function guessFor(typed: string, rested: boolean): Answer {
   // "Arizona, no mango" leaves three. "Armour, no chicken" could be about any of the cans, so only a kind of the one they named may go.
   // "Hold the mango, double the Vienna" says which with a verb, so it isn't about what's inside.
   const byVerb = spoken.length > 0 && turnedAway(line, tokens).some(({ thing: [from, to] }) => spoken.every((t) => t.start >= from && t.start < to));
-  const plainly = left.length === 1 || byVerb || [...refusedIn(tokens)].every((out) => named.some((run) => run.items.length > 1 && run.items.every((item) => item.brand === out.brand))) || left.every((item) => item.category === "Beverages" || !spoken.some((t) => t.words.some((word) => FRUIT.has(word))) || named.some((run) => run.items.length === 1 && run.items[0] === item));
+  // "2 cs Vienna. No mango." says it in a sentence of its own, and "no mango or Treet, just Vienna" lists what they won't take.
+  const apart = tokens.some((t) => t.refused) && tokens.every((t, i) => !t.refused || t.role === "break" || tokens[i - 1]?.refused || /[.;!\n]\s*(?:(?:and|please|pls)\s+)?no\s*$/i.test(line.slice(0, t.start)));
+  const listed = spoken.some((t) => t.words.some((word) => NAMING.has(word) && !FRUIT.has(word))) || NONE_JUST.test(line);
+  const plainly = left.length === 1 || byVerb || apart || listed || [...refusedIn(tokens)].every((out) => named.some((run) => run.items.length > 1 && run.items.every((item) => item.brand === out.brand))) || left.every((item) => item.category === "Beverages" || !spoken.some((t) => t.words.some((word) => FRUIT.has(word))) || named.some((run) => run.items.length === 1 && run.items[0] === item));
   if (((diet && diet.kind !== "contents") || tokens.some(refusedFood)) && flavor && plainly) return closest({ items: left, asks: named.length, said: null, also: alsoIn(typed, tokens, named) }, typed);
   // "Skip the fruit punch" turns down a drink by its name, and says nothing about fruit.
   if (named.length === 0 && diet?.kind === "avoid" && diet.foods.every((food) => /^fruits?$/.test(food)) && /^\s*(?:(?:please|pls)\s+)?(?:no|skip|leave out|omit|drop)(?: the| any| more)* fruit punch\W*$/i.test(typed)) return { kind: "question", said: LEAVE_OUT, aside: true };

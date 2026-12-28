@@ -1989,7 +1989,7 @@ test("“We left out” is only ever said of something they named, and never of 
   for (const typed of everything) {
     const answer = answerTo(typed, true);
     for (const each of [answer, answer.guess]) for (const { id } of each?.out ?? []) {
-      const words = plain(PUBLISHED_ITEMS.find((one) => one.id === id).short).split(" ").concat(id.split("-"), "original", "regular", "can", ...(id.startsWith("arizona") ? ["drink", "juice", "tall", "bottle"] : []));
+      const words = plain(PUBLISHED_ITEMS.find((one) => one.id === id).short).split(" ").concat(id.split("-"), "original", "regular", "can", ...(id.startsWith("arizona") ? ["drink", "juice", "tall", "bottle"] : id.startsWith("armour") ? ["canned"] : []));
       if (each.items.some((shown) => shown.id === id) || !movedOn(typed, id)) wrong.push(`${typed}: ${id}`);
       else if (!requestIn(typed).tokens.some((token) => token.refused && (token.amount || token.words.some((word) => words.includes(word) || words.includes(word.replace(/s$/, "")))))) wrong.push(`${typed}: ${id} isn't in it`);
     }
@@ -2256,4 +2256,75 @@ test("everything but one, any of a brand but one, and what they'd like left off 
 
 test("a no that could be put to two things, or to what's in the can, is still left to a person", () => {
   for (const typed of ["no treet and stew", "no treet, stew or vienna", "treet, vienna and mango can go", "don't swap treet for stew", "you sent stew instead of treet", "vienna, no chicken", "no mango:", "everything but pork", "no soy, everything but treet", "canned food for my dog", "juice for a baby", "drinks, no sugar", "clorox no bleach", "treet can go"]) assert.deepEqual(shownFor(typed), [], typed);
+});
+
+/** Either will do, so both are shown and nothing is left out. */
+const EITHER_WAY = [
+  "A if you have it, if not B", "A or if you're out, B", "B if no A", "if no A, B", "A, if not available then B", "A if u have it, otherwise B", "B if you're out of A", "if A is out, B", "B if A is not available", "5 cs A if you have it, if not 3 cs B",
+  "A first choice, B second choice", "A, B as a backup", "no A? then B", "besides A we also need B", "besides A we need B too",
+];
+/** B is what they want. A is what doesn't sell, waits, has stopped, or came last time. */
+const NOT_A = [
+  "the customers dont like A, send B", "send B, the customers dont like A", "nobody buys the A, send B", "send B, nobody buys the A", "A doesnt sell, 3 cs B", "3 cs B, A doesnt sell", "2 cs B, hold off on the A til the 5th", "hold off on the A til the 5th, 2 cs B",
+  "stop sending A, B only", "zero A, B", "2 cs B, zero A", "last time A, this time B", "A last time, B this time", "last week 2 cs A, this week 3 cs B", "do not include A with my B", "2 cs B. no A", "I need B. Please leave out A", "B. skip the A",
+];
+const put = (way, names) => way.replace(/\b[ABCDG]\b/g, (letter) => names[letter]);
+
+test("a second choice shows both and leaves nothing out, whichever comes first", () => {
+  const wrong = [];
+  for (const [i, [a, b, ofA, ofB]] of everyPair.entries()) for (const [j, way] of EITHER_WAY.entries()) {
+    if ((i + j) % 6) continue;
+    const typed = put(way, { A: a, B: b });
+    const answer = answerTo(typed, true);
+    const both = [...ofA, ...ofB];
+    if ([...shownFor(typed)].sort().join() !== [...both].sort().join()) wrong.push(`${typed}: ${shownFor(typed)}`);
+    else if (answer.out?.length || /left out/.test(sentence(wordsFor(answer)))) wrong.push(`${typed}: ${sentence(wordsFor(answer))}`);
+    else if (both.some((id) => movedOn(typed, id))) wrong.push(`${typed}: asks if they still want it`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
+
+test("what nobody buys, what waits and what came last time is left out, in either order", () => {
+  const wrong = [];
+  for (const [i, [a, b, ofA, ofB]] of everyPair.entries()) for (const [j, way] of NOT_A.entries()) {
+    if ((i + j) % 6) continue;
+    const typed = put(way, { A: a, B: b });
+    const answer = answerTo(typed, true);
+    if ([...shownFor(typed)].sort().join() !== [...ofB].sort().join()) wrong.push(`${typed}: ${shownFor(typed)}`);
+    else if (!ofA.every((id) => answer.out?.some((one) => one.id === id)) || answer.out.some(({ id }) => ofB.includes(id))) wrong.push(`${typed}: ${sentence(wordsFor(answer))}`);
+    else if (ofB.some((id) => movedOn(typed, id)) || !ofA.every((id) => movedOn(typed, id))) wrong.push(`${typed}: asks about the wrong one`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
+
+test("a brand or a kind, then a yes or a no to each of its own, and one kind of a group", () => {
+  const wrong = [];
+  const check = (typed, wanted, not) => {
+    const out = answerTo(typed, true).out ?? [];
+    if ([...shownFor(typed)].sort().join() !== [...wanted].sort().join() || !not.every((id) => out.some((one) => one.id === id)) || out.some(({ id }) => wanted.includes(id))) wrong.push(`${typed}: ${shownFor(typed)}`);
+  };
+  let nth = 0;
+  for (const g of ["arizona", "drinks", "armour", "canned goods"]) {
+    const inside = everyPair.filter(([a, b, ofA, ofB]) => [ofA, ofB].every((of) => of.length < EVERY_NAME[g].length && of.every((id) => EVERY_NAME[g].includes(id))) && a !== b);
+    for (const [a, b, ofA, ofB] of inside) for (const [d, ofD] of Object.entries(EVERY_NAME)) {
+      if (ofD.length >= EVERY_NAME[g].length || !ofD.every((id) => EVERY_NAME[g].includes(id) && !ofA.includes(id) && !ofB.includes(id)) || nth++ % 5) continue;
+      for (const way of ["G: A yes, B yes, D no", "G: D no, A yes, B yes", "G: A yes B yes D no", "G: A, B, no D"]) check(put(way, { G: g, A: a, B: b, D: d }), [...ofA, ...ofB], ofD);
+    }
+  }
+  for (const [g, ofG] of Object.entries(EVERY_NAME)) for (const [a, ofA] of Object.entries(EVERY_NAME)) if (ofA.length < ofG.length && ofA.every((id) => ofG.includes(id))) for (const way of ["G but the A kind only", "G but only the A", "G but A only"]) check(put(way, { G: g, A: a }), ofA, []);
+  for (const [kind, other] of [["original", "chicken"], ["chicken", "original"]]) for (const way of [`vienna ${kind}, zero ${other}`, `stop sending ${other} vienna, ${kind} only`, `vienna sausage but the ${kind} kind only`]) check(way, [kind === "chicken" ? ID.chicken : ID.vienna], /only$/.test(way) && !/^stop/.test(way) ? [] : [kind === "chicken" ? ID.vienna : ID.chicken]);
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
+
+test("the moment a no or another search is typed, the rows from before are gone", () => {
+  for (const [name, of] of Object.entries(EVERY_NAME)) {
+    const shown = answerTo(name, true);
+    // "Vienna original, no vienna" says two things at once.
+    for (const [other, ofOther] of Object.entries(EVERY_NAME)) for (const typed of [...(ofOther.length > of.length && of.every((id) => ofOther.includes(id)) ? [] : [`${name} no ${other}`, `${name}, skip the ${other}`]), `no ${other}`, other]) {
+      const now = stillTrue(shown, typed);
+      const rows = now && "items" in now ? now.items.map(({ id }) => id) : [];
+      if (typed === other) assert.ok(rows.every((id) => ofOther.includes(id)), `${name} → ${typed}: ${rows}`);
+      else assert.ok(!rows.some((id) => ofOther.includes(id)), `${name} → ${typed}: ${rows}`);
+    }
+  }
 });

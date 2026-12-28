@@ -22,8 +22,15 @@ const MUCH = String.raw`(?:(?:still|already|currently|also|more than|just|like|a
 const HAVE = "(?:have|has|hv|got|carry)";
 
 const way = (pattern: string) => new RegExp(pattern, "dgi");
+const PAST = "(?:(?:last|previous|the other) (?:time|week|month|order|year|trip|round|shipment|delivery)|yesterday)";
+const NOW = "(?:this (?:time|week|month|order|round|trip|shipment|delivery|one)|today|now)";
 /** The first group is the one they're giving up. */
 const SWAPS = [
+  // "Last time Treet, this time stew", "Treet last time, stew this time"
+  way(String.raw`\b(?:on (?:the|my|our) )?${PAST}(?:\s*[:,-])?\s+(?:(?:i|we)\s+(?:got|had|ordered|took|bought|did)\s+|(?:it )?was\s+)?${LIST}(?=\s*(?:[,;.–—-]|\b(?:but|and)\b)*\s*(?:but |and |so )?${NOW}\b[^;.\n]*◆)`),
+  way(String.raw`${LIST}\s+${PAST}(?=\s*(?:[,;.–—-]|\b(?:but|and)\b)*\s*[^;.\n]*◆\s+(?:for )?${NOW}\b)`),
+  // "Do not include Treet with my stew"
+  way(String.raw`\b(?:do(?:n['’]?t| not)|never)\s+(?:include|send|put|bring|add|pack|ship|mix)\s+(?:in\s+)?${LIST}(?=\s+(?:with|in|on|to|into)\s+(?:my|our|the|this|that|his|her|their)\s+(?:order of\s+|\d+\s*(?:cases?|cs|ctns?|cans|bottles|packs?)?\s*(?:of\s+)?)?◆)`),
   way(String.raw`\bin\s?(?:lieu|lue|place)\s+of\s+${LIST}`),
   way(String.raw`\b(?:rather than|(?:in|as)(?: an?)? (?:sub|substitute|substitution|replacement|swap|stand[ -]?in|alternative|exchange) (?:for|to|of))\s+${LIST}`),
   way(String.raw`\b(?:switch|swap|swop|trad|exchang|chang|replac|convert|mov|flip)(?:e|es|ed|ing|ping|ped)?(?:\s+(?:out|over|me|us|it|that|this|(?:my|our|the)(?: \w+)? order|from))*\s+${LIST}(?=\s*(?:order\s+)?(?:for|to|with|into|by|→|-+>|=+>)(?!\w))`),
@@ -57,7 +64,7 @@ const HAS = [
   way(String.raw`\b(?:still|already)\s+(?:${HAVE}\s+)${MUCH}${LIST}(?:\s+${SOON})*${ENDS}`),
   way(String.raw`\b(?:${HAVE}\s+)?(?:still\s+|already\s+)?(?:enough|plenty|lots|tons|loads|a lot|a bunch|too much|too many)(?:\s+of)?\s+${LIST}(?:\s+${SOON})*${ENDS}`),
   way(String.raw`\b(?:${HAVE}|received|bought|ordered|picked up)\s+${LIST}(?:\s+${SOON})+${ENDS}`),
-  way(String.raw`\b(?:(?:i['’]?m|we['’]?re|am|are|is)\s+)?(?:(?:all|pretty|still|already)\s+)*(?:good|set|fine|ok|okay|stocked|covered|loaded|heavy|full)(?: up)? (?:on|with|for)\s+${LIST}(?:\s+${SOON})*${ENDS}`),
+  way(String.raw`\b(?:(?:i['’]?m|we['’]?re|am|are|is)\s+)?(?:(?:all|pretty|still|already)\s+)*(?:good|set|fine|ok|okay|stocked|over-?stocked|covered|loaded|heavy|full)(?: up)? (?:on|with|for)\s+${LIST}(?:\s+${SOON})*${ENDS}`),
   way(String.raw`${LIST}(?:\s*,)?\s+(?:that\s+)?(?:i|we)(?:['’]?ve)?\s+${MUCH}${HAVE}\b(?:\s+${SOON}|\s+(?:enough|plenty|lots)(?: of)?)*${ENDS}`),
   way(String.raw`${LIST}(?:\s+(?:is|are|was)|['’]s)?\s+(?:(?:still|already|all|just|now|also|pretty|doing|well|sitting)\s+)*(?:stocked(?: up)?|covered|fine|good|ok|okay|full|plenty|set|here|arrived|came|got (?:here|delivered)|delivered|showed up|handled|(?:in|on) (?=stock|the|our|my))(?:\s*(?:${SOON}|in stock|stock|(?:the|our|my) (?:back|shelf|shelves|store|shop|cooler|freezer|pantry|kitchen|warehouse|stockroom|storeroom)))*${ENDS}`),
 ];
@@ -71,7 +78,7 @@ const SAID_NO = [
   // "Mango is the one I don't want", "mango we don't need", "treet I won't be needing"
   String.raw`(?:(?:is|are|was)\s+|['’]s\s+)?(?:(?:the|an?)\s+)?(?:(?:ones?|thing|item|kind|flavou?r|brand|can|drink)s?\s+)?(?:(?:that|which)\s+)?(?:i|we|they|(?:my|our)\s+\w+)\s+(?:(?:really|definitely|just|also|still|actually)\s+)*${NOT}\s+(?:(?:really|actually|even|ever)\s+)?${WISH}`,
   String.raw`(?:is|are|was|['’]s)(?:n['’]?t|\s+not)\s+(?:(?:the (?:ones?|kind|item)|what)\s+(?:i|we)(?:['’]re| are| am|['’]m)?\s+(?:want|need|meant|mean|after|looking for)|needed|wanted|necessary|required|for (?:us|me)|on (?:the|our|my) list)`,
-  String.raw`(?:(?:the|my|our)\s+)?(?:customers?|people|guests?|shoppers?|regulars|kids|students|crew|staff|folks|they|tourists)(?:\s+(?:here|really|just))*\s+(?:do(?:n['’]?t| not)|did(?:n['’]?t| not)|never|wo(?:n['’]?t))\s+(?:(?:really|even|ever)\s+)?(?:like|want|buy|drink|eat|ask for|go for|care for|touch|pick)`,
+  String.raw`(?:(?:the|my|our)\s+)?(?:customers?|people|guests?|shoppers?|regulars|patrons|kids|students|crew|staff|folks|they|tourists)(?:\s+(?:here|really|just))*\s+(?:do(?:n['’]?t| not)|did(?:n['’]?t| not)|never|wo(?:n['’]?t)|(?:have |just )?(?:quit|stopped))\s+(?:(?:really|even|ever)\s+)?(?:like|want|buy|buying|drink|drinking|eat|eating|ask for|asking for|go for|care for|touch|pick)`,
   String.raw`not\s+(?:needed|wanted|necessary|required|this time|for (?:us|me))`,
   String.raw`(?:(?:is|are)\s+|['’]s\s+)?(?:an?\s+)?(?:(?:hard|big|definite)\s+)?(?:no(?:[\s-]go| thanks?| thank you| need| longer (?:needed|wanted|required))?(?!\.?\s*\d+(?!\s*(?:cases?|cs|ctns?|boxes|packs?|pallets?)\b))|nope|nah|a pass|unwanted|out of the question)`,
   // "Mango's out for us". "Treet is out" by itself is a shelf to fill.
@@ -81,6 +88,7 @@ const SAID_NO = [
   String.raw`(?:(?:can|could|should|to)\s+)be\s+(?:skipped|left out|left off|cancel+ed|removed|omitted|taken off|deleted)`,
   String.raw`(?:(?:please|pls|just)\s+)*(?:do(?:n['’]?t| not))\s+(?:send|bring|include|add|order|give|need|want|get|ship|pack)(?:\s+(?:me|us))?`,
   String.raw`(?:(?:did|does|do|is|are|was)(?:n['’]?t| not))\s+(?:sell|selling|move|moving|do|doing)(?: (?:well|great|good|much|any|here|at our store|(?:last|this) (?:time|week|month|year)))*`,
+  String.raw`(?:just\s+)?(?:sits?|sitting|(?:is|are)(?:\s+just)?\s+sitting|collects? dust|(?:is|are) collecting dust)(?:\s+(?:there|here|around|(?:on|in) (?:the|our|my) (?:shelf|shelves|store|cooler|back)))?`,
   String.raw`(?:(?:can|could|will|should)\s+wait|(?:nobody|no one|no body)\s+(?:buys?|wants?|likes?|bought|drinks?|eats?|asks? for)|cancel(?:led|ed)?|skip|(?:is|are) cancel+ed)(?! (?:for|until|till|on)\b)`,
   String.raw`(?:ayaw(?: (?:ko|namin))?|(?:hu)?wag)(?: na)?`,
 ];
@@ -92,9 +100,9 @@ const AFTER = [
 /** The same, said first, in a clause with nothing else of ours in it: "I don't want mango. Watermelon please." */
 const BEFORE = [
   // "The customers don't like mango", "kids never drink the punch"
-  way(String.raw`(?<=^|[,;.!?\n–—-]\s*|\b(?:but|so|and|cause|because|since|hi|hey|hello)\s+)(?:(?:the|my|our|these|those|local)\s+)*(?:customers?|people|guests?|shoppers?|regulars|kids|students|crew|staff|guys|folks|they|tourists|clients?)(?:\s+(?:here|at our store|over here|really|just|still))*\s+(?:do(?:n['’]?t| not)|did(?:n['’]?t| not)|never|wo(?:n['’]?t)|will not|are(?:n['’]?t| not))\s+(?:(?:really|even|ever)\s+)?(?:like|love|want|buy|buying|bought|drink|drinking|eat|ask for|asking for|go for|care for|touch|pick|need|into)(?:\s+(?:the|any|that|our|your))*\s+${LIST}${REST}${STOPS}`),
+  way(String.raw`(?<=^|[,;.!?\n–—-]\s*|\b(?:but|so|and|cause|because|since|hi|hey|hello|please|pls|plz|thanks|thank you|thx|tnx|ty)\s+)(?:(?:the|my|our|these|those|local)\s+)*(?:customers?|people|guests?|shoppers?|regulars|patrons|kids|students|crew|staff|guys|folks|they|tourists|clients?)(?:\s+(?:here|at our store|over here|really|just|still))*\s+(?:do(?:n['’]?t| not)|did(?:n['’]?t| not)|never|wo(?:n['’]?t)|will not|are(?:n['’]?t| not)|(?:have |just )?(?:quit|stopped))\s+(?:(?:really|even|ever)\s+)?(?:like|love|want|buy|buying|bought|drink|drinking|eat|eating|ask for|asking for|going for|go for|care for|touch|pick|need|into)(?:\s+(?:the|any|that|our|your))*\s+${LIST}${REST}${STOPS}`),
   // "We're done with mango", "no need for treet this round", "forget the lemonade"
-  way(String.raw`(?<=^|[,;.!?\n–—-]\s*|\b(?:but|so|and|hi|hey|hello)\s+)(?:(?:please|pls|just|and|but|so)\s+)*(?:(?:i|we)(?:['’]?re| are|['’]?m| am|['’]?ll| will)?\s+)?(?:(?:please|pls|really|actually|just|also)\s+)*(?:(?:all\s+)?(?:done|finished|through) with|passing on|pass on|skipping|dropping|cutting|leaving out|(?:nobody|no one)(?: here)? (?:buys?|wants?|likes?|drinks?|eats?)|not (?:really )?(?:interested in|a (?:big |huge )?fan of|after|looking for|in need of)|(?:have |got )?no (?:need|use|room|call|interest|demand) (?:for|in|of)|no more|(?:said|say) no(?: to)?|(?:no (?:thanks?|thank you)|(?:hard )?pass|nope) (?:on|to|for)|(?:got|get|been|were|was) burned (?:on|by|with)|hold(?:ing)? off(?: on)?|(?:scratch|scrap|drop|lose|nix|ditch|axe|kill|bin|cancel|remove|delete|strike|kick)(?: (?:out|off))?(?!\s+(?:\d|off\b))|forge?t(?: about)?|(?:do(?:n['’]?t| not)|no need to) (?:bother|worry) (?:with|about))\s+(?:(?:any|more|the|that)\s+)*${LIST}${REST}${STOPS}`),
+  way(String.raw`(?<=^|[,;.!?\n–—-]\s*|\b(?:but|so|and|hi|hey|hello)\s+)(?:(?:please|pls|just|and|but|so)\s+)*(?:(?:i|we)(?:['’]?re| are|['’]?m| am|['’]?ll| will)?\s+)?(?:(?:please|pls|really|actually|just|also)\s+)*(?:(?:all\s+)?(?:done|finished|through) with|passing on|pass on|skipping|dropping|cutting|leaving out|(?:nobody|no one)(?: here)? (?:buys?|wants?|likes?|drinks?|eats?|asks? for|touch(?:es)?|picks?|(?:is |['’]s )?(?:buying|asking for|drinking|eating))|not (?:really )?(?:interested in|a (?:big |huge )?fan of|after|looking for|in need of)|(?:have |got )?no (?:need|use|room|call|interest|demand) (?:for|in|of)|no more|(?:said|say) no(?: to)?|(?:no (?:thanks?|thank you)|(?:hard )?pass|nope) (?:on|to|for)|(?:got|get|been|were|was) burned (?:on|by|with)|hold(?:ing)? off(?: on)?|(?:scratch|scrap|drop|lose|nix|ditch|axe|kill|bin|cancel|remove|delete|strike|kick)(?: (?:out|off))?(?!\s+(?:\d|off\b))|forge?t(?: about)?|(?:do(?:n['’]?t| not)|no need to) (?:bother|worry) (?:with|about))\s+(?:(?:any|more|the|that)\s+)*${LIST}${REST}${STOPS}`),
   way(String.raw`\btake\s+(?:the\s+)?${LIST}\s+(?:off|out)(?:\s+(?:the|my|our)\s+(?:list|order))?${STOPS}`),
   way(String.raw`(?<=^|[,;.!?\n–—-]\s*|\b(?:but|so|and|hi|hey|hello)\s+)(?:(?:i|we|please|pls|really|actually|just)\s+)*(?:do(?:n['’]?t| not))\s+(?:(?:really|actually)\s+)?(?:want|need|send|bring|get|include|add|like|give|order|ship)(?:\s+(?:me|us))?(?:\s+(?:any|more|the|that))*\s+${LIST}${REST}${STOPS}`),
   way(String.raw`\b(?:the (?:ones?|thing|item|kind)|what)(?: that)?\s+(?:i|we)\s+(?:do(?:n['’]?t| not))\s+(?:want|need)\s+(?:is|are)\s+${LIST}${STOPS}`),
