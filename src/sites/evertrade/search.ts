@@ -2903,6 +2903,11 @@ const WHY = new RegExp(
 );
 /** "100 per box" is one way to pack, not a thing of its own, and "foil pans full deep, lids for them" is pans with their lids. */
 const JOINED: [RegExp, string][] = [
+  [/\bnot needed (?:this time|this week|this month|right now|for now|today)\b/gi, "not needed"],
+  [/(^|[.;\n]\s*)no,? thanks? (?:on|to|for) ([^,;.\n]+), ([^,;.\n]+?) (?:please|pls|plz)(?=\s*(?:$|[.;\n]))/gi, "$1$3, no $2"],
+  [/\bno,? thanks? (?:on|to|for) (?=[a-z])/gi, "no "],
+  // They've run out, so it's what they want.
+  [/(^|[.;\n]\s*)no ([a-z][a-z ]{2,30}?) (?:left )?on the shelf, (?:i |we )?need (\d+ (?:cs|cases?|boxe?s?|packs?|dozen|dz))\b(?=\s*(?:$|[.;\n]))/gi, "$1need $3 $2"],
   [/(\b(?:no|not|without|w\/o|skip) (?:the |any |in )?paper )(?:wrappers?|wrapping)\b(?! \w*straws?\b)/gi, "$1wrapped"],
   [/(?<=[a-z]\w* )(\d[\d,]*) (?:pcs? |ct )?(?:per|to a|in a) (?:box|bx)\b/gi, "$1/box"],
   [/(\b(?:foil|alumi?num|steam table|hotel|half|full)(?: size)?(?: foil)? pans?\b[^,;.\n]*),? (?:and )?((?:lids|covers|tops)) (?:for|to fit|that fit) (?:them|those|these|it)\b/gi, "$1 with $2"],
