@@ -19,25 +19,80 @@ const NO = new RegExp(
 
 /** Where a no stops: a new wish, an amount, or the end of the sentence. */
 const STOP =
-  /[.;!?|\n)]| - (?=\S)|(?:,| and| plus| but)?\s*\b(?:just|only|need|needs|want|wants|wanted|give|gimme|get|send|also|plus|but|instead|looking|look|ill|take|please|pls|plz|thanks|thank|for|is|are|ok|okay|fine|will|works?|then|so|because|cuz|since|we|i|can|could|do|does|add|bring|order|quote|make|with)\b|(?:,| and| or)\s*(?:\d+|an?|one|two|three|four|five|six|ten|dozen|some|more) (?:x |cs\b|cases?\b|cartons?\b|boxe?s?\b(?! )|pallets?\b|dozen\b|dz\b|bags? of\b|packs? of\b|(?!(?:oz|ounces?|fl|g|gram|kg|lbs?|pounds?|ml|l|liters?|litres?|gal|gallons?|in|inch|inches|ct|count|pc|pcs|pk|pack|qt|quart|mm|cm|percent|x)\b)[a-z])/;
+  /[;!?|\n)]|\.(?!\d)| - (?=\S)|(?:,| and| plus| but)?\s*\b(?:just|only|need|needs|want|wants|wanted|give|gimme|get|send|also|plus|but|instead|looking|look|ill|take|please|pls|plz|thanks|thank|for|is|are|ok|okay|fine|will|works?|then|so|because|cuz|since|we|i|can|could|do|does|add|bring|order|quote|make|with)\b|(?:,| and| or)\s*(?:\d+|an?|one|two|three|four|five|six|ten|dozen|some|more) (?:x |cs\b|cases?\b|cartons?\b|boxe?s?\b(?! )|pallets?\b|dozen\b|dz\b|bags? of\b|packs? of\b|(?!(?:oz|ounces?|fl|g|gram|kg|lbs?|pounds?|ml|l|liters?|litres?|gal|gallons?|in|inch|inches|ct|count|pc|pcs|pk|pack|qt|quart|mm|cm|percent|x)\b)[a-z])/;
 
 /** Too common to set a row apart. */
 const PLAIN = new Set(
-  "flavor flavors flavored flavour product products pieces like please the a an and or nor any all other others else of in on at to for from with as it its that this these those them they some more kind kinds type types sort sorts style brand brands item items thing things stuff anything one ones my our your you us me we i please size sizes pack packs case cases cs ct count fl oz ounce ounces g gram grams kg lb lbs pound pounds ml l liter liters litre gal gallon gallons in inch inches pc pcs pk qt quart x per each new big small time today week month now".split(" "),
+  "flavor flavors flavored flavour flavoured product products pieces like please the a an and or nor any all other others else of in on at to for from with as it its that this these those them they some more kind kinds type types sort sorts style brand brands item items thing things stuff anything one ones my our your you us me we i please size sizes pack packs case cases cs ct count fl oz ounce ounces g gram grams kg lb lbs pound pounds ml l liter liters litre gal gallon gallons in inch inches pc pcs pk qt quart x per each new time today week month now".split(" "),
 );
 
 const stem = (w: string) =>
-  w.startsWith("caffein") ? "caffeine" : /^\d/.test(w) || w.length < 4 ? w : w.replace(/(?<=[a-z]{2})ies$/, "y").replace(/(?<=(?:ch|sh|ss|x|z))es$/, "").replace(/(?<=[a-z]{2}[^su])s$/, "").replace(/(?<=[a-z]{3}(?:t|c|k|p|d|g|z|n|l|r))(?:ed|y)$/, "");
+  w.startsWith("caffein") ? "caffeine" : /^\d+s$/.test(w) ? w.slice(0, -1) : /^\d/.test(w) || w.length < 4 ? w : w.replace(/(?<=[a-z]{2})ies$/, "y").replace(/(?<=(?:ch|sh|ss|x|z))es$/, "").replace(/(?<=[a-z]{2}[^su])s$/, "").replace(/(?<=[a-z]{3}(?:t|c|k|p|d|g|z|n|l|r))(?:ed|y)$/, "");
+
+/** Sizes that mean the same are spelled the same. */
+const UNITS: [RegExp, string][] = [
+  [/^(?:fl oz|oz|ounces?)$/, "oz"],
+  [/^(?:lbs?|pounds?)$/, "lb"],
+  [/^(?:g|grams?)$/, "g"],
+  [/^(?:l|lt|liters?|litres?)$/, "l"],
+  [/^(?:gal|gallons?)$/, "gal"],
+  [/^(?:qt|quarts?)$/, "qt"],
+  [/^(?:in|inch|inches|")$/, "in"],
+  [/^(?:packs?|pks?|ct|count|to a pack|per pack)$/, "pack"],
+  [/^(?:pcs?|pieces?|slices)$/, "piece"],
+];
+const UNIT = "(?:fl oz|oz|ounces?|lbs?|pounds?|kg|grams?|g|ml|lt|l|liters?|litres?|gal|gallons?|qt|quarts?|inch|inches|in|\"|mm|cm|packs?|pks?|ct|count|to a pack|per pack|pcs?|pieces?|slices)(?![a-z0-9])";
+/** "8, 12 and 16 fl. oz" is three sizes: 8oz 12oz 16oz. */
+const sizes = (text: string) => {
+  const one = (t: string) => t.replace(new RegExp(`(\\d)[ -]?(${UNIT})`, "g"), (_, n: string, unit: string) => `${n}${UNITS.find(([like]) => like.test(unit))?.[1] ?? unit} `);
+  const list = new RegExp(`(?<![\\d./])\\d+(?:\\.\\d+)?(?:(?:, | and | or | nor |, and |, or | & )\\d+(?:\\.\\d+)?)+(?=[ -]?(${UNIT}))`, "g");
+  return one(text.replace(/(?<![\d./])\d+(?:\/\d+){2,}(?![\d/])/g, (many) => many.replaceAll("/", ", ")).replace(/\bfl\.? ?oz\b\.?/g, "fl oz").replace(list, (many, unit: string) => many.replace(/\d+(?:\.\d+)?(?= |,)/g, (n) => `${n} ${unit}`))).replace(/\bbig(?:ger)?\b/g, "large").replace(/\bsmaller\b/g, "small").replace(/\blarger\b/g, "large");
+};
+
+/** "- pita", "- buns" on every line is a list, not a no. */
+const noBullets = (text: string) => {
+  const lines = text.split("\n").filter((line) => line.trim() !== "");
+  return lines.length > 1 && lines.every((line) => /^\s*[-\u2013\u2212\u2022*]/.test(line)) ? lines.map((line) => line.replace(/^\s*[-\u2013\u2212\u2022*]\s*/, "")).join("\n") : text;
+};
+
+const plainly = (text: string) =>
+  noBullets(text)
+    .replace(/(?=[\u00bc-\u00be])/g, " ")
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/(?<=[a-z])[\u0300-\u036f]+/g, "")
+    .replace(/\s*\n\s*/g, " ; ")
+    // A No. 10 can turns nothing down.
+    .replace(/\bno\. ?(?=\d+ cans?\b)/g, "")
+    .replace(/(?<![\d/.])(?:(\d+)[ -])?([13])[/\u2044]([24])(?![\d/])/g, (_, n: string | undefined, a: string, b: string) => `${Number(n ?? 0) + Number(a) / Number(b)}`);
 
 const clean = (text: string) =>
-  spellNo(text.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, ""))
-    .replace(/['\u2019\u2018`\u00b4]/g, "")
-    .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
-    .replace(/(^|[\s(,;:])[-\u2212\u2013](?=[a-z]{3})/g, "$1no ")
-    .replace(/(\d)\s?(?=(?:oz|fl|g|kg|lbs?|ml|l|gal|in|inch|ct|pc|pcs|pk|pack|qt)\b)/g, "$1 ")
-    .replace(/(?<=[a-z])[-/&+](?=[a-z])/g, " ")
-    .replace(/[\u2010-\u2015\u2212]/g, " - ")
-    .replace(/\s+/g, " ");
+  sizes(
+    spellNo(text)
+      .replace(/['\u2019\u2018`\u00b4]/g, "")
+      .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
+      .replace(/(^|[\s(,;:])[-\u2212\u2013](?=[a-z]{3})/g, "$1no ")
+      .replace(/(?<=[a-z])[-/&+](?=[a-z])/g, " ")
+      .replace(/[\u2010-\u2015\u2212]/g, " - ")
+      .replace(/(?<=\d),(?=\d{3}\b)/g, "")
+      .replace(/\s+/g, " "),
+  ).replace(/ +(?=[ ,;.])/g, "");
+
+/** Sentences with a "no" that turns nothing down. */
+const notANo = (text: string) =>
+  text
+    // "Why is there no mango", "how come no mango"
+    .replace(/\b(?:why|how come)\b(?: \w+){0,3}? no (?=\w)/g, " ")
+    // "Honeydew if no taro", "if not vanilla is fine"
+    .replace(/\bif (?:(?:theres|there is|there are|its|(?:you|u|they) (?:have|got|are)) )?not?,? (?=\w)/g, " or ")
+    // "Don't cancel the taro"
+    .replace(/\b(?:dont|do not|never|not)(?: (?:want|need|have) to)? (?:cancel|drop|skip|remove|hold|leave (?:out|off)|exclude|omit|ditch|forget|scratch)\b/g, " ")
+    // "No taro left", "no more taro, need 2 cases": they ran out.
+    .replace(/\bno (?:more )?(?=[^,;.!?]+ left\b)/g, " ")
+    .replace(
+      /\bno more (?=[^,;.!?]+[,;.] ?(?:so )?(?:(?:i|we) )?(?:need|want|send|get|(?:can|could) (?:i|we|you) (?:get|have|send))(?: me| us)? (?:\d+|a|an|some|more)(?: more)?(?: (?:cs|cases?|boxe?s?|bags?|cartons?|dozen|dz))?(?: (?:please|pls|asap|today|tomorrow))*\s*(?:[;.!?]|$))/g,
+      " ",
+    );
 
 const words = (text: string) =>
   text
@@ -46,24 +101,43 @@ const words = (text: string) =>
     .filter((w) => w !== "" && !PLAIN.has(w))
     .map(stem);
 
+/** "No flavored coffee" is about every flavored one, and "no strawberry flavored syrup" about strawberry. */
+const thingWords = (thing: string) => (/^\s*(?:(?:the|any|all|of) )*flavou?red [a-z]/.test(thing) ? ["flavored", ...words(thing)] : words(thing));
+
+/** "Taro no", "taro (no)", "taro I don't want": the no is about the words before it. */
+const AFTER = /^(?:no|skip|cancel|nix|scratch|drop|remove|omit|exclude|(?:do not|dont|does not|doesnt)(?: (?:want|need|like))+)$/;
+
 /** What the buyer said no to, one list of words for each thing, and what's left of their words. */
 export function refusals(text: string): { refused: string[][]; wanted: Set<string> } {
-  const typed = clean(text.slice(0, 2000));
+  const typed = notANo(clean(plainly(text.slice(0, 2000))));
   const refused: string[] = [];
   let wanted = "";
   let at = 0;
   NO.lastIndex = 0;
   for (let m = NO.exec(typed); m !== null; m = NO.exec(typed)) {
     if (m.index < at) continue;
-    wanted += ` ${typed.slice(at, m.index)} `;
     const start = m.index + m[0].length;
     const rest = typed.slice(start);
+    const before = typed.slice(at, m.index);
+    if (AFTER.test(m[0].trim()) && /^\s*(?:[,;.!?)]|- |$)/.test(rest)) {
+      const about = before.replace(/[\s(-]*$/, "").replace(/(?: (?:is|are|was))?(?: (?:the|an?|something))?(?: (?:ones?|what|thing))?(?: (?:that|which))?(?: (?:i|we))?(?: really)?$/, "");
+      const from = Math.max(...[...about.matchAll(/[,;!?()]|\.(?!\d)| (?:and|but|or|-) /g)].map((x) => x.index + x[0].length), 0);
+      wanted += ` ${about.slice(0, from)} `;
+      refused.push(about.slice(from));
+      at = start;
+      NO.lastIndex = at;
+      continue;
+    }
+    wanted += ` ${before} `;
     const stop = STOP.exec(rest);
     let end = stop === null || stop.index < 2 ? rest.length : stop.index;
     // "no fries, coke and sprite": after a comma it's a new item, unless an "or" further on ties the list together.
     const list = rest.slice(0, end);
     const comma = list.indexOf(",");
     if (comma > 0 && !/^[^,]*(?:,[^,]*)*,? (?:or|nor) /.test(list)) end = comma;
+    // "No mango or taro, 24oz", "no foam cups, 8 or 12 oz": the sizes at the end are what they want.
+    const size = /^(.*[a-z][^,]*?), ?\d[\d.]*[a-z]* ?(?:(?:, ?(?:and |or )?|(?:and|or) )\d[\d.]*[a-z]* ?)*$/.exec(rest.slice(0, end));
+    if (size?.[1] !== undefined) end = size[1].length;
     // "shrimp no heads and squid no rings": the squid belongs to the next no.
     NO.lastIndex = 0;
     const next = NO.exec(rest.slice(0, end));
@@ -80,22 +154,35 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
   // "non spicy": only the next word.
   for (const m of left.matchAll(/\bnon ([a-z]+)/g)) refused.push(m[1] ?? "");
   const keep = new Set(words(left.replace(/\bnon [a-z]+/g, " ")));
-  const things = refused.flatMap((r) => r.split(/,|\b(?:and|or|nor)\b|[/&+]/)).map((thing) => words(thing).filter((w) => !keep.has(w)));
+  const asked = left.split(/[,;!?()]|\.(?!\d)| (?:and|plus|also) /).map((part) => new Set(words(part)));
+  const things = refused.flatMap((r) => r.split(/,|\b(?:and|or|nor)\b|[/&+]/)).map((thing) => {
+    const all = thingWords(thing);
+    const some = all.filter((w) => !keep.has(w));
+    // "16 oz lids, 12 oz cups, no 12 oz lids": each word is wanted somewhere, but not together.
+    return some.length === 0 && all.length > 1 && !asked.some((part) => all.every((w) => part.has(w))) ? all : some;
+  });
   return { refused: things.filter((thing) => thing.length > 0), wanted: keep };
 }
 
 /** What a row prints, without what it says it's free of: "Zero Sugar" and "powder free" don't print sugar or powder. */
 const prints = (printed: string) =>
   words(
-    clean(printed.replace(/[\u2010-\u2015-]/g, " "))
-      .replace(/\b(zero|no|non|without|free of|free from|0%?) (?:added )?[a-z]+/g, " $1 ")
+    clean(plainly(printed).replace(/[\u2010-\u2015-]/g, " "))
+      .replace(/\b(zero|no|not|non|without|free of|free from|0%?) (?:added )?[a-z]+/g, " $1 ")
       .replace(/\b[a-z]+ (free|less)\b/g, " $1 "),
   );
 
+/** One search is checked against many rows. */
+let last: { text: string; refused: string[][] } | undefined;
+
 /** True when this row must not be shown for this search. `printed` is everything the row shows: name, brand, size, pack, kind. */
 export function ruledOut(text: string, printed: string): boolean {
-  const { refused } = refusals(text);
+  if (last?.text !== text) last = { text, refused: refusals(text).refused };
+  const { refused } = last;
   if (refused.length === 0) return false;
   const row = new Set(prints(printed));
-  return refused.some((thing) => thing.every((w) => row.has(w)));
+  if (/\bflavou?red\b/i.test(printed)) row.add("flavored");
+  // "No 22" is about any 22, whatever comes after it.
+  const has = (w: string) => row.has(w) || (/^\d+(?:\.\d+)?$/.test(w) && [...row].some((r) => r.startsWith(w) && /^[a-z]/.test(r.slice(w.length))));
+  return refused.some((thing) => thing.every(has));
 }
