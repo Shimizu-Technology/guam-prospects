@@ -220,6 +220,8 @@ const CASES = {
   "2 cs taro, skip it if you're out": [[], ["Taro"]],
   "2 cs taro drop it off friday": [[], ["Taro"]],
   "2 cs taro and don't forget it please": [[], ["Taro"]],
+  "matcha x taro": [["Taro"], ["Matcha"]],
+  "2 cases x taro and 3 x matcha": [[], ["Taro", "Matcha"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
