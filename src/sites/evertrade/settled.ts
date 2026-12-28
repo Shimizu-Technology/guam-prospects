@@ -54,14 +54,27 @@ function forEachLine(text: string, words: Words): { text: string; each?: string[
   const spread = (typed: string, said: string, whole: boolean) => {
     const order = typed.replace(/^\s*(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening)|please|pls|need|we need|i need|can (?:i|we) (?:get|have|order))\b[\s,!.:]*)+/i, "");
     const traits = traitsOnly(said.replace(new RegExp(`${SOFT}$`, "i"), ""));
-    const lines = order.split(LINES).filter((line) => /[a-z\d]/i.test(line));
+    // "12 oz cups 9 inch plates" has no commas, and each plural ends a line.
+    const apart = (line: string) => {
+      const out: string[] = [""];
+      for (const word of line.trim().split(/\s+/)) {
+        const before = out.at(-1)!.trim().split(/\s+/).at(-1)!;
+        if (/[a-z]s$/i.test(before) && words.kind(before.toLowerCase()) && !/^(?:with|w\/|for|no|not|in|of|and|or|only)$/i.test(word) && things(out.at(-1)!) && line.trim().split(/\s+/).length > 2) out.push(word);
+        else out[out.length - 1] += ` ${word}`;
+      }
+      return out.map((one) => one.trim());
+    };
+    const lines = order.split(LINES).filter((line) => /[a-z\d]/i.test(line)).flatMap((line) => (things(line) > 1 ? apart(line) : [line]));
     if (!traits || things(order) < 2 || (!whole && new RegExp(`\\b(?:${NO}|only|just|if|but|instead)\\b|n['’]t\\b`, "i").test(order))) return undefined;
     // "Plastic cups, forks not plastic": the cups are plastic, so the no is only about the forks.
     if (traits.some((one) => wordsOf(order).includes(one))) return undefined;
     // "Beer mugs, glass not plastic": the glass is what the mugs are made of.
     if (!whole && lines.some((line) => traitsOnly(line) || /^(?:real )?glass$/i.test(line.trim()))) return undefined;
     const no = traits.join(" or ");
-    if (!lines.every((line) => things(line) === 1)) return { text: `${order.replace(/[\s,;.]+$/, "")}, all non ${traits.join(" or ")}`, each: traits };
+    // "Film wrap" is one thing said in two words.
+    const single = (line: string) => things(line) === 1 || (things(line) === 2 && /^[a-z]+ [a-z]+$/i.test(line.trim()));
+    if (!lines.every(single) && !whole) return undefined;
+    if (!lines.every(single)) return { text: `${order.replace(/[\s,;.]+$/, "")}, all non ${traits.join(" or ")}`, each: traits };
     return { text: lines.map((line) => `${line.replace(/[\s.]+$/, "")} no ${no}`).join(", "), each: traits };
   };
   const tail = new RegExp(`^([\\s\\S]*?[a-z\\d″"])[\\s,;.(–—-]*(?:\\b(?:and|but|please|pls)\\s+)*(\\b${EVERY}${BE}[,:]?\\s+)?(?:\\b(?:and|but|that(?: are|['’]s| is)?|which are)\\s+)*\\b${NO}(?:[- ]+(?:any|the|a|an|made (?:of|from)|in))*[- ]+([a-z][a-z ,/&-]*?)${SOFT}$`, "i").exec(text);
@@ -94,28 +107,40 @@ export interface Settled {
   joined?: [string, string][];
   /** Codes turned down beside something else: "no 88122, half pan". */
   gone?: string[];
+  /** What goes when something else comes in its place: "swap in gloves for the napkins". */
+  instead?: string[];
+  /** Turned down, and never on this list: "SJ91, no milk". */
+  aside?: string;
+  /** "How come there's no tongs": what they want, and a question about it. */
+  asks?: boolean;
   /** All of it is turned down, so nothing is shown: "86 list: forks, spoons". */
   nothing?: boolean;
 }
+const COUNTED = /^(?:(?:the|our|my|your|those|these|some|any|a|an) )*(?:\d+ (?:cs|cases?|bx|boxes|packs?|cartons?|ctns?|dozen|dz)(?: of)? )?(?:(?:the|our|my|those|these) )*/i;
 /** What's off today, off the menu or cancelled: a no on everything after it. */
 const OFF = /^\s*(?:(?:the|our|todays?|today['’]s|this week['’]?s) )*(?:86(?:['’]?e?d)?(?: list| items?| today)?|banned(?: items?| list)?|(?:cancel(?:l?ed)?|discontinued|deleted?|removed?|refused|unwanted|declined|not wanted|not needed|off)(?: items?| list)|(?:do not|don['’]?t|dont) (?:send|order|buy|need|want)(?: list)?|not (?:this (?:week|time|order|month)|today|now|needed|ordering))\s*[:=–—-]\s*/i;
 /** "Not today", "is a no this week": said after the thing it's about. */
 const NOT_NOW = /\b(?:(?:is|are|['’]s|['’]re) )?(?:(?:a |an )?no(?: go)? (?:for )?(?:this (?:week|time|order|month)|today|now)|not (?:for )?(?:this (?:week|time|order|month)|today|now|right now)|not needed (?:this (?:week|time)|today))(?=\s*(?:$|[,.;\n)]|\b(?:and|but|just|only)\b))/i;
 /** One line of an order at a time, and what's off this time is a plain no: "forks not today, 2 cs spoons" is "no forks, 2 cs spoons". */
-function notToday(text: string, words: Words): string {
+function notToday(text: string, words: Words, instead: string[]): string {
   // "Not today, tomorrow" is still an order.
   if (!NOT_NOW.test(text) || /\b(?:today|now)[,.;]? (?:but |just )?(?:by |for |on )?(?:tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day|next|later)\b/i.test(text)) return text;
-  return text
-    .split(/([,.;\n]\s*(?:(?:and|but) )?|\s+(?:but|just|only)\s+)/i)
-    .map((line) => {
+  const off: string[] = [];
+  const left = text
+    .split(/(?:[,.;\n]\s*(?:(?:and|but) )?|\s+(?:but|just|only)\s+)/i)
+    .filter((line) => {
       const hit = NOT_NOW.exec(line);
-      if (!hit) return line;
+      if (!hit) return /[a-z\d]/i.test(line);
       const before = line.slice(0, hit.index).trim();
-      const after = line.slice(hit.index + hit[0].length);
-      const names = before.split(/\s+(?:and|&|or)\s+/i);
-      return wordsOf(before).some((word) => words.kind(word)) && !/\b(?:no|not|only)\b|n['’]t\b|\?/i.test(before) ? names.map((name) => `no ${name.replace(/^(?:the|any|some|more|and) /i, "")}`).join(", ") + after : line;
-    })
-    .join("");
+      if (!oursIn(before, words) || /\b(?:no|not|only)\b|n['’]t\b|\?/i.test(before) || /[a-z\d]/i.test(line.slice(hit.index + hit[0].length))) return true;
+      off.push(...before.split(/\s+(?:and|&|or)\s+/i).map((name) => name.replace(COUNTED, "")));
+      return false;
+    });
+  // With nothing else in the order, there's nothing to show.
+  if (!off.length) return text;
+  if (!left.length) return `no ${off.join(", no ")}`;
+  instead.push(...off);
+  return left.join(", ");
 }
 /** "Last time we got white napkins, this time brown": brown napkins. The second half says what's new, and the first says what it is. */
 function thisTime(text: string, words: Words): string {
@@ -131,6 +156,64 @@ function thisTime(text: string, words: Words): string {
   const kept = name && !(traitAt(name[0]) && traitsOnly(second.replace(/ .*/, ""))) ? `${name[0]} ` : "";
   return `${second.replace(/ (?:ones?|kind|instead|please|pls)\b/gi, "").trim()} ${kept}${thing}`;
 }
+const ASKED_TO = "(?:(?:hi|hello|hey|please|pls|plz|can you|could you|can we|could we|i want to|we want to|i['’]d like to|we['’]d like to|let['’]?s|just|and|but|ok|okay|so|then)[ ,]+)*";
+const SWAP = "(?:swap|sub|substitute|switch|trade|exchange|change|replace)";
+const POLITELY = "(?:[ ,]+(?:please|pls|plz|thanks|thank you|instead|this time|this week|now))*";
+/** Each way to say one thing goes and another comes, and which of the two is said first. */
+const SWAPS: [RegExp, "comes" | "goes"][] = [
+  [new RegExp(`^${ASKED_TO}(?:swap|sub|substitute|switch|trade|put) in (.+?) (?:for|instead of|in place of) (.+?)${POLITELY}$`, "i"), "comes"],
+  [new RegExp(`^${ASKED_TO}(?:swap|sub|substitute|switch|trade|put) (.+?) in (?:for|instead of|in place of) (.+?)${POLITELY}$`, "i"), "comes"],
+  [new RegExp(`^${ASKED_TO}(?:sub|substitute) (.+?) for (.+?)${POLITELY}$`, "i"), "comes"],
+  [new RegExp(`^${ASKED_TO}${SWAP} (?:out )?(.+?) (?:with|to|into|by) (.+?)${POLITELY}$`, "i"), "goes"],
+  [new RegExp(`^${ASKED_TO}(?:swap|switch|trade|exchange|change|replace) (?:out )?(.+?) for (.+?)${POLITELY}$`, "i"), "goes"],
+  [new RegExp(`^${ASKED_TO}(?:(?:we|i) (?:want|need) )?not (?!(?:just|only|sure)\\b)(.+?),? but (.+?)${POLITELY}$`, "i"), "goes"],
+];
+/** "Swap in gloves for the napkins", "not napkins but gloves", "already have napkins, looking for gloves": gloves, and no napkins. */
+const oursIn = (said: string, words: Words) => words.code(said) || wordsOf(said).some((word) => words.kind(word)) || words.names(said);
+function swapped(text: string, words: Words, instead: string[]): string {
+  const ours = (said: string) => oursIn(said, words);
+  const bare = (said: string) => said.replace(COUNTED, "").trim();
+  const put = (goes: string, comes: string) => {
+    if (ours(bare(goes))) instead.push(bare(goes));
+    return comes.replace(/^(?:the|our|my|some) /i, "");
+  };
+  const clean = (...said: string[]) => !/^(?:us|me|it|them|this|that|everything|all)\b/i.test(said[1] ?? "") && said.every((one) => one.length < 60 && !/\b(?:no|not|never|or|for|with|same|again|without)\b|n['’]t\b/i.test(one)) && ours(bare(said[0]!));
+  // One order line at a time, so what's around the swap stays as it is.
+  let next = text
+    .split(/([,;.\n]\s*(?=\D|\d+ ))/)
+    .map((line) => {
+      for (const [pattern, first] of SWAPS) {
+        const hit = pattern.exec(line);
+        if (!hit) continue;
+        const [comes, goes] = first === "comes" ? [hit[1]!, hit[2]!] : [hit[2]!, hit[1]!];
+        return clean(comes, goes) ? put(goes, comes) : line;
+      }
+      return line;
+    })
+    .join("");
+  // "Already have napkins. Looking for gloves", "returning 2 cs napkins, need gloves".
+  next = next.replace(new RegExp(`^${ASKED_TO}(?:(?:(?:we|i)(?:['’]ve)? )?(?:already|still) (?:have|got|has)(?: (?:plenty|enough|lots|a lot)(?: of)?)?|(?:(?:we|i)(?:['’]re|['’]m| are| am)? )?(?:returning|sending back|bringing back)) ([^,;.\\n]+?)[,;.]\\s*(?:(?:but|so|and|now|just|we|i|am|are|['’]re|['’]m) ?)*(?:looking for|need|want|get|send)(?: us| me)? ([^\\n]+?)[\\s.]*$`, "i"), (all, goes: string, comes: string) => (clean(comes.split(",")[0]!, goes) ? put(goes, comes) : all));
+  // "2 cs napkins, scratch the napkins, get gloves instead".
+  next = next.replace(/^([^\n]*?)[,;.]\s*(?:(?:actually|no|sorry|wait|and|but)[ ,]+)*(?:scratch|cancel|forget|nix|drop|skip|scrap|kill|never ?mind) (?:the |that |those )?([^,;.\n]+?)[,;.]\s*(?:(?:and|but|just|please) )*(?:get|send|give|do|make it|need|want)(?: us| me)? ([^,;.\n]+?) instead[\s.]*$/i, (all, before: string, goes: string, comes: string) => {
+    if (!clean(comes, goes)) return all;
+    const kept = before.split(/\s*[,;]\s*/).filter((line) => !wordsOf(bare(goes)).every((word) => wordsOf(line).includes(word)) && line.trim());
+    return [...kept, put(goes, comes)].join(", ");
+  });
+  return next;
+}
+/** "Why is there no tongs", "you don't have any tongs?": asked of a thing they want. */
+const NONE_THERE = /^\s*(?:(?:hi|hello|hey|so|wait)[ ,]+)*(?:(?:why|how come)(?: is| are|['’]s)?(?: there(?:['’]?s| is| are)?| (?:do |are )?(?:you|u|yall|y['’]all)(?: guys)?(?: have| got| carry| sell)?)? no|(?:why|how come) (?:(?:do|does) ?n['’]?t|dont|do not) (?:you|u)(?: guys)? (?:have|carry|sell)(?: any)?|(?:why|how come) (?:you|u)(?: guys)? (?:don['’]?t|do not) (?:have|carry|sell)(?: any)?|(?:you|u|yall|y['’]all)(?: guys)? (?:(?:have|got|carry|sell) no|(?:don['’]?t|do not) (?:have|carry|sell)(?: any)?)(?=.*\?))\s+(?:more )?([^?\n]+?)\s*(?:on the list|here|anymore|online)?\s*[?.!]*\s*$/i;
+/** Said beside an order, and nothing to look for: "don't be late", "4 da weekend". */
+const BESIDE: [RegExp, string][] = [
+  [/[,.;]?\s*(?:and )?(?:please |pls )?(?:do not|don['’]?t) be late\b(?: (?:please|pls))?/gi, ""],
+  [/(?:\s+fresh)?[,;]?\s*(?:always |only )?(?:fresh[,;]? )?(?:never|not) frozen\b/gi, ""],
+  [/\s+(?:4|for) (?:da|the|this|dis) (?:weekend|wkend|wknd|party|fiesta)\b/gi, ""],
+  [/\bneed sum\b/gi, "need some"],
+  [/(?<=[a-z]) n (?=[a-z\d])/gi, " and "],
+];
+/** "No milk this week" is a no to milk, whichever week it is. */
+const NOT_THIS_WEEK = /\b(no (?!rush\b|need\b)[a-z][a-z -]{2,30}?) (?:this (?:week|time|order|month)|today|for now|right now)(?=\s*(?:$|[,.;\n)]))/gi;
+
 export function settled(typed: string, words: Words): Settled {
   if (typed.length > 3000) return { text: typed };
   const swaps: [string, string][] = [];
@@ -146,7 +229,15 @@ export function settled(typed: string, words: Words): Settled {
   // Both the pads and the foil print it as "heavy duty".
   if (/\b(?:pads?|foil|scourers?)\b/i.test(text)) text = text.replace(/\bheavy\b(?![ -]?(?:duty|weight))/gi, "heavy duty");
   if (OFF.test(text)) return { text, nothing: true };
-  text = thisTime(notToday(text, words), words);
+  const wants = NONE_THERE.exec(text);
+  if (wants && (words.code(wants[1]!) || wordsOf(wants[1]!).some((word) => words.kind(word)))) return { ...settled(wants[1]!, words), asks: true };
+  if (/\b(?:no|not|never|n|da|dis|sum|don['’]?t)\b/i.test(text)) for (const [said, put] of BESIDE) text = text.replace(said, put);
+  const instead: string[] = [];
+  text = swapped(thisTime(notToday(text, words, instead), words).replace(NOT_THIS_WEEK, "$1"), words, instead);
+  // "SJ91, no milk": a code, and a no to something this list never had.
+  const beside = /^([^\n]*?[a-z\d])[,;.]? (?:and |but )?(?:no|skip the|without) ([a-z]{3,}(?: [a-z]{3,})?)[\s.!]*$/i.exec(text);
+  const aside = beside && beside[1]!.split(/[,;]\s*/).every((one) => words.code(one.replace(COUNTED, ""))) && !oursIn(beside[2]!, words) && !words.tells(wordsOf(beside[2]!)[0]!) ? beside[2]! : undefined;
+  if (aside) text = beside![1]!;
   // "No holeless ones", "except the no hole ones": the ones that have a hole.
   text = text.replace(new RegExp(`\\b${NO}(?: (?:the|any|a))* (?:${HOLE})(?=\\s*(?:$|[,.;!?)]|ones?|please|lids?))`, "gi"), "with a hole").replace(/\bhole[- ]?less\b/gi, "no hole");
   // "Lids but no holes", "SJ91 but not SJ93".
@@ -171,8 +262,10 @@ export function settled(typed: string, words: Words): Settled {
   text = text.replace(/^((?:just |only )?)(\d+(?:\.\d+)? ?x ?\d+(?:\.\d+)?)? ?(bagasse|foam|styrofoam|plastic|clear plastic) ?(\d+(?:\.\d+)? ?x ?\d+(?:\.\d+)?)?((?: only| please| pls)*)$/i, (all, before: string, one = "", stuff: string, two = "", after = "") => ((one || two) && /only|just/i.test(before + after) ? `${one || two} boxes ${stuff} only` : all));
   // "No 88122, half pan 6″": beside something else, no and one of the codes here is a no.
   const coded = codesOut(text, words);
+  const codes = [...(coded.gone ?? []), ...instead.filter((one) => words.code(one))];
+  const things = instead.filter((one) => !words.code(one));
   const order = forEachLine(coded.text, words);
-  return { text: order.text, ...(coded.gone && { gone: coded.gone }), ...(swaps.length && { swaps }), ...(joined.length && { joined }), ...(order.each && { each: order.each }) };
+  return { text: order.text, ...(codes.length && { gone: codes }), ...(things.length && { instead: things }), ...(aside && { aside }), ...(swaps.length && { swaps }), ...(joined.length && { joined }), ...(order.each && { each: order.each }) };
 }
 /** A code turned down beside the rest of an order is taken out of it, where nothing can take it for "number 88122". */
 function codesOut(text: string, words: Words): { text: string; gone?: string[] } {
