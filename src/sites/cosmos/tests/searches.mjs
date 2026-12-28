@@ -1030,6 +1030,15 @@ const BEFORE_REPORT = [
   ["A men not the women one", "A", ""],
   ["A women, not the men one", "A", ""],
   ["B, A can wait", "?", "A"],
+  ["A 0", "?", "A"],
+  ["A: 0", "?", "A"],
+  ["0 A", "?", "A"],
+  ["A x 0 cs", "?", "A"],
+  ["A 0, B 0", "?", "AB"],
+  ["A 0 / B 0", "?", "AB"],
+  ["A can wait", "?", "A"],
+  ["nobody buys A", "?", "A"],
+  ["hold off on A til friday", "?", "A"],
 ];
 /** The same orders with a kind of thing in place of a brand. */
 const KINDS_SAID = ["shampoo", "conditioner", "deodorant", "soap", "candy", "gum", "cereal", "tea", "crackers", "laundry detergent", "air freshener", "mayonnaise"];

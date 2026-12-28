@@ -1236,6 +1236,8 @@ function wanted(whole: string): string {
     .replace(NOT_WITH, (all, what: string, mine: string) => (onlyGoods(what) && starts(uncounted(mine)) ? ` , no ${what} , need ` : all))
     // "Twix 4 / Snickers 4 / M&M's 0".
     .replace(/^[^\n]*\s\/\s[^\n]*$/gm, (line) => { const all = line.split(/\s+\/\s+/); return /\d/.test(line) && all.every((one) => goodsOnly(uncounted(one))) ? all.join(", ") : line; })
+    // "OMO 0", and nothing else.
+    .replace(/^ *([^,;\n]{2,60}?)(?: ?[:=–-] ?| x ?| )(?:0|zero)(?: ?(?:cs|cases?|box(?:es)?|packs?))?(?: (?:please|pls|thanks))?[ .!]*$/i, (all, what: string) => (onlyGoods(what) ? `no ${what}` : all))
     // "2 cs Dove, 0 Lipton".
     .replace(/(^|[,;\n] *)0 ([^.,;:!?\n]{2,40})(?= *(?:[,;\n]|$))/g, (all, start: string, what: string, at: number, whole: string) => (goodsOnly(uncounted(what)) && asks(`${whole.slice(0, at)} , ${whole.slice(at + all.length)}`) ? `${start}no ${uncounted(what)}` : all))
     .replace(/\b(?:all|every)(?: of)?(?: (?:the|your))? ([^.,;:!?\n]{2,40}?) but (?:not|no) (?=(.{3,}))/gi, (all, what: string, after: string) => (onlyGoods(what) && starts(uncounted(after)) ? `${what} except ` : all))
