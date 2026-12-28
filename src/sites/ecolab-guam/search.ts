@@ -25,10 +25,10 @@ export function find(query: string, typing = false): Found | null {
 
 /* ---------- The last check ---------- */
 
-/** "Sink & Surface" is one name, and "remove stains" is a job for something here, not a no. */
+/** "Sink & Surface" is one name, and "remove stains" and "stain remove" are jobs for something here, not a no. */
 const oneName = (text: string) => text.replace(/\bsinks?\s*(?:&|and|n)\s*surfaces?\b/gi, "sinksurface");
 const refusedBy = (typed: string, says: string, typing = false) =>
-  saysNoTo(oneName(typed).replace(/\bremov(?:e|es|ing)\b(?= (?:\w+ ){0,3}(?:stains?|spots?|grease|soil|lime|scale|calcium|buildup|fingerprints?|smoke|smells?|odou?rs?)\b)/gi, "clean off"), oneName(says), typing);
+  saysNoTo(oneName(typed).replace(/\bremov(?:e|es|ing)\b(?= (?:\w+ ){0,3}(?:stains?|spots?|grease|soil|lime|scale|calcium|buildup|fingerprints?|smoke|smells?|odou?rs?)\b)/gi, "clean off").replace(/\b(stains?|spots?|grease|lime|scale|calcium) remove\s*$/i, "$1 remover"), oneName(says), typing);
 
 /** "Don't use it on silver", "never mix it with bleach": what a row warns about isn't what it is. */
 const WARNS = /[^.]*\b(?:don['’]t|never|not for|do not)\b[^.]*\./gi;

@@ -2509,7 +2509,7 @@ test("the last check takes away what they said no to, and nothing else", () => {
   // Left with nothing, it asks.
   assert.ok(search.lastCheck("no bar mats", { ...all("no bar mats"), rows: [PRODUCTS.find((p) => p.id === "bar-mat")], strips: false, needs: [] }).unread);
   // It has nothing to take from what the search already reads right, and first aid is never its business.
-  for (const typed of ["remove sunscreen stains", "all sanitizers except sink & surface", "pest control for rats, we have no ants", "quat, no bleach", ...ORDERS.split("\n").filter(Boolean).slice(0, 40)]) assert.equal(search.lastCheck(typed, find(typed)).rows.length, find(typed).rows.length, typed);
+  for (const typed of ["remove sunscreen stains", "sunscreen stain remove", "lime remove", "all sanitizers except sink & surface", "pest control for rats, we have no ants", "quat, no bleach", ...ORDERS.split("\n").filter(Boolean).slice(0, 40)]) assert.equal(search.lastCheck(typed, find(typed)).rows.length, find(typed).rows.length, typed);
   assert.equal(search.find("no ultra san, he drank bleach").needs[0], "hurt");
   assert.ok(search.movedOn("orange-force", "no orange force please", "Orange Force (Oasis™ 137)"));
 });
