@@ -115,6 +115,8 @@ export function shapesTest(turn = 0, turns = 1) {
   for (const a of PACKED) for (const b of PACKED) if (a !== b) for (const form of ["no A and B", "no A or B", "no A, B"]) {
     // "No cans, Coke" is Coke without the cans.
     if (a === "fountain syrup" && form.includes(",")) continue;
+    // "No 20 oz Quench, bottled water" is the other waters.
+    if (form.includes(",") && [["20 oz Quench", "bottled water"], ["Coke", "canned soda"], ["Coke cans", "canned soda"], ["whole milk", "milk quarts"]].some(([one, kind]) => one === a && kind === b)) continue;
     const never = [a, b].flatMap((name) => searchProducts(name).items.map((p) => new RegExp(`^${p.id}$`)));
     check(put(form, { A: a, B: b }), { never, held: true });
   }

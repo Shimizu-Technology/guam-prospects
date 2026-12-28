@@ -2214,7 +2214,7 @@ const ROW_KIND: Record<string, string> = { milk: "milk", water: "water", sparkli
 const ROW_FORM: Partial<Record<Form, string>> = { bib: "fountain syrup bag in box", base: "fountain base", concentrate: "fountain concentrate", can: "can", bottle: "bottle", carton: "carton", jug: "jug", tub: "tub" };
 const PRINTED = new Map(LIST.map((e) => [e.p, [e.p.name, e.p.full, e.p.pack, e.p.kind, e.p.flavors, /coke/.test(e.p.id) ? "Coke Coca-Cola" : "", ROW_FORM[e.form], ...[...e.cats].map((cat) => ROW_KIND[cat])].filter(Boolean).join(" , ")]));
 /** Sizes the kit treats as everyday words, kept as words of their own: "no quart cartons" is about quarts, not every carton. "No gallons" isn't about a 1.6 gal jug. A box's count isn't a size. */
-const sized = (text: string) => text.replace(/\bquarts?\b/gi, "quartsize").replace(/(?<!\d\.\d ?)\bgal(?:lon)?s?\b/gi, "gallonsize");
+const sized = (text: string) => text.replace(/\bquarts?\b/gi, "quartsize").replace(/(?<!\d\.\d[\s-]?)\bgal(?:lon)?s?\b/gi, "gallonsize");
 const printed = (p: Product) => sized((PRINTED.get(p) ?? p.name).replace(/, (?:24 to a box|two 12-packs)/, ""));
 /** Their words for the last check. What isn't a no to an item is said plainly first, since the check reads words and not meanings. */
 const meant = (typed: string) => {
@@ -2225,7 +2225,8 @@ const meant = (typed: string) => {
     // The no is over before the next item starts.
     .replace(/(?<=\b(?:this (?:time|week)|today)),/gi, ".")
     .replace(/ instead of \d+(?=[\s.!]*$)/i, "")
-    .replace(/\b([a-z]+) no (?=[a-z]+ yes\b)/gi, "no $1. ")
+    // "No Quench 6L" is the 6 L Quench, not every Quench.
+    .replace(/\b(no|not|without|skip|hold|drop|cancel)( more)?( the)? ([a-z']+(?: [a-z']+)?) (\d+(?:\.\d+)? ?(?:ml|l|liters?|(?:fl )?oz|gal(?:lons?)?))(?= *(?:[,.;!?)\n]|$|and\b|or\b|but\b|just\b|only\b|please\b))/gi, "$1$2$3 $5 $4")
     .replace(/\b(?:no|non)[ -]?fat\b/gi, "skim"));
 };
 /** A no in brackets is about the item in front of it, unless it ends the order. */
