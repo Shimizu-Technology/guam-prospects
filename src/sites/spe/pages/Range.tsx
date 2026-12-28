@@ -231,6 +231,8 @@ export function Range() {
         body: t(everywhere.length === 1 ? copy.otherOne : copy.otherMany, { n: String(everywhere.length), group: plain(group === "food" ? copy.goods : copy.food) }),
       };
     if (waiting) return { title: copy.failedTitle, body: t(copy.failedBody) };
+    // Prices and delivery aren't on the page in either language, so this one is always true too.
+    if (lang === "ja" && result.topic === "trade" && !unsure) return { title: copy.tradeTitle, body: t(copy.tradeBody) };
     // Japanese gives no reason: whatever was typed, these two are true.
     if (lang === "ja" && !result.alcohol) return { title: result.about ? copy.cantTell : copy.unsure, empty: !(result.about || unsure || result.topic || result.left || result.diet || result.no) };
     if (unsure) return { title: copy.unsure, body: t(copy.unsureBody) };
