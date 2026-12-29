@@ -39,7 +39,7 @@ const ONLY = {
   "where can i buy donuts": [CROWN, IDI], "ube ice cream": [MBI], "frozen chicken": [PP, IDI], beer: ["ambros", "current"],
   budweiser: ["ambros", "current"], "bud light": ["ambros", "current"], whisky: ["ambros"], whiskey: ["ambros"], vodka: ["ambros"],
   // Short words aren't slips of other short words, and nobody here has these
-  poke: [], "dog treats": [PDC], sashimi: [], janitorial: [],
+  poke: [], "party supplies": [], pampers: [], "wine glasses": [EVER], "dog treats": [PDC], sashimi: [], janitorial: [],
 };
 /** At least these, and none of those. */
 const SOME = {
@@ -51,8 +51,8 @@ const SOME = {
   "hot dogs": [[TJ, PP, LF], [PDC]],
   tuna: [[QD, PP, LF, PDC], []],
   pizza: [[MBI, QD, LF], []],
-  paper: [[EVER, LF, QD, "ambros"], [PP, SPE]],
-  "paper goods": [[QD, "ambros"], []],
+  paper: [[EVER, LF, "ambros"], [PP, SPE, QD]],
+  "paper goods": [["ambros"], [QD]],
   icecream: [[MBI, FORE, PDC, LF], [EVER, TJ]],
   "frozen food": [[QD, SPE, IDI], [PG]],
   produce: [[PP, PDC, IDI], [PG]],
@@ -64,6 +64,8 @@ const SOME = {
   tea: [[ARCH, SPE, COS, MBI, FORE, PEPSI, "ambros"], ["gbc"]],
   wine: [["ambros"], [SPE, PP]],
   coffee: [[ARCH, MBI], []],
+  "local bread": [[AB, CROWN, IDI], []],
+  "coffee machine repair": [[ARCH], []],
   distributor: [[QD, FORE, LF, SPE, COS, MBI, PP, PDC, PG, IDI, "ambros"], [CROWN, "gbc"]],
   wholesale: [[QD, FORE, LF, SPE, COS, MBI, PP, PDC, PG, IDI, TJ, AB, CROWN, EVER], ["gbc", "puzzle", "current"]],
   military: [[QD, FORE, TJ], []],
