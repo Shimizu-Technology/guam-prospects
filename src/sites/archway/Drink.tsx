@@ -24,8 +24,8 @@ function overlap(i: number): string {
   return here && above ? pct(VIEW[here].top - VIEW[above].bottom) : "0";
 }
 
-/** On wide screens the drink comes apart inside this much room, in pixels above and below where it stands shut. */
-const ROOM = { up: 36, down: 44 };
+/** On wide screens the drink comes apart inside this much room, in pixels above and below where it stands shut. Above, the straw stays clear of the words. */
+const ROOM = { up: 18, down: 44 };
 
 /** Where one layer sits when layer `at` is held at `y`: the rest move off it, and never past the room there is. */
 function place(i: number, at: number, y: number): number {
@@ -323,11 +323,10 @@ export function Drink() {
         spaces.set(key, short);
       }
       // A layer low on the screen would open under its edge. Then the drink comes up, just until the first thing in it shows.
-      const inner = held && open ? drink.querySelector(`#tbs-detail-${open} .tbs-detail-inner`) : null;
-      if (inner && inner.getBoundingClientRect().top + 56 > window.innerHeight) {
-        const first = inner.querySelector("a, button") ?? inner;
-        window.scrollBy({ top: Math.ceil(first.getBoundingClientRect().bottom + 12 - window.innerHeight), behavior: "instant" });
-      }
+      const first = held && open ? drink.querySelector(`#tbs-detail-${open} :is(a, button)`) : null;
+      // It's still landing now, from 18px higher.
+      const under = first ? first.getBoundingClientRect().bottom + 30 - window.innerHeight : 0;
+      if (under > 12) window.scrollBy({ top: Math.ceil(under), behavior: "instant" });
       // The page never moves after that. A second tap in the same place does nothing new (taps.ts).
       const hero = drink.closest<HTMLElement>("section");
       if (held && hero) {

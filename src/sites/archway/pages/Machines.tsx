@@ -13,6 +13,8 @@ const READY: Record<Need, string[]> = {
   Service: ["The model", "A photo of the machine", "What it’s doing"],
   Parts: ["The model", "A photo of the machine", "Which part you need"],
 };
+/** Before they've said, only what helps with any of the three. */
+const ANY = ["The model, if you know it", "A photo, if you have the machine", "What you need"];
 
 export function MachinesPage() {
   const ask = useAsk();
@@ -63,7 +65,7 @@ export function MachinesPage() {
             </div>
             <p>Then pick the maker. It helps to have ready:</p>
             <ul>
-              {READY[label ?? "Service"].map((thing) => (
+              {(label ? READY[label] : ANY).map((thing) => (
                 <li key={thing}>{thing}</li>
               ))}
             </ul>
