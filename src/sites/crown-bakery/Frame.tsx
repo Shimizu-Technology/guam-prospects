@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { Canopy, Shade, Valance } from "./Awning";
+import { Rolled } from "./Awning";
 import { custom as customCake } from "./menu";
-import { breadHoliday, cakeHoliday, closing, dayName, doorsNote, holidayNote, TERMS } from "./opening";
+import { breadHoliday, cakeHoliday, closing, dayName, holidayNote, TERMS } from "./opening";
 import { CLOSES, doors, holidayOn, nextShopDay } from "./order-clock";
 import { useRestriction, type Restriction } from "./restriction";
 import site from "./site.json";
@@ -37,40 +37,27 @@ function Wordmark() {
 /** A search with a no in it goes with them to the next list, and only Clear ends it. */
 const kept = (path: string, { words, state }: Restriction) => ({ to: `${BASE}/${path}${words && path !== "visit" ? `?q=${encodeURIComponent(words)}` : ""}`, state: words && path !== "visit" ? state : undefined });
 
-/** The shopfront: sign board on top, awning under it, and the menu lettered on the valance. */
-export function Storefront({ tall }: { tall: boolean }) {
-  const { shown, now, trial } = useShop();
+/** The shop's sign: its name, and the four pages under it. Every page but Home has the awning rolled up below it. */
+export function Storefront({ home }: { home: boolean }) {
   const limits = useRestriction();
-  const state = doors(now);
-  const status = doorsNote(now);
   return (
-    <header className="cb-front" data-tall={tall || undefined} data-stir={trial === null ? undefined : shown.phase === "after-cutoff" ? "late" : "early"}>
+    <header className="cb-front">
       <div className="cb-sign">
-        <p className="cb-sign-side">{status}</p>
         <Link to={BASE} className="cb-sign-name">
           <Wordmark />
         </Link>
-        <a className="cb-sign-side cb-sign-call" href={`tel:${CALL.tel}`}>
-          {CALL.label}
-        </a>
-      </div>
-      {!tall && state !== "open" && <p className="cb-shut">{status}</p>}
-      <div className="cb-awning">
-        <Canopy />
-        <span className="cb-sunpatch" />
-        <span className="cb-dusk" />
-        <Valance />
-        <nav className="cb-valance" aria-label="Pages">
+        <nav className="cb-nav" aria-label="Pages">
           {NAV.map(([path, label]) => (
             <NavLink key={path} {...kept(path, limits)}>
               <span>{label}</span>
             </NavLink>
           ))}
         </nav>
+        <a className="cb-sign-call" href={`tel:${CALL.tel}`}>
+          {CALL.label}
+        </a>
       </div>
-      <div className="cb-shade">
-        <Shade />
-      </div>
+      {!home && <Rolled />}
     </header>
   );
 }

@@ -32,3 +32,40 @@ export function CakeTop({ w, h, round }: { w: number; h: number; round: boolean 
     </svg>
   );
 }
+
+/** Stands in for a cake's photo: the same cake from a little above, on its board. The red one is their Guam flag cake, without the print. */
+export function CakeArt({ red = false }: { red?: boolean }) {
+  const ring = (cy: number, rx: number, ry: number, from: number, to: number, n: number) => Array.from({ length: n }, (_, i) => from + ((to - from) * i) / (n - 1)).map((t) => [Math.round(150 + Math.cos(t) * rx), Math.round(cy + Math.sin(t) * ry)] as const);
+  const [side, shade, pipe, light, top, edge] = red ? ["#b8242b", "#7e141c", "#c62f35", "#e25a5a", "#2c5585", "#1d3c66"] : ["#f7efd8", "#d8c79b", "#fbf5e2", "#fffdf6", "#fffbef", "#f1e4bd"];
+  const shells = (at: (readonly [number, number])[], r: number) =>
+    at.map(([x, y]) => (
+      <g key={`${x} ${y}`}>
+        <circle cx={x} cy={y} r={r} fill={shade} />
+        <circle cx={x} cy={y - 1.5} r={r - 1} fill={pipe} />
+        <circle cx={x - r * 0.3} cy={y - r * 0.4} r={r * 0.35} fill={light} />
+      </g>
+    ));
+  const id = red ? "cb-red" : "cb-pale";
+  return (
+    <svg viewBox="0 0 300 236" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={`${id}-side`} x1="0" x2="1">
+          <stop offset="0" stopColor={shade} />
+          <stop offset="0.35" stopColor={side} />
+          <stop offset="1" stopColor={shade} />
+        </linearGradient>
+        <linearGradient id={`${id}-top`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor={top} />
+          <stop offset="1" stopColor={edge} />
+        </linearGradient>
+      </defs>
+      <ellipse cx="150" cy="180" rx="146" ry="54" fill="#9a7a33" />
+      <ellipse cx="150" cy="176" rx="146" ry="54" fill="#dcbb68" />
+      <path d="M28,74V166C28,232 272,232 272,166V74Z" fill={`url(#${id}-side)`} />
+      <ellipse cx="150" cy="74" rx="122" ry="48" fill={`url(#${id}-top)`} />
+      {shells(ring(74, 119, 46, Math.PI, Math.PI * 2, 15), 9)}
+      {shells(ring(168, 121, 46, 0, Math.PI, 15), 10)}
+      {shells(ring(76, 119, 47, 0, Math.PI, 15), 11)}
+    </svg>
+  );
+}

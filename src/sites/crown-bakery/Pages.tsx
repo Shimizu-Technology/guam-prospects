@@ -1,47 +1,49 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { ShopArt } from "./Awning";
 import { BreadArt } from "./BreadArt";
-import { CakeTop } from "./CakeTop";
+import { CakeArt, CakeTop } from "./CakeTop";
 import { WeekStrip } from "./DonutWeek";
 import { Finder } from "./Finder";
 import { BASE, CakeToday, CALL, FindLink, Photo } from "./Frame";
-import { artisan, BREAD, callDay, dayName, DONUT_DAYS, donutHeadline, doorsNote, holidayNote, promiseTerms } from "./opening";
+import { artisanLine, BREAD, callDay, dayName, DONUT_DAYS, donutHeadline, doorsNote, holidayNote, promiseTerms } from "./opening";
 import { rule } from "./rules";
 import site from "./site.json";
 import { useRestriction } from "./restriction";
 import { aboutSize, SIZES } from "./sizes";
 import { useShop } from "./state";
 
-/** A picture stays in its place and out of sight while their search says no to what it shows. */
-const unseen = (hidden: boolean) => (hidden ? "cb-unseen" : "");
+/** The photo at the top of a page. It's gone, and its place with it, while their search says no to what it shows. */
+function Lead({ photo, name, alt, hidden, fallback }: { photo: "bread" | "donuts" | "haupia" | "shop"; name: string; alt: string; hidden?: boolean; fallback: ReactNode }) {
+  if (hidden) return null;
+  return (
+    <div className="cb-lead" data-photo={photo}>
+      <Photo name={name} alt={alt} sizes="(max-width: 699px) 100vw, 560px" priority fallback={fallback} />
+    </div>
+  );
+}
 
 export function Breads() {
   const { now } = useShop();
-  const { hidden } = useRestriction();
+  const { words } = useRestriction();
   const { holiday } = rule({ item: BREAD, at: now });
   // On the day itself, and the night before it, what's on the shelves isn't something to promise.
   const shutDay = callDay(now);
   const call = shutDay === null ? null : dayName(shutDay, now.today);
   return (
     <>
-      <section className="cb-wrap cb-intro cb-intro-breads">
-        <div>
+      <section className="cb-wrap cb-intro">
+        <Lead photo="bread" name="window-bread" hidden={words !== ""} alt="Braided challah with sesame" fallback={<BreadArt name="pullman" eager />} />
+        <div className="cb-intro-text">
           <h1>{call ? `Call first ${call}.` : "Baked fresh daily."}</h1>
           <p>
-            {!call && "Most varieties are in the shop. Some are baked in small numbers. "}
+            {!call && "Most varieties are in the shop. "}
             {shutDay !== null
               ? `${holidayNote(shutDay, now.today)}, so check what’s on the shelves and which days you can pick up.`
               : holiday !== null
                 ? `${holidayNote(holiday, now.today)}, so call to check pickup days.`
-                : promiseTerms(now)}{" "}
-            Order the four artisan breads two days ahead.
+                : `${promiseTerms(now)} Artisan breads take two days.`}
           </p>
-        </div>
-        <div className="cb-lead cb-loaves-out">
-          <BreadArt name="pullman" eager className={unseen(hidden.includes("pullman"))} />
-          <BreadArt name="pandesal" eager className={unseen(hidden.includes("pandesal"))} />
-          <BreadArt name="buns" className={unseen(hidden.includes("buns"))} />
-          <BreadArt name="rye" className={unseen(hidden.includes("rye"))} />
         </div>
       </section>
       <Finder page="breads" />
@@ -54,13 +56,13 @@ export function Donuts() {
   const { hidden } = useRestriction();
   return (
     <>
-      <section className="cb-wrap cb-intro cb-intro-donuts">
-        <div>
+      <section className="cb-wrap cb-intro">
+        <Lead photo="donuts" name="donuts" hidden={hidden.includes("donuts")} alt="Sprinkled, chocolate, purple and orange glazed donuts packed in rows" fallback={<BreadArt name="donut" eager />} />
+        <div className="cb-intro-text">
           <h1>{donutHeadline(now, hidden)}</h1>
           <p>{DONUT_DAYS}</p>
           <FindLink />
         </div>
-        <Photo name="donuts" className={`cb-rows-of-donuts ${unseen(hidden.includes("donuts"))}`} alt="Sprinkled, chocolate, purple and orange glazed donuts packed in rows" sizes="(max-width: 699px) 100vw, 600px" priority fallback={<BreadArt name="donut" />} />
       </section>
       <WeekStrip now={now} hidden={hidden} />
       <Finder page="donuts" />
@@ -74,11 +76,11 @@ export function Cakes() {
   const { hidden } = useRestriction();
   return (
     <>
-      <section className="cb-wrap cb-intro cb-intro-cakes">
-        <div>
+      <section className="cb-wrap cb-intro">
+        <Lead photo="haupia" name="haupia" hidden={hidden.includes("haupia")} alt="Round Haupia Sunrise cake covered in coconut, with its name piped on top" fallback={<CakeArt />} />
+        <div className="cb-intro-text">
           <CakeToday />
         </div>
-        <Photo name="haupia" className={`cb-lead cb-cake-out ${unseen(hidden.includes("haupia"))}`} alt="Round Haupia Sunrise cake covered in coconut, with its name piped on top" sizes="(max-width: 699px) 100vw, 460px" priority fallback={<CakeTop w={9} h={9} round />} />
       </section>
       <section className="cb-sizes on-dark" aria-labelledby="cb-feeding">
         <div className="cb-wrap">
@@ -116,7 +118,7 @@ export function Cakes() {
               <p>Your name and number, the day and time you’ll pick it up, the size or how many people, the flavor, the words and their color, and any design you have in mind.</p>
             </div>
             <div className="cb-printed">
-              <Photo later name="guamcake" alt="Round cake with the Guam flag printed on top, edged in red piping" sizes="(max-width: 699px) 100vw, 400px" fallback={<CakeTop w={9} h={9} round />} />
+              <Photo later name="guamcake" alt="Round cake with the Guam flag printed on top, edged in red piping" sizes="(max-width: 699px) 100vw, 400px" fallback={<CakeArt red />} />
               <h3>A picture on top</h3>
               <p>Send the picture and place the order at least 24 hours ahead. Some flavors and sizes need longer. A same-day print may be possible for a rush fee, if there’s staff for it.</p>
             </div>
@@ -142,10 +144,13 @@ export function Visit() {
   const { holiday: bread } = rule({ item: BREAD, at: now });
   return (
     <>
-      <section className="cb-wrap cb-visit">
-        <div className="cb-visit-text">
-          <h1>Look for the green stripes at the <span className="cb-nowrap">Tri-Intersection.</span></h1>
-          <p className="cb-visit-address">
+      <section className="cb-wrap cb-intro">
+        <Lead photo="shop" name="shop" alt="Crown Bakery in Barrigada: a cream two-story building with a green and cream striped awning" fallback={<ShopArt />} />
+        <div className="cb-intro-text">
+          <h1>
+            Look for the green stripes at the <span className="cb-nowrap">Tri-Intersection.</span>
+          </h1>
+          <p>
             {site.contact.street}
             <br />
             {site.contact.landmarks}
@@ -154,7 +159,6 @@ export function Visit() {
             Get directions
           </a>
         </div>
-        <Photo name="shop" alt="Crown Bakery in Barrigada: a cream two-story building with a green and cream striped awning" sizes="(max-width: 699px) 100vw, 600px" fallback={<ShopArt />} />
       </section>
       <section className="cb-window cb-numbers on-dark">
         <div className="cb-wrap cb-numbers-grid">
@@ -196,7 +200,7 @@ export function Visit() {
             {bread !== null ? `${holidayNote(bread, now.today)}, so call to check pickup days.` : promiseTerms(now)}
           </li>
           <li>
-            <strong>Artisan takes two days</strong> Baguettes, sourdough boules, ciabatta and plain bagels ferment and proof longer. {artisan(now).line}
+            <strong>Artisan takes two days</strong> Baguettes, sourdough boules, ciabatta and plain bagels ferment and proof longer. {artisanLine(now)}
           </li>
         </ol>
         <Link className="cb-textlink" to={`${BASE}/breads`}>
@@ -209,7 +213,7 @@ export function Visit() {
 
 export function NotFound() {
   return (
-    <section className="cb-wrap cb-intro cb-missing">
+    <section className="cb-wrap cb-missing">
       <h1>There’s nothing on this shelf.</h1>
       <p>The page may have moved. The breads are one tap away, or call {CALL.label}.</p>
       <Link className="cb-button" to={`${BASE}/breads`}>
