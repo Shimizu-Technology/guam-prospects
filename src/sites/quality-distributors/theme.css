@@ -1109,7 +1109,7 @@ html:not([data-qd]) body::after {
   .qd-contact .qd-wrap {
     display: grid;
     gap: 28px;
-    padding-block: 10px 36px;
+    padding-block: 10px 60px;
   }
   .qd-contact .qd-wrap > div {
     display: grid;
@@ -1467,6 +1467,10 @@ html:not([data-qd]) body::after {
     .qd-marks ol::before {
       width: 34px;
       background-size: 100% 100%, 17px 100%;
+    }
+    /* Two lines each, well clear of the hull's edge */
+    .qd-marks .qd-h3 {
+      max-width: 10.5em;
     }
     .qd-marks li {
       gap: 14px;
