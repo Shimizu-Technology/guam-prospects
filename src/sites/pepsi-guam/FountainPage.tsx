@@ -138,7 +138,7 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
                     <strong>{more.name}</strong>
                     {more.id === "7up-loose" && <small>Ask whether it comes for the fountain.</small>}
                   </p>
-                  <AskButton item={more} onAsk={more.id === "7up-loose" ? () => onAskAbout({ ...requestFor(more), question: SEVEN_UP, suggest: SEVEN_UP }) : onAsk} line />
+                  <AskButton item={more} about={more.id === "7up-loose" ? "7UP for a fountain" : undefined} onAsk={more.id === "7up-loose" ? () => onAskAbout({ ...requestFor(more), question: SEVEN_UP, suggest: SEVEN_UP }) : onAsk} line />
                 </li>
               ))}
             </ul>

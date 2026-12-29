@@ -22,12 +22,15 @@ function printed(item: Product): string[] {
 
 const PACK = "(?:the )?(?:cans?|bottles?|syrups?|fountain|bibs?|bag in box|\\d+[ -]?(?:oz|lit(?:er|re)s?|gal(?:lon)?s?)|diet)";
 const BRAND = "(?:pepsi|dr\\.? pepper|a&w|mug|mountain dew|dew|7 ?up|crush|gatorade|brisk)";
+/** "Zero cases of 7UP" is a no. "Gatorade Zero cases of 24" isn't. */
+export const noneOf = (text: string) => text.replace(/(?<!\b(?:gatorade|sugar) )\bzero cases? of (?!\d+\b(?! ?up))/gi, "no ");
+
 /**
  * The last look reads a "no" word by word, and in a few ways of ordering the "no" isn't about what comes next. These are
  * put so it can tell. What the "no" was about is still the search's to leave out.
  */
 const clearer = (text: string) =>
-  text
+  noneOf(text)
     // "Can we get Pepsi, no cans": the first "can" isn't one they want.
     .replace(/\bcan (?=(?:i|we|you|u)\b)|(?<=\b(?:i|we|you|u)) can\b/gi, "")
     // "No more Pepsi, send two cases": they've run out.
