@@ -13,6 +13,7 @@ export function Painting({
   lazy = false,
   opacity,
   onReady,
+  narrow,
 }: {
   name: string;
   alt?: string;
@@ -24,6 +25,8 @@ export function Painting({
   opacity?: number;
   /** Runs once the picture can be shown without a blank frame. */
   onReady?: () => void;
+  /** The crop for phones and small tablets, where the wide one would cut things in half. */
+  narrow?: string;
 }) {
   const { src, srcSets } = painting(name);
   // A picture that never comes leaves the room behind it, not its description lettered over the headline.
@@ -32,6 +35,10 @@ export function Painting({
   if (!src) return null;
   return (
     <picture style={{ display: "contents" }}>
+      {narrow &&
+        painting(narrow).srcSets.map((s) => (
+          <source key={`narrow-${s.type}`} style={hidden} type={s.type} srcSet={s.srcSet} sizes={sizes} media="(max-width: 899px)" />
+        ))}
       {srcSets.map((s) => (
         <source key={s.type} style={hidden} type={s.type} srcSet={s.srcSet} sizes={sizes} />
       ))}
