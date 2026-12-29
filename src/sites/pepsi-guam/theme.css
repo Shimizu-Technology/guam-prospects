@@ -718,6 +718,7 @@
 }
 /* The strip along the front of the shelf, one length from end to end */
 .pg-edge {
+  grid-row: 2;
   padding: 7px 5px 8px;
   background: linear-gradient(#fff, #cfd8e3 3px, #e9eef4 60%, #aab6c5 calc(100% - 3px), #6e7c90);
 }
