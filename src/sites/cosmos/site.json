@@ -12,26 +12,22 @@
     "notice": "#141c52",
     "navy": "#24337a",
     "yellow": "#fadb05",
-    "sky": "#bfe0f5",
-    "pink": "#ffb8d0",
-    "mint": "#bfe8d0",
-    "cream": "#fff0c4",
-    "pale": "#e7e8f0",
+    "pale": "#edf0f6",
     "white": "#ffffff"
   },
   "imagery": {
     "hero": {
       "kind": "typographic",
-      "reason": "No photo of their own is ready to lead, so the opening is an original drawn wall of plain packs, each named in the site's own type."
+      "reason": "No photo of their own is ready to lead, so the opening is a shelf wall of the real packs, photographed. Without the photos each one is its name on a shelf tag."
     }
   },
   "signatureMoment": {
     "heading": "Say the name",
-    "description": "Type a brand and the wall falls away until only that pack is standing, with one way to ask about it."
+    "description": "Type a brand, or tap it, and that pack comes forward while the rest step back, with one way to ask about it. Show all 46 and the wall steps back until every shelf is in view."
   },
   "system": {
-    "name": "The plain pack",
-    "description": "A plain drawn pack for every brand, in one stretching typeface. Packs are the navigation, the list and the empty state, and the phone numbers stand on the same shelves.",
+    "name": "The shelf wall",
+    "description": "A photographed pack for every brand, all at one scale, on white shelves. The packs bring the color and everything else is white, pale or navy. They are the navigation and the list, and the phone numbers stand on the same shelves.",
     "aisles": [
       "Candy and gum",
       "Breakfast and pantry",

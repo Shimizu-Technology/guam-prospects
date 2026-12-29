@@ -99,13 +99,13 @@ export interface Fit {
   length: number;
 }
 
-/** Set `text` at `size` and stretch it to `width`; shrink only when the narrowest cut is still too wide. */
-export function fitText(text: string, width: number, size: number, widest = WIDEST): Fit {
-  const narrowest = widthAt(text, NARROWEST) * size;
-  if (narrowest >= width) return { size: (size * width) / narrowest, stretch: NARROWEST, length: width };
+/** Set `text` at `size` and stretch it to `width`; shrink only when `least`, the narrowest cut allowed, is still too wide. */
+export function fitText(text: string, width: number, size: number, widest = WIDEST, least = NARROWEST): Fit {
+  const narrowest = widthAt(text, least) * size;
+  if (narrowest >= width) return { size: (size * width) / narrowest, stretch: least, length: width };
   const broadest = widthAt(text, widest) * size;
   if (broadest <= width) return { size, stretch: widest, length: broadest };
-  let low = NARROWEST;
+  let low = least;
   let high = widest;
   for (let i = 0; i < 12; i += 1) {
     const middle = (low + high) / 2;
