@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode
 import { Phone } from "lucide-react";
 import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { useOneTap } from "../../kit/oneTap";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 // Listens for the button that opens a sheet. The sheet itself loads later, too late to hear the first tap.
@@ -155,6 +156,7 @@ function Footer() {
 }
 
 function Page({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
+  useOneTap();
   const [params] = useSearchParams();
   return (
     <ConceptShell slug={SLUG} businessName={site.shortName} themeColor="#ffffff" title={title} className={className} header={<Header />} footer={<Footer />}>

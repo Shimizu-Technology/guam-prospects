@@ -26,7 +26,7 @@ function Shelf({ items, id }: { items: Product[]; id?: string }) {
               {p.cut && <Cutout now={p.group === "milk"} name={p.cut} tint={p.tint} alt="" style={{ height: `${p.tall}%` }} />}
             </span>
             <strong>{p.name}</strong>
-            <span className="shelf-pack">{p.flavors ? `${p.flavors}. ${p.pack}` : p.pack}</span>
+            <span className="shelf-pack">{p.pack}</span>
             <span className="ask">Ask</span>
           </button>
         </li>
@@ -116,6 +116,7 @@ function Section({ group, items, open = false, children }: { group: Group; items
         ) : (
           <Shelf items={packs} />
         ))}
+      {packs.length > 0 && group.id !== "dairy" && packs.length < items.length && <Named items={items.filter((p) => !p.cut)} />}
       {group.id === "dairy" && names.length > 0 && <p className="grp-also">We also carry two dairy brands. Tap one to ask which items we bring in.</p>}
       {names.length > 0 &&
         (group.id === "more" ? (

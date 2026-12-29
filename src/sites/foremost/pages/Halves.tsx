@@ -13,7 +13,7 @@ import { useAsk, useKeep } from "../useAsk";
 const UNDER_WATER = [-0.9165, 0.5989, -0.4767, -0.9345, 120.0388, 71.8411];
 
 /** The names buyers ask for first. The rest are one tap away. */
-const TOP = ["coke-cans", "diet-coke-cans", "sprite-cans", "fanta-orange-cans", "barqs-cans", "powerade-blast-bottles", "powerade-punch-bottles", "dasani-bottles"].flatMap((id) => COKE_LINES.filter((p) => p.id === id));
+const TOP = ["coke-cans", "diet-coke-cans", "sprite-cans", "barqs-cans", "fanta-orange-cans", "fanta-strawberry-cans", "powerade-punch-bottles", "dasani-bottles"].flatMap((id) => COKE_LINES.filter((p) => p.id === id));
 const shown = TOP.every((p) => hasPack(p.id));
 const findIt = (name: string) => `/${SLUG}/products?q=${encodeURIComponent(name.replace("’", ""))}`;
 const FORMS: Record<string, string> = { Cans: "cans", Bottles: "bottles", packaged: "packaged" };

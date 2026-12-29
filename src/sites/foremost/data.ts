@@ -21,7 +21,7 @@ export interface Product {
   lead?: boolean;
   /** Other names for this very item. */
   also?: string;
-  /** One item in several flavors, when the picture shows only one of them. */
+  /** One item in several flavors. It has no picture, because one bottle would show only one of them. */
   flavors?: string;
   unsized?: boolean;
   /** What `pack` really says, when it isn't a size. */

@@ -3,7 +3,10 @@ import { SLUG } from "../places";
 
 /** Heights in inches, so a can stands beside a bottle as it does on a shelf. */
 const CAN = 4.83;
-/** The drinks whose list says exactly which container, with the brand's own photo of that container. */
+/**
+ * The drinks whose list says exactly which container, with the brand's own photo of that container.
+ * Powerade Mountain Blast has none: the bottle on sale now says "Mountain Berry Blast".
+ */
 export const PACKS: Record<string, { photo: string; tall: number }> = {
   "coke-cans": { photo: "pack-coke", tall: CAN },
   "diet-coke-cans": { photo: "pack-diet-coke", tall: CAN },
@@ -11,7 +14,6 @@ export const PACKS: Record<string, { photo: string; tall: number }> = {
   "fanta-orange-cans": { photo: "pack-fanta-orange", tall: CAN },
   "fanta-strawberry-cans": { photo: "pack-fanta-strawberry", tall: CAN },
   "barqs-cans": { photo: "pack-barqs", tall: CAN },
-  "powerade-blast-bottles": { photo: "pack-powerade-blast", tall: 8.2 },
   "powerade-punch-bottles": { photo: "pack-powerade-punch", tall: 8.2 },
   "dasani-bottles": { photo: "pack-dasani", tall: 8.7 },
 };

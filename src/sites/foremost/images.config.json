@@ -342,20 +342,6 @@
       "height": 416
     }
   },
-  "super-protein": {
-    "file": "foremost-supercoffee-proteinplus.jpg",
-    "kind": "photo",
-    "widths": [
-      190
-    ],
-    "quality": 74,
-    "extract": {
-      "left": 215,
-      "top": 735,
-      "width": 190,
-      "height": 470
-    }
-  },
   "trucks": {
     "file": "coke-guam-old-warehouse.webp",
     "kind": "photo",
@@ -793,14 +779,6 @@
     "kind": "photo",
     "widths": [
       200
-    ],
-    "quality": 72
-  },
-  "pack-powerade-blast": {
-    "file": "round2/powerade-blast.png",
-    "kind": "photo",
-    "widths": [
-      250
     ],
     "quality": 72
   },
