@@ -27,7 +27,7 @@ export function useKeptPlace(ready: boolean) {
     const click = (e: MouseEvent) => {
       const link = e.target instanceof Element ? e.target.closest<HTMLElement>("a[data-open]") : null;
       // Opened in another tab, this page never goes away.
-      if (link && !e.metaKey && !e.ctrlKey && !e.shiftKey) opened.current = link.dataset.open;
+      if (link && link.getAttribute("target") !== "_blank" && !e.metaKey && !e.ctrlKey && !e.shiftKey) opened.current = link.dataset.open;
     };
     const leave = () => {
       try {
