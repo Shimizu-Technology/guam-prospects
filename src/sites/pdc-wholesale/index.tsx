@@ -10,6 +10,7 @@ import { BASE, NAME, OFFICE, SLUG } from "./data";
 import { HomePage } from "./Home";
 import { ItemsPage } from "./Items";
 import { AskContext, leftFor, MenuContext, sheetStep, type Ask } from "./hooks";
+import { useMeant } from "./meant";
 import { Footer, Header } from "./parts";
 import { KeepDraft } from "./KeepDraft";
 import { isTyped, opensWith } from "./ourWords";
@@ -49,6 +50,7 @@ const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path 
 export default function PdcWholesale() {
   useSiteIcon(ICON);
   useOneTap();
+  useMeant();
   const page = useLocation().pathname.slice(BASE.length).replace(/^\/|\/$/g, "");
   const [asking, setAsking] = useState<(Ask & { on: string }) | null>(null);
   const ask = useCallback((next: Ask) => setAsking({ ...next, on: page }), [page]);
