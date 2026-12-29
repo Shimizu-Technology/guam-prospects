@@ -1,7 +1,9 @@
-import { useState, type ReactNode } from "react";
-import { Link, NavLink, useLocation } from "react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useLocation } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { warmPhotos } from "../../kit/warmPhotos";
 import { BUSINESS } from "./data";
+import { OPENINGS, SLUG } from "./pictures";
 
 const LINKS = [
   ["/pepsi-guam", "Counter"],
@@ -22,11 +24,14 @@ function usePicked() {
 
 export function SiteFrame({ title, children }: { title?: string; children: ReactNode }) {
   const withDrink = usePicked();
+  useEffect(() => warmPhotos(SLUG, OPENINGS), []);
+  // The address of the first page can end in a slash or not
+  const here = useLocation().pathname.replace(/\/$/, "");
   return (
     <ConceptShell
       slug="pepsi-guam"
       businessName={BUSINESS.tradeName}
-      themeColor="#0d2464"
+      themeColor="#0a2a9c"
       title={title}
       header={
         <header className="pg-header">
@@ -36,9 +41,9 @@ export function SiteFrame({ title, children }: { title?: string; children: React
             </Link>
             <nav aria-label="Main">
               {LINKS.map(([to, label]) => (
-                <NavLink key={to} to={withDrink(to)} end>
+                <Link key={to} to={withDrink(to)} aria-current={here === to ? "page" : undefined}>
                   {label}
-                </NavLink>
+                </Link>
               ))}
             </nav>
             <a className="pg-tel" href={BUSINESS.phoneHref}>
@@ -56,7 +61,7 @@ export function SiteFrame({ title, children }: { title?: string; children: React
               {BUSINESS.street}, {BUSINESS.city}
             </p>
             <a href={BUSINESS.phoneHref}>{BUSINESS.phone}</a>
-            <p>Drinks, boxes and the tank are drawings.</p>
+            <p>Brand names, logos and packages belong to their owners.</p>
             <ShimizuCredit slug="pepsi-guam" className="pg-credit" />
           </div>
         </footer>
