@@ -375,12 +375,14 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
     const speed = last && before && last.t > before.t ? (last.y - before.y) / (last.t - before.t) : 0;
     const far = held.door.from - ((last?.y ?? held.y) - held.y) / held.door.height;
     const third = held.door.from > 0.5 ? far > 0.67 : far > 0.33;
-    // A thumb flicking past means to scroll the page, so the door settles back. Only a pull that takes its time moves it for good.
+    // By now a thumb flicking past has been taken for a scroll, so a door still in hand on the way up was pulled on purpose: a third
+    // of the way or a brisk finish opens it. On the way down a quick one still settles back.
     const flicked = held.touch && !!last && (last.t - held.began.t < FLICK || Math.abs(speed) > 0.7);
     // Open, with nothing above to scroll to, a quick pull down shuts it.
     const shuts = held.down && moved >= 24 && speed >= 0;
     // With a mouse, a flick or a short quick pull says which way. Otherwise a third of the way there is enough.
-    const up = held.touch && flicked ? open && !shuts : held.touch ? third : Math.abs(speed) > 0.35 ? speed < 0 : quick ? moved < 0 : third;
+    const lifts = third || (moved <= -24 && speed < -0.35);
+    const up = held.touch && !open ? lifts : held.touch && flicked ? !shuts : held.touch ? third : Math.abs(speed) > 0.35 ? speed < 0 : quick ? moved < 0 : third;
     const { to } = run.current;
     if (up === open) swing(open, () => to);
     else if (up && held.door.from > 0) reopen();
