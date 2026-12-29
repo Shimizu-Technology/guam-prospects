@@ -127,8 +127,10 @@ function useSplit() {
   };
   const move = (open: boolean) => {
     const list = isles.current;
-    const from = control.current?.getBoundingClientRect();
-    if (!list || !from || still()) return stop();
+    if (!list || !control.current || still()) return stop();
+    // Before anything is measured, so the headline's fade starts knowing the ten are on their way.
+    list.setAttribute("data-moving", "");
+    const from = control.current.getBoundingClientRect();
     if (running.current.length > 0) {
       running.current.forEach((a) => a.reverse());
       return;
@@ -146,7 +148,6 @@ function useSplit() {
       if (name) all.push(name.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], time));
     });
     running.current = all;
-    list.setAttribute("data-moving", "");
     if (!open) all.forEach((a) => a.reverse());
     void Promise.all(all.map((a) => a.finished)).then(
       () => {
