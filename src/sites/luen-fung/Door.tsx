@@ -13,6 +13,8 @@ const SURE = 7;
 const THROWN = 0.35;
 /** Two taps closer together than this are one tap, so a double tap doesn't send the door back again. */
 const TWICE = 350;
+/** Two or three frames. */
+const AHEAD = 40;
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -51,8 +53,8 @@ interface Pull {
  */
 export function Door({ sign, children }: { sign: ReactNode; children: ReactNode }) {
   const [shut, setShut] = useState(() => !rolled && !still());
-  /** Until it's up and has stopped, a tap meant for the door would land on whatever it had just uncovered. */
-  const [behind, setBehind] = useState(shut);
+  /** Up, or on its way there. */
+  const [up, setUp] = useState(!shut);
   const opening = useRef<HTMLDivElement>(null);
   const door = useRef<HTMLDivElement>(null);
   const name = useRef<HTMLDivElement>(null);
@@ -63,6 +65,33 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
   const tapped = useRef(-TWICE);
 
   const depth = () => (opening.current?.clientHeight ?? 0) - (name.current?.offsetHeight ?? 0);
+
+  /** The links behind it, and how far down the top of each one is. Measured before the door moves, never while it does. */
+  const links = useRef<{ link: HTMLElement; top: number }[]>([]);
+  function measure() {
+    const top = opening.current?.getBoundingClientRect().top ?? 0;
+    links.current = [...(opening.current?.querySelectorAll<HTMLElement>(".lf-inside a") ?? [])].map((link) => ({ link, top: link.getBoundingClientRect().top - top }));
+  }
+  /** What can be pressed is what can be seen: a link works once the door's edge is past all of it, and not before. */
+  function uncover(y: number, tall: number) {
+    const edge = Math.max(0, y) + tall;
+    for (const { link, top } of links.current) if (link.inert !== top < edge) link.inert = top < edge;
+  }
+  const following = useRef(0);
+  /** Keeps the links in step with the door for as long as it runs. */
+  function follow() {
+    const tall = name.current?.offsetHeight ?? 0;
+    const step = () => {
+      const now = run.current;
+      if (!now) return;
+      const t = Number(now.play.currentTime ?? 0);
+      // Coming down, it looks a little ahead, so a link is out of reach before the door gets to it.
+      uncover(Math.max(now.swing.at(t).y, now.swing.at(Math.min(now.swing.time, t + AHEAD)).y), tall);
+      following.current = requestAnimationFrame(step);
+    };
+    cancelAnimationFrame(following.current);
+    step();
+  }
 
   /** Stops it where it is. */
   function stop(): { y: number; v: number } {
@@ -85,9 +114,10 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
       el.style.transform = "";
       el.dataset.shut = String(down);
       setShut(down);
-      setBehind(down);
+      for (const { link } of links.current) link.inert = down;
     };
-    setBehind(true);
+    setUp(!down);
+    measure();
     const to = down ? far : 0;
     if (still() || (Math.abs(from.y - to) < 1 && Math.abs(from.v) < 0.05)) return land();
     const next = swing(from.y, to, from.v);
@@ -96,6 +126,7 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
     const play = el.animate(places(next, far), { duration: next.time, easing: "linear" });
     play.onfinish = land;
     run.current = { swing: next, play, down };
+    follow();
   }
   const latest = useRef(send);
   useEffect(() => void (latest.current = send));
@@ -103,6 +134,8 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
   // The first time: shut for as long as it takes to read the name, and then up.
   useLayoutEffect(() => {
     if (rolled || still()) return;
+    measure();
+    for (const { link } of links.current) link.inert = true;
     let timer = 0;
     let here = true;
     const go = () => {
@@ -126,6 +159,7 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
   }, []);
   useEffect(
     () => () => {
+      cancelAnimationFrame(following.current);
       if (run.current) run.current.play.onfinish = null;
       run.current?.play.cancel();
     },
@@ -161,12 +195,17 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
         else {
           rolled = true;
           hand.door = stop().y;
-          setBehind(true);
+          measure();
         }
       }
       hand.trail = [...hand.trail.filter((p) => e.timeStamp - p.t < 90), { y: e.clientY, t: e.timeStamp }];
       if (hand.page !== undefined) window.scrollTo({ top: hand.page - (e.clientY - hand.y), behavior: "instant" });
-      else el.style.transform = lift(Math.max(0, (hand.door ?? 0) + e.clientY - hand.y), depth());
+      else {
+        const far = depth();
+        const y = Math.min(far, Math.max(0, (hand.door ?? 0) + e.clientY - hand.y));
+        el.style.transform = lift(y, far);
+        uncover(y, name.current?.offsetHeight ?? 0);
+      }
     },
     onPointerUp: (e: PointerEvent<HTMLElement>) => {
       const { left, right, top, bottom } = e.currentTarget.getBoundingClientRect();
@@ -199,9 +238,24 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
     send(Math.abs(v) > THROWN ? v > 0 : y > far / 2, { y, v: Math.max(-2.4, Math.min(2.4, v)) });
   }
 
+  /** A tap that came down on the door isn't for the link the door has let go of by the time the finger's up. */
+  const onDoor = useRef(false);
+  const linkAt = (at: EventTarget) => (at instanceof Element ? at.closest(".lf-inside a") : null);
+
   return (
-    <div className="lf-opening" ref={opening}>
-      <div className="lf-inside" id="lf-inside" inert={behind}>
+    <div
+      className="lf-opening"
+      ref={opening}
+      onPointerDownCapture={(e) => void (onDoor.current = !linkAt(e.target))}
+      onClickCapture={(e) => {
+        const meant = !onDoor.current;
+        onDoor.current = false;
+        if (meant || e.detail === 0 || !linkAt(e.target)) return;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
+      <div className="lf-inside" id="lf-inside">
         {children}
       </div>
       {/* Shut, a tap anywhere on it will do. The handle is the button. */}
@@ -209,7 +263,7 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
         <div className="lf-door-name" ref={name}>
           {sign}
           <div className="lf-rail">
-            <button type="button" className="lf-handle" aria-expanded={!behind} aria-controls="lf-inside" aria-label="The door" draggable={false} {...handle}>
+            <button type="button" className="lf-handle" aria-expanded={up} aria-controls="lf-inside" aria-label="The door" draggable={false} {...handle}>
               <i />
             </button>
           </div>
