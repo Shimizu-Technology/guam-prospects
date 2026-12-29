@@ -83,7 +83,21 @@ export function ShimizuLanding() {
     };
   }, [query, params, setParams]);
 
+  // Large text can leave the first result below the screen. Then the field goes to the top, with the results under it.
+  const typed = useRef(false);
+  useEffect(() => {
+    if (!typed.current || !query.trim() || !found?.length) return;
+    const frame = requestAnimationFrame(() => {
+      const from = top.current?.getBoundingClientRect().top ?? 0;
+      const name = document.querySelector(".swl li b")?.getBoundingClientRect();
+      if (from <= 0 || !name || name.bottom <= (window.visualViewport?.height ?? window.innerHeight)) return;
+      window.scrollBy({ top: from, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [query, found]);
+
   function find(text: string) {
+    typed.current = true;
     setQuery(text);
     // Fewer results make a shorter page. Keep the first of them in view under the field.
     const from = top.current?.getBoundingClientRect().top ?? 0;
@@ -105,8 +119,8 @@ export function ShimizuLanding() {
             {pieces.length > 0 ? "Every one of these" : "Every site we make"} <em>{pieces.length > 0 ? "is a website." : "starts with the business."}</em>
           </h1>
           <p>
-            Built in Guam by Shimizu Technology. The ones at this address are our own concepts, not the businesses’
-            official sites.
+            Built in Guam by Shimizu Technology. Unless it’s labeled, a site here is our own concept, not the business’s
+            official one.
           </p>
         </div>
         {pieces.length > 0 && (
@@ -137,7 +151,7 @@ export function ShimizuLanding() {
           </div>
         )}
         <Ideas pieces={pieces} />
-        <Who elsewhere={pieces.filter((p) => p.external).map((p) => p.label)} />
+        <Who pieces={pieces} />
       </main>
       <BreakUiSwitch mode={mode} />
     </div>

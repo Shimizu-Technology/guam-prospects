@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import type { Piece } from "./pieces";
 
 type Kit = typeof import("./find") & typeof import("virtual:card-words");
@@ -23,8 +23,16 @@ export function useFound(pieces: readonly Piece[], query: string): readonly Piec
   }, [pieces, query, wanted, ready, failed]);
 }
 
+// A phone at 200% zoom is this narrow, and the longer hint would be cut off.
+const narrow = window.matchMedia("(max-width: 260px)");
+const onNarrow = (change: () => void) => {
+  narrow.addEventListener("change", change);
+  return () => narrow.removeEventListener("change", change);
+};
+
 export function Finder({ value, onChange, total, found }: { value: string; onChange: (text: string) => void; total: number; found: number }) {
   const id = useId();
+  const tight = useSyncExternalStore(onNarrow, () => narrow.matches);
   const says = value.trim() ? `${found} of ${total}` : `${total} sites`;
   return (
     <form className="cs-find" role="search" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
@@ -43,7 +51,7 @@ export function Finder({ value, onChange, total, found }: { value: string; onCha
         autoCorrect="off"
         spellCheck={false}
         maxLength={80}
-        placeholder="A name, or “bakery”"
+        placeholder={tight ? "Try “bakery”" : "A name, or “bakery”"}
         value={value}
         onFocus={() => void load().catch(() => undefined)}
         onChange={(e) => onChange(e.target.value)}

@@ -7,7 +7,8 @@
   "order": 10,
   "sink": 0.07,
   "hint": "pick a drink to pour",
-  "names": "Pepsi Guam Bottling, Pepsi-Cola Bottling Company of Guam, Pepsi Cola",
-  "is": "drinks bottler, drinks distributor, soda company",
-  "words": "Pepsi, Diet Pepsi, cola, soda, soft drinks, fountain drinks, fountain syrup, 7UP, Dr Pepper, Mountain Dew, A&W Root Beer, Mug Root Beer, Orange Crush, Hawaiian Punch, Gatorade, sports drinks, Lipton Brisk iced tea, tea, lemonade, Tropicana Fruit Punch, Chamorro Punch, water, Hanom water, bottled water, ice, bags of ice, CO2"
+  "names": "Pepsi-Cola Bottling Company of Guam",
+  "find": "Pepsi Guam Bottling",
+  "is": "Guam’s Pepsi bottler (drinks distributor)",
+  "words": "Pepsi; Pepsi-Cola (cola, soda); sugar-free cola (diet soda, diet cola); soft drinks (soda); cans and bottles; fountain syrup; fountain (fountain drinks); 7UP; Dr Pepper; Mountain Dew; Mug Root Beer; A&W Root Beer; Orange Crush; Strawberry Crush; Hawaiian Punch; Gatorade (sports drink); Lipton Brisk (iced tea); lemon tea; tea; lemonade; Tropicana; Chamorro Punch; Chamorro Cha; water; bottled water; drinking water; Hanom; packaged ice (ice, bag of ice); CO2 (carbon dioxide)"
 }

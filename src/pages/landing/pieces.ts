@@ -18,6 +18,8 @@ export interface Card {
   hint: string;
   /** Why the site is built the way it is, for the few shown further down the page. */
   idea?: string;
+  /** What we are to the business, on the few that aren't concepts. */
+  mark?: "Family business" | "Client";
   art?: string;
   ratio?: number;
 }

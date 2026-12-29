@@ -13,7 +13,7 @@ import type { ShowcaseItem } from "./showcase.ts";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const ORIGIN = "https://poc.shimizu-technology.com";
 const TITLE = "Every one of these is a website · Shimizu Technology";
-const ABOUT = "Built in Guam by Shimizu Technology. The ones at this address are our own concepts, not the businesses’ official sites.";
+const ABOUT = "Built in Guam by Shimizu Technology. Unless it’s labeled, a site here is our own concept, not the business’s official one.";
 const SIZE = { width: 1200, height: 630 };
 const TOP = 230;
 const PER_ROW = 5;

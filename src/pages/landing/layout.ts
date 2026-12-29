@@ -58,7 +58,7 @@ export function layOut(pieces: readonly Piece[], width: number, m: Metrics, type
   const wide = (text: string, name = false) => text.length * type.char * (name ? 1.36 : 1);
   /** No word may be cut. */
   const least = pieces.map((p) => {
-    const words = [...p.label.split(/\s+/).map((w) => wide(w, true)), ...`${p.kind} ${p.note ?? ""}`.split(/\s+/).map((w) => wide(w))];
+    const words = [...p.label.split(/\s+/).map((w) => wide(w, true)), ...`${p.kind} ${p.mark ?? ""} ${p.note ?? ""}`.split(/\s+/).map((w) => wide(w))];
     return Math.min(width, Math.max(...words) + 2 * m.pad);
   });
   /** The words on one line, unless that's half the screen. */

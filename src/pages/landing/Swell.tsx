@@ -77,6 +77,7 @@ export function Swell({ pieces }: { pieces: readonly Piece[] }) {
                 <span className="swl-words" style={{ top: m.line + wordsTop(m), padding: `0 ${m.pad}px` }}>
                   <span data-text={p.key}>
                     <b>{p.label}</b>
+                    {p.mark && <span className="swl-mark">{p.mark}</span>}
                     <span className="swl-under">
                       <span>{p.kind}</span>
                       <span className="swl-hint" aria-hidden="true">

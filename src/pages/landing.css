@@ -157,6 +157,13 @@
   background: var(--cs-paper);
 }
 
+/* On a very short window, like a phone's at 200% zoom, it would cover too much of what it finds. */
+@media (max-height: 31em) {
+  .cs-find-bar {
+    position: static;
+  }
+}
+
 .cs-find {
   display: flex;
   min-height: 48px;
@@ -409,6 +416,26 @@
 .swl-under > * {
   grid-area: 1 / 1;
   min-width: 0;
+}
+
+/* On the few that aren't concepts. */
+.swl-mark {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+.swl-mark::before {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.45em;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  vertical-align: 0.04em;
 }
 
 .swl-note {
