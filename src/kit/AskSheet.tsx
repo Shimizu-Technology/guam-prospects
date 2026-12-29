@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useModalFocus } from "../templates/distributor/useModalFocus";
 import { ignoreSameSpot, type Tap } from "./sameSpot";
@@ -120,7 +120,7 @@ export function Sheet({
   useScrollLock();
   // A double tap on Close mustn't press what was behind it, which on a phone is often the header's Call.
   const lastTap = useRef<(Tap & { at: number }) | null>(null);
-  useEffect(
+  useLayoutEffect(
     () => () => {
       const tap = lastTap.current;
       if (tap && performance.now() - tap.at < 1000) ignoreSameSpot(tap);
