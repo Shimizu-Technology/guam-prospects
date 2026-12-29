@@ -1,0 +1,11 @@
+{
+  "label": "Beverage Source",
+  "kind": "Café supplies",
+  "sky": "#DDB15F",
+  "sea": "#2A150B",
+  "ink": "#F7F2E2",
+  "order": 2,
+  "sink": 0.06,
+  "hint": "Open the drink layer by layer",
+  "words": "the archway coffee tea syrup smoothie frappe matcha espresso cups printing machines drinks"
+}

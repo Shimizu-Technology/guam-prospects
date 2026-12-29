@@ -1,8 +1,7 @@
 /**
  * Dev-only `break-ui` fixtures for the concept gallery on `/` (`?data=worst` and friends).
  * Never rendered in production builds (gated by `import.meta.env.DEV` in ShimizuLanding).
- * Thumbnails reuse whatever live entries have, so a clone without studio data still
- * exercises the missing-thumbnail layouts.
+ * The numbers show that many entries. A clone without studio data gets invented ones with no drawing.
  */
 export interface ShowcaseEntry {
   id: string;
@@ -12,9 +11,11 @@ export interface ShowcaseEntry {
   external: boolean;
   phone: boolean;
   desktop: boolean;
+  /** Fixtures only: whose drawing to borrow. */
+  card?: string;
 }
 
-export const BREAK_UI_MODES = ["live", "worst", "ten", "missing", "one", "empty"] as const;
+export const BREAK_UI_MODES = ["live", "worst", "6", "13", "17", "21", "30", "missing", "one", "empty"] as const;
 export type BreakUiMode = (typeof BREAK_UI_MODES)[number];
 
 const WORST: Omit<ShowcaseEntry, "id" | "phone" | "desktop">[] = [
@@ -41,27 +42,23 @@ const WORST: Omit<ShowcaseEntry, "id" | "phone" | "desktop">[] = [
 ];
 
 export function showcaseFixture(mode: BreakUiMode, live: ShowcaseEntry[]): ShowcaseEntry[] {
-  // Borrow a live entry's thumbnails by index (cycling), or none when there is no live data.
-  const borrow = (i: number) => {
-    const from = live.length ? live[i % live.length] : undefined;
-    return { id: from?.id ?? `fixture-${i}`, phone: from?.phone ?? false, desktop: from?.desktop ?? false };
-  };
+  const invented = (i: number): ShowcaseEntry => ({ ...WORST[i % WORST.length]!, id: `fixture-${i}`, phone: false, desktop: false });
   switch (mode) {
     case "live":
       return live;
     case "empty":
       return [];
     case "one":
-      return [{ ...WORST[1]!, ...borrow(0) }];
+      return [live[0] ?? invented(1)];
     case "missing":
-      // Every thumbnail combination: both, desktop only, phone only, neither.
-      return WORST.slice(0, 4).map((e, i) => {
-        const b = borrow(i);
-        return { ...e, ...b, phone: b.phone && (i === 0 || i === 2), desktop: b.desktop && i < 2 };
-      });
+      // One with only its screenshot, one with neither, among the rest.
+      return live.map((e, i) => (i === 1 ? { ...e, card: "none", phone: true } : i === 2 ? { ...e, card: "none", phone: false } : e));
     case "worst":
-      return WORST.slice(0, 6).map((e, i) => ({ ...e, ...borrow(i), ...(i === 3 ? { phone: false } : {}) }));
-    case "ten":
-      return WORST.map((e, i) => ({ ...e, ...borrow(i), ...(i % 4 === 3 ? { desktop: false } : {}) }));
+      return WORST.map((_, i) => ({ ...invented(i), ...(i % 3 === 0 && live[i] ? { card: live[i].id } : {}) }));
+    default: {
+      // Any number: the live ones, then the live drawings again under other names.
+      const n = Number(mode);
+      return Array.from({ length: n }, (_, i) => live[i] ?? { ...invented(i), ...(live.length && i % 5 ? { card: live[i % live.length]!.id } : {}) });
+    }
   }
 }

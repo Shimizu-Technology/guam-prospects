@@ -1,0 +1,11 @@
+{
+  "label": "Cosmos Distributing",
+  "kind": "Food and household",
+  "sky": "#24337A",
+  "sea": "#FADB05",
+  "ink": "#141C52",
+  "order": 9,
+  "sink": 0.05,
+  "hint": "Type the name of a brand",
+  "words": "brands snacks candy cereal soap shampoo cleaning distributor stores"
+}

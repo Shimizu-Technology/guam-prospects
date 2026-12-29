@@ -1,0 +1,11 @@
+{
+  "label": "Pacific Produce",
+  "kind": "Meat and produce",
+  "sky": "#243B4B",
+  "sea": "#C3C9D1",
+  "ink": "#10222E",
+  "order": 12,
+  "sink": 0.05,
+  "hint": "Pick a food off the tray",
+  "words": "vegetables fruit meat bacon broccoli rice canned tray cafeteria distributor food wholesaler wholesale"
+}

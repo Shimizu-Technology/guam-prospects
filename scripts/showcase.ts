@@ -13,7 +13,7 @@ import { readSites } from "./sites.ts";
 
 export const SHOWCASE_DIR = path.join(STUDIO_DIR, "showcase");
 
-/** Widths `npm run studio` writes for each thumbnail; SHOT_WIDTHS in ShimizuLanding.tsx must match. */
+/** Widths `npm run studio` writes for each thumbnail; src/pages/landing asks for the phone ones by name. */
 export const SHOWCASE_WIDTHS = { phone: [240, 400], desktop: [480, 800, 1280] } as const;
 
 export interface ShowcaseItem {

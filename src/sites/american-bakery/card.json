@@ -1,0 +1,12 @@
+{
+  "label": "American Bakery",
+  "kind": "Bakery",
+  "sky": "#FBF1DE",
+  "sea": "#3F58A6",
+  "ink": "#FFFFFF",
+  "order": 1,
+  "sink": 0.05,
+  "hint": "Drag the loaf to slice it",
+  "words": "bread loaf slice toast buns rolls crumbs croutons wholesale food",
+  "idea": "A bakery sells one loaf many ways. So its site is a loaf you pull apart: whole, toast, sliced, croutons, crumbs."
+}

@@ -1,0 +1,11 @@
+{
+  "label": "PDC Wholesale",
+  "kind": "Produce and groceries",
+  "sky": "#B4452A",
+  "sea": "#F3BC2E",
+  "ink": "#0F2327",
+  "order": 15,
+  "sink": 0.09,
+  "hint": "Look around the building",
+  "words": "bananas produce ripening frozen dry goods warehouse yellow doors distributor food wholesaler wholesale"
+}

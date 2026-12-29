@@ -1,0 +1,11 @@
+{
+  "label": "Current Guam",
+  "kind": "Rewards and events",
+  "sky": "#111414",
+  "sea": "#25D0C0",
+  "ink": "#0A1719",
+  "order": 20,
+  "sink": 0.05,
+  "hint": "Scan a twelve-pack for points",
+  "words": "beer ambros drops trivia merch loyalty"
+}

@@ -1,0 +1,11 @@
+{
+  "label": "Pepsi Guam",
+  "kind": "Drinks bottler",
+  "sky": "#DFE7F0",
+  "sea": "#12307C",
+  "ink": "#FFFFFF",
+  "order": 10,
+  "sink": 0.07,
+  "hint": "Pick a drink to pour",
+  "words": "soda fountain pepsi mountain dew dr pepper syrup co2 bottling beverages ice"
+}

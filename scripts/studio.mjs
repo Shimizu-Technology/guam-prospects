@@ -29,6 +29,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
+import { readSites } from "./sites.ts";
 
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, "assets-private/_studio");
@@ -147,11 +148,14 @@ function galleryId(entry) {
 }
 
 const gallery = [];
+// A held concept isn't in the public build, so it can't be in the gallery either, whatever studio.json says.
+const heldSlugs = new Set(readSites().filter((site) => site.held).map((site) => site.slug));
 for (const c of concepts) {
-  if (c.showcase !== true) continue;
+  if (c.showcase !== true || heldSlugs.has(c.slug)) continue;
   gallery.push({
     name: c.name,
-    kind: typeof c.kind === "string" ? c.kind : c.lane ? `${c.lane} concept` : "Concept",
+    // The lane is a private grouping. Only the one that is also a kind of business may be shown.
+    kind: typeof c.kind === "string" ? c.kind : c.lane === "Distributor" ? "Distributor concept" : "Concept",
     href: `/${c.slug}/`,
     id: c.slug,
     phone: findShot(c, "phone"),
