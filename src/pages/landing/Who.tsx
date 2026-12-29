@@ -54,8 +54,8 @@ export function Who({ pieces }: { pieces: readonly Piece[] }) {
           {others.length > 0 && <p>The labeled ones aren’t concepts: {others.join(", and ")}.</p>}
           <h3>What’s in them?</h3>
           <p>
-            The concepts are made from what each business already shows the public, and their forms are demos that
-            send nothing. Search engines are asked not to list any of the sites on this page.
+            The concepts are made from public information: what each business shows, and public records. Their forms are
+            demos that send nothing. Search engines are asked not to list any of the sites on this page.
           </p>
           <h3>Is yours not here?</h3>
           <p>Email or call. Tell us what you sell and how people order it, and we’ll start from there.</p>

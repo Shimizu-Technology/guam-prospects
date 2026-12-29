@@ -36,8 +36,10 @@ const FILLER = new Set(
   ("a an and the of for in on at to with near by from guam gu island me my i we us you your where what who which that is are do does can could there any anyone some have has " +
     "find buy get sell selling sold carry order need want looking look best good cheap fresh company business site website inc co ltd llc please").split(" "),
 );
-/** Most of these are wholesalers, so it only counts on its own. */
-const SOFT = "wholesale";
+/** Most of these are wholesalers, and all are local, so these only count on their own. */
+const SOFT = new Set(["wholesale", "local"]);
+/** Real words that are a letter from something a card says. "Party" isn't "patty", and "Pampers" isn't "paper". */
+const NOT_SLIPS = new Set(["party", "pamper"]);
 const NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve".split(" ");
 /** Two spellings of one thing, after plurals are dealt with. */
 const SAME: Record<string, string> = {
@@ -226,7 +228,7 @@ const sorted = <T>(found: { item: T; match: Match | null }[]): Hit<T>[] =>
 /** Best first: the name itself, names that start that way, what it is, then what it sells. Ties keep the page's order. */
 export function findPieces<T extends Findable>(items: readonly T[], query: string, extra: Record<string, Words> = {}): Hit<T>[] {
   const said = core(wordsOf(query));
-  const hard = said.filter((word) => word !== SOFT);
+  const hard = said.filter((word) => !SOFT.has(word));
   const asked = hard.length > 0 ? hard : said;
   if (asked.length === 0) return items.map((item) => ({ item }));
   const rows = items.map((item) => ({ item, entry: entryOf(item, extra[item.id]) }));
@@ -278,6 +280,7 @@ export function findPieces<T extends Findable>(items: readonly T[], query: strin
     let total = 0;
     const meant: string[] = [];
     for (const word of asked) {
+      if (NOT_SLIPS.has(word)) return { item, total: Infinity, match: null };
       const options = [...entry.all].filter((w) => w[0] === word[0]).map((w) => ({ w, n: slips(word, w) })).sort((a, b) => a.n - b.n);
       const [to] = options;
       if (!to || to.n > (word.length > 7 ? 2 : word.length > 4 ? 1 : 0)) return { item, total: Infinity, match: null };
