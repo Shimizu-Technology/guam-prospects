@@ -1175,7 +1175,7 @@ let precheck = 0;
     const { says, from, day } = sheetDates.sheets[s.id];
     const until = from?.slice(0, 7) === day.slice(0, 7) ? String(Number(day.slice(8))) : say(day);
     const now = `${says} ${from ? `${say(from)} to ${until}` : say(day)}`;
-    const then = { Prices: `Prices ended ${say(day)}. Ask for this week’s.`, "Orders due": `Orders were due ${say(day)}. Ask about the next order.`, Effective: now }[says];
+    const then = { Prices: `Prices ended ${say(day)}. Ask for the current sheet.`, "Orders due": `Orders were due ${say(day)}. Ask about the next order.`, Effective: now }[says];
     for (const [today, want] of [[day, now], [later(day), then], ["2027-06-01", then]]) {
       const got = `${dated(s, today)} ${askNext(s, today)}`.trim().replaceAll("\u00a0", " ");
       if (got !== want) off(s.id, `on ${today} it says “${got}”, not “${want}”`);
