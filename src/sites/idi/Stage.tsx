@@ -301,6 +301,8 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   const today = useGuamNow().date;
   const [deck, setDeck] = useState<Deck>(() => ({ down: [{ key: 0, sheet, side: 1 }], coming: null }));
   const top = deck.down[deck.down.length - 1] as Print;
+  /** The print the visit opened on. It's on the page before its picture is, and asking for that again lays a new one in its place. */
+  const [opening, setOpening] = useState<{ key: number; food: "coming" | "here" | "lost" }>({ key: 0, food: "coming" });
   /** The last one that finished moving. Its sticker can be pulled. */
   const [settled, setSettled] = useState(-1);
   /** The sheet they chose. Its name and date show at once, also while its picture is still on the way. */
@@ -310,8 +312,9 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   const [gone, setGone] = useState<number | null>(peeled);
   const off = peeled === top.key;
   /** They chose it and its picture isn't here: still on its way, or it never came. */
-  const late = wanted.id !== top.sheet.id && deck.coming?.sheet.id === wanted.id;
-  const lost = wanted.id !== top.sheet.id && !deck.coming;
+  const away = wanted.id !== top.sheet.id;
+  const late = away ? deck.coming?.sheet.id === wanted.id : opening.key === top.key && opening.key > 0 && opening.food === "coming";
+  const lost = away ? !deck.coming : opening.key === top.key && opening.food === "lost";
   /** Counts the times a sticker was put back. Each gets a new one, so an old peel still playing can't take it away again. */
   const [round, setRound] = useState(0);
   const prints = useRef(new Map<number, HTMLDivElement>());
@@ -387,23 +390,58 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   }, [comingKey, lay]);
 
   // The first one: its sticker lands once the food is there, never before.
+  const openingKey = opening.key;
   useEffect(() => {
-    const node = prints.current.get(0);
+    const node = prints.current.get(openingKey);
     if (!node) return;
     let dropped = false;
-    void whole(node).then(() => {
+    const now = (food: "here" | "lost") => {
+      if (!dropped) setOpening((o) => (o.key === openingKey ? { ...o, food } : o));
+    };
+    const land = () => {
       if (dropped) return;
+      now("here");
       node.dataset.ready = "";
       const spot = node.querySelector(".spot");
-      const done = () => setSettled((k) => Math.max(k, 0));
+      const done = () => setSettled((k) => Math.max(k, openingKey));
       if (landed || live.current.still || !spot) done();
       else slap(spot, 1, 60).then(done, () => {});
       landed = true;
-    });
+    };
+    void whole(node, 3)
+      .catch(() => {
+        now("lost");
+        // The kit goes on asking for a while. If that works, it lands by itself.
+        return whole(node);
+      })
+      .then(land);
     return () => {
       dropped = true;
     };
+  }, [openingKey]);
+
+  /** Its picture never came, so a new one takes its place and asks afresh: Safari won't fetch it again for the same element. If it was peeled, it still is. */
+  const reopen = useCallback(() => {
+    const old = live.current.top;
+    count.current += 1;
+    const key = count.current;
+    const same = (k: number | null) => (k === old.key ? key : k);
+    setPeeled(same);
+    setGone(same);
+    setOpening({ key, food: "coming" });
+    setDeck({ down: [{ ...old, key }], coming: null });
   }, []);
+  const missing = opening.food === "lost";
+  useEffect(() => {
+    if (!missing) return;
+    // The signal is back. Whatever else they chose since goes first.
+    const back = () => {
+      const { deck: now, wanted: chosen, top: at } = live.current;
+      if (at.key === openingKey && !now.coming && chosen.id === at.sheet.id) reopen();
+    };
+    window.addEventListener("online", back);
+    return () => window.removeEventListener("online", back);
+  }, [missing, openingKey, reopen]);
 
   useEffect(() => {
     const onPop = () => {
@@ -446,7 +484,10 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
       return;
     }
     setWanted(next);
-    if (next.id === top.sheet.id) return setDeck((d) => ({ ...d, coming: null }));
+    if (next.id === top.sheet.id) {
+      if (opening.key === top.key && opening.food === "lost") return reopen();
+      return setDeck((d) => ({ ...d, coming: null }));
+    }
     count.current += 1;
     const coming: Print = { key: count.current, sheet: next, side: side ?? (SHEETS.indexOf(next) > SHEETS.indexOf(top.sheet) ? 1 : -1) };
     setDeck((d) => ({ ...d, coming }));
@@ -541,7 +582,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   const over = isOver(wanted, today);
   /** For a moment after it changes what it does, the button doesn't take the second half of a double tap. */
   const turned = useRef(0);
-  const canPutBack = off && !still && gone === top.key && wanted.id === top.sheet.id;
+  const canPutBack = off && !still && !lost && gone === top.key && wanted.id === top.sheet.id;
   useEffect(() => {
     turned.current = performance.now();
   }, [canPutBack]);
@@ -613,6 +654,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
             className="print"
             data-sheet={print.sheet.id}
             data-coming={print === deck.coming || undefined}
+            data-lost={(opening.key === print.key && opening.food === "lost") || undefined}
             inert={!isTop}
             ref={(node) => {
               if (node) prints.current.set(print.key, node);
