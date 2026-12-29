@@ -88,7 +88,8 @@ function Header() {
             {BUSINESS.phone}
           </a>
         </nav>
-        {open && <div className="ab-scrim" onClick={close} />}
+        {/* A button, so the second tap of a double tap on it doesn’t press what it covered. The Menu button closes it too. */}
+        {open && <button type="button" className="ab-scrim" onClick={close} tabIndex={-1} aria-hidden="true" />}
       </div>
     </header>
   );
