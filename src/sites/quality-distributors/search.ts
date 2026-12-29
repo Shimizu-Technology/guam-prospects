@@ -1892,7 +1892,7 @@ function reading(query: string): Found {
     const bare = rest.replace(/\b(?:just|only|please)\b/gi, " ").replace(/\s+/g, " ").trim();
     const again = look(bare, bare);
     const exact = again.kind === "match" && again.foods.length === foods.length && foods.every((food) => again.foods.includes(food));
-    return { ...base, spared, kind: exact ? "match" : "closest", whole: exact && brands.length === 0 && understood(bare, again), foods, many: severalIn(rest), others: others.length > 0 ? others : undefined, rest: looked };
+    return { ...base, spared, kind: exact ? "match" : "closest", whole: exact && brands.length === 0 && understood(bare, again), foods, many: severalIn(rest), others: others.length > 0 ? others : undefined, paper: found.paper, rest: looked };
   }
   // "No shellfish, just shrimp"
   const both = byName ? foods.flatMap((food) => names.filter(([, words]) => ENTRIES.find((entry) => entry.food === food)!.phrases.some((phrase, i) => i > 0 && phrase.join(" ") === words.join(" "))).map(([name]) => [food.name, name.toLowerCase()] as [string, string]))[0] : undefined;
@@ -1904,7 +1904,7 @@ function reading(query: string): Found {
   // "Eggs, no eggs", "pineapple, nothing canned": nobody's told we've left out what they also asked for.
   if (no === "out" && foods.length === 0 && !scratched && partsOf(rest).some((part) => things(part).some(({ words, hit }) => hit.foods.length > 0 && gone.some((name) => words.every((word) => tokensOf(name).includes(word)) || tokensOf(name).every((word) => words.includes(word)))))) return { ...base, kind: "need", no: "unsure", foods };
   const all = no === "out" && ruled.every((words) => out.some((one) => one.join(" ") === words.join(" "))) && names.length === out.filter((words) => !words.every((word) => ASIDE.has(word))).length && names.every(([, words]) => isFoodName(words) || found.foods.some((food) => isRuled(food, words))) && gone.length > 0 && gone.length < 4;
-  return { ...base, ...(spared.length > 0 ? { spared } : {}), kind: foods.length > 0 ? "closest" : "need", no, foods, many: severalIn(rest), others: others.length > 0 ? others : undefined, rest: looked, unsaid: found.unsaid ?? (/\bbutterfl/i.test(ruled.flat().join(" ")) ? /\bbutterfl\w*/i.exec(raw)?.[0].toLowerCase() : undefined), ...(all ? { out: gone } : {}), ...(byName ? { byName } : {}) };
+  return { ...base, ...(spared.length > 0 ? { spared } : {}), kind: foods.length > 0 ? "closest" : "need", no, foods, many: severalIn(rest), others: others.length > 0 ? others : undefined, paper: found.paper, rest: looked, unsaid: found.unsaid ?? (/\bbutterfl/i.test(ruled.flat().join(" ")) ? /\bbutterfl\w*/i.exec(raw)?.[0].toLowerCase() : undefined), ...(all ? { out: gone } : {}), ...(byName ? { byName } : {}) };
 }
 
 const CROSS = "❌✖✕✗✘🚫⛔👎🙅";
@@ -2539,33 +2539,37 @@ export function sayFound(found: Found): { heading: string; line?: string; also?:
   const names = marked.map((food) => MARKED_PC[food.id]!);
   const one = names.length === 1 && !many(names[0]!);
   const ask = `ask whether ${one ? "it’s" : "they’re"} cooked before you serve ${one ? "it" : "them"}.`;
-  if (found.foods.length === 1 && !found.out && marked[0]!.id !== "chicken-wings") return { heading: `Our orders list ${names[0]} as P/C.`, line: `So ${ask}` };
+  // With something else to answer too, that keeps the heading and this comes after it.
+  const more = found.out || found.byName || found.answer || found.brands || found.swap || found.listedAs || found.kind === "need";
+  if (found.foods.length === 1 && !more && marked[0]!.id !== "chicken-wings") return { heading: `Our orders list ${names[0]} as P/C.`, line: `So ${ask}`, also: says.also };
   return { ...says, also: [says.also, `Our orders list ${listOf(names)} as P/C, so ${ask}`].filter(Boolean).join(" ") };
 }
 function sayOf({ kind, typed, foods, whole, answer, paper, no, unlisted, others, listedAs, bothWays, closed, brands, pack, out, byName, unsure, unsaid, wanted, every, held, packs, swap }: Found): { heading: string; line?: string; also?: string } {
   const some = foods.length > 0;
   const inHold = held?.map(({ names, holds, every }) => `${every ? "All the" : "The"} ${listOf(names)} we list ${names.length > 1 || many(names[0]!) ? "are" : "is"} in our ${listOf(holds)} hold${holds.length > 1 ? "s" : ""}.`).join(" ");
-  if (some && swap && out) return { ...sayOf({ kind, typed, sentence: false, foods, wanted, swap }), also: `Left out: ${listOf(out)}.` };
+  /** What else they typed, whatever the heading is about. With no food left, "paper" is still worth an answer. */
+  const rest = [paper && kind !== "paper" && PAPER_LINE, some && others && `Also in your question: ${others.join(", ")}.`, some && unsure && `We weren’t sure about ${unsure.length < 4 ? listOf(unsure.map((one) => `“${one.replace(/^[\s.,;:!?]+/, "")}”`)) : "the rest"}.`, some && unsaid && `Our past orders don’t say “${unsaid}”.`].filter(Boolean).join(" ") || undefined;
+  if (some && swap && out) return { ...sayOf({ kind, typed, sentence: false, foods, wanted, swap }), also: [`Left out: ${listOf(out)}.`, inHold, rest].filter(Boolean).join(" ") };
   const sizes = packs && `Ask us about ${listOf(packs)}.`;
-  if (!some && sizes) return { heading: sizes };
-  if (sizes && every && wanted?.length === 1 && packs[0]!.endsWith(wanted[0]!.name)) return { heading: wanted[0]!.name.charAt(0).toUpperCase() + wanted[0]!.name.slice(1), line: sizes };
-  const also = [some && sizes, some && inHold, some && paper && PAPER_LINE, some && others && `Also in your question: ${others.join(", ")}.`, some && unsure && `We weren’t sure about ${unsure.length < 4 ? listOf(unsure.map((one) => `“${one.replace(/^[\s.,;:!?]+/, "")}”`)) : "the rest"}.`, some && unsaid && `Our past orders don’t say “${unsaid}”.`].filter(Boolean).join(" ") || undefined;
-  if (!some && inHold) return { heading: inHold };
-  if (!some && swap) return { heading: unlisted ? "That’s not listed in our past orders. Ask us." : CANT_TELL, line: swap };
+  if (!some && sizes) return { heading: sizes, also: rest };
+  if (sizes && every && wanted?.length === 1 && packs[0]!.endsWith(wanted[0]!.name)) return { heading: wanted[0]!.name.charAt(0).toUpperCase() + wanted[0]!.name.slice(1), line: sizes, also: rest };
+  const also = [some && sizes, some && inHold, rest].filter(Boolean).join(" ") || undefined;
+  if (!some && inHold) return { heading: inHold, also };
+  if (!some && swap) return { heading: unlisted ? "That’s not listed in our past orders. Ask us." : CANT_TELL, line: swap, also };
   if (some && swap) return { heading: foods.length > 1 && wanted?.length === 1 ? wanted[0]!.name.charAt(0).toUpperCase() + wanted[0]!.name.slice(1) : listOf(foods.map((food, i) => (i > 0 ? said(food.name) : food.name))), line: swap, also };
-  if (closed) return { heading: "We may have read that wrong, so we haven’t guessed." };
-  if (answer === "list") return { heading: "Here’s our list from past orders.", line: "Ask what’s in this week." };
+  if (closed) return { heading: "We may have read that wrong, so we haven’t guessed.", also };
+  if (answer === "list") return { heading: "Here’s our list from past orders.", line: "Ask what’s in this week.", also };
   if (answer === "place") return { heading: "Here’s where we are.", also };
   if (answer === "hours") return { heading: "Call us for our hours.", also };
   if (answer === "call") return { heading: "Call or email us.", also };
   if (kind === "question") return { heading: "That’s one for our sales team.", line: answer || !some ? undefined : `Is it about ${foods.length === 1 ? said(foods[0]!.name) : "one of these"}?`, also };
   if (kind === "paper") return { heading: PAPER_LINE };
-  if (bothWays) return { heading: `${bothWays[0]} ${many(bothWays[0]) ? "are" : "is"} ${bothWays[1]}. Ask us, and say which you mean.` };
+  if (bothWays) return { heading: `${bothWays[0]} ${many(bothWays[0]) ? "are" : "is"} ${bothWays[1]}. Ask us, and say which you mean.`, also };
   // Only some of the shrimp, fish and chicken came breaded.
   const both = listedAs?.endsWith(" as breaded") && !/\bnuggets?\b|\btenders?\b|\btenderloins?\b/i.test(typed) ? /\b(?:shrimps?|prawns?)\b/i.test(typed) ? "shrimp" : /\bfish\b/i.test(typed) ? "fish" : /\bchicken\b/i.test(typed) ? "chicken" : undefined : undefined;
-  if (both) return { heading: `Past orders include raw and breaded ${both}. Ask which is available.` };
-  if (listedAs) return { heading: `Past orders list ${listedAs}. Ask us.` };
-  if (no === "ingredients") return { heading: INGREDIENTS };
+  if (both) return { heading: `Past orders include raw and breaded ${both}. Ask which is available.`, also };
+  if (listedAs) return { heading: `Past orders list ${listedAs}. Ask us.`, also };
+  if (no === "ingredients") return { heading: INGREDIENTS, also };
   const goes = brands ? `${NO_BRANDS} Ask us about ${listOf([...brands, ...(pack ? [`the ${pack} pack`] : [])])}.` : "Your question goes as you typed it.";
   // Every food they asked for was found, so they're simply named. Six is as many as a heading holds.
   const theirs = every ? wanted!.filter((one) => one.foods.some((food) => foods.includes(food))).map(({ name }) => name) : [];
@@ -2576,13 +2580,13 @@ function sayOf({ kind, typed, foods, whole, answer, paper, no, unlisted, others,
   if (no === "out") {
     if (byName) return { heading: `We left out ${out ? listOf(out) : "that"} by name.${brands ? "" : " Ask us what’s in the rest."}`, line: brands ? goes.replace(/\.$/, ", and what’s in the rest.") : goes, also };
     // When we can't put it by name, nothing is said to be left out.
-    if (!out) return some ? { heading: named ?? closest, line: goes, also } : { heading: CANT_TELL };
-    if (!some) return { heading: `We’ve left out ${listOf(out)}. Ask us what else is in.` };
+    if (!out) return some ? { heading: named ?? closest, line: goes, also } : { heading: CANT_TELL, also };
+    if (!some) return { heading: `We’ve left out ${listOf(out)}. Ask us what else is in.`, also };
     return { heading: named ?? closest, line: `Left out: ${listOf(out)}.${named && !brands ? "" : ` ${goes}`}`, also };
   }
-  if (kind === "need") return { heading: CANT_TELL };
-  if (!some && brands && !unlisted && kind === "none") return { heading: goes };
-  if (!some) return { heading: unlisted ? "That’s not listed in our past orders. Ask us." : "We couldn’t match that wording. Ask us.", line: kind === "supplies" ? "Our lists only cover food." : undefined };
+  if (kind === "need") return { heading: CANT_TELL, also };
+  if (!some && brands && !unlisted && kind === "none") return { heading: goes, also };
+  if (!some) return { heading: unlisted ? "That’s not listed in our past orders. Ask us." : "We couldn’t match that wording. Ask us.", line: kind === "supplies" ? "Our lists only cover food." : undefined, also };
   if (whole) {
     // One food, or an order of several, goes by name. "Chicken" is a dozen things, and the count says more.
     const name = foods.length === 1 ? foods[0]!.name : theirs.length > 1 ? named : undefined;

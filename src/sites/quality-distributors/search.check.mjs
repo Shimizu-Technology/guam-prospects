@@ -833,10 +833,22 @@ vegetables no chilled | Green beans, Okra | Green beans and okra come closest.
 what do you have, no frozen | nothing | Here’s our list from past orders.
 `;
 /** And the line under it. */
+const NO_PAPER = "Paper products aren’t listed in these orders. Ask us what we carry.";
+const ASK_PC = "So ask whether they’re cooked before you serve them.";
+const AND_PC = "Our orders list chicken nuggets as P/C, so ask whether they’re cooked before you serve them.";
 const ALSO = [
   ["do you have Impossible beef or Marufuku eggs?", "Our past orders don’t list brands. Ask us about Impossible and Marufuku.", undefined],
   ["Impossible beef and eggs", "Your question goes as you typed it.", "Also in your question: Impossible beef."],
   ["Do you have beef ribeye and lobster tails in stock this week?", "They’re in our past orders. Ask what’s in this week.", undefined],
+  // Whatever the heading is about, the rest of what they typed is still answered.
+  ["chicken nuggets, paper plates", "Your question goes as you typed it.", NO_PAPER],
+  ["cooked chicken nuggets, paper plates", ASK_PC, NO_PAPER],
+  ["cooked chicken nuggets and duck", ASK_PC, "Also in your question: duck."],
+  ["tyson cooked chicken nuggets", "Our past orders don’t list brands. Ask us about Tyson.", AND_PC],
+  ["cooked chicken nuggets, what are your hours", undefined, AND_PC],
+  ["cooked chicken nuggets, no shrimp, paper plates", "Left out: shrimp. Your question goes as you typed it.", `${NO_PAPER} ${AND_PC}`],
+  ["bacon, no shrimp, paper plates", "Left out: shrimp. Your question goes as you typed it.", NO_PAPER],
+  ["bacon, no shrimp, no paper plates", "Left out: shrimp and paper plates.", undefined],
   ["Need chicken breast and some glorpz for Tuesday", "Your question goes as you typed it.", "We weren’t sure about “glorpz”."],
 ];
 /** Every row's hold is something it prints: a kind of food and a "no" to a hold never shows a row from it, and a row elsewhere still shows. */
