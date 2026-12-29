@@ -1554,7 +1554,7 @@
     font-size: 1rem;
   }
 }
-:where([data-max-w~="759"][data-max-h~="740"]) {
+@screen-layout (max-width: 759px) and (max-height: 740px) {
   /* A short screen gives up this line to keep the search in view. */
   .lf .lf-sign {
     --slats: 10;
@@ -1581,7 +1581,7 @@
   }
 }
 
-:where([data-max-w~="759"][data-max-h~="688"]) {
+@screen-layout (max-width: 759px) and (max-height: 688px) {
   /* The smallest phones: the two small lines share a slat. Every word keeps its own 44px, and the bumper goes below the screen. */
   .lf .lf-sign {
     --slats: 9;
@@ -1622,7 +1622,7 @@
   }
 }
 
-:where([data-max-w~="359"][data-max-h~="688"]) {
+@screen-layout (max-width: 359px) and (max-height: 688px) {
   .lf .lf-line-one {
     font-size: 0.8125rem;
   }
@@ -1631,7 +1631,7 @@
     padding-block: 2px 4px;
   }
 }
-:where([data-max-w~="359"][data-max-h~="600"]) {
+@screen-layout (max-width: 359px) and (max-height: 600px) {
   /* 320 by 568. Three words share the first slat, so the search and the handle are on the screen too. */
   .lf .lf-sign {
     --slats: 8;

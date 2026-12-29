@@ -1954,7 +1954,7 @@
   }
 }
 /* On a phone held sideways the card stands beside the tray, between the two rows, so it's on the screen with whichever food they tap. */
-:where([data-shape="landscape"][data-max-h~="500"][data-min-w~="640"][data-max-w~="899"]) {
+@screen-layout (orientation: landscape) and (max-height: 500px) and (min-width: 640px) and (max-width: 899px) {
   [data-site="pacific-produce"].page-home .service {
     --tray: min(440px, 60vw);
     --card: min(280px, calc(100vw - var(--tray) - 32px));

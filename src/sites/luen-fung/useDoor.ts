@@ -163,7 +163,10 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
   ): { door: DoorParts; tidy: () => void } {
     const { top, height, now, then } = at;
     const rail = high(el.bar);
-    el.stage.style.cssText = `height:${screenHeight()}px;overflow:clip`;
+    // This clip exists only while the door moves. Cover the visible screen
+    // even when the browser bars have withdrawn since the page opened.
+    const frameHeight = window.innerHeight;
+    el.stage.style.cssText = `height:${frameHeight}px;overflow:clip`;
     window.scrollTo({ top: 0, behavior: "instant" });
     const slide: KeyframeAnimationOptions = at.steps
       ? { duration: time, easing: "linear", fill: "both" }
@@ -184,7 +187,7 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
       el.below.dataset.moving = "";
       el.below.style.top = `${top + height + rail + high(el.bumper)}px`;
     }
-    const drop = at.drop ?? Math.max(80, screenHeight() - (top - Math.max(now, then)) - height - rail);
+    const drop = at.drop ?? Math.max(80, frameHeight - (top - Math.max(now, then)) - height - rail);
     return {
       door: {
         sign: el.sign,

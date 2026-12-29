@@ -46,7 +46,7 @@
   font: 400 1.125rem/1.5 var(--d-font-sans);
 }
 /* A small phone still gets the call button on its first screen: less cloth, a shorter photo. */
-:where([data-max-w~="699"][data-max-h~="620"]) {
+@screen-layout (max-width: 699px) and (max-height: 620px) {
   [data-site="crown-bakery"] {
     --cb-canopy: 40px;
     --cb-bread-h: 30px;

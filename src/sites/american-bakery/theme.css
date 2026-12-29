@@ -1266,7 +1266,7 @@
 
   /* On short phones the button comes before the note, so it's on the first screen. The picture is as tall as it can be, so
      the note starts under the fold and none of its lines is cut. */
-  :where([data-max-w~="374"][data-max-h~="700"], [data-min-w~="375"][data-max-w~="430"][data-max-h~="779"]) & {
+  @screen-layout (max-width: 374px) and (max-height: 700px), (min-width: 375px) and (max-width: 430px) and (max-height: 779px) {
     & .ab-header-row {
       min-height: 56px;
     }
@@ -1487,7 +1487,7 @@
       font-variant-numeric: tabular-nums;
     }
   }
-  :where([data-min-w~="600"][data-max-w~="899"][data-min-h~="501"]) & {
+  @screen-layout (min-width: 600px) and (max-width: 899px) and (min-height: 501px) {
     & .ab-cut-panel .ab-button {
       justify-self: start;
       min-width: 320px;
@@ -1889,7 +1889,7 @@
   }
 
   /* A phone held sideways: the words and the loaf side by side, and the choices still on the first screen. */
-  :where([data-min-w~="640"][data-max-h~="500"]) & {
+  @screen-layout (min-width: 640px) and (max-height: 500px) {
     & .ab-header-row {
       min-height: 56px;
     }

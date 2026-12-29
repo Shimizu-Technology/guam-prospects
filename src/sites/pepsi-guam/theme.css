@@ -892,7 +892,7 @@ button.pg-tank::after {
   }
 }
 /* The shortest phones still get the glass and its Ask before any scrolling */
-:where([data-max-w~="359"][data-max-h~="600"]) {
+@screen-layout (max-width: 359px) and (max-height: 600px) {
   .pg-counter {
     --scene: 176px;
     --valve: 40px;
@@ -916,7 +916,7 @@ button.pg-tank::after {
 }
 
 /* The CO2 row starts below the first screen of a tall phone, so its button is never cut across the top */
-:where([data-max-w~="599"][data-min-h~="741"]) {
+@screen-layout (max-width: 599px) and (min-height: 741px) {
   .pg-lip-link,
   .pg-gas {
     height: 70px;
@@ -928,7 +928,7 @@ button.pg-tank::after {
 }
 
 /* A short phone gets the drink's name and its Ask right under the switch, before the picture */
-:where([data-max-w~="699"][data-max-h~="740"]) {
+@screen-layout (max-width: 699px) and (max-height: 740px) {
   .pg-lip,
   .pg-lip-in {
     display: contents;
@@ -1819,7 +1819,7 @@ button.pg-tank::after {
   }
 }
 /* The shortest phones get the glass on the first screen here too */
-:where([data-max-w~="359"][data-max-h~="600"]) {
+@screen-layout (max-width: 359px) and (max-height: 600px) {
   .pg-cut {
     --words: 4px;
     --head: 46px;

@@ -1916,7 +1916,7 @@
       height: calc(var(--screen-h) - var(--hd) - 29px);
     }
   }
-  :where([data-min-w~="700"][data-wide-screen]) & {
+  @screen-layout (min-width: 700px) and (min-aspect-ratio: 1) {
     .scene-in {
       left: calc((100cqw - var(--w)) * var(--fx));
       top: calc((100cqh - var(--w) / var(--ar)) * var(--fy));
@@ -2312,7 +2312,7 @@
       top: 92px;
       display: grid;
       gap: 4px;
-      max-height: calc(var(--screen-h) - 96px);
+      max-height: calc(100dvh - 96px);
       margin-top: 14px;
       overflow-y: auto;
       /* A shade at the foot while there's more below */
@@ -2524,13 +2524,13 @@
     }
   }
   /* Beside the photo, sized so "for Guam's hotels," always holds one line. With the height for it, "Guam's hotels," does. */
-  :where([data-min-w~="700"][data-wide-screen]) & {
+  @screen-layout (min-width: 700px) and (min-aspect-ratio: 1) {
     .hero .hero-strip h1 {
       font-size: clamp(2rem, 12.2cqi, 4.5rem);
       line-height: 1;
     }
   }
-  :where([data-min-w~="900"][data-min-h~="700"][data-wide-screen]) & {
+  @screen-layout (min-width: 900px) and (min-height: 700px) and (min-aspect-ratio: 1) {
     .hero .hero-strip h1 {
       font-size: clamp(2.5rem, 15.4cqi, 5.75rem);
       line-height: 0.97;
