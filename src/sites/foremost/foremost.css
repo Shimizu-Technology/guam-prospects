@@ -177,7 +177,8 @@
   .cow > svg:last-child { position: relative; }
   .cow img, .cow > svg:last-child { display: block; width: 100%; height: auto; }
   /* The largest photo of her is 490 pixels wide, so she stays small enough to look sharp. */
-  .hide-cow { right: 4%; bottom: 2.4%; width: 57%; max-width: 245px; }
+  /* She stands in front of every patch, so nothing covers her face. */
+  .hide-cow { z-index: 1; right: 4%; bottom: 2.4%; width: 57%; max-width: 245px; }
 
   /* One spot for all the offices. It opens into ten. */
   .hide-find, .isles button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: #fff; font: 400 max(14px, 3.7cqw) / 1 var(--disp); }
@@ -222,7 +223,7 @@
   .grown { position: absolute; left: -23%; top: 2%; width: 141%; height: 62.6%; }
   .red-spot { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--red); transform-origin: 0 0; }
   .red-spot.on-wide { display: none; }
-  .grown-text { position: absolute; left: 20.6%; top: 13%; width: max-content; max-width: 88cqw; color: #fff; display: grid; justify-items: start; gap: 2.6cqw 0; }
+  .grown-text { z-index: 2; position: absolute; left: 20.6%; top: 13%; width: max-content; max-width: 88cqw; color: #fff; display: grid; justify-items: start; gap: 2.6cqw 0; }
   .grown-text h2 { margin-bottom: 0.08em; font-size: 13cqw; line-height: 1.02; outline: none; }
   .grown-text p { max-width: 80cqw; font-size: max(16px, 4.1cqw); line-height: 1.36; }
   .grown[data-flies] .grown-text { animation: foremost-rise 180ms 120ms var(--ease-out) backwards; }
@@ -250,6 +251,7 @@
 
   @media (max-width: 359px) {
     .hide-in { height: 158vw; }
+    .hide-cow { width: 52%; }
     .big p { max-width: 74cqw; }
     /* Two numbers side by side would leave the red. */
     .grown-text { top: 9%; gap: 3px 0; }
@@ -285,7 +287,7 @@
     .big p { max-width: 41cqw; }
     .hide-cow { width: 31%; right: 6%; }
     .hide-find { width: 20cqw; height: 18cqw; left: 64%; }
-    .isles { top: 13cqw; grid-template-columns: repeat(4, 14.5cqw); }
+    .isles { top: 13cqw; grid-template-columns: repeat(4, 13cqw); }
     .isles button { height: 12cqw; }
     .grown-text { top: 18%; }
     .grown-text p { max-width: 38cqw; }
@@ -595,6 +597,7 @@
   .rows-cut { flex: none; height: 54px; }
   /* The brand squares are 272px, resized to 144, so 72 is the most that stays sharp. */
   .brand { flex: none; display: block; width: 48px; height: 48px; border-radius: 9px 12px 8px 13px; outline: 1px solid #ffffff3d; outline-offset: -1px; }
+  .rows-pack { flex: none; display: block; width: 48px; height: 58px; object-fit: contain; }
   .rows-sizes { position: relative; }
   .rows-sizes > .brand, .rows-sizes > picture > .brand { position: absolute; top: 10px; right: 46px; }
   .tap[id="more-names"] { display: grid; gap: 4px 28px; }
