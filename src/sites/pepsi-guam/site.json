@@ -27,7 +27,8 @@
   "imagery": {
     "hero": {
       "image": "glass-pepsi",
-      "alt": "A full glass of Pepsi over ice under a fountain nozzle with the Pepsi logo"
+      "alt": "A full glass of Pepsi over ice under a fountain nozzle with the Pepsi logo",
+      "sizes": "(min-width: 1024px) 300px, (min-width: 600px) 220px, 150px"
     }
   },
   "signatureMoment": {

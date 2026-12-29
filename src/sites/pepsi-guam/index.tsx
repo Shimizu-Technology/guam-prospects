@@ -10,6 +10,7 @@ import { RangePage } from "./RangePage";
 import { missing } from "./missing";
 import { ASK_CONTACT, product, type Product } from "./data";
 import { inTheirWords, requestFor } from "./ask";
+import { useOneTap } from "./useOneTap";
 import { leaves, load, refuses } from "./useSearch";
 import "./theme.css";
 
@@ -58,6 +59,7 @@ function NotFound() {
 
 export default function PepsiGuamSite() {
   useSiteIcon(ICON);
+  useOneTap();
   const path = useLocation().pathname.replace(/\/+$/, "");
   const [ask, setAsk] = useState<AskRequest | null>(null);
   // The sheet's step in the history is made with the tap, so Back closes the sheet even while it is still opening.

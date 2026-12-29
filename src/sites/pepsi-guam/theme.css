@@ -1344,6 +1344,19 @@
 .pg-row-art[data-many="1"] .pg-shot[data-form="thing"]:has([src*="tank"]) {
   --mm: calc(var(--art) / 219);
 }
+.pg-row-art .pg-shot[data-form="logo"] {
+  width: 64px;
+  height: auto;
+}
+.pg-row-art .pg-shot[data-form="logo"]::before {
+  content: none;
+}
+.pg-row-art .pg-shot[data-form="logo"] img {
+  width: 100%;
+  height: auto;
+  max-height: 60px;
+  object-fit: contain;
+}
 .pg-row-art[data-many="3"] {
   --mm: calc(var(--art) / 262);
   gap: 0;

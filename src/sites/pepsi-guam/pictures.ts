@@ -9,7 +9,7 @@ export const PICTURES = getPrivateImage(SLUG, "valve") !== null;
 /** What a picture shows, and how tall the real one stands in millimeters, so a can beside a bottle is the right size. */
 export interface Shot {
   name: string;
-  form: "bottle" | "can" | "glass" | "thing";
+  form: "bottle" | "can" | "glass" | "thing" | "logo";
   tall: number;
 }
 const bottle = (name: string, tall = 219): Shot => ({ name, form: "bottle", tall });
@@ -18,8 +18,14 @@ const glass = (name: string, tall = 150): Shot => ({ name, form: "glass", tall }
 
 export const GATORADE = ["cool-blue", "fruit-punch", "lemon-lime", "orange", "glacier-freeze", "glacier-cherry"].map((flavor) => bottle(`gatorade-${flavor}`, 205));
 
-/** The real package for exactly the drink and size a row names. A row that isn't here has no good picture, so it stays in type. */
-const SHOTS: Record<string, Shot[]> = {
+/** The brand's own logo, for a syrup: a glass of the drink isn't the box it comes in. */
+const logo = (brand: string): Shot => ({ name: `lens-${brand}`, form: "logo", tall: 0 });
+
+/**
+ * The real package for exactly the drink and size a row names. A row that isn't here has no good picture, so it stays in type.
+ * pictures.test.mjs says what each picture shows and holds every row to it.
+ */
+export const SHOTS: Record<string, Shot[]> = {
   "pepsi-20oz": [bottle("pepsi-20oz")],
   "pepsi-cans": [can("pepsi")],
   "dr-pepper-20oz": [bottle("dr-pepper-20oz")],
@@ -36,7 +42,6 @@ const SHOTS: Record<string, Shot[]> = {
   "brisk-raspberry": [can("brisk-raspberry")],
   "baja-blast": [bottle("baja-blast-20oz")],
   gatorade: GATORADE,
-  "gatorade-2025": [bottle("gatorade-blue-cherry", 205)],
   "gatorade-cool-blue": [GATORADE[0]!],
   "gatorade-fruit-punch": [GATORADE[1]!],
   "gatorade-lemon-lime": [GATORADE[2]!],
@@ -52,16 +57,15 @@ const SHOTS: Record<string, Shot[]> = {
   "drinking-water": [glass("water", 126)],
   "hanom-water": [glass("water", 126)],
   ice: [{ name: "ice", form: "thing", tall: 100 }],
-  "pepsi-bib": [glass("glass-pepsi")],
-  "dr-pepper-bib": [glass("glass-dr-pepper")],
-  "mug-bib": [glass("glass-mug")],
-  "dew-bib": [glass("glass-dew")],
+  "pepsi-bib": [logo("pepsi")],
+  "dr-pepper-bib": [logo("dr-pepper")],
+  "mug-bib": [logo("mug")],
+  "dew-bib": [logo("dew")],
   "sugar-free-cola-base": [glass("glass-diet")],
   "lemon-lime-base": [glass("glass-lemonlime")],
   "lemonade-base": [glass("glass-lemonade")],
   "orange-lemon-lime-base": [glass("glass-orange")],
   co2: [{ name: "tank", form: "thing", tall: 219 }],
-  "co2-20lb": [{ name: "tank", form: "thing", tall: 219 }],
 };
 export const shotsOf = (item: Product): Shot[] => (PICTURES ? (SHOTS[item.id] ?? []) : []);
 
@@ -93,7 +97,7 @@ const POURS: Record<string, Pour> = {
 export const pourOf = (drink: Drink): Pour => POURS[drink.id]!;
 
 export const STREAM_SIZES = "80px";
-export const LENS_SIZES = "160px";
+export const LENS_SIZES = "120px";
 /** How wide a glass is drawn on the counter, so the browser fetches the right one. */
 export const GLASS_SIZES = "(min-width: 1024px) 300px, (min-width: 600px) 220px, 150px";
 
