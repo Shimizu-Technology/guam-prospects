@@ -18,12 +18,12 @@
     "hero": {
       "image": "doors-shut",
       "sizes": "(max-width: 699px) 122vw, (orientation: portrait) 122vw, 66vw",
-      "alt": "Three yellow roll-up doors in PDC Wholesale's Dededo warehouse, with room names painted on them for this site"
+      "alt": "Three yellow roll-up doors in PDC Wholesale's Dededo warehouse, numbered B1, B2 and B3"
     }
   },
   "signatureMoment": {
     "name": "Open the yellow doors",
-    "still": "One photo of the three doors, shut, with the room's name painted on each."
+    "still": "One photo of the three doors, shut, with a yellow tab over each."
   },
   "system": {
     "name": "Painted wayfinding",

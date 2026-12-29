@@ -4,24 +4,23 @@ Cuts the three yellow doors out of PDC's own photo, so the opening's doors can g
 
 From banana-ripening-chambers.jpg, and their own photos of the cold storage and the dry aisles, it writes:
   doors-shut.png            the photo with all three doors down (B1 is up in the original)
-  door-1.png ... door-3.png each door by itself, with the room's name painted where its number and sign were
+  door-1.png ... door-3.png each door by itself, with its own number and signs
   room-1.png ... room-3.png what shows when that door is up. 1 is the real room behind B1, straight from the photo.
   doors-front.png           the posts and the bench that stand in front of the doors
 
-Everything is their own pixels; nothing is generated. All coordinates are pixels of the original photo.
+Everything is their own pixels; nothing is generated and nothing on the doors is changed. All coordinates are pixels of the original photo.
 The places are repeated in ../bays.ts, for the page.
 
-Needs opencv-python-headless, numpy, pillow and Overpass 900 as a .woff2 or .ttf (it's in node_modules/@fontsource-variable/overpass):
-  python doors.py <folder with the originals> <folder to write to> <overpass font file>
+Needs opencv-python-headless and numpy:
+  python doors.py <folder with the originals> <folder to write to>
 """
 import sys
 from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
 
-SRC, OUT, FONT = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+SRC, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 OUT.mkdir(parents=True, exist_ok=True)
 
 CROP = (0, 440, 1365, 1860)  # left, top, right, bottom of doors-shut.png
@@ -34,8 +33,6 @@ DOORS = [
 ]
 BOX = [(200, 978, 553, 1256), (592, 979, 936, 1257), (976, 983, 1318, 1259)]  # what each room picture covers
 ROOM_SCALE, DOOR_SCALE = 2.6, 1.6
-SIGNS = [(345, 1057, 402, 1109), (732, 1058, 788, 1110), (1117, 1061, 1172, 1112)]  # number and warning sign, with B1 shut
-NAMES = ["BANANAS", "COLD", "DRY"]
 
 read = lambda name: cv2.imread(str(SRC / name)).astype(np.float32)
 photo = read("banana-ripening-chambers.jpg")
@@ -81,79 +78,19 @@ shut *= 1 - 0.86 * gap[..., None]
 shut = blend(shut, raised, region((H, W), DOORS[0]))
 
 
-# ---- Names instead of numbers ----
-def patch_sign(img, box):
-    """The slats run straight across, so the sign is covered with the same slats from beside it."""
-    x0, y0, x1, y1 = box
-    w = x1 - x0
-    out = img.copy()
-    left, right = img[y0:y1, x0 - w - 4 : x0 - 4], img[y0:y1, x1 + 4 : x1 + 4 + w]
-    t = np.linspace(0, 1, w, dtype=np.float32)[None, :, None]
-    low = lambda a: cv2.GaussianBlur(a, (0, 0), sigmaX=9, sigmaY=0.01)
-    # light from both sides, grain from one
-    fill = low(left) * (1 - t) + low(right) * t + (left - low(left))
-    out[y0:y1, x0:x1] = fill
-    m = np.zeros(img.shape[:2], np.float32)
-    m[y0 + 1 : y1 - 1, x0 + 2 : x1 - 2] = 1
-    return blend(img, out, cv2.GaussianBlur(m, (0, 0), 1.2))
-
-
-font = ImageFont.truetype(FONT, 400)
-try:
-    font.set_variation_by_axes([900])
-except OSError:
-    pass
-
-
-def paint_name(img, text, cx, cy, cap, scale=1.0):
-    """Stencil paint, in the green-black of the numbers it replaces. Rubbed a little, and the slats show through it."""
-    h, w = img.shape[:2]
-    mask = Image.new("L", (w * 2, h * 2), 0)
-    f = font.font_variant(size=int(cap * scale * 2 / 0.7))
-    try:
-        f.set_variation_by_axes([900])
-    except OSError:
-        pass
-    draw = ImageDraw.Draw(mask)
-    widths = [draw.textlength(c, font=f) for c in text]
-    gap_ = cap * scale * 2 * 0.07
-    x = cx * scale * 2 - (sum(widths) + gap_ * (len(text) - 1)) / 2
-    for c, cw in zip(text, widths):
-        draw.text((x, cy * scale * 2), c, font=f, fill=255, anchor="lm")
-        x += cw + gap_
-    m = cv2.resize(np.array(mask), (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
-    noise = cv2.GaussianBlur(rng.standard_normal((h, w)).astype(np.float32), (0, 0), 1.3 * scale)
-    noise /= noise.std()
-    wear = np.clip(1 - np.clip(noise - 1.7, 0, 1) * 0.9, 0.3, 1)
-    m = cv2.GaussianBlur(m, (0, 0), 0.45 * scale) * wear * 0.9
-    ink = np.float32([33, 37, 26])  # B G R
-    lum = img.mean(2, keepdims=True) / 130
-    return blend(img, ink * (0.55 + 0.45 * lum), m)
-
-
-flat = shut.copy()
-for box in SIGNS:
-    flat = patch_sign(flat, box)
-CENTERS = [(373.5, 1084), (760, 1085.5), (1144.5, 1088)]
-named = flat.copy()
-for name, (cx, cy) in zip(NAMES, CENTERS):
-    named = paint_name(named, name, cx, cy, 34)
-
 save = lambda name, img: cv2.imwrite(str(OUT / name), np.clip(img, 0, 255).astype(np.uint8))
 l, t, r, b = CROP
-save("doors-shut.png", named[t:b, l:r])
+save("doors-shut.png", shut[t:b, l:r])
 
 # ---- Each door by itself ----
-whole = flat.copy()  # where a post or the bench hides a door's edge, the panel above it is the same
+whole = shut.copy()  # where a post or the bench hides a door's edge, the panel above it is the same
 for x0, x1, y0, y1 in [(590, 600, 1192, 1254), (976, 996, 1193, 1256), (1303, 1318, 1226, 1256), (536, 552, 1190, 1254)]:
-    whole[y0:y1, x0:x1] = flat[y0 - 68 : y1 - 68, x0:x1]
+    whole[y0:y1, x0:x1] = shut[y0 - 68 : y1 - 68, x0:x1]
 for i, quad in enumerate(DOORS):
     x0, y0, x1, y1 = BOX[i]
     s = DOOR_SCALE
     size = (round((x1 - x0) * s), round((y1 - y0) * s))
     big = cv2.resize(whole[y0:y1, x0:x1], size, interpolation=cv2.INTER_LANCZOS4)
-    cx, cy = CENTERS[i]
-    big = paint_name(big, NAMES[i], cx - x0, cy - y0, 34, s)
     alpha = region((size[1], size[0]), [((x - x0) * s, (y - y0) * s) for x, y in quad], 0.6)
     save(f"door-{i + 1}.png", np.dstack([big, alpha * 255]))
 

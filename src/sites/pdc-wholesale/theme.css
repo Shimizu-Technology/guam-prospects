@@ -408,13 +408,26 @@
   .hero {
     display: flex;
     flex-direction: column;
-    height: calc(var(--screen-h) - var(--hd) - 46px);
-    min-height: 470px;
+    min-height: max(470px, calc(var(--screen-h) - var(--hd) - 46px));
     background: var(--night);
+  }
+  .front {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
   .hero .scene {
     flex: 1 1 0;
-    min-height: 150px;
+    min-height: 160px;
+  }
+  /* What the real doors are, right under them, whichever is open */
+  .front-note {
+    padding: 9px var(--pad) 0;
+    color: #fff;
+    font-size: 0.9375rem;
+    line-height: 1.3;
+    text-wrap: balance;
   }
   .hero-strip {
     display: grid;
@@ -445,6 +458,7 @@
     --oy: 0.1;
     --close: 2.45;
     --bar: 64px;
+    --tab: 34px;
     /* Clipped, not just hidden, so a focus can never scroll the photo inside its frame */
     overflow: clip;
   }
@@ -452,7 +466,8 @@
     --w: max(120cqw, 100cqh * var(--ar));
     --h: calc(var(--w) / var(--ar));
     --l: calc((100cqw - var(--w)) * var(--ox));
-    --t: calc((100cqh - var(--h)) * var(--oy));
+    /* The doors stand clear above the bar's place, so a second tap on one never lands on a room's link. 0.585: just under their feet */
+    --t: min((100cqh - var(--h)) * var(--oy), 100cqh - var(--bar) - var(--h) * 0.585);
     left: var(--l);
     top: var(--t);
     transform: translate(0px, 0px) scale(1);
@@ -462,9 +477,13 @@
   .doors[data-open] .scene-in {
     transform: translate(
         clamp(100cqw + 2px - var(--l) - var(--w) * var(--close), 50cqw - var(--l) - var(--w) * var(--cx) * var(--close), -2px - var(--l)),
-        calc(100cqh - var(--bar) - 16px - var(--t) - var(--h) * var(--cy) * var(--close))
+        min(-1 * var(--t), 100cqh - var(--bar) - 16px - var(--t) - var(--h) * var(--cy) * var(--close))
       )
       scale(var(--close));
+  }
+  /* Their photo of this door is a small one */
+  .doors[data-open="bananas"] {
+    --close: 1.95;
   }
   .bay,
   .posts,
@@ -514,10 +533,51 @@
     padding: 0;
     cursor: pointer;
   }
+  /* The page's own tab, pointing at its door: flat like the buttons, off the wall, and the door goes up behind it. One tap area with the door. */
+  .bay-tab {
+    position: absolute;
+    inset: auto 3% calc(100% + 5px);
+    display: grid;
+    place-items: center;
+    height: var(--tab);
+    padding-top: 3px;
+    background: var(--paint);
+    color: var(--night);
+    box-shadow: 0 3px 12px rgb(0 0 0 / 0.5);
+    font-weight: 850;
+    font-size: clamp(0.9375rem, 4.5cqw, 1.375rem);
+    line-height: 1;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+  .bay-tab::after {
+    content: "";
+    position: absolute;
+    top: calc(100% - 1px);
+    left: calc(50% - 10px);
+    width: 20px;
+    height: 11px;
+    background: inherit;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  .doors[data-open] .bay-tab {
+    opacity: 0;
+    visibility: hidden;
+  }
+  /* A tap anywhere shuts the door. An iPhone only hears one on what looks tappable. */
+  @media (hover: none) {
+    &:has(.doors[data-told]) {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+  }
   .bay-tap:focus-visible {
     outline: 4px solid #fffdf8;
     outline-offset: -5px;
     box-shadow: inset 0 0 0 7px var(--night);
+  }
+  .bay-tap[aria-busy] {
+    box-shadow: inset 0 0 0 3px #fffdf8;
   }
   .doors[data-open] .bay-tap:focus-visible {
     outline-width: 1.6px;
@@ -547,6 +607,9 @@
     display: block;
     line-height: 1.2;
   }
+  .inside p span {
+    font-size: 0.9375rem;
+  }
   .inside b {
     font-weight: 850;
     font-size: 1.25rem;
@@ -563,14 +626,19 @@
       gap: 10px;
       padding-inline: 16px;
     }
-    .inside p span {
+    .inside .inside-more {
       display: none;
+    }
+    .inside p span {
+      font-size: 0.875rem;
+      white-space: nowrap;
     }
     .inside b {
       font-size: 1.125rem;
     }
     .inside .btn {
-      padding-inline: 14px;
+      padding-inline: 10px;
+      font-size: 1rem;
     }
   }
 
@@ -614,10 +682,9 @@
     min-height: 44px;
   }
 
-  /* Bare concrete, from the floor in their own photo */
   .floor {
     position: relative;
-    background: linear-gradient(rgb(30 29 25 / 0.5), rgb(30 29 25 / 0.5)), var(--floor-photo, none) center / cover, var(--concrete);
+    background: var(--concrete);
     color: #fff;
   }
 
@@ -1092,6 +1159,15 @@
       font-size: 1rem;
     }
   }
+  /* The headline keeps to three lines, and the doors their tabs */
+  @media (max-width: 374px) {
+    .hero-strip h1 {
+      font-size: 1.9375rem;
+    }
+    .doors {
+      --bar: 56px;
+    }
+  }
   @media (max-width: 359px) {
     .finder [data-past] textarea {
       padding-left: 8px;
@@ -1171,6 +1247,12 @@
     gap: 10px;
   }
   .which .btn {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    padding-inline: 16px;
+    white-space: normal;
+    text-align: left;
     overflow-wrap: anywhere;
   }
   .which-said {
@@ -1797,6 +1879,12 @@
       gap: 6px;
       padding-block: 12px 14px;
     }
+    .hero-strip h1 {
+      font-size: 1.5rem;
+    }
+    .front-note {
+      font-size: 0.875rem;
+    }
     .hero-strip p {
       font-size: 0.9375rem;
     }
@@ -1940,7 +2028,7 @@
   }
   @media (min-width: 480px) {
     .hero {
-      height: calc(var(--screen-h) - var(--hd) - 29px);
+      min-height: max(470px, calc(var(--screen-h) - var(--hd) - 29px));
     }
   }
   @screen-layout (min-width: 700px) and (min-aspect-ratio: 1) {
@@ -1953,20 +2041,25 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr) min(60vw, calc((var(--screen-h) - var(--hd) - 29px) * 1.22));
     }
+    .front {
+      order: 1;
+    }
     .hero .hero-strip {
-      order: -1;
       align-content: center;
       padding: calc(var(--hd) + 24px) 32px 28px var(--edge);
       container-type: inline-size;
-    }
-    .hero .scene {
-      height: 100%;
     }
     .doors {
       --ox: 0.92;
       --oy: 0.12;
       --close: 2.35;
       --bar: 76px;
+    }
+    .doors[data-open="bananas"] {
+      --close: 1.5;
+    }
+    .front-note {
+      padding: 11px 32px 13px;
     }
     .doors .scene-in {
       --w: max(112cqw, 100cqh * var(--ar));
@@ -2078,9 +2171,33 @@
       grid-template-columns: auto auto;
       justify-content: space-between;
     }
+    .ft-brands {
+      grid-column: 1 / -1;
+    }
     .contact dl > div {
       grid-template-columns: 11rem 1fr;
       gap: 24px;
+    }
+  }
+  @media (min-width: 900px) {
+    /* Half the page, beside its heading: their photo of the floor is a small one */
+    .who {
+      --floor: clamp(280px, 24vw, 420px);
+    }
+    .who .scene-cut {
+      position: absolute;
+      inset: 0 50% auto 0;
+      width: auto;
+      height: var(--floor);
+      mask-image: none;
+    }
+    .who h2 {
+      align-content: end;
+      min-height: var(--floor);
+      padding-left: calc(50% + clamp(24px, 3.5vw, 56px));
+    }
+    .who .wrap {
+      padding-top: 0;
     }
   }
   @media (min-width: 900px) {
@@ -2539,9 +2656,69 @@
       gap: 24px;
     }
   }
+  /* A phone on its side: the words beside the doors, all of it on one screen */
+  @screen-layout (min-width: 560px) and (max-height: 500px) and (min-aspect-ratio: 1) {
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      min-height: calc(var(--screen-h) - var(--hd) - 29px);
+    }
+    .front {
+      order: 1;
+    }
+    .front-note {
+      padding: 6px 16px 8px;
+      font-size: 0.875rem;
+      line-height: 1.25;
+    }
+    .doors {
+      --ox: 1;
+      --bar: 56px;
+      --close: 2;
+    }
+    .doors[data-open="bananas"] {
+      --close: 1.7;
+    }
+    .doors .scene-in {
+      --w: max(112cqw, 100cqh * var(--ar));
+      --l: clamp(100cqw - var(--w), 50cqw - var(--w) * 0.54, 0px);
+    }
+    .hero .hero-strip {
+      align-content: center;
+      gap: 8px;
+      padding: 22px 20px 10px var(--pad);
+      container-type: inline-size;
+    }
+    .hero .hero-strip h1 {
+      font-size: clamp(1.5rem, 8.4cqi, 2.25rem);
+      line-height: 1.02;
+    }
+    .hero .hero-strip p {
+      font-size: 1rem;
+    }
+    .hero-go {
+      margin-top: 4px;
+    }
+    .hero-go .btn {
+      flex: 1;
+      min-width: 0;
+      padding-inline: 10px;
+    }
+  }
+  @screen-layout (min-width: 560px) and (max-height: 380px) and (min-aspect-ratio: 1) {
+    .doors {
+      --bar: 48px;
+      --tab: 28px;
+    }
+  }
   @media (min-width: 1700px) {
     .hero {
       grid-template-columns: minmax(0, 1fr) min(54vw, calc((var(--screen-h) - var(--hd) - 29px) * 1.22));
+    }
+  }
+  @media (min-width: 1700px) {
+    .fleet-in .big-links a {
+      font-size: 1.5rem;
     }
   }
   @media (max-width: 359px) {
@@ -2576,11 +2753,22 @@
     .bay-room::after {
       transition: opacity 700ms ease;
     }
+    .bay-tab {
+      transition: opacity 260ms ease 760ms, visibility 0s 760ms;
+    }
+    .doors[data-open] .bay-tab {
+      transition: opacity 160ms ease, visibility 0s 160ms;
+    }
     .inside {
       transition: transform 240ms cubic-bezier(0.3, 0.9, 0.3, 1), visibility 240ms;
     }
     .inside[data-on] {
       transition: transform 420ms cubic-bezier(0.2, 0.9, 0.3, 1) 380ms, visibility 0s 380ms;
+    }
+    /* Back from the list: open, as they left it */
+    .doors[data-still] :is(.scene-in, .bay-door, .bay-tab, .inside),
+    .doors[data-still] .bay-room::after {
+      transition: none;
     }
   }
   @media (prefers-reduced-motion: reduce) {

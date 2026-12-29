@@ -3,6 +3,7 @@ import { getPrivateImage } from "../../lib/privateAssets";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { SLUG } from "./data";
 import { wear } from "./floor";
+import { Later } from "./Later";
 import paint from "./paint.json";
 
 type PaintKey = keyof typeof paint;
@@ -40,6 +41,7 @@ export function Scene({
   alt,
   sizes,
   priority,
+  later,
   pale,
   className = "",
   drawn,
@@ -55,6 +57,8 @@ export function Scene({
   alt: string;
   sizes?: string;
   priority?: boolean;
+  /** It's well below the first screen. */
+  later?: boolean;
   /** The ground is light, so it's toned down where the word goes, or the paint wouldn't show. The drawn ground is dark already. */
   pale?: boolean;
   className?: string;
@@ -62,6 +66,7 @@ export function Scene({
   drawn: ReactNode;
   children?: ReactNode;
 }) {
+  const Photo = later ? Later : SitePhoto;
   const vars = {
     "--ar": width / height,
     "--fx": focus[0],
@@ -72,7 +77,7 @@ export function Scene({
   return (
     <div className={`scene ${className}`} data-pale={(pale && !!getPrivateImage(SLUG, image)) || undefined} style={vars}>
       <div className="scene-in">
-        <SitePhoto slug={SLUG} name={image} alt={alt} sizes={sizes} priority={priority} className="scene-img" fallback={drawn} />
+        <Photo slug={SLUG} name={image} alt={alt} sizes={sizes} priority={priority} className="scene-img" fallback={drawn} />
         {marks && <Paint name={marks} width={width} height={height} />}
       </div>
       {children}

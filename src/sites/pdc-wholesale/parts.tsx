@@ -155,12 +155,23 @@ export function Footer() {
       <div className="wrap ft-end">
         <ShimizuCredit slug={SLUG} />
         <span>Not the official {NAME} site.</span>
+        <span className="ft-brands">Brand names, logos and packages belong to their owners.</span>
       </div>
     </footer>
   );
 }
 
 /* ---- What's in a room ---- */
+
+/** A number by a name. The word is only heard. */
+export function Count({ of }: { of: number }) {
+  return (
+    <>
+      {of}
+      <span className="sr"> {of === 1 ? "item" : "items"}</span>
+    </>
+  );
+}
 
 export function ShelfList({ room, only, pairs }: { room: Room; only?: string[]; pairs?: boolean }) {
   const shelves = only ? room.shelves.filter((shelf) => only.includes(shelf.id)) : room.shelves;
@@ -171,8 +182,7 @@ export function ShelfList({ room, only, pairs }: { room: Room; only?: string[]; 
           <Link to={`${BASE}/items?shelf=${shelf.id}`}>
             <span>{shelf.label}</span>
             <span className="num">
-              {countShelf(shelf.id)}
-              <span className="sr"> items</span>
+              <Count of={countShelf(shelf.id)} />
             </span>
           </Link>
         </li>
@@ -189,8 +199,7 @@ export function AllCell({ room }: { room: Room }) {
       <Link to={`${BASE}/items?room=${room.id}`}>
         <b>See all</b>
         <span className="num">
-          {countRoom(room)}
-          <span className="sr"> items</span>
+          <Count of={countRoom(room)} />
         </span>
       </Link>
     </li>

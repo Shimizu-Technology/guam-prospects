@@ -6,8 +6,8 @@ export const FRONT = { width: 1365, height: 1420 };
 /** One way in, a little wider than the door over it. The three differ by a few pixels, so each has its own box. */
 export const BAY = { width: 348, height: 278 };
 
-/** What's painted on each door for this site. The real ones are numbered, and all three are banana rooms. */
-export const PAINTED: Record<DoorId, string> = { bananas: "BANANAS", cold: "COLD", dry: "DRY" };
+/** What each door opens here. The doors keep their own numbers, B1 to B3: all three are banana rooms, so these hang over them as the page's own tabs. */
+export const TABS: Record<DoorId, string> = { bananas: "Bananas", cold: "Cold", dry: "Dry" };
 
 export const DOORS: { id: DoorId; box: [x: number, y: number, width: number, height: number] }[] = [
   { id: "bananas", box: [200, 538, 353, 278] },

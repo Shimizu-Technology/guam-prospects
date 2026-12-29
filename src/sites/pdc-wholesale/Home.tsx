@@ -1,12 +1,12 @@
 import { Link } from "react-router";
-import { SitePhoto } from "../../kit/SitePhoto";
 import { asking } from "./asks";
 import { ABOUT_TOTAL, BASE, countRoom, countShelf, OFFICE, ROOMS, SLUG, type Room } from "./data";
 import { CutWord, type CutName } from "./Cuts";
 import { Doors } from "./Doors";
 import { DrawnCrate, DrawnRack, DrawnSaw, DrawnTrucks } from "./Drawn";
 import { useAsk } from "./hooks";
-import { AllCell, RoomSign, ShelfList } from "./parts";
+import { Later } from "./Later";
+import { AllCell, Count, RoomSign, ShelfList } from "./parts";
 import { Scene } from "./Scene";
 
 const room = (id: string) => ROOMS.find((r) => r.id === id) as Room;
@@ -30,10 +30,13 @@ export function HomePage() {
   return (
     <>
       <section className="hero">
-        <Doors />
+        <div className="front">
+          <Doors />
+          <p className="front-note">PDC uses all three rooms to ripen bananas. Here the doors open sections of the list.</p>
+        </div>
         <div className="hero-strip">
           <h1>Wholesale food for Guam’s hotels, restaurants and stores</h1>
-          <p>Open a door to look inside, or search {ABOUT_TOTAL} items. Call or email to order.</p>
+          <p>Open a door to browse by section, or search {ABOUT_TOTAL} items. Call or email to order.</p>
           <div className="hero-go">
             <Link className="btn" to={`${BASE}/items`}>
               Find an item
@@ -49,7 +52,7 @@ export function HomePage() {
         <div className="wrap ripening-in">
           <h2 id="ripening-title">Three rooms just for ripening bananas</h2>
           <div>
-            <p>In the building, all three yellow doors are banana rooms, B1 to B3. Dole Premium bananas come in 40&nbsp;lb cases. They’re not in the printed catalog, so ask what’s in.</p>
+            <p>They’re B1 to B3, behind the yellow doors. Dole Premium bananas come in 40&nbsp;lb cases. They’re not in the printed catalog, so ask what’s in.</p>
             <button
               type="button"
               className="btn"
@@ -82,7 +85,7 @@ export function HomePage() {
             </Link>
           </div>
           <div className="stock-photo">
-            <SitePhoto
+            <Later
               slug={SLUG}
               name="potatoes"
               mobileName="onions"
@@ -104,8 +107,7 @@ export function HomePage() {
                   <b>{shelf.label}</b>
                   <span>{DRY_SHELVES[shelf.id]}</span>
                   <span className="num">
-                    {countShelf(shelf.id)}
-                    <span className="sr"> items</span>
+                    <Count of={countShelf(shelf.id)} />
                   </span>
                 </Link>
               </li>
@@ -139,7 +141,7 @@ export function HomePage() {
         <div className="meat-top">
           <div className="meat-photo">
             <RoomSign>Meat plant</RoomSign>
-            <SitePhoto
+            <Later
               slug={SLUG}
               name="meat"
               alt="Gloved hands guiding a frozen bone-in cut through a bandsaw"
@@ -203,7 +205,7 @@ export function HomePage() {
         </div>
         <div className="veg-photo">
           <RoomSign>Vegetable line</RoomSign>
-          <SitePhoto
+          <Later
             slug={SLUG}
             name="lettuce"
             alt="Chopped lettuce sealed in clear bags printed with the PDC Wholesale logo, packed in a blue crate"
@@ -222,6 +224,7 @@ export function HomePage() {
           marks="fleet"
           pale
           sizes="100vw"
+          later
           alt="PDC Wholesale refrigerated trucks lined up in the yard below a limestone cliff"
           drawn={<DrawnTrucks />}
         />

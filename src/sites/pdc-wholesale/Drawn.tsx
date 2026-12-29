@@ -1,4 +1,4 @@
-import { BAY, DOORS, PAINTED, type DoorId } from "./bays";
+import { BAY, DOORS, type DoorId } from "./bays";
 
 /* Drawings that stand in for each photo, in the photo's own coordinates so the floor paint still lines up. */
 
@@ -7,7 +7,7 @@ type Point = [x: number, y: number];
 /** The three doors down, where they hang in the photo, so the moving ones land on them. */
 export function DrawnDoors() {
   return (
-    <svg className="scene-img" viewBox="0 0 1365 1420" role="img" aria-label="Three yellow roll-up doors in a warehouse, painted BANANAS, COLD and DRY">
+    <svg className="scene-img" viewBox="0 0 1365 1420" role="img" aria-label="Three yellow roll-up doors in a warehouse, numbered B1, B2 and B3">
       <rect width="1365" height="200" fill="#26332f" />
       <path d="M0 40h1365M0 8h1365" stroke="#b4452a" strokeWidth="16" />
       <g transform="translate(0 100)">
@@ -49,9 +49,10 @@ function DoorFace({ id }: { id: DoorId }) {
       ))}
       <path d={`M3 2h8v${BAY.height - 8}H3zM${BAY.width - 11} 2h8v${BAY.height - 8}h-8zM3 2h${BAY.width - 6}v4H3zM3 ${BAY.height - 11}h${BAY.width - 6}v5H3z`} fill="#dfe3da" />
       <rect x="132" y="146" width="84" height="46" rx="16" fill="#8fa19b" stroke="#1b2624" strokeWidth="7" />
-      <text x={BAY.width / 2} y="124" textAnchor="middle" fontWeight="900" fontSize="50" fill="#14211f">
-        {PAINTED[id]}
+      <text x={BAY.width / 2} y="94" textAnchor="middle" fontWeight="800" fontSize="22" letterSpacing="2" fill="#14211f">
+        B{DOORS.findIndex((door) => door.id === id) + 1}
       </text>
+      <rect x="149" y="100" width="50" height="33" rx="3" fill="#b4322c" />
     </>
   );
 }
