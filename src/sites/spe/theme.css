@@ -465,75 +465,54 @@ html:has([data-site="spe"]) {
   width: 100%;
   height: auto;
 }
-/* Over the hold, exactly as wide as it is drawn. Bays of 44px or more are a place to tap each. Smaller ones share a single place, which leads to the shelf. */
-.spe-holds {
+.spe-plane > div,
+.spe-ship > div {
+  position: relative;
+  transform-origin: 0 0;
+}
+/* The goods stand in the bays of the drawing under them. */
+.spe-load {
   position: absolute;
-  container-type: inline-size;
-  left: 27.56%;
-  top: 46.9%;
-  width: 44.23%;
-  height: max(44px, 29.5%);
-  transform: translateY(-50%);
+  inset: 0;
 
-  &[data-bays="4"] {
-    left: 7.12%;
-    top: 63.3%;
-    width: 68.6%;
+  & > span {
+    position: absolute;
+    display: grid;
+    place-items: end center;
+    border-radius: calc(4 * var(--u));
   }
-  & > div {
-    display: none;
-    height: 100%;
-    grid-template-columns: repeat(3, 1fr);
+  & svg {
+    width: 86%;
   }
-  /* The last bay of the ship is drawn a little wider. */
-  &[data-bays="4"] > div {
-    grid-template-columns: 104fr 104fr 104fr 112fr;
+  & > span[data-lit] {
+    background: var(--sign);
   }
-  & button {
+  /* A finger's height, over a hold of any size. */
+  & > button {
+    position: absolute;
+    height: max(44px, 29.5%);
+    transform: translateY(-50%);
     pointer-events: auto;
     cursor: pointer;
   }
-  & > button {
-    position: absolute;
-    inset: 0;
-  }
 }
-@container (min-width: 132px) {
-  .spe-holds[data-bays="3"] > div {
-    display: grid;
+@media (prefers-reduced-motion: no-preference) {
+  .spe-load svg {
+    transition: opacity 160ms;
   }
-  .spe-holds[data-bays="3"] > button {
-    display: none;
+  .spe-load .spe-loaded {
+    animation: spe-drop 200ms var(--ease-out);
   }
-}
-/* The ship's bays are wide enough sooner, at 179px, but it waits for the plane so that both holds work alike. */
-@media (max-width: 899px) {
-  @container (min-width: 234.9px) {
-    :lang(en) .spe-holds[data-bays="4"] > div {
-      display: grid;
-    }
-    :lang(en) .spe-holds[data-bays="4"] > button {
-      display: none;
-    }
-  }
-  @container (min-width: 217.8px) {
-    :lang(ja) .spe-holds[data-bays="4"] > div {
-      display: grid;
-    }
-    :lang(ja) .spe-holds[data-bays="4"] > button {
-      display: none;
+  @keyframes spe-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-30%);
     }
   }
 }
-@media (min-width: 900px) {
-  @container (min-width: 220.5px) {
-    .spe-holds[data-bays="4"] > div {
-      display: grid;
-    }
-    .spe-holds[data-bays="4"] > button {
-      display: none;
-    }
-  }
+/* The rest of the load steps back while one is picked. */
+.spe-load[data-picked] > span:not([data-lit]) svg {
+  opacity: 0.45;
 }
 .spe-tokyo {
   left: calc(6 * var(--u));
@@ -596,39 +575,19 @@ html:has([data-site="spe"]) {
 }
 .spe-say {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: start;
-  gap: 2px 20px;
-  /* A heading, and three lines beside a button, so picking never moves the shelf below. */
-  min-height: 125px;
-  /* A name keeps clear of the waves above it. */
-  padding: 14px var(--pad) 12px;
+  gap: 2px;
+  padding: 14px var(--pad) 14px;
   background: var(--sea);
   color: #fff;
 
-  & h2 {
-    font-size: 1.5rem;
-  }
   & p {
     max-width: 36rem;
     font-size: 1rem;
     line-height: 1.5;
   }
-  & > :is(h2, .spe-lead, .spe-lead + p) {
-    grid-column: 1 / -1;
-  }
-  & .spe-button {
-    align-self: start;
-    min-height: 48px;
-    margin-top: 6px;
-    padding: 8px 20px;
-  }
 }
 .spe-scene :focus-visible {
   outline-color: var(--ink);
-}
-.spe-say :focus-visible {
-  outline-color: #fff;
 }
 .spe-say .spe-lead {
   max-width: 30rem;
@@ -638,28 +597,47 @@ html:has([data-site="spe"]) {
 .spe-pick {
   background: var(--sky-pale);
 }
+/* One height for the question and for every pick, so the shelf under it stays put. */
 .spe-pick-head {
-  padding: 10px var(--pad) 0;
-
-  & p {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 28px;
-  }
+  display: grid;
+  align-content: start;
+  min-height: 116px;
+  padding: 12px var(--pad) 0;
 
   & h2 {
     font-size: 1.3125rem;
     line-height: 1.12;
   }
+  & p {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
   & .spe-link {
     white-space: nowrap;
   }
+  & .spe-button {
+    min-height: 44px;
+    padding: 8px 20px;
+  }
 }
 .spe-pick-head .spe-pick-how {
-  display: block;
-  font-size: 1rem;
   font-weight: 700;
-  line-height: 1.5;
+}
+.spe-pick-links {
+  display: flex;
+  gap: 0 28px;
+}
+.spe-pick-head[data-picked] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+
+  & h2 {
+    align-self: center;
+  }
+  & p {
+    grid-column: 1 / -1;
+    text-wrap: pretty;
+  }
 }
 .spe-pick-note {
   padding: 0 var(--pad) 16px;
@@ -667,6 +645,10 @@ html:has([data-site="spe"]) {
   font-size: 1rem;
   line-height: 1.5;
   text-wrap: balance;
+}
+/* A pick says it already. */
+.spe-pick-head[data-picked] ~ .spe-pick-note {
+  visibility: hidden;
 }
 .spe-pick ul {
   display: flex;
@@ -720,12 +702,6 @@ html:has([data-site="spe"]) {
   :lang(en) .spe-h1 > span:last-child {
     top: calc(227 * var(--u) + 3px);
   }
-}
-/* The line a tap on the hold was for. */
-.spe-pick li button[data-pointed]:not([aria-pressed="true"]) {
-  outline: 3px solid var(--ink);
-  outline-offset: -4px;
-  background: #fff;
 }
 .spe-pick-all a {
   display: grid;
@@ -784,31 +760,11 @@ html:has([data-site="spe"]) {
   font-size: 0.9375rem;
   line-height: 1.6;
 }
-:lang(ja) .spe-say h2 {
-  font-size: 1.3125rem;
-}
 /* One line, down to 320. */
 :lang(ja) .spe-pick-head h2 {
   font-size: min(1.3125rem, 5.05vw);
 }
 
-@media (max-width: 899px) {
-  /* Short names leave room for the button beside them, and two lines under both. */
-  :lang(ja) .spe-say[data-picked] {
-    & h2 {
-      grid-column: 1;
-      align-self: center;
-    }
-    & .spe-button {
-      grid-area: 1 / 2;
-      margin: 0;
-    }
-    & p {
-      grid-column: 1 / -1;
-      line-height: 1.5;
-    }
-  }
-}
 @media (max-width: 359px) {
   /* The comma keeps clear of the tail. */
   :lang(en) .spe-h1 > span {
@@ -817,17 +773,14 @@ html:has([data-site="spe"]) {
   :lang(en) .spe-h1 > span:first-child {
     top: calc(2 * var(--u));
   }
-  .spe-say {
-    min-height: 150px;
-  }
   .spe-scene {
     --rest: 460px;
   }
-  .spe-pick-head p {
-    column-gap: 14px;
-  }
   .spe-pick-head h2 {
     font-size: 1.125rem;
+  }
+  :lang(ja) .spe-pick-head {
+    min-height: 138px;
   }
 }
 
@@ -848,12 +801,7 @@ html:has([data-site="spe"]) {
     padding-inline: 16px;
   }
   .spe-say {
-    column-gap: 12px;
     padding-top: 16px;
-
-    & .spe-button {
-      padding-inline: 14px;
-    }
   }
   .spe-pick ul {
     padding-inline: 10px;
@@ -927,19 +875,8 @@ html:has([data-site="spe"]) {
     left: var(--pad);
     top: calc(424 * var(--u));
     width: calc(462 * var(--u));
-    grid-template-columns: none;
-    justify-items: start;
-    min-height: 0;
     padding: 0;
     background: none;
-
-    & .spe-button {
-      min-height: 44px;
-    }
-  }
-  /* The name of a picked line keeps clear of the "y" above it. */
-  :lang(en) .spe-say[data-picked] {
-    top: calc(424 * var(--u) + 10px);
   }
   .spe-say .spe-lead {
     font-size: max(1.375rem, 32 * var(--u));
@@ -952,13 +889,12 @@ html:has([data-site="spe"]) {
     padding-inline: var(--pad);
   }
   .spe-pick-head {
+    min-height: 158px;
     grid-area: head;
     padding: 14px 16px 0 0;
-
-    & p {
-      flex-wrap: nowrap;
-      gap: 0 18px;
-    }
+  }
+  .spe-pick-links {
+    gap: 0 18px;
   }
   .spe-pick-note {
     grid-area: note;
@@ -1037,6 +973,7 @@ html:has([data-site="spe"]) {
     grid-template: "head note" auto "shelf shelf" auto / auto minmax(0, 1fr);
   }
   .spe-pick-head {
+    min-height: 116px;
     padding-bottom: 4px;
   }
   .spe-pick-note {
@@ -1067,53 +1004,75 @@ html:has([data-site="spe"]) {
   }
 }
 
-/* The trip: small at the Tokyo waterfront, then larger as it comes, always clear of the words.
-   Only the ship on an English phone has no room beside them, so it sails in underneath. */
+/* The one arrival: small at the Tokyo waterfront, climbing or putting out to sea, then larger as each comes in,
+   always clear of the words. The box carries the height and what is in it carries the rest, each with its own
+   timing, so the way in is a curve. Only the ship on an English phone has no room beside the words, so it sails in underneath. */
 .spe-scene {
-  --plane-from: translate(calc(-22 * var(--u)), calc(116 * var(--u))) scale(0.12);
-  --ship-from: translateX(-124%);
+  --plane-x: calc(-22 * var(--u));
+  --plane-y: calc(116 * var(--u));
+  --ship-y: 0px;
+  --ship-from: translateX(-160%);
 }
 :lang(ja) .spe-scene {
-  --plane-from: translate(calc(50 * var(--u)), calc(170 * var(--u))) scale(0.12);
-  --ship-from: translate(calc(70 * var(--u)), calc(-28 * var(--u))) scale(0.12);
+  --plane-x: calc(50 * var(--u));
+  --plane-y: calc(170 * var(--u));
+  --ship-y: calc(-28 * var(--u));
+  --ship-from: translateX(calc(70 * var(--u))) scale(0.12);
 }
 @media (min-width: 900px) {
   .spe-scene {
-    --plane-from: translate(calc(-20 * var(--u)), calc(196 * var(--u))) scale(0.12);
-    --ship-from: translate(calc(-90 * var(--u)), calc(-2 * var(--u))) scale(0.12);
+    --plane-x: calc(-20 * var(--u));
+    --plane-y: calc(196 * var(--u));
+    --ship-y: calc(-2 * var(--u));
+    --ship-from: translateX(calc(-90 * var(--u))) scale(0.12);
   }
   :lang(ja) .spe-scene {
-    --plane-from: translate(calc(50 * var(--u)), calc(196 * var(--u))) scale(0.12);
-    --ship-from: translate(calc(-30 * var(--u)), calc(-2 * var(--u))) scale(0.12);
+    --plane-x: calc(50 * var(--u));
+    --plane-y: calc(196 * var(--u));
+    --ship-y: calc(-2 * var(--u));
+    --ship-from: translateX(calc(-30 * var(--u))) scale(0.12);
   }
-}
-.spe-plane,
-.spe-ship {
-  transform-origin: 0 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-trip] .spe-plane {
-    animation: spe-fly 1700ms cubic-bezier(0.3, 0.1, 0.2, 1) both;
+  [data-arriving] :is(.spe-plane, .spe-ship) {
+    will-change: transform;
+
+    & > div {
+      will-change: transform;
+    }
   }
-  [data-trip] .spe-ship {
-    animation: spe-sail 2300ms cubic-bezier(0.3, 0.1, 0.2, 1) both;
+  [data-arriving] .spe-plane {
+    animation: spe-climb 2100ms 200ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+
+    & > div {
+      animation: spe-fly 2100ms 200ms cubic-bezier(0.35, 0, 0.15, 1) both;
+    }
   }
-  [data-trip] .spe-arrived {
-    animation: spe-land 300ms 1500ms var(--ease-out) both;
+  [data-arriving] .spe-ship {
+    animation: spe-put-out 2700ms 200ms cubic-bezier(0.3, 0.1, 0.2, 1) both;
+
+    & > div {
+      animation: spe-sail 2700ms 200ms cubic-bezier(0.3, 0, 0.15, 1) both;
+    }
+  }
+  @keyframes spe-climb {
+    from {
+      transform: translateY(var(--plane-y));
+    }
   }
   @keyframes spe-fly {
     from {
-      transform: var(--plane-from);
+      transform: translateX(var(--plane-x)) scale(0.12) rotate(-9deg);
+    }
+  }
+  @keyframes spe-put-out {
+    from {
+      transform: translateY(var(--ship-y));
     }
   }
   @keyframes spe-sail {
     from {
       transform: var(--ship-from);
-    }
-  }
-  @keyframes spe-land {
-    from {
-      opacity: 0;
     }
   }
   .spe-shelf-art svg,
@@ -1170,6 +1129,17 @@ html:has([data-site="spe"]) {
     border-bottom: var(--rule) solid var(--sea);
   }
 }
+/* At the top of Tokyo Mart, standing on the horizon with its date under it. */
+.spe-front {
+  max-width: 591px;
+  padding-bottom: 14px;
+
+  & .spe-photo-drawn {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+  }
+}
 /* The storefront is the one photo with 591 pixels to give. */
 .spe-aisle-photo {
   max-width: 591px;
@@ -1188,7 +1158,7 @@ html:has([data-site="spe"]) {
 .spe-walk-photos {
   display: grid;
   gap: 28px;
-  justify-content: center;
+  justify-content: start;
 
   & .spe-photo {
     max-width: 318px;
@@ -1198,66 +1168,6 @@ html:has([data-site="spe"]) {
     aspect-ratio: 318 / 208;
     min-height: 0;
   }
-}
-/* The early days, on their own horizon: the sentence and two jets above it, the ship and the story below. */
-.spe-past {
-  position: relative;
-  display: grid;
-  overflow: hidden;
-  background: var(--sea);
-  color: #fff;
-
-  &::before {
-    content: "";
-    grid-area: 1 / 1 / 3 / -1;
-    background: var(--sky);
-  }
-  & h2 {
-    z-index: 1;
-    grid-area: 1 / 1;
-    padding: 52px var(--pad) 0;
-    background: var(--sky);
-    color: var(--ink);
-    font-size: clamp(2.125rem, 1.5rem + 2.6vw, 3.5rem);
-  }
-}
-.spe-past-planes {
-  grid-area: 2 / 1;
-  position: relative;
-  height: 232px;
-
-  & svg {
-    position: absolute;
-    width: min(62vw, 330px);
-    height: auto;
-  }
-  & svg:first-child {
-    left: 8px;
-    top: 14px;
-  }
-  & svg:last-child {
-    right: 8px;
-    top: 92px;
-  }
-}
-.spe-past-ship {
-  grid-area: 3 / 1;
-  width: min(100% - 32px, 460px);
-  height: auto;
-  margin: 24px 0 0 16px;
-}
-.spe-past-body {
-  grid-area: 4 / 1;
-  max-width: calc(38rem + var(--pad));
-  padding: 16px var(--pad) 56px;
-
-  & p + p {
-    margin-top: 12px;
-    font-weight: 700;
-  }
-}
-:lang(ja) .spe-past h2 {
-  font-size: min(7.6vw, clamp(1.75rem, 1.35rem + 1.7vw, 2.75rem));
 }
 .spe-new {
   padding: 56px 0 0;
@@ -1300,45 +1210,6 @@ html:has([data-site="spe"]) {
   }
   .spe-aisle-photo {
     margin: 0;
-  }
-  .spe-past {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-
-    &::before {
-      grid-row: 1;
-    }
-    & h2 {
-      display: grid;
-      align-content: center;
-      padding: 48px 0 48px var(--pad);
-    }
-  }
-  .spe-past-planes {
-    grid-area: 1 / 2;
-    height: 290px;
-
-    & svg {
-      width: clamp(270px, 27vw, 390px);
-    }
-    & svg:first-child {
-      left: 24px;
-      top: 118px;
-    }
-    & svg:last-child {
-      right: calc(var(--pad) - 30px);
-      top: 24px;
-    }
-  }
-  .spe-past-ship {
-    grid-area: 2 / 2;
-    width: calc(100% - 40px - var(--pad));
-    align-self: start;
-    margin: 20px 0 40px 40px;
-  }
-  .spe-past-body {
-    grid-area: 2 / 1;
-    align-self: center;
-    padding: 48px 0 64px var(--pad);
   }
   .spe-new {
     display: grid;
@@ -1474,6 +1345,22 @@ html:has([data-site="spe"]) {
   font-size: clamp(1.625rem, 1.2rem + 2vw, 2.75rem);
 }
 @media (max-width: 899px) {
+  /* The real warehouse stands right below, so on a phone the drawn one steps aside. */
+  .spe-mast:has(.spe-bigphone) {
+    padding-bottom: 36px;
+
+    & .spe-mast-art {
+      display: none;
+    }
+  }
+  /* The same goods stand on the shelf right below, so on a phone the search comes sooner. */
+  .spe-mast[data-low] {
+    padding-bottom: 14px;
+
+    & .spe-mast-art {
+      display: none;
+    }
+  }
   .spe-mast[data-low][data-folded] {
     padding: 10px 0;
     border-bottom-width: var(--rule);

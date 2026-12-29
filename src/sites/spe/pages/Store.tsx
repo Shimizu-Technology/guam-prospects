@@ -16,7 +16,7 @@ export function Store() {
             {t(copy.callStore)}
           </a>
         }
-        art={<Storefront />}
+        art={<ConceptPhoto first name="storefront" alt={plain(copy.frontAlt)} caption={t(copy.frontCap)} sizes="(max-width: 899px) 100vw, 45vw" className="spe-front" fallback={<Storefront />} />}
       />
 
       <section className="spe-walk" data-place="walk">
@@ -36,6 +36,7 @@ export function Store() {
         <ConceptPhoto name="sign" alt={plain(copy.signAlt)} sizes="440px" className="spe-sign-photo" fallback={<p className="spe-sign-type">SPE TOKYO MART</p>} />
         <Prose title={t(copy.signTitle)}>
           <p>{t(copy.signBody)}</p>
+          <p className="spe-early">{t(copy.past)}</p>
         </Prose>
       </section>
 

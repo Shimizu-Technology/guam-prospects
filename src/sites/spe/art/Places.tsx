@@ -53,7 +53,7 @@ export function Tokyo({ className }: { className?: string }) {
 }
 
 /** The white metal warehouse in Harmon, from its photo: low gable, sliding door, black lettering. */
-export function Harmon({ arrived, className }: { arrived?: GoodsId; className?: string }) {
+export function Harmon({ className }: { className?: string }) {
   const ink = useId();
   return (
     <svg className={className} viewBox="0 0 460 210" role="img" aria-label="S.P.E. GUAM">
@@ -77,19 +77,13 @@ export function Harmon({ arrived, className }: { arrived?: GoodsId; className?: 
       {/* canopy and door */}
       <path d="M150 106h142v96H150z" fill={C.foam} />
       <path d="M182 122h72v80h-72z" fill={C.night} />
-      {arrived ? (
-        <g className="spe-arrived" transform="translate(186 142) scale(.68)">
-          <GoodsMark id={arrived} />
-        </g>
-      ) : (
-        <g>
-          <path d="M188 172h28v28h-28z" fill={C.tan} />
-          <path d="M218 160h30v40h-30z" fill={C.foam} />
-          <path d="M218 172h30v4h-30z" fill={C.logo} />
-          <path d="M200 172h4v28h-4z" fill={C.wood} />
-          <path d="M192 150h20v22h-20z" fill={C.foam} />
-        </g>
-      )}
+      <g>
+        <path d="M188 172h28v28h-28z" fill={C.tan} />
+        <path d="M218 160h30v40h-30z" fill={C.foam} />
+        <path d="M218 172h30v4h-30z" fill={C.logo} />
+        <path d="M200 172h4v28h-4z" fill={C.wood} />
+        <path d="M192 150h20v22h-20z" fill={C.foam} />
+      </g>
       <path d="M152 109h138v11H152z" fill={`url(#${ink})`} />
       <path d="M142 102h158v7H142z" fill={C.ink} />
       <path d="M147 109h5v93h-5zM290 109h5v93h-5z" fill={C.ink} />
