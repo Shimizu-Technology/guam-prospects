@@ -410,6 +410,11 @@
     margin-inline: auto;
     translate: 0 -4%;
   }
+  /* Without its photo a tray holds a drawing, and the window is behind it. */
+  .cb-tray .cb-photo-art {
+    padding-top: 22%;
+    background: none;
+  }
   /* The awning's shade on what's nearest the glass, then the lamp over the counter. */
   .cb-lee,
   .cb-lamp,
@@ -705,7 +710,7 @@
     aspect-ratio: 1;
     place-items: center;
     padding: 12%;
-    background: var(--window);
+    background: radial-gradient(90% 90% at 50% 100%, #2f7a5f, #17503d 62%, #0f3a2c);
   }
   .cb-photo-art svg {
     width: 100%;
@@ -915,6 +920,10 @@
     margin-inline: calc(var(--cb-gutter) * -1);
     overflow: hidden;
     background: radial-gradient(90% 90% at 50% 100%, #2f7a5f, #17503d 62%, #0f3a2c);
+  }
+  .cb-lead :is(.cb-photo, picture) {
+    display: block;
+    height: 100%;
   }
   .cb-lead img,
   .cb-lead .cb-photo-art {
