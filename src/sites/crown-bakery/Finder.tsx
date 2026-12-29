@@ -46,12 +46,12 @@ const PICTURE = {
   slices: "Slices of dark pumpernickel and a lighter bread, fanned out on a wooden board",
 };
 
-function Row({ item, side, detail, art, usual, closest, found }: { item: Item; closest?: boolean; /** In search results, where nothing above says which menu it is on. */ found?: boolean; side?: string | null; detail?: string; art?: BreadArtName; usual?: string }) {
+function Row({ item, detail, art, usual, closest, found }: { item: Item; closest?: boolean; /** In search results, where nothing above says which menu it is on. */ found?: boolean; detail?: string; art?: BreadArtName; usual?: string }) {
   const ask = useContext(AskHere);
   const from = found && item.twin && `On the ${item.twin.toLowerCase()} menu`;
   const notice = noticeText(item);
   // Among other breads, the row says which one needs its days.
-  const ahead = side ?? (found && item.lead === "artisan" ? "Two days ahead" : null);
+  const ahead = found && item.lead === "artisan" ? "Two days ahead" : null;
   const under = [from, item.options, notice?.replace(/\u00a0/g, " ") !== usual && notice].filter(Boolean).join(". ");
   return (
     <li>
@@ -82,7 +82,7 @@ function GroupList({ group, folded, onFold, picture }: { group: Group; /** On a 
   const phone = useSyncExternalStore(onPhone.watch, onPhone.now);
   const list = useId();
   const long = group.items.length > LONG && !open;
-  const { line, ticket } = artisan(now);
+  const { line } = artisan(now);
   const lead = group.items[0]?.lead === "artisan";
   // Beside a short list the photo stands on its right; with a long one it goes under the title, so the rows keep both columns.
   const tucked = group.items.length > SHORT;
@@ -153,7 +153,7 @@ function GroupList({ group, folded, onFold, picture }: { group: Group; /** On a 
       <div className={photo && !tucked ? "cb-group-pair" : "cb-group-list"}>
         <ul className="cb-rows" data-short={long || undefined}>
           {group.items.map((item) => (
-            <Row key={item.id} item={item} side={lead ? ticket[0] : null} usual={group.usual} art={lead ? DRAWN[item.name] : undefined} />
+            <Row key={item.id} item={item} usual={group.usual} art={lead ? DRAWN[item.name] : undefined} />
           ))}
         </ul>
         {long && (

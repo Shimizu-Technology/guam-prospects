@@ -56,19 +56,9 @@ export type Asking =
   | { kind: "supply"; typed?: string }
   | { kind: "search"; words: string; page: Page };
 
-/** A time tried on the slider. */
-export interface Trial {
-  day: number;
-  minutes: number;
-}
-
 export interface Shop {
-  /** The real time on Guam. Every question sheet uses this one. */
+  /** The time on Guam. */
   now: OrderClock;
-  /** What the slider is showing: the real time until someone moves it. It may be earlier today, or a time tomorrow. */
-  shown: OrderClock;
-  trial: Trial | null;
-  setTrial: (trial: Trial | null) => void;
   ask: (about: Asking) => void;
 }
 
@@ -78,17 +68,4 @@ export function useShop(): Shop {
   const shop = useContext(ShopContext);
   if (!shop) throw new Error("useShop needs ShopContext");
   return shop;
-}
-
-/** Where the sun is over the street: -1 early, 0 at midday, 1 late. */
-export function lightAt(minutes: number): Record<string, string> {
-  const sun = Math.max(-1, Math.min(1, (minutes - 740) / 400));
-  const rise = Math.max(0, Math.min(1, (minutes - 345) / 60));
-  const set = Math.max(0, Math.min(1, (1140 - minutes) / 70));
-  const day = Math.min(rise, set);
-  return {
-    "--cb-sun": sun.toFixed(3),
-    "--cb-high": (1 - sun * sun).toFixed(3),
-    "--cb-day": day.toFixed(3),
-  };
 }

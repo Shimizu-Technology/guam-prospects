@@ -114,6 +114,15 @@ export function tryAt(now: OrderClock, shown: OrderClock): string {
   return `${past2 ? `That’s past${NB}2. ` : ""}${promiseLine(shown, now.today)}`;
 }
 
+/** The next order the bakery guarantees: when it's in by, and the days it's for. Any big holiday near it is passed over, because then it's a day to call about. */
+export function nextPickup(now: OrderClock): { by: number; day: number; artisan: number | null } {
+  let at = now;
+  for (let on = now.today + 1; breadHoliday(at) !== null; on++) at = orderClockAt(on, OPENS);
+  const { by, day } = rule({ item: BREAD, at }).promise!;
+  const slow = rule({ item: ARTISAN, at: by === at.today ? at : orderClockAt(by, OPENS) });
+  return { by, day, artisan: slow.holiday === null ? slow.earliest : null };
+}
+
 const everyTime = (day: number) => [OPENS, CUTOFF, LAST].map((minutes) => breadHoliday(orderClockAt(day, minutes)));
 /** What the slider is for. Near a big holiday it starts on the first day that's clear of it, and says so. */
 export function tryLine(now: OrderClock): string {

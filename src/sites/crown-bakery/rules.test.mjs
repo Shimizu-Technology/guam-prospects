@@ -326,6 +326,26 @@ test("the lines the graders caught", () => {
   assert.doesNotMatch(say.breadTicket(near, near).join(" "), /New Year/);
 });
 
+test("the three scallops on Home: the next order, and the days it's for", () => {
+  const scallops = (at) => Object.values(say.nextPickup(guam(at))).map((d) => d && plain(shortDate(d)));
+  // An ordinary week, on both sides of 2 pm: the same days as the promise in the headline over them.
+  assert.deepEqual(scallops("2027-01-11T10:00:00"), [day("2027-01-11"), day("2027-01-12"), day("2027-01-13")].map((d) => plain(shortDate(d))));
+  assert.deepEqual(scallops("2027-01-11T15:00:00"), [day("2027-01-12"), day("2027-01-13"), day("2027-01-14")].map((d) => plain(shortDate(d))));
+  // Near a big holiday they start past it, on the day the bakery's rule is clear again.
+  assert.deepEqual(scallops("2026-12-30T10:00:00"), [day("2027-01-02"), day("2027-01-03"), day("2027-01-04")].map((d) => plain(shortDate(d))));
+  // Any hour of the year: never a big holiday, and never sooner than the rule allows.
+  for (let on = day("2026-12-20"); on < day("2027-12-31"); on++) {
+    for (const minutes of [300, 600, 841, 1230]) {
+      const at = orderClockAt(on, minutes);
+      const { by, day: ready, artisan } = say.nextPickup(at);
+      const { holiday, promise } = rule({ item: PULLMAN, at });
+      if (holiday === null) assert.deepEqual({ by, day: ready }, promise);
+      assert.ok(by >= on && ready === by + 1 && !holidayOn(by) && !holidayOn(ready), `${longDate(on)} ${minutes}`);
+      if (artisan !== null) assert.ok(artisan >= by + 2 && !holidayOn(artisan), `${longDate(on)} ${minutes}`);
+    }
+  }
+});
+
 test("a typed day is a real day", () => {
   const now = guam("2026-12-31T21:00:00"); // A Thursday, closed.
   const on = (text) => { const found = dayIn(text, now); return found?.day === undefined ? null : plain(longDate(found.day)); };

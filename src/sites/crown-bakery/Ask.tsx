@@ -34,7 +34,7 @@ function clearHeading(form: HTMLFormElement | null) {
 
 /** One question about one thing, with a call link beside it. It shows a preview; nothing is sent. */
 function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
-  const { now, shown, trial } = useShop();
+  const { now } = useShop();
   const key = draftKey(asking);
   const [draft, setDraft] = useState<Draft>(() => tapAgain(drafts.get(key) ?? {}));
   function edit(change: Draft) {
@@ -49,7 +49,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
   useEffect(() => {
     if (still) keep.current?.focus();
   }, [still]);
-  const form = formFor(asking, draft, now, trial ? shown : undefined);
+  const form = formFor(asking, draft, now);
   const { about, asked, item, off, instead, first, elsewhere, words, offers, fields, notes, leave } = form;
   const { title, rows, terms, cake, to } = about;
   const { day, size, flavor, wording, photo } = fields;
