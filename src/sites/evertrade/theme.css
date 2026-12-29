@@ -313,6 +313,11 @@
   & .foot-where {
     text-wrap: balance;
   }
+  & .foot-marks {
+    grid-column: 1 / -1;
+    font-size: 0.875rem;
+    opacity: 0.8;
+  }
   & .foot-name {
     font-size: 1.5rem;
     font-weight: 800;
@@ -402,6 +407,22 @@
     grid-template-columns: minmax(0, 1fr) auto;
     border-bottom: 1px solid var(--rule);
     container-type: inline-size;
+  }
+  /* The one glass a search found stands beside its line. */
+  & .row[data-photo] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 18px;
+    align-items: center;
+  }
+  & .row-photo {
+    width: calc(18px * var(--wide));
+    height: calc(18px * var(--tall));
+    margin-block: 14px;
+    & img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
   }
   /* Three lines: the size and the name, then the case pack and the code. */
   & .row-main {
@@ -615,96 +636,89 @@
       display: none;
     }
   }
+  & .bench {
+    /* The caliper is as big as the first screen allows, with the sizes and the answer still on it. Everything else there is this tall. */
+    /* The answer below keeps room for its tallest text: three lines, or two once the phone is wide enough. */
+    --rest: calc(360px + 17vw);
+    --mm: clamp(calc(100vw / 210), calc((var(--screen-h) - var(--rest)) / 129), calc(100vw / 132));
+    /* What a tall phone has left over. The button under the answer takes 76px: with less than that, the room goes above the lid, so no edge of it shows. */
+    --left: calc(var(--screen-h) - var(--rest) - var(--mm) * 129);
+
+    @media (min-width: 420px) {
+      --rest: calc(343px + 17vw);
+    }
+  }
   & .bench-top {
     display: grid;
-    grid-template-columns: calc(var(--mm) * 121 - var(--pad) + var(--lead)) minmax(0, 1fr);
-    column-gap: 8px;
-    padding-top: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 10px;
   }
   & .bench-say {
-    display: contents;
     & h1 {
-      grid-column: 1 / -1;
       font-size: clamp(2.2rem, 12.1vw, 4.6rem);
       white-space: nowrap;
     }
     & p {
-      grid-column: 1 / -1;
-      margin: 4px 0;
-      max-width: 34em;
-      line-height: 1.34;
+      margin: 2px 0 8px;
+      line-height: 1.3;
+    }
+    & .bench-who {
+      margin: 5px 0 0;
+      font-size: clamp(0.875rem, 3.7vw, 1.0625rem);
+      font-weight: 650;
+      text-wrap: balance;
     }
   }
   & .plan {
-    display: block;
-    grid-column: 1;
-    grid-row: 3;
-    align-self: end;
+    position: relative;
     width: calc(var(--mm) * 121);
     height: calc(var(--mm) * 108);
+    margin-top: min(max(0px, var(--left)), max(0px, (76px - var(--left)) * 100));
     margin-left: calc(var(--lead) - var(--pad));
-    overflow: visible;
     touch-action: pan-y pinch-zoom;
     user-select: none;
+    -webkit-user-select: none;
+    cursor: ew-resize;
   }
-  /* On a phone the rims stand beside the lid, two by three. */
-  @media (max-width: 699px) {
-    & .plan .lid-text {
-      font-size: 7.1px;
-      letter-spacing: 0.02em;
-    }
-    & .rims {
-      grid-column: 2;
-      grid-row: 3;
-      align-self: end;
-      z-index: 1;
-      padding-bottom: 14px;
-      & legend {
-        white-space: nowrap;
-      }
-      & .stops-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        border: solid var(--ink);
-        border-width: 1.5px 0 0 1.5px;
-        background: var(--white);
-      }
-      & label:nth-child(n) > span {
-        min-height: 52px;
-        border-width: 0 1.5px 1.5px 0;
-        border-radius: 0;
-      }
+  /* The lid, the jaw and the slide are three layers. Only their transforms change, so nothing is drawn again as they move. */
+  & :is(.held, .jaw-moves, .jaw-fixed) {
+    position: absolute;
+    left: calc(var(--mm) * 7);
+    bottom: 0;
+    pointer-events: none;
+    & svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
     }
   }
-  & .ring {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 0.35;
-    opacity: 0.55;
+  & .held {
+    width: calc(var(--mm) * 107);
+    height: calc(var(--mm) * 107);
+    transform-origin: 0 100%;
+    will-change: transform;
+    & svg {
+      transition: opacity 130ms ease-out;
+    }
+    /* Between two sizes nothing fits, so the lid fades until the jaws reach one. */
+    &[data-between] svg {
+      opacity: 0.26;
+    }
   }
-  & .ring-size {
-    fill: var(--ink-2);
-    font-size: 4.6px;
-    font-weight: 600;
+  & .jaw-moves,
+  & .jaw-fixed {
+    width: calc(var(--mm) * 7);
+    height: calc(var(--mm) * 76);
   }
-  & .held,
-  & .slide {
-    transition: transform 260ms var(--ease-out);
+  & .jaw-fixed {
+    left: 0;
   }
-  & .bench[data-sliding] .slide {
-    transition: none;
-  }
-  & .bench[data-sliding] .held {
-    transition-duration: 120ms;
+  & .jaw-moves {
+    will-change: transform;
   }
   & .jaw {
     fill: var(--amber);
-  }
-  & .jaw-hold {
-    cursor: ew-resize;
-  }
-  & .jaw-hit {
-    fill: transparent;
   }
   & .jaw-edge {
     fill: none;
@@ -747,17 +761,6 @@
     stroke-width: 1.5;
     stroke-linecap: round;
   }
-  & .lid-text {
-    fill: var(--white);
-    font-size: 6.4px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-  }
-  & .lid-code {
-    font-size: 6.2px;
-    font-weight: 650;
-    letter-spacing: 0.02em;
-  }
   /* A lid the list doesn't settle is an outline, never a solid fit. */
   & .held[data-unsure] {
     & .lid-body {
@@ -775,9 +778,6 @@
     & .lid-hole {
       fill: rgb(166 28 0 / 0.25);
     }
-    & .lid-text {
-      fill: var(--brick);
-    }
   }
   & .jaw-grip {
     fill: none;
@@ -786,34 +786,93 @@
     stroke-linecap: round;
   }
   & .beam {
+    position: relative;
+    isolation: isolate;
     background: var(--amber);
     overflow: clip;
+    /* The ruler runs on past the screen, so its last number fades out instead of being cut. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 0 auto;
+      z-index: 1;
+      width: 64px;
+      background: linear-gradient(90deg, rgb(230 145 56 / 0), var(--amber) 78%);
+      pointer-events: none;
+    }
   }
-  & .beam-scale {
-    display: block;
+  & .beam-in {
+    position: relative;
     width: calc(var(--mm) * 707);
-    height: calc(var(--mm) * 14);
     margin-left: calc(var(--lead) - var(--pad));
     touch-action: pan-y pinch-zoom;
     user-select: none;
+    -webkit-user-select: none;
     cursor: ew-resize;
+  }
+  & .beam-scale {
+    display: block;
+    width: 100%;
+    height: calc(var(--mm) * 14);
     &[data-tall] {
       height: calc(var(--mm) * 21);
       & .beam-number {
         font-size: 6.2px;
       }
       & .beam-tick {
-        stroke-width: 0.45;
+        stroke-width: 0.4;
       }
       & .beam-stop {
-        stroke-width: 1;
+        stroke-width: 0.9;
       }
-      & .slide-read {
-        font-size: 9px;
-      }
-      & .slide-grip {
-        stroke-width: 1;
-      }
+    }
+  }
+  /* The slide: a dark window with the size in it, and a line that carries the jaw's edge down across the ruler. */
+  & .slide {
+    position: absolute;
+    top: 0;
+    z-index: 2;
+    left: calc(var(--mm) * 7);
+    width: 0;
+    height: 100%;
+    will-change: transform;
+  }
+  & .slide-body {
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--mm) * -43);
+    width: calc(var(--mm) * 57);
+    display: flex;
+    align-items: center;
+    background: var(--ink);
+    color: var(--white);
+    & b {
+      width: calc(var(--mm) * 43);
+      padding-right: calc(var(--mm) * 3);
+      font-size: calc(var(--mm) * 9);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+    /* The jaw's edge, then a ribbed pad for the thumb. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      left: calc(var(--mm) * 43);
+      width: 2px;
+      background: var(--amber);
+    }
+    & i {
+      position: absolute;
+      inset-block: calc(var(--mm) * 3.4);
+      left: calc(var(--mm) * 45.6);
+      right: calc(var(--mm) * 2.6);
+      border-radius: 2px;
+      background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 6px) 3px 0 / calc(100% - 6px) 100% no-repeat, var(--amber);
     }
   }
   @media (max-width: 999px) {
@@ -824,6 +883,23 @@
   @media (min-width: 1000px) {
     & .beam-scale[data-tall] {
       display: none;
+    }
+    & .slide-body {
+      left: calc(var(--mm) * -32);
+      width: calc(var(--mm) * 43);
+      & b {
+        width: calc(var(--mm) * 32);
+        font-size: calc(var(--mm) * 6.8);
+        padding-right: calc(var(--mm) * 2.4);
+      }
+      &::before {
+        left: calc(var(--mm) * 32);
+      }
+      & i {
+        inset-block: calc(var(--mm) * 2.4);
+        left: calc(var(--mm) * 33.9);
+        right: calc(var(--mm) * 1.9);
+      }
     }
   }
   & .beam-tick {
@@ -840,28 +916,13 @@
     fill: var(--ink);
     font-size: 3.7px;
     font-weight: 700;
-  }
-  & .slide-body {
-    fill: var(--ink);
-  }
-  & .slide-pad {
-    fill: var(--amber);
-  }
-  & .slide-grip {
-    stroke: var(--ink);
-    stroke-width: 0.7;
-    stroke-linecap: round;
-  }
-  & .slide-read {
-    fill: var(--white);
-    font-size: 6.6px;
-    font-weight: 700;
+    transition: opacity 90ms ease-out;
   }
   & .answer {
     --rule: rgb(255 255 255 / 0.32);
     background: var(--brick);
     color: var(--white);
-    padding-bottom: 40px;
+    padding-bottom: 24px;
     & .row-ask,
     & .row-pack {
       color: var(--white);
@@ -872,11 +933,108 @@
     margin-left: calc(var(--lead) - var(--pad));
     overflow: visible;
   }
+  /* The first screen's answer on a phone: the sizes under the thumb, what goes with this one, and the lid that's drawn. */
+  & .match {
+    padding-top: 14px;
+    & legend {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    & .stops label:nth-child(n) > span {
+      min-height: 50px;
+      border: 1.5px solid rgb(255 255 255 / 0.7);
+      border-left-width: 0;
+    }
+    & .stops label:first-child > span {
+      border-left-width: 1.5px;
+    }
+    & .stops input:checked + span {
+      background: var(--white);
+      color: var(--brick);
+    }
+    & .stops input:focus-visible + span {
+      outline-color: var(--white);
+    }
+    & :is(h2, .match-title p) {
+      margin-top: 15px;
+      font-weight: 800;
+      font-size: clamp(1.1rem, 4.9vw, 1.6rem);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+  }
+  /* The hidden copies are every other answer. The tallest one sets the height. */
+  & .match-hold {
+    display: grid;
+    & > *,
+    & > div > * {
+      grid-area: 1 / 1;
+    }
+    & > div {
+      display: grid;
+      visibility: hidden;
+    }
+  }
+  & .match-lid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    margin-top: 6px;
+    & p {
+      line-height: 1.32;
+      font-weight: 600;
+    }
+    & b {
+      font-family: var(--d-font-code);
+      font-size: 1.0625em;
+      font-weight: 600;
+      letter-spacing: 0.015em;
+      white-space: nowrap;
+    }
+    & small {
+      display: block;
+      font-size: 0.9375rem;
+      font-weight: 450;
+    }
+  }
+  & .match-more {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 52px;
+    margin-top: 12px;
+    padding: 0 16px;
+    border-radius: 3px;
+    background: var(--white);
+    color: var(--brick);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    text-align: left;
+    &::after {
+      content: "";
+      flex: none;
+      width: 9px;
+      height: 9px;
+      margin: -5px 4px 0 12px;
+      border: solid currentColor;
+      border-width: 0 2.5px 2.5px 0;
+      transform: rotate(45deg);
+    }
+    &[aria-expanded="true"]::after {
+      margin-top: 5px;
+      transform: rotate(225deg);
+    }
+  }
   /*
    * On a phone the cups hang beside their own list, so the answer starts right under the ruler.
    * The rows take the full width below the drawing.
    */
   @media (max-width: 699px) {
+    & .answer-grid {
+      --mm: calc(100vw / 200);
+      padding-top: 22px;
+    }
     & .stack {
       float: left;
       margin-right: calc(var(--mm) * -4);
@@ -1234,6 +1392,37 @@
       background: var(--ink);
     }
   }
+  & .noon-short {
+    padding-block: 40px;
+  }
+  & :is(.noon-short, .finder, .glasses-say) p {
+    text-wrap: pretty;
+  }
+  /* "By the dozen, 4 dozen per case" needs the room. */
+  & .items-group[data-group="glass"] {
+    --size-col: 124px;
+    --pack-col: 128px;
+  }
+  & .noon-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 24px;
+    margin-top: 18px;
+    & .button {
+      background: var(--ink);
+    }
+    & a:not(.button) {
+      display: inline-flex;
+      align-items: center;
+      min-height: 48px;
+      font-weight: 700;
+    }
+  }
+  & .noon-short p:first-child {
+    margin-top: 12px;
+    font-size: 1.125rem;
+  }
   & .hours {
     margin-top: 36px;
   }
@@ -1342,17 +1531,21 @@
 
   /* ---------- Glasses ---------- */
   & .glasses {
-    --g: 1.12px;
-    padding-top: 60px;
+    /* Pixels to an inch. GlassBench asks for pictures by the same numbers. */
+    --inch: 27px;
+    padding-top: 48px;
   }
   & .glasses-say p {
     margin-top: 12px;
     max-width: 36em;
   }
+  /* The finger moves the shelf itself. It stops with a glass in the middle, and that's the one below. */
   & .shelf {
-    margin-top: 12px;
+    position: relative;
+    margin-top: 18px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
     scrollbar-width: none;
     &::-webkit-scrollbar {
       display: none;
@@ -1360,125 +1553,88 @@
   }
   & .shelf-in {
     display: flex;
-    padding-left: calc(max(var(--pad), (100vw - 1360px) / 2) - 13px);
-    background: linear-gradient(var(--amber), var(--amber)) 0 100% / 100% 46px no-repeat;
-    box-sizing: content-box;
+    align-items: flex-end;
+    width: max-content;
+    /* Room at both ends, so the first and the last can stand in the middle too. */
+    padding-inline: calc(50vw - 50px);
+    background: linear-gradient(var(--amber), var(--amber)) 0 100% / 100% 58px no-repeat;
     & button {
       flex: none;
-      display: block;
+      display: grid;
+      justify-items: center;
+      min-width: 100px;
+      padding: 0;
+      scroll-snap-align: center;
       outline-offset: -4px;
     }
-    & svg {
+  }
+  & .shelf-glass {
+    display: block;
+    width: calc(var(--inch) * var(--wide));
+    height: calc(var(--inch) * var(--tall));
+    margin-inline: 14px;
+    & img {
       display: block;
       width: 100%;
+      height: 100%;
     }
+  }
+  & .shelf-word {
+    max-width: 96px;
+    padding: 0 6px 14px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-wrap: balance;
   }
   & .shelf-oz {
     position: relative;
     display: grid;
-    place-items: center;
-    height: 46px;
+    align-content: center;
+    justify-items: center;
+    width: 100%;
+    height: 58px;
     padding-top: 6px;
-    font-size: 1.0625rem;
-    font-weight: 750;
+    line-height: 1.15;
+    & b {
+      font-size: 1.1875rem;
+      font-weight: 800;
+    }
+    & small {
+      font: 600 0.8125rem/1.2 var(--d-font-code);
+      letter-spacing: 0.01em;
+    }
     &::before {
       content: "";
       position: absolute;
       top: 0;
-      left: 50%;
-      height: 9px;
-      border-left: 2px solid var(--ink);
+      left: calc(50% - 1px);
+      height: 8px;
+      border-left: 2px solid currentColor;
     }
   }
-  & .shelf :is(path) {
-    vector-effect: non-scaling-stroke;
-    stroke-linejoin: round;
-    stroke-linecap: round;
-  }
-  & .glass-body {
-    fill: var(--slate);
-    stroke: var(--ink);
-    stroke-width: 1.8px;
-    transition: fill 140ms ease-out;
-  }
-  & .glass-heavy {
-    fill: #9fb0bd;
-    stroke: var(--ink);
-    stroke-width: 1px;
-  }
-  & .glass-line {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 1px;
-  }
-  & .glass-rim {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 0.8px;
-  }
-  & .glass-shine {
-    fill: none;
-    stroke: var(--white);
-    stroke-width: 3.5px;
-  }
-  & .glass-handle {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 7px;
-  }
-  & .shelf button[aria-checked="true"] {
-    & .glass-body {
-      fill: var(--brick);
-      stroke: var(--brick);
-    }
-    & .glass-heavy {
-      fill: var(--brick-deep);
-      stroke: rgb(255 255 255 / 0.75);
-    }
-    & .glass-line,
-    & .glass-rim {
-      stroke: rgb(255 255 255 / 0.8);
-    }
-    & .glass-shine {
-      stroke: rgb(255 255 255 / 0.4);
-    }
-    & .glass-handle {
-      stroke: var(--brick);
-    }
-    & .shelf-oz {
-      background: var(--ink);
-      color: var(--white);
-    }
+  & .shelf button[aria-checked="true"] .shelf-oz {
+    background: var(--ink);
+    color: var(--white);
   }
   & .glass-pick {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
     align-items: center;
-    gap: 14px 18px;
-    padding-block: 22px 60px;
+    gap: 16px 12px;
+    padding-block: 18px 48px;
     & .button {
       grid-column: 1 / -1;
+      font-variant-numeric: tabular-nums;
     }
   }
   & .glass-step {
-    display: flex;
-    grid-row: 1 / span 2;
-    align-self: start;
-    & button {
-      display: grid;
-      place-items: center;
-      width: 48px;
-      height: 48px;
-      border: 1.5px solid var(--ink);
-    }
-    & button + button {
-      border-left: 0;
-      border-radius: 0 3px 3px 0;
-    }
-    & button:first-child {
-      border-radius: 3px 0 0 3px;
-    }
-    & button:disabled {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    &:disabled {
       opacity: 0.35;
       cursor: default;
     }
@@ -1491,33 +1647,27 @@
       stroke-linejoin: round;
     }
   }
-  & .glass-size {
-    font-size: 2.25rem;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1;
-  }
-  & .glass-size[data-none] span {
-    font-size: 0.55em;
-    white-space: nowrap;
-  }
+  /* Two lines for the name and two for the code and case, so the button holds still while glasses go by. */
   & .glass-name {
     display: grid;
-    min-height: 4.6em;
-    align-content: start;
-    @media (max-width: 359px) {
-      min-height: 7.9em;
-    }
+    align-content: center;
+    gap: 3px;
+    min-height: 5.6em;
+    text-align: center;
+    line-height: 1.25;
     & b {
-      font-size: 1.1875rem;
-      font-weight: 700;
+      font-size: 1.3125rem;
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
     }
-    & span {
+    & > span {
       color: var(--ink-2);
+      text-wrap: balance;
     }
     & strong {
-      display: block;
-      font-weight: 650;
+      margin-right: 0.35em;
       color: var(--ink);
     }
   }
@@ -1525,37 +1675,33 @@
   /* ---------- Nested from one corner ---------- */
   & .corner {
     background: var(--slate);
-    padding-block: 60px;
-  }
-  & .corner-grid {
-    display: grid;
-    gap: 32px;
-  }
-  & .corner-say > p {
-    margin: 14px 0 22px;
-    font-size: 1.125rem;
+    padding-block: 40px;
   }
   & .corner-links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 20px;
+    margin-top: 18px;
     border-top: 1.5px solid var(--ink);
+    & li:last-child {
+      grid-column: 1 / -1;
+    }
     & a {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 13px 0;
+      display: grid;
+      align-content: center;
+      min-height: 66px;
+      padding-block: 8px;
       border-bottom: 1px solid var(--rule);
+      line-height: 1.25;
       text-decoration: none;
     }
     & b {
-      font-size: 1.1875rem;
+      font-size: 1.125rem;
       font-weight: 700;
       text-decoration: underline;
       text-decoration-thickness: 1.5px;
       text-underline-offset: 0.18em;
       text-decoration-color: var(--brick);
-    }
-    & span {
-      text-align: right;
     }
   }
   & .nest {
@@ -1570,21 +1716,8 @@
     & .flat-hit {
       fill: transparent;
     }
-    & :is(a.flat, .flat[data-tap]) {
+    & .flat[data-tap] {
       cursor: pointer;
-    }
-    & .flat-ring {
-      display: none;
-      fill: none;
-      stroke: var(--ink);
-      stroke-width: 5px;
-      pointer-events: none;
-    }
-    & a.flat:focus-visible {
-      outline: none;
-      & .flat-ring {
-        display: inline;
-      }
     }
     & .flat-body {
       fill: var(--white);
@@ -1699,15 +1832,15 @@
 
   /* ---------- Finder ---------- */
   & .finder {
-    padding-block: 64px 72px;
+    padding-block: 44px 52px;
   }
   & .finder-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 40px;
+    gap: 26px;
   }
   & .find {
-    margin-top: 24px;
+    margin-top: 18px;
     & label {
       display: block;
       margin-bottom: 6px;
@@ -1755,7 +1888,7 @@
     opacity: 1;
   }
   & .finder-by {
-    margin-top: 30px;
+    margin-top: 22px;
   }
   & .finder-names {
     display: flex;
@@ -2083,14 +2216,65 @@
     margin-top: 16px;
   }
   & .foil-head {
-    margin: 48px 0 12px;
+    margin: 40px 0 12px;
     font-size: 1.75rem;
     font-weight: 800;
     letter-spacing: -0.02em;
   }
+  /* Three sizes to open on a phone, three columns on a wide screen. */
+  & .foil-kind {
+    border-top: 1.5px solid var(--white);
+    & h4 {
+      font-size: 1.1875rem;
+      font-weight: 700;
+    }
+    & h4 > span {
+      display: none;
+    }
+    & h4 button {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-height: 54px;
+      font-weight: 700;
+      text-align: left;
+      & span {
+        margin-left: auto;
+        font-size: 1rem;
+        font-weight: 500;
+      }
+      &::after {
+        content: "";
+        width: 9px;
+        height: 9px;
+        margin: -5px 5px 0 14px;
+        border: solid currentColor;
+        border-width: 0 2.5px 2.5px 0;
+        transform: rotate(45deg);
+      }
+      &[aria-expanded="true"]::after {
+        margin-top: 5px;
+        transform: rotate(225deg);
+      }
+    }
+    & .rows {
+      border-top: 1px solid var(--rule);
+    }
+    &:last-child {
+      border-bottom: 1.5px solid var(--white);
+    }
+  }
+  @media (max-width: 999px) {
+    & .foil-kind:not([data-open]) .rows {
+      display: none;
+    }
+    & .foil-kind[data-open] .rows .row:last-child {
+      border-bottom: 0;
+    }
+  }
   & .dishers {
     padding-block: 56px;
-    background: var(--slate);
+    background: var(--white);
   }
   & .dishers-head p {
     margin-top: 12px;
@@ -2108,12 +2292,17 @@
       justify-items: center;
       text-align: center;
     }
-    & svg {
-      width: min(76%, 150px);
-      overflow: visible;
-    }
   }
   /* The bowls stand on the ruler. */
+  & .disher-photo {
+    align-self: end;
+    margin-bottom: 2px;
+    & img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
   & .disher-tag {
     display: grid;
     width: 100%;
@@ -2135,37 +2324,6 @@
       text-decoration: underline;
       text-underline-offset: 0.2em;
     }
-  }
-  & .disher-steel {
-    fill: #aab5be;
-    stroke: var(--ink);
-    stroke-width: 1.1;
-  }
-  & .disher-grip {
-    stroke: var(--ink);
-    stroke-width: 1.3;
-  }
-  & .disher-lever {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 2.2;
-    stroke-linecap: round;
-  }
-  & .disher-bowl {
-    fill: #c4ced6;
-    stroke: var(--ink);
-    stroke-width: 1.3;
-  }
-  & .disher-lip {
-    stroke: var(--ink);
-    stroke-width: 2.6;
-    stroke-linecap: round;
-  }
-  & .disher-shine {
-    fill: none;
-    stroke: var(--white);
-    stroke-width: 2.4;
-    stroke-linecap: round;
   }
 
   /* ---------- Items ---------- */
@@ -2405,7 +2563,7 @@
       stroke: var(--ink);
       stroke-width: 1.4px;
     }
-    & :is(.art-line, .art-ghost, .glass-line) {
+    & :is(.art-line, .art-ghost) {
       fill: none;
       stroke: var(--ink);
       stroke-width: 0.9px;
@@ -2418,12 +2576,6 @@
     }
     & .art-rule {
       fill: var(--amber);
-    }
-    & .glass-body {
-      stroke-width: 1.4px;
-    }
-    & .glass-handle {
-      stroke-width: 4px;
     }
     & .family .cup-body {
       stroke-width: 1.4px;
@@ -2450,6 +2602,34 @@
       font-size: 0.875rem;
       line-height: 1.3;
       color: var(--ink-2);
+    }
+  }
+  & .group-glasses {
+    display: flex;
+    align-items: flex-end;
+    width: fit-content;
+    background: linear-gradient(var(--amber), var(--amber)) 0 100% / 100% 26px no-repeat;
+    & li {
+      display: grid;
+      justify-items: center;
+      min-width: 58px;
+    }
+    & span {
+      display: block;
+      width: calc(14px * var(--wide));
+      height: calc(14px * var(--tall));
+      margin-inline: 8px;
+    }
+    & img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    & b {
+      height: 26px;
+      font-size: 0.8125rem;
+      line-height: 26px;
+      font-weight: 750;
     }
   }
   & :is(.items-more, .items-held) {
@@ -2580,97 +2760,80 @@
     }
   }
   @media (max-width: 699px) {
-    & .lineup-rims {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px 0;
-      padding: 0;
-      background: none;
-      & svg {
-        width: calc(var(--rim) * 0.72px);
-        margin-inline: auto;
+    & :is(.lineup, .chart-bar) {
+      display: none;
+    }
+    & .chart-head {
+      gap: 10px;
+      padding-block: 24px 14px;
+      & h1 {
+        font-size: clamp(2.2rem, 10.6vw, 3.2rem);
       }
-      & span {
-        background: var(--amber);
+      & .chart-from {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 450;
       }
     }
-    & .lineup-rims [aria-pressed="true"] span {
+    /* Said once, under the codes. */
+    & .chart-head .chart-how {
+      display: none;
+    }
+    /* The sizes stay at the top of the screen while the codes under them change. */
+    & .chart-pick {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      padding: 8px var(--pad);
+      background: var(--white);
+      box-shadow: 0 1.5px 0 var(--ink);
+    }
+    & .chart-pick-row {
+      display: flex;
+      & button {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 50px;
+        border: 1.5px solid var(--ink);
+        border-left-width: 0;
+        font-size: 1.1875rem;
+        font-weight: 700;
+        &:first-child {
+          border-left-width: 1.5px;
+          border-radius: 3px 0 0 3px;
+        }
+      }
+      & .chart-pick-other {
+        flex: 1.35 1 0;
+        border-radius: 0 3px 3px 0;
+        font-size: 1rem;
+      }
+    }
+    & .chart-pick button[aria-pressed="true"] {
       background: var(--ink);
       color: var(--white);
     }
-    & .chart-bar {
-      display: none;
-    }
-    /* Over the outline, clear of it, as on a wider screen. */
-    & .lineup-rims button:has(small) {
-      display: flex;
-      flex-direction: column;
-      & small {
-        order: -1;
-        margin-bottom: 7px;
-        font-size: 0.8125rem;
-        line-height: 1.15;
-        font-weight: 600;
-        text-align: center;
-      }
-      & span {
-        width: 100%;
-      }
-    }
-    & .lineup-more {
-      padding: 6px var(--pad) 0;
-      & .lineup-open {
-        display: flex;
-        align-items: center;
-        gap: 10px;
+    & .chart-pick-more:not([hidden]) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin-top: 8px;
+      & button {
         min-height: 48px;
-        padding: 0;
-        border: 0;
-        font-weight: 700;
-        color: var(--brick);
-        text-decoration: underline;
-        text-underline-offset: 0.2em;
-        &::after {
-          content: "";
-          width: 8px;
-          height: 8px;
-          margin-top: -5px;
-          border: solid currentColor;
-          border-width: 0 2.5px 2.5px 0;
-          transform: rotate(45deg);
-        }
-        &[aria-expanded="true"]::after {
-          margin-top: 5px;
-          transform: rotate(225deg);
-        }
-      }
-      /* The same boxes as every other picker on the site. */
-      & > div:not([hidden]) {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        margin: 4px 0 10px;
-      }
-      & > div button {
-        min-height: 48px;
-        padding: 0 10px;
+        padding: 0 12px;
         border: 1.5px solid var(--ink);
         text-align: left;
         font-weight: 600;
       }
-      & > div button:nth-child(even) {
+      & button:nth-child(even) {
         border-left: 0;
       }
-      & > div button:nth-child(n + 3) {
+      & button:nth-child(n + 3) {
         border-top: 0;
-      }
-      & [aria-pressed="true"] {
-        background: var(--ink);
-        color: var(--white);
       }
     }
   }
   @media (min-width: 700px) {
-    & :is(.lineup-more, .chart-print) {
+    & :is(.chart-pick, .chart-print) {
       display: none;
     }
     /* Over the outline, where the smallest lid leaves room, so every lid still stands on the bar. */
@@ -2776,6 +2939,9 @@
   }
   & .chart-rims {
     padding-top: 34px;
+    @media screen and (max-width: 699px) {
+      padding-top: 14px;
+    }
   }
   /* The page stops links 76px short of the top. A phone has no bar here, and a wide screen's is 46. */
   & :is(.chart-rim, .chart-set) {
@@ -3053,13 +3219,6 @@
     & .stops input:not(:checked) + span:hover {
       background: rgb(43 15 8 / 0.08);
     }
-    & .shelf button[aria-checked="false"]:hover .glass-body {
-      fill: var(--slate-2);
-    }
-    & a.flat:hover .flat-ring {
-      display: inline;
-      stroke-width: 3px;
-    }
     & .flat:hover .flat-body {
       stroke-width: 3px;
     }
@@ -3070,12 +3229,6 @@
     }
   }
 
-  /* Two lines, not three, so the answer keeps its place. */
-  @media (max-width: 374px) {
-    & .bench-say p {
-      font-size: 1rem;
-    }
-  }
   @media (max-width: 359px) {
     & #boxes .measure-list {
       --size-col: 94px;
@@ -3093,17 +3246,6 @@
     }
     & .cup-mark .cup-in {
       --in: 8px;
-    }
-    & .plan .lid-text {
-      font-size: 7.8px;
-      letter-spacing: 0;
-    }
-    & .beam-scale[data-tall] .beam-number {
-      font-size: 6.8px;
-    }
-    /* Too small to read at this width. The code is in the lid's row. */
-    & .lid-code {
-      display: none;
     }
     --mm: calc(100vw / 208);
     --lead: 12px;
@@ -3135,17 +3277,21 @@
     & .finder-all {
       display: none;
     }
-    & .bench-say {
-      display: block;
-    }
-    & .plan {
-      grid-row: auto;
-    }
     & .dishers-row {
       grid-template-columns: repeat(6, 1fr);
     }
-    & .beam-scale {
+    & .beam-in {
       margin-left: 0;
+    }
+    & .bench {
+      --mm: inherit;
+      --left: 0px;
+    }
+    & .bench-say .bench-who {
+      margin-top: 16px;
+    }
+    & .bench-say .bench-who + p {
+      margin-top: 6px;
     }
     & .group-head {
       grid-template-columns: minmax(0, 1fr) auto;
@@ -3194,17 +3340,20 @@
         display: inline;
       }
     }
-    /* The arrows and the button hold still while the glass between them changes. */
     & .glass-pick {
-      grid-template-columns: auto 1fr;
-      column-gap: 28px;
+      max-width: 640px;
+      grid-template-columns: 48px 1fr 48px;
       & .button {
-        grid-column: 2;
-        justify-self: start;
+        justify-self: center;
+        min-width: 300px;
       }
     }
-    & .glass-name {
-      min-height: 4.4em;
+    & .corner-links {
+      grid-template-columns: repeat(5, auto);
+      column-gap: 28px;
+      & li:last-child {
+        grid-column: auto;
+      }
     }
     & .hours dl > div {
       padding-top: 18px;
@@ -3213,15 +3362,11 @@
 
   /* A tall drawing stands beside its list, and stays short enough to see whole. */
   @media (min-width: 700px) and (max-width: 999px) {
-    & .corner-grid,
     & .measure-grid {
       grid-template-columns: 303px minmax(0, 1fr);
       grid-template-rows: auto 1fr;
       gap: 20px 40px;
       align-items: start;
-    }
-    & .corner-grid {
-      grid-template-columns: minmax(0, 1fr) 303px;
     }
     & .measure-grid :is(.nest-fig, .boards) {
       position: sticky;
@@ -3313,6 +3458,7 @@
       white-space: pre;
     }
     & .bench-top {
+      display: grid;
       grid-template-columns: calc(var(--mm) * 121) 1fr;
       gap: 56px;
       padding-top: 22px;
@@ -3388,8 +3534,8 @@
       }
     }
     & .glasses {
-      --g: 1.5px;
-      padding-top: 88px;
+      --inch: 34px;
+      padding-top: 80px;
     }
     & .glasses-say {
       display: grid;
@@ -3402,37 +3548,40 @@
         grid-template-columns: 1.4fr 1fr 1fr auto;
       }
     }
+    & .noon-short {
+      padding-block: 60px;
+    }
     & .glass-pick {
-      grid-template-columns: auto auto 1fr auto;
-      padding-block: 26px 88px;
-      gap: 28px;
-      & .button {
-        grid-column: auto;
-      }
-    }
-    & .glass-step {
-      grid-row: auto;
-      align-self: center;
-    }
-    & .glass-size {
-      min-width: 3.4em;
-    }
-    & .glass-size {
-      font-size: 3.25rem;
+      padding-block: 24px 72px;
     }
     & .corner {
-      padding-block: 88px;
+      padding-block: 60px;
     }
-    & .corner-grid {
-      grid-template-columns: 6fr 5fr;
-      gap: 96px;
-      align-items: center;
+    & .corner-links {
+      margin-top: 26px;
+      & b {
+        font-size: 1.25rem;
+      }
     }
-    & .corner-links a {
-      padding-block: 16px;
+    & .foil {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 48px;
     }
-    & .corner-links b {
-      font-size: 1.375rem;
+    & .foil-kind {
+      --size-col: 108px;
+      &:last-child {
+        border-bottom: 0;
+      }
+      & h4 {
+        padding: 12px 0 10px;
+        & button {
+          display: none;
+        }
+        & > span {
+          display: inline;
+        }
+      }
     }
     & .finder {
       padding-block: 88px 104px;
@@ -3729,7 +3878,7 @@
       outline: none !important;
       box-shadow: none !important;
     }
-    & :is(.top, .jump, .lineup, .foot-rule, .foot-where, .chart-close, .chart-head p:not(.chart-from), .chart-head .button, .chart-print, .entry-ask, .pack, .chart-end, .chart-named-head p, .chart-rim h3, .chart-dial p small) {
+    & :is(.top, .jump, .lineup, .chart-pick, .foot-marks, .foot-rule, .foot-where, .chart-close, .chart-head p:not(.chart-from), .chart-head .button, .chart-print, .entry-ask, .pack, .chart-end, .chart-named-head p, .chart-rim h3, .chart-dial p small) {
       display: none;
     }
     & .chart {

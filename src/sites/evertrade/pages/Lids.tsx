@@ -66,6 +66,15 @@ const MORE: [id: string, name: string][] = [...BY_NAME.map((set) => [set.id, set
 
 const PARTS = [...RIMS.map((rim) => `set-${rim.mm}`), ...MORE.map(([id]) => `set-${id}`)];
 const show = (id: string) => document.getElementById(id === "all" ? PARTS[0]! : `set-${id}`)?.scrollIntoView();
+/** On a phone the part picked takes the place of the last one, so the page moves only when its first lines would be out of sight. */
+function bring(id: string) {
+  const bar = document.querySelector(".chart-pick");
+  const part = document.getElementById(id === "all" ? PARTS[0]! : `set-${id}`);
+  if (!part || !bar?.getClientRects().length) return show(id);
+  const top = part.getBoundingClientRect().top;
+  const under = bar.getBoundingClientRect().bottom;
+  if (top < under - 1 || top > window.innerHeight * 0.6) window.scrollBy({ top: top - under - 12, behavior: "instant" });
+}
 
 export function Lids() {
   const [params, setParams] = useSearchParams();
@@ -76,23 +85,25 @@ export function Lids() {
   const { key } = useLocation();
   const cameBack = useNavigationType() === "POP" && key !== "default";
   useEffect(() => {
-    if (wanted && !cameBack) show(wanted);
+    if (wanted && !cameBack) bring(wanted);
     // Only on arrival: picking a part here scrolls by itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /** Goes to the part picked. A phone shows only that part. Each one is a step Back can return from. */
   function pick(id: string) {
-    if (id === set) return show(id);
+    setOthers(false);
+    if (id === set) return bring(id);
     goTo.current = id;
     setParams({ set: id }, { preventScrollReset: true });
   }
-  // A phone keeps the parts with no rim size behind one button, so the first codes come right under the picture.
-  const [others, setOthers] = useState(set === "all" || MORE.some(([id]) => id === set));
+  // A phone keeps the parts with no rim size behind one button beside the rims.
+  const [others, setOthers] = useState(false);
+  const other = set === "all" ? "Whole chart" : MORE.find(([id]) => id === set)?.[1];
   const goTo = useRef("");
   // Scrolls once the picked part is on the page.
   useLayoutEffect(() => {
-    if (goTo.current) show(goTo.current);
+    if (goTo.current) bring(goTo.current);
     goTo.current = "";
   }, [set]);
   const away = (...ids: string[]) => (set === "all" || ids.includes(set) ? undefined : "");
@@ -118,11 +129,34 @@ export function Lids() {
         <h1>Cup and lid chart</h1>
         <div>
           <p className="chart-from">From {SOURCE}</p>
-          <p>Every pair here is one that list gives. Where it isn't clear, the chart says to ask.</p>
+          <p className="chart-how">Every pair here is one that list gives. Where it isn't clear, the chart says to ask.</p>
           {print}
         </div>
       </div>
 
+      {/* On a phone the sizes stay at the top while the codes under them change. */}
+      <nav className="chart-pick" aria-label="Rim size, mm">
+        <div className="chart-pick-row">
+          {RIMS.map((r) => (
+            <button key={r.mm} type="button" aria-pressed={set === String(r.mm)} aria-label={`${r.mm} millimeter rim`} onClick={() => pick(String(r.mm))}>
+              {r.mm}
+            </button>
+          ))}
+          <button type="button" className="chart-pick-other" aria-pressed={other !== undefined} aria-expanded={others} aria-controls="other-cups" onClick={() => setOthers(!others)}>
+            Other
+          </button>
+        </div>
+        <div id="other-cups" className="chart-pick-more" hidden={!others}>
+          {MORE.map(([id, name]) => (
+            <button key={id} type="button" aria-pressed={set === id} onClick={() => pick(id)}>
+              {name}
+            </button>
+          ))}
+          <button type="button" aria-pressed={set === "all"} onClick={() => pick("all")}>
+            Whole chart
+          </button>
+        </div>
+      </nav>
       <nav className="lineup" aria-label="Cups by rim size">
         <div className="wide lineup-rims" ref={rims}>
           {RIMS.map((r) => (
@@ -136,21 +170,6 @@ export function Lids() {
               <span>{r.mm}</span>
             </button>
           ))}
-        </div>
-        <div className="lineup-more">
-          <button type="button" className="lineup-open" aria-expanded={others} aria-controls="other-cups" onClick={() => setOthers(!others)}>
-            Other cups and the whole chart
-          </button>
-          <div id="other-cups" hidden={!others}>
-            {MORE.map(([id, name]) => (
-              <button key={id} type="button" aria-pressed={set === id} onClick={() => pick(id)}>
-                {name}
-              </button>
-            ))}
-            <button type="button" aria-pressed={set === "all"} onClick={() => pick("all")}>
-              Whole chart
-            </button>
-          </div>
         </div>
       </nav>
       <nav className="jump chart-bar" aria-label="Parts of this chart" data-past={past ? "" : undefined}>
