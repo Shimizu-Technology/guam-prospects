@@ -1530,16 +1530,20 @@ function listTurnedDown(typed: string, shown: readonly GoodsId[]): boolean {
   const no = LAST_NO.test(text) ? LAST_NO : goodsIn(text).some((word) => !linesOf(word).some((id) => shown.includes(id))) ? FINE : undefined;
   if (!no) return false;
   const pieces = cover(mend(tokenize(text)));
-  let [end, count] = [0, 0];
-  for (const { kind, tokens } of pieces) {
+  let end = 0;
+  const things: string[] = [];
+  for (const { kind, text: word, tokens } of pieces) {
     if (kind !== "product" && kind !== "attr" && kind !== "alcohol") continue;
     const between = text.slice(end, tokens[0]!.from);
-    if (!(count ? JOINS : /^\W*(?:(?:hi|hello|hey|hafa adai|ok|okay|so|sorry|actually|please|pls|thanks|the|our|my|all|both|these|those|also|and|for now)\b\W*)*$/).test(between)) return false;
+    if (!(things.length ? JOINS : /^\W*(?:(?:hi|hello|hey|hafa adai|ok|okay|so|sorry|actually|please|pls|thanks|the|our|my|all|both|these|those|also|and|for now)\b\W*)*$/).test(between)) return false;
     end = tokens.at(-1)!.to;
-    if (kind !== "attr") count += 1;
+    if (kind === "attr") continue;
+    // "Miso and rice, rice not needed": the miso is still wanted.
+    if (things.some((other) => sameThing(other, word))) return false;
+    things.push(word);
   }
   const said = text.slice(end);
-  return count > 1 && no.test(said) && !RUN_OUT.test(said) && !ASKS_FOR.test(said.replace(new RegExp(no.source, "gi"), " "));
+  return things.length > 1 && no.test(said) && !RUN_OUT.test(said) && !ASKS_FOR.test(said.replace(new RegExp(no.source, "gi"), " "));
 }
 
 /** What they said when the page asked whether the things after a no are wanted: "tofu and miso", yes or no. */

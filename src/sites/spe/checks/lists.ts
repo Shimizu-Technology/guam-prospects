@@ -28,7 +28,7 @@ export function lists(check: (group: string, what: string, got: string, want: st
     }
     // One of them is named again, or another thing is, so the no is about that.
     for (const query of [`${a} and ${b}, I don't need ${c}`, `${a} and ${b}, no ${c}`]) check("a list still wanted", JSON.stringify(query), lines(query), lines(`${a} and ${b}`));
-    for (const query of [`no ${a}, just ${b}`, `${b}, I don't need ${a}`]) check("a list still wanted", JSON.stringify(query), lines(query), lines(b));
+    for (const query of [`no ${a}, just ${b}`, `${b}, I don't need ${a}`, `${b} and ${a}, ${a} not needed`, `${a} and ${b}, ${a} not needed`]) check("a list still wanted", JSON.stringify(query), lines(query), lines(b));
   }
   check("a list still wanted", "every line is known", String(LISTED.length > 0 && WORDS.every((word) => lines(word) !== "")), "true");
 }
