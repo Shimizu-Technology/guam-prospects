@@ -75,6 +75,7 @@ export function Footer() {
           <a href={CONTACT.mail}>{CONTACT.email}</a>
         </p>
         <ShimizuCredit slug="evertrade" className="foot-credit" />
+        <p className="foot-marks">Brand names, logos and packages belong to their owners.</p>
       </div>
     </footer>
   );

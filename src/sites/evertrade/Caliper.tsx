@@ -1,10 +1,8 @@
-import { useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { cupShape, RIMS, type Cup, type CupKind, type LidKind, type Rim } from "./fit";
-import { useSlide } from "./useSlide";
+import type { CaliperParts } from "./useCaliper";
 
 /** A lid from above, drawn at a radius of 50 around 0,0. Fill and line colors come from CSS. */
-export function LidTop({ kind, label, code }: { kind: LidKind; label?: string; code?: string }) {
-  const id = useId();
+export function LidTop({ kind }: { kind: LidKind }) {
   const flat = kind === "flat" || kind === "nohole";
   const dome = kind === "dome" || kind === "domeclosed";
   return (
@@ -46,8 +44,7 @@ export function LidTop({ kind, label, code }: { kind: LidKind; label?: string; c
           <circle className="lid-deep" r="25.6" />
           {kind === "dome" ? <circle className="lid-hole" r="9.5" /> : <circle className="lid-press" r="2.2" />}
           <path className="lid-shine" d="M-33 -12 A35 35 0 0 1 -12 -33" />
-          {/* Clear of the size written around the crown. */}
-          <path className="lid-shine" transform={label ? "rotate(-48)" : undefined} d="M-20 -8.5 A21.6 21.6 0 0 1 -8.5 -20" />
+          <path className="lid-shine" d="M-20 -8.5 A21.6 21.6 0 0 1 -8.5 -20" />
         </>
       )}
       {kind === "hot" && (
@@ -58,26 +55,6 @@ export function LidTop({ kind, label, code }: { kind: LidKind; label?: string; c
           <ellipse className="lid-hole" cy="-33.2" rx="6" ry="2" />
           <circle className="lid-hole" cx="0" cy="10" r="1.1" />
           <path className="lid-shine" d="M-27.6 -19 A33.4 33.4 0 0 0 -31.8 -10" />
-        </>
-      )}
-      {label && (
-        <>
-          <path id={`${id}t`} d="M-20.5 0 A20.5 20.5 0 0 1 20.5 0" fill="none" />
-          <path id={`${id}b`} d="M-24.6 0 A24.6 24.6 0 0 0 24.6 0" fill="none" />
-          {kind !== "sipper" && label !== " " && (
-            <text className="lid-text">
-              <textPath href={`#${id}t`} startOffset="50%" textAnchor="middle">
-                {label}
-              </textPath>
-            </text>
-          )}
-          {code && (
-            <text className="lid-text lid-code">
-              <textPath href={`#${id}b`} startOffset="50%" textAnchor="middle">
-                {code}
-              </textPath>
-            </text>
-          )}
         </>
       )}
     </g>
@@ -176,149 +153,79 @@ export function CupFamily({ rim }: { rim: Rim }) {
   );
 }
 
+/** A ruler's marks in millimeters, and in eighths of an inch along the bottom where there's room for both. */
 const TICKS = Array.from({ length: 701 }, (_, i) => `M${i} 0V${i % 10 === 0 ? 5.4 : i % 5 === 0 ? 3.8 : 2.4}`).join("");
 const INCHES = Array.from({ length: 221 }, (_, i) => `M${(i * 25.4) / 8} 14V${i % 8 === 0 ? 10.2 : i % 4 === 0 ? 11.4 : 12.4}`).join("");
 /** The phone's ruler is half again as tall, with every other ten marked, so a thumb can hold it. */
 const TICKS_TALL = Array.from({ length: 401 }, (_, i) => `M${i} 0V${i % 10 === 0 ? 7.4 : i % 5 === 0 ? 5 : 3.2}`).join("");
 const TENS = Array.from({ length: 70 }, (_, i) => (i + 1) * 10);
+/** How far the slide reaches left of the jaw's edge and right of it, in millimeters. */
+export const SLIDE = { tall: [43, 14], flat: [32, 11] } as const;
 
-export function Beam({ mm, live, onMove, onDrop, onCancel }: { mm: number; live: number | null; onMove: (mm: number) => void; onDrop: () => void; onCancel: () => void }) {
-  const at = live ?? mm;
-  const box = useRef<HTMLDivElement>(null);
-  /** Where the screen cuts the ruler off, in millimeters. */
-  const [cut, setCut] = useState(0);
-  useLayoutEffect(() => {
-    const el = box.current!;
-    const measure = () => {
-      const scale = [...el.children].map((svg) => svg.getBoundingClientRect()).find((r) => r.width > 0);
-      if (scale) setCut(((document.documentElement.clientWidth - scale.left) / scale.width) * 707 - 7);
-    };
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
-  /** A number shows only whole: clear of the slide (from its left end to its right) and of the screen's edge. */
-  const whole = (n: number, digit: number, left: number) => {
-    const half = (String(n).length * digit) / 2 + 1.6;
-    return n + half < cut && (n + half < at - left || n - half > at + (digit > 3 ? 13 : 10));
-  };
-  /** The red marks for the other rims, but none under the slide, where only their tops would show. */
-  const stops = (left: number, right: number) => RIMS.filter((r) => r.mm < at - left - 1 || r.mm > at + right + 1);
-  function read(e: PointerEvent) {
-    const scale = [...box.current!.children].map((svg) => svg.getBoundingClientRect()).find((r) => r.width > 0)!;
-    return ((e.clientX - scale.left) / scale.width) * 707 - 7;
-  }
-  const onSlide = useRef(false);
-  // The slide keeps its place under the pointer. A tap on the ruler itself goes to the nearest rim.
-  const { take, handlers } = useSlide({
-    read,
-    onMove,
-    onDrop,
-    onCancel,
-    onTap: (to) => {
-      if (onSlide.current || to > 118) return;
-      onMove(to);
-      onDrop();
-    },
-  });
-  const hold = {
-    ...handlers,
-    onPointerDown: (e: PointerEvent) => {
-      onSlide.current = (e.target as Element).closest(".slide") !== null;
-      const to = read(e);
-      if (onSlide.current || to <= 118) take(e, at);
-    },
-  };
-  const reading = `${Math.round(at)} mm`;
+/** The ruler and the slide on it. The slide is a layer of its own, moved by `useCaliper`. */
+export function Beam({ parts, hold }: { parts: CaliperParts; hold: object }) {
   return (
-    <div ref={box} className="beam-box">
-      <svg className="beam-scale" data-tall="" viewBox="-7 0 707 21" aria-hidden="true" {...hold}>
+    <div ref={parts.beam} className="beam-in" aria-hidden="true" {...hold}>
+      <svg className="beam-scale" data-tall="" viewBox="-7 0 707 21">
         <path className="beam-tick" d={TICKS_TALL} />
-        {TENS.filter((n) => n % 20 === 0 && whole(n, 4.1, 42)).map((n) => (
-          <text key={n} x={n} y="15.6" textAnchor="middle" className="beam-number">
+        {TENS.filter((n) => n % 20 === 0).map((n) => (
+          <text key={n} data-n={n} x={n} y="15.6" textAnchor="middle" className="beam-number">
             {n}
           </text>
         ))}
-        {stops(42, 13).map((r) => (
+        {RIMS.map((r) => (
           <path key={r.mm} className="beam-stop" d={`M${r.mm} 0V9`} />
         ))}
-        <g className="slide" style={{ transform: `translateX(${at}px)` }}>
-          <rect className="slide-body" x="-42" y="2" width="55" height="17" rx="2.2" />
-          <rect className="slide-pad" x="0" y="3.8" width="11.2" height="13.4" rx="1.4" />
-          <path className="slide-grip" d="M3.2 6.6V14.4M5.6 6.6V14.4M8 6.6V14.4" />
-          <text className="slide-read" x="-2.4" y="13.7" textAnchor="end">
-            {reading}
-          </text>
-        </g>
       </svg>
-      <svg className="beam-scale" viewBox="-7 0 707 14" aria-hidden="true" {...hold}>
+      <svg className="beam-scale" viewBox="-7 0 707 14">
         <path className="beam-tick" d={TICKS} />
         <path className="beam-tick" d={INCHES} />
-        {TENS.filter((n) => whole(n, 2.3, 31)).map((n) => (
-          <text key={n} x={n} y="9.3" textAnchor="middle" className="beam-number">
+        {TENS.map((n) => (
+          <text key={n} data-n={n} x={n} y="9.3" textAnchor="middle" className="beam-number">
             {n}
           </text>
         ))}
-        {stops(31, 10).map((r) => (
-          <path key={r.mm} className="beam-stop" d={`M${r.mm} 0l-1.3 -0.2h2.6zM${r.mm} 0V6.4`} />
+        {RIMS.map((r) => (
+          <path key={r.mm} className="beam-stop" d={`M${r.mm} 0V6.4`} />
         ))}
-        <g className="slide" style={{ transform: `translateX(${at}px)` }}>
-          <rect className="slide-body" x="-31" y="1.4" width="41" height="11.2" rx="1.6" />
-          <rect className="slide-pad" x="0" y="2.7" width="8.6" height="8.6" rx="1" />
-          <path className="slide-grip" d="M2.4 4.6V9.4M4.3 4.6V9.4M6.2 4.6V9.4" />
-          <text className="slide-read" x="-2" y="9.4" textAnchor="end">
-            {reading}
-          </text>
-        </g>
       </svg>
+      <div ref={parts.slide} className="slide">
+        <span className="slide-body">
+          <b ref={parts.read} />
+          <i />
+        </span>
+      </div>
     </div>
   );
 }
 
-const LARGEST = Math.max(...RIMS.map((r) => r.mm));
-/**
- * The lid held between the jaws, with the other published rims as hairlines from the same corner.
- * `unsure` is a lid the list doesn't confirm for this cup: it's drawn as an outline, not a solid fit.
- */
-export function LidInJaws({ rim, kind, code, stamp, unsure, live, onMove, onDrop, onCancel }: { rim: Rim; kind: LidKind; code: string; stamp: boolean; unsure: boolean; live: number | null; onMove: (mm: number) => void; onDrop: () => void; onCancel: () => void }) {
-  const plan = useRef<SVGSVGElement>(null);
-  function read(e: PointerEvent) {
-    const box = plan.current!.getBoundingClientRect();
-    return ((e.clientX - box.left) / box.width) * 121 - 7;
-  }
-  const { take, handlers } = useSlide({ read, onMove, onDrop, onCancel });
-  const cut = useId();
+/** The lid between the jaws. `unsure` is a lid the list doesn't confirm for this cup: it's drawn as an outline, not a solid fit. */
+export function LidInJaws({ rim, kind, unsure, parts, hold }: { rim: Rim; kind: LidKind; unsure: boolean; parts: CaliperParts; hold: object }) {
+  const noRim = rim.lids.every((lid) => lid.noRim);
   return (
-    <svg ref={plan} className="plan" viewBox="-7 -108 121 108" role="img" aria-label={stamp ? `${unsure ? "Outline of a lid to ask about" : "A lid"} at ${rim.mm} millimeters, between the jaws of a caliper` : `Outline of the lid listed for the ${rim.cups[0]?.size} cup, rim not listed, in a caliper set to the cup's ${rim.mm} millimeter rim`}>
-      {/* The larger rims stop at the tip of the moving jaw, so no line crosses the steel. */}
-      <clipPath id={cut}>
-        <path d={`M0 -108H121V-78H${rim.mm / 2}V0H0Z`} />
-      </clipPath>
-      <g clipPath={`url(#${cut})`}>
-        {RIMS.filter((r) => r.mm > rim.mm).map((r) => (
-          <circle key={r.mm} className="ring" cx={r.mm / 2} cy={-r.mm / 2} r={r.mm / 2} />
-        ))}
-      </g>
-      {/* The outer line is the largest rim there is. */}
-      {rim.mm < LARGEST && (
-        <text className="ring-size" x={LARGEST * 0.87} y={-LARGEST * 0.9}>
-          {LARGEST}
-        </text>
-      )}
-      <g className="held" data-unsure={unsure ? "" : undefined} style={{ transform: `scale(${rim.mm / 100})` }}>
-        <g transform="translate(50 -50)">
-          <LidTop kind={kind} label={stamp ? `${rim.mm} mm` : "rim not listed"} code={code} />
-        </g>
-      </g>
-      <path className="jaw" d="M0 0V-76H-1.6Q-7 -66 -7 -50V0Z" />
-      <path className="jaw-edge" d="M-0.7 0V-76M-4.4 0V-53" />
-      <g className="slide jaw-hold" style={{ transform: `translateX(${live ?? rim.mm}px)` }} onPointerDown={(e) => take(e, live ?? rim.mm)} {...handlers}>
-        <rect className="jaw-hit" x="-9" y="-80" width="19.5" height="80" />
-        <path className="jaw" d="M0 0V-76H1.6Q7 -66 7 -50V0Z" />
-        <path className="jaw-edge" d="M0.7 0V-76" />
-        <path className="jaw-grip" d="M2.6 -40H5.6M2.6 -36H5.6M2.6 -32H5.6M2.6 -28H5.6M2.6 -24H5.6" />
-      </g>
-    </svg>
+    <div
+      ref={parts.plan}
+      className="plan"
+      role="img"
+      aria-label={noRim ? `Outline of the lid listed for the ${rim.cups[0]?.size} cup, rim not listed, in a caliper set to the cup's ${rim.mm} millimeter rim` : `${unsure ? "Outline of a lid to ask about" : "A lid"} at ${rim.mm} millimeters, between the jaws of a caliper`}
+      {...hold}
+    >
+      <div ref={parts.lid} className="held" data-unsure={unsure ? "" : undefined}>
+        <svg viewBox="-50 -50 100 100" aria-hidden="true">
+          <LidTop kind={kind} />
+        </svg>
+      </div>
+      <svg className="jaw-fixed" viewBox="-7 -76 7 76" aria-hidden="true">
+        <path className="jaw" d="M0 0V-76H-1.6Q-7 -66 -7 -50V0Z" />
+        <path className="jaw-edge" d="M-0.35 0V-76M-4.4 0V-53" />
+      </svg>
+      <div ref={parts.jaw} className="jaw-moves">
+        <svg viewBox="0 -76 7 76" aria-hidden="true">
+          <path className="jaw" d="M0 0V-76H1.6Q7 -66 7 -50V0Z" />
+          <path className="jaw-edge" d="M0.35 0V-76" />
+          <path className="jaw-grip" d="M2.4 -44H5.6M2.4 -39.5H5.6M2.4 -35H5.6M2.4 -30.5H5.6M2.4 -26H5.6" />
+        </svg>
+      </div>
+    </div>
   );
 }

@@ -130,15 +130,20 @@ const DEPTHS = [
   { text: "6″", inches: 6 },
 ];
 
-/** Full, half, then the odd shapes, shallow to deep. */
-const FOIL = [235, 89, 91, 95, 86, 87, 90, 92, 94, 85, 88];
+/** Aluminum pans by size, shallow to deep. */
+const FOIL: [id: string, name: string, items: number[]][] = [
+  ["full", "Full size", [235, 89, 91, 95]],
+  ["half", "Half size", [86, 87, 90, 92]],
+  ["other", "Other sizes", [94, 85, 88]],
+];
 
 function Pans() {
   const ask = useAsk();
   const steam = item(406);
   const code = (label: string) => steam.codes!.find(([l]) => l === label)?.[1];
   const about = (label: string, found: string) => ask(variantOf(steam, label, found));
-  const foil = FOIL.map(item);
+  // A phone opens one size at a time. A wide screen has room for all of them.
+  const [foil, setFoil] = useState<string | null>(null);
   const share = (f: (typeof FRACTIONS)[number]) => (
     <>
       <svg viewBox="-1 -1 106 66" aria-hidden="true">
@@ -236,11 +241,23 @@ function Pans() {
           A dash means that size isn't on Evertrade's list.
         </p>
         <h3 className="foil-head" id="foil">Aluminum pans</h3>
-        <ul className="rows two">
-          {foil.map((p) => (
-            <ItemRow key={p.id} one={p} size={p.size ?? "Oval"} name={p.size ? p.title.replace(/^Aluminum (pan, (full|half), |pan |rectangle )/, "").replace(", full", "").replace(/^./, (c) => c.toUpperCase()) : "Pan"} />
+        <div className="foil">
+          {FOIL.map(([id, name, ids]) => (
+            <div key={id} className="foil-kind" data-open={foil === id ? "" : undefined}>
+              <h4>
+                <button type="button" aria-expanded={foil === id} aria-controls={`foil-${id}`} onClick={() => setFoil(foil === id ? null : id)}>
+                  {name} <span>{ids.length} codes</span>
+                </button>
+                <span>{name}</span>
+              </h4>
+              <ul className="rows" id={`foil-${id}`}>
+                {ids.map(item).map((p) => (
+                  <ItemRow key={p.id} one={p} size={p.size ?? "Oval"} name={p.size ? p.title.replace(/^Aluminum (pan, (full|half), |pan |rectangle )/, "").replace(", full", "").replace(/^./, (c) => c.toUpperCase()) : "Pan"} />
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </div>
       </div>
     </section>
   );
