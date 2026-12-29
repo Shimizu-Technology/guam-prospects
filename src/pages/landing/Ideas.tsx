@@ -15,12 +15,12 @@ export function Ideas({ pieces }: { pieces: readonly Piece[] }) {
               <div>
                 <h3>{p.label}</h3>
                 <p>{p.idea}</p>
-                <a className="cs-link" href={p.href} data-open={`idea-${p.id}`}>
+                <a className="cs-link" href={p.href} target="_blank" rel="noopener" data-open={`idea-${p.id}`}>
                   Open {p.label} and {p.hint}
                 </a>
               </div>
               {p.shot ? (
-                <a className="cs-phone" href={p.href} data-open={`idea-${p.id}`} tabIndex={-1} aria-hidden="true">
+                <a className="cs-phone" href={p.href} target="_blank" rel="noopener" data-open={`idea-${p.id}`} tabIndex={-1} aria-hidden="true">
                   <NearImage
                     src={`/showcase/${p.id}-phone-400.webp`}
                     srcSet={`/showcase/${p.id}-phone-240.webp 240w, /showcase/${p.id}-phone-400.webp 400w`}

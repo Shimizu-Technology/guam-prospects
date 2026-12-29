@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
+import { warmPhotos } from "../../kit/warmPhotos";
 import "./theme.css";
 import { ContactPage } from "./ContactPage";
 import { HomePage } from "./HomePage";
@@ -7,6 +8,8 @@ import { LinesPage } from "./LinesPage";
 import { NotFoundPage } from "./NotFoundPage";
 import { SiteChrome } from "./SiteChrome";
 import { type AskDraft } from "./ask";
+import { PUBLISHED_ITEMS } from "./data";
+import { showsAt } from "./sizes";
 
 const TITLES: Record<string, string | undefined> = {
   "": undefined,
@@ -19,6 +22,8 @@ export default function PacificGrocersSite() {
   const [ask, setAsk] = useState<AskDraft | null>(null);
   const { pathname } = useLocation();
   const sub = pathname.replace(/^\/pacific-grocers\/?/, "").replace(/\/+$/, "");
+  // The brand pages' packages are on the phone before anyone opens one.
+  useEffect(() => warmPhotos("pacific-grocers", PUBLISHED_ITEMS.map((item) => ({ name: `solo-${item.id}`, sizes: showsAt(item.id) }))), []);
   const title = sub in TITLES ? TITLES[sub] : "Page not found";
 
   return (

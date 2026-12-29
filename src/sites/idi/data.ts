@@ -131,3 +131,6 @@ export const BREADS: Bread[] = catalog.items.map((item) => ({
 export const brandName = (b: Bread) => b.brand.replace(/ Bakery$/, "");
 
 export const BREAD_GROUPS = [...new Set(BREADS.map((b) => b.group))];
+
+/** Screens that get the upright picture of a sheet. */
+export const TALL = "(max-width: 699px), (max-width: 1100px) and (orientation: portrait)";

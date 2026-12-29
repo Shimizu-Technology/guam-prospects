@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
@@ -14,13 +15,34 @@ const PRIVATE_ASSETS_DIR = path.resolve(__dirname, "assets-private");
 const VIRTUAL_ID = "virtual:private-assets";
 const RESOLVED_VIRTUAL_ID = "\0" + VIRTUAL_ID;
 
-function readPrivateImages(): Record<string, unknown> {
-  const images: Record<string, unknown> = {};
+interface PrivateRecord {
+  widths: number[];
+  formats: string[];
+  v?: string;
+}
+
+/**
+ * Each picture's record from `images.json`, with `v`: a short fingerprint of its files. It goes in
+ * the address, so a phone keeps the picture for good and still gets a new one when it changes.
+ */
+function readPrivateImages(): Record<string, Record<string, PrivateRecord>> {
+  const images: Record<string, Record<string, PrivateRecord>> = {};
   for (const slug of Object.keys(scanPrivateAssets())) {
     const manifestPath = path.join(PRIVATE_ASSETS_DIR, slug, "images.json");
     if (!fs.existsSync(manifestPath)) continue;
     try {
-      images[slug] = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+      const records = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as Record<string, PrivateRecord>;
+      for (const [name, record] of Object.entries(records)) {
+        const hash = createHash("sha256");
+        for (const fmt of record.formats ?? []) {
+          for (const w of record.widths ?? []) {
+            const file = path.join(PRIVATE_ASSETS_DIR, slug, `${name}-${w}.${fmt}`);
+            if (fs.existsSync(file)) hash.update(fs.readFileSync(file));
+          }
+        }
+        record.v = hash.digest("hex").slice(0, 8);
+      }
+      images[slug] = records;
     } catch {
       // A broken manifest means "no images": the concept falls back to texture blocks.
     }
@@ -65,18 +87,14 @@ function privateAssetsPlugin(): Plugin {
     },
     load(id) {
       if (id === RESOLVED_VIRTUAL_ID) {
-        const manifest = scanPrivateAssets();
-        return [
-          `export const privateAssets = ${JSON.stringify(manifest)};`,
-          `export const privateImages = ${JSON.stringify(readPrivateImages())};`,
-        ].join("\n");
+        return `export const privateImages = ${JSON.stringify(readPrivateImages())};`;
       }
       return null;
     },
     configureServer(server) {
       server.middlewares.use("/assets-private", (req, res, next) => {
         if (!req.url) return next();
-        const safeRel = path.normalize(decodeURIComponent(req.url)).replace(/^(\.\.(\/|\\|$))+/, "");
+        const safeRel = path.normalize(decodeURIComponent(req.url.split("?")[0] ?? "")).replace(/^(\.\.(\/|\\|$))+/, "");
         const filePath = path.join(PRIVATE_ASSETS_DIR, safeRel);
         if (isExcluded(path.relative(PRIVATE_ASSETS_DIR, filePath).split(path.sep)[0] ?? "")) {
           res.statusCode = 404;
@@ -162,7 +180,7 @@ interface SitePreload {
 function sitePreloadPlugin(): Plugin {
   function collect(bundle: OutputBundle, base: string): Record<string, SitePreload> {
     const sites: Record<string, SitePreload> = {};
-    const images = readPrivateImages() as Record<string, Record<string, { widths: number[]; formats: string[] }>>;
+    const images = readPrivateImages();
     for (const chunk of Object.values(bundle)) {
       if (chunk.type !== "chunk" || !chunk.isDynamicEntry) continue;
       // The site entry can share its chunk with modules its lazy pages import, so match on
@@ -197,7 +215,7 @@ function sitePreloadPlugin(): Plugin {
         return {
           type: `image/${fmt}`,
           srcset: record.widths
-            .map((w) => `/assets-private/${encodeURIComponent(slug)}/${encodeURIComponent(`${name}-${w}.${fmt}`)} ${w}w`)
+            .map((w) => `/assets-private/${encodeURIComponent(slug)}/${encodeURIComponent(`${name}-${w}.${fmt}`)}?v=${record.v} ${w}w`)
             .join(", "),
         };
       };

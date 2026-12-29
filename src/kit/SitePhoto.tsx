@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { type CSSProperties } from "react";
 import { getPrivateImage } from "../lib/privateAssets";
+import { useInPlace } from "./useInPlace";
 
 /** `display: contents` on the picture would otherwise make each source a grid or flex item. */
 const hidden: CSSProperties = { display: "none" };
@@ -31,13 +32,7 @@ export function SitePhoto({
   fallback?: React.ReactNode;
 }) {
   const image = getPrivateImage(slug, name);
-  const src = image?.src;
-  const img = useRef<HTMLImageElement>(null);
-  // WebKit fetches `src` as soon as it's set, before React has put the image in its <picture>,
-  // so it loads the fallback and then the right format. Setting it once in place loads one file.
-  useLayoutEffect(() => {
-    if (src && img.current) img.current.src = src;
-  }, [src]);
+  const img = useInPlace(image?.src);
   if (!image) return <>{fallback}</>;
   const mobile = getPrivateImage(slug, mobileName);
   return (

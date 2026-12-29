@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as Press } from "react";
 import { useGuamNow } from "../../kit/guam-clock";
+import { warmPhotos } from "../../kit/warmPhotos";
 import { useAsk } from "./ask";
 import { askSheet } from "./asks";
-import { AS_OF, dateLine, SHEETS, shorter, type Sheet } from "./data";
+import { AS_OF, dateLine, SHEETS, shorter, TALL, type Sheet } from "./data";
 import { SheetDate, Surface, useStill } from "./parts";
 import { ROOM, type PeelEngine, type Rest } from "./peel/engine";
 import { lightFor } from "./peel/light";
@@ -255,7 +256,6 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   const [peeled, setPeeled] = useState<string | null>(() => bare(sheet.id));
   const [gone, setGone] = useState<string | null>(() => bare(sheet.id));
   const [last, setLast] = useState<Sheet | null>(null);
-  const [touched, setTouched] = useState(false);
   /** No graphics here: the sticker comes off with a tap, and there's nothing to drag. */
   const [flat, setFlat] = useState(false);
   const spot = useRef<HTMLDivElement>(null);
@@ -293,7 +293,6 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
 
   const go = useCallback(
     (next: Sheet) => {
-      setTouched(true);
       setPeeled(null);
       setGone(null);
       const undo = (window.history.state as { peeled?: string } | null)?.peeled !== undefined;
@@ -336,17 +335,19 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   const onLoose = useCallback(
     (keyboard: boolean) => {
       setPeeled(sheet.id);
-      setTouched(true);
       noteStep(sheet.id);
       if (keyboard) requestAnimationFrame(() => spot.current?.querySelector<HTMLElement>(".label button")?.focus());
     },
     [sheet.id],
   );
 
-  // The big stickers are ready before anyone chooses one, but after everything the page opens with.
+  // Every sheet's picture is on the phone before anyone taps its sticker.
+  useEffect(() => warmPhotos("idi", SHEETS.map((s) => ({ name: `${s.art}-wide`, mobileName: `${s.art}-phone`, tall: TALL }))), []);
+
+  // The big stickers and their light are ready before anyone chooses one, but after everything the page opens with.
   useEffect(() => {
     let wait = 0;
-    const fetchAll = () => (wait = window.setTimeout(() => SHEETS.forEach((s) => (new Image().src = STICKERS[s.id])), 600));
+    const fetchAll = () => (wait = window.setTimeout(() => SHEETS.flatMap((s) => [STICKERS[s.id], lightFor(s.art) ?? []].flat()).forEach((src) => (new Image().src = src)), 600));
     if (document.readyState === "complete") fetchAll();
     else window.addEventListener("load", fetchAll);
     return () => {
@@ -354,9 +355,6 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
       window.removeEventListener("load", fetchAll);
     };
   }, []);
-
-  // Once someone is looking through the sheets, have the next picture ready.
-  const next = SHEETS[(SHEETS.indexOf(sheet) + 1) % SHEETS.length];
 
   // On phones it ends the tray's line; on wide screens it's under the card. Only one shows.
   const back = off && !still && gone === sheet.id && (
@@ -427,11 +425,6 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
         {back}
         {still ? <Sticker id={sheet.id} light={lightFor(sheet.art)} className="still-sticker" /> : gone !== sheet.id && <Peel key={round} sheet={sheet} loose={off} onLoose={onLoose} onGone={() => setGone(sheet.id)} onFlat={setFlat} />}
       </div>
-      {touched && next && (
-        <div hidden className="stage-next">
-          <Surface sheet={next} priority />
-        </div>
-      )}
     </section>
   );
 }

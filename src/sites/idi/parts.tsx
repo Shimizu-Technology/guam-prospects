@@ -1,9 +1,10 @@
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { useInPlace } from "../../kit/useInPlace";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { useGuamNow } from "../../kit/guam-clock";
-import { ACCOUNTING, ADDRESS, askNext, COMPANY, dated, HOME, SALES, SLUG, type Sheet } from "./data";
+import { ACCOUNTING, ADDRESS, askNext, COMPANY, dated, HOME, SALES, SLUG, TALL, type Sheet } from "./data";
 import site from "./site.json";
 
 const motion = "(prefers-reduced-motion: reduce)";
@@ -111,9 +112,10 @@ export function SheetDate({ sheet }: { sheet: Sheet }) {
 }
 
 /** One of the seven food pictures. `tall` says which screens get the upright one. `away` hides it and keeps its place, so nothing moves while they type. Without the private files, its flat color stands in. */
-export function Surface({ sheet, wideOnly = false, priority = false, away = false, sizes = "100vw", tall = "(max-width: 699px), (max-width: 1100px) and (orientation: portrait)", onDone }: { sheet: Sheet; wideOnly?: boolean; priority?: boolean; away?: boolean; sizes?: string; tall?: string; onDone?: () => void }) {
+export function Surface({ sheet, wideOnly = false, priority = false, away = false, sizes = "100vw", tall = TALL, onDone }: { sheet: Sheet; wideOnly?: boolean; priority?: boolean; away?: boolean; sizes?: string; tall?: string; onDone?: () => void }) {
   const wide = getPrivateImage(SLUG, `${sheet.art}-wide`);
   const phone = wideOnly ? null : getPrivateImage(SLUG, `${sheet.art}-phone`);
+  const img = useInPlace(wide?.src);
   if (!wide) return null;
   return (
     <picture>
@@ -124,9 +126,9 @@ export function Surface({ sheet, wideOnly = false, priority = false, away = fals
         <source key={s.type} type={s.type} srcSet={s.srcSet} sizes={sizes} />
       ))}
       <img
+        ref={img}
         className="surface"
         data-away={away || undefined}
-        src={wide.src}
         alt={sheet.picture}
         width={wide.width}
         height={wide.height}

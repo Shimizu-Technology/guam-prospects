@@ -18,6 +18,12 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# Every address has the picture's fingerprint in it (?v=), so a phone never has to ask again.
+[[headers]]
+  for = "/assets-private/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 [[redirects]]
   from = "/luen-fung/*"
   to = "/concept.html"
