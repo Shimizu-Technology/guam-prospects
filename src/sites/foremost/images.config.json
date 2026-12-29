@@ -548,20 +548,6 @@
       "height": 418
     }
   },
-  "coke-can": {
-    "file": "coke-guam-can-12oz.jpg",
-    "kind": "photo",
-    "widths": [
-      326
-    ],
-    "quality": 68,
-    "extract": {
-      "left": 245,
-      "top": 272,
-      "width": 326,
-      "height": 641
-    }
-  },
   "brand-coke": {
     "file": "coke-guam-brand-coke.png",
     "kind": "photo",
@@ -761,5 +747,77 @@
       144
     ],
     "quality": 74
+  },
+  "pack-coke": {
+    "file": "round2/coke.png",
+    "kind": "photo",
+    "widths": [
+      200
+    ],
+    "quality": 72
+  },
+  "pack-diet-coke": {
+    "file": "round2/diet-coke.png",
+    "kind": "photo",
+    "widths": [
+      200
+    ],
+    "quality": 72
+  },
+  "pack-sprite": {
+    "file": "round2/sprite.png",
+    "kind": "photo",
+    "widths": [
+      200
+    ],
+    "quality": 72
+  },
+  "pack-fanta-orange": {
+    "file": "round2/fanta-orange.png",
+    "kind": "photo",
+    "widths": [
+      200
+    ],
+    "quality": 72
+  },
+  "pack-fanta-strawberry": {
+    "file": "round2/fanta-strawberry.png",
+    "kind": "photo",
+    "widths": [
+      200
+    ],
+    "quality": 72
+  },
+  "pack-barqs": {
+    "file": "round2/barqs.png",
+    "kind": "photo",
+    "widths": [
+      200
+    ],
+    "quality": 72
+  },
+  "pack-powerade-blast": {
+    "file": "round2/powerade-blast.png",
+    "kind": "photo",
+    "widths": [
+      250
+    ],
+    "quality": 72
+  },
+  "pack-powerade-punch": {
+    "file": "round2/powerade-punch.png",
+    "kind": "photo",
+    "widths": [
+      250
+    ],
+    "quality": 72
+  },
+  "pack-dasani": {
+    "file": "round2/dasani.png",
+    "kind": "photo",
+    "widths": [
+      250
+    ],
+    "quality": 72
   }
 }

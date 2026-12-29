@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Search, X } from "lucide-react";
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
+import { warmPhotos } from "../../../kit/warmPhotos";
 import { Patch, Spot, type SpotShape } from "../art/art";
+import { Drink, Drinks } from "../art/Drinks";
 import { Cutout } from "../art/LazyCutout";
+import { hasPack, PACK_PHOTOS } from "../art/packs";
 import { brandOf, GROUPS, PRODUCTS, type Group, type Product } from "../data";
-import { whole } from "../places";
+import { SLUG, whole } from "../places";
 import { dropWaiting, pickPlace, sendNow, sendSoon, useAsk, useKeep, usePlace } from "../useAsk";
 import { Brand, Named, Office } from "./Rows";
 import { KEEP_GOING, retrySearch, useSearch } from "./search";
@@ -49,6 +52,25 @@ function Names({ items, id }: { items: Product[]; id?: string }) {
   );
 }
 
+/** The cans and bottles as they are, side by side at one scale. */
+function Fridge({ items }: { items: Product[] }) {
+  const ask = useAsk();
+  return (
+    <Drinks>
+      {items.map((p) => (
+        <li key={p.id}>
+          <button type="button" onClick={() => ask(p.id)}>
+            <Drink id={p.id} />
+            <strong>{p.name}</strong>
+            <span className="shelf-pack">{p.pack}</span>
+            <span className="ask">Ask</span>
+          </button>
+        </li>
+      ))}
+    </Drinks>
+  );
+}
+
 /** On a phone the longest lists show five until they're tapped. The search and the list's own filter show all of it. */
 function FirstFive({ id, label, open, children }: { id: string; label: string; open: boolean; children: ReactNode }) {
   const [tapped, setTapped] = useState(false);
@@ -65,8 +87,10 @@ function FirstFive({ id, label, open, children }: { id: string; label: string; o
   );
 }
 
-function Section({ group, items, lead, open = false, children }: { group: Group; items: Product[]; lead?: ReactNode; open?: boolean; children?: ReactNode }) {
+function Section({ group, items, open = false, children }: { group: Group; items: Product[]; open?: boolean; children?: ReactNode }) {
   const packs = items.filter((p) => p.cut);
+  const drinks = items.filter((p) => hasPack(p.id));
+  const rest = drinks.length > 0 ? items.filter((p) => !hasPack(p.id)) : items;
   // The ones with a picture stand first, so the names under them line up.
   const names = group.id === "more" ? [...items.filter(brandOf), ...items.filter((p) => !brandOf(p))] : group.id === "dairy" ? items.filter((p) => !p.cut) : [];
   return (
@@ -83,7 +107,7 @@ function Section({ group, items, lead, open = false, children }: { group: Group;
           </p>
         )}
       </div>
-      {lead}
+      {drinks.length > 0 && <Fridge items={drinks} />}
       {packs.length > 0 &&
         (group.id === "dairy" ? (
           <FirstFive id="shakes" label={`Show all ${packs.length} flavors`} open={open}>
@@ -108,34 +132,13 @@ function Section({ group, items, lead, open = false, children }: { group: Group;
             <Named items={items} id="fountain-names" />
           </FirstFive>
         ) : (
-          <Named items={items} />
+          rest.length > 0 && <Named items={rest} />
         ))}
     </section>
   );
 }
 
-/** The can the company's own site shows opens the packaged drinks. The list below leaves it out, so it's here once. A build without the photo shows its outline. */
-const LEAD = "coke-cans";
-function Lead() {
-  const ask = useAsk();
-  return (
-    <div className="coke-row">
-      <button type="button" onClick={() => ask(LEAD)}>
-        <span className="coke-can">
-          <Spot shape="cheek" />
-          <Cutout name="coke-can" tint="#e81820" alt="" />
-        </span>
-        <span className="coke-say">
-          <strong>{whole("Coca-Cola")} Classic</strong>
-          <span className="shelf-pack">12 oz cans, 24 to a box</span>
-          <span className="ask">Ask</span>
-        </span>
-      </button>
-    </div>
-  );
-}
-
-/** On a small phone the filters are one row that scrolls sideways, and the chosen one is brought into it. */
+/** On a phone the filters are one row that scrolls sideways, and the chosen one is brought into it. */
 function showChosen(row: HTMLElement) {
   const chosen = row.querySelector<HTMLElement>("[aria-pressed='true']");
   if (chosen) row.scrollLeft = chosen.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2;
@@ -145,9 +148,21 @@ const HALVES = [
   { side: "coke", id: "coca-cola", title: "Coca-Cola" },
 ] as const;
 
+type Side = (typeof HALVES)[number]["side"];
+const sideOf = (id: string | null) => HALVES.find((h) => h.id === id)?.side;
+
+/** A phone shows one half at a time, behind two tabs. A wider screen has room for both, one under the other. */
+const PHONE = "(max-width: 639px)";
+const onPhone = (tell: () => void) => {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener("change", tell);
+  return () => query.removeEventListener("change", tell);
+};
+const usePhone = () => useSyncExternalStore(onPhone, () => window.matchMedia(PHONE).matches);
+
 export function ProductsPage() {
   const [params, setParams] = useSearchParams();
-  const { pathname, key: visit, state } = useLocation();
+  const { pathname, hash, key: visit, state } = useLocation();
   const navigate = useNavigate();
   const moved = useNavigationType();
   const keep = useKeep();
@@ -161,9 +176,15 @@ export function ProductsPage() {
   // What they typed, once they've stopped or pressed Enter. Until then nothing says a search failed.
   const [settled, setSettled] = useState(fromUrl.trim());
   const stops = useRef(0);
+  const show = GROUPS.find((g) => g.id === params.get("show"))?.id ?? null;
+  /** The half the address asks for: by a filter, a link to it, or the tab they left open. */
+  const asked = GROUPS.find((g) => g.id === show)?.side ?? sideOf(hash.slice(1)) ?? sideOf(params.get("half"));
+  const phone = usePhone();
+  const [tab, setTab] = useState<Side>(asked ?? "foremost");
   const [seen, setSeen] = useState(visit);
   if (seen !== visit) {
     setSeen(visit);
+    if (asked) setTab(asked);
     // Came from a link or the Back button, not from this page's own controls.
     if (moved === "POP" || !(state as { own?: boolean } | null)?.own) {
       setQ(fromUrl);
@@ -171,7 +192,6 @@ export function ProductsPage() {
     }
   }
   const typed = q.trim();
-  const show = GROUPS.find((g) => g.id === params.get("show"))?.id ?? null;
   /** What they said no to stays out of the whole list, whatever filter they tap, until they clear it. */
   const without = params.get("no") ?? "";
   const { search, failed } = useSearch(typed !== "" || without !== "");
@@ -188,6 +208,9 @@ export function ProductsPage() {
   function change(edit: (next: URLSearchParams) => void) {
     // Read the live address: params can be one render behind when typing or tapping fast.
     const next = new URLSearchParams(window.location.search);
+    // The address loses its #coca-cola here, so the open tab goes on in words.
+    const linked = HALVES.find((h) => `#${h.id}` === window.location.hash);
+    if (phone && linked) next.set("half", linked.id);
     edit(next);
     setParams(next, { replace: true, state: { ...(state as object | null), own: true } });
   }
@@ -207,6 +230,15 @@ export function ProductsPage() {
     if (id) next.set("show", id);
     else next.delete("show");
     setParams(next, { replace: Boolean(show), state: { own: true, stepped: show ? stepped : Boolean(id) }, preventScrollReset: true });
+  }
+  /** The other half, in the same place. The filter belonged to the one they left. */
+  function turn(h: (typeof HALVES)[number]) {
+    if (tab === h.side) return;
+    setTab(h.side);
+    change((next) => {
+      next.delete("show");
+      next.set("half", h.id);
+    });
   }
   // A search still on its way to the address belongs to the page they just left.
   useEffect(() => {
@@ -248,19 +280,25 @@ export function ProductsPage() {
 
   useEffect(() => document.querySelectorAll<HTMLElement>(".chips").forEach(showChosen), [show, typed]);
 
-  // Changing the search or filter from halfway down starts the new list at its top.
-  const last = useRef(`${typed}|${show}`);
+  // The other tab's first pictures are there before it's tapped.
   useEffect(() => {
-    const now = `${typed}|${show}`;
-    if (last.current === now) return;
-    last.current = now;
-    if (window.location.hash) return;
+    if (!phone) return;
+    return warmPhotos(SLUG, tab === "coke" ? PRODUCTS.flatMap((p) => (p.group === "milk" && p.cut ? [{ name: p.cut, sizes: "150px" }] : [])) : PACK_PHOTOS);
+  }, [phone, tab]);
+
+  // Changing the search, the filter or the tab from halfway down starts the new list at its top.
+  const list = `${typed}|${show}|${phone ? tab : ""}`;
+  const last = useRef(list);
+  useEffect(() => {
+    if (last.current === list) return;
+    last.current = list;
+    if (window.location.hash && !phone) return;
     const top = (start.current?.getBoundingClientRect().top ?? 0) + window.scrollY;
     if (window.scrollY > top) window.scrollTo({ top, behavior: "instant" });
-  }, [typed, show]);
+  }, [list, phone]);
 
-  // The bar turns black as its lower edge meets the Coca-Cola half.
-  const [dark, setDark] = useState(false);
+  // The bar turns black as its lower edge meets the Coca-Cola half, or with its tab.
+  const [met, setDark] = useState(false);
   const half = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const look = () => setDark(Boolean(half.current && bar.current && half.current.getBoundingClientRect().top <= bar.current.getBoundingClientRect().bottom));
@@ -273,12 +311,14 @@ export function ProductsPage() {
     };
   }, [typed, show]);
 
+  const dark = phone ? tab === "coke" && !typed : met;
+
   // A company whose every item they said no to has nowhere to jump to.
   const sells = (h: (typeof HALVES)[number]) => !off || PRODUCTS.some((p) => !off.has(p) && GROUPS.some((g) => g.id === p.group && g.side === h.side));
   const halves = HALVES.map((h) => {
     const groups = GROUPS.filter((g) => g.side === h.side);
     return { ...h, groups, shown: groups.filter((g) => (!show || g.id === show) && !(off && PRODUCTS.every((p) => p.group !== g.id || off.has(p)))) };
-  }).filter((h) => h.shown.length > 0 || (show && h.groups.some((g) => g.id === show)));
+  }).filter((h) => (phone ? h.side === tab : h.shown.length > 0 || (show && h.groups.some((g) => g.id === show))));
 
   return (
     <div className="products" data-searching={typed ? "" : undefined}>
@@ -326,15 +366,24 @@ export function ProductsPage() {
               </button>
             )}
           </div>
-          {!typed && (
-            <nav className="jump" aria-label="Jump to">
-              {HALVES.filter(sells).map((h) => (
-                <Link key={h.id} to={keep(`${pathname}${without ? `?no=${encodeURIComponent(without)}` : ""}#${h.id}`)} replace aria-current={(show ? halves[0]?.id === h.id : dark === (h.side === "coke")) ? "true" : undefined}>
-                  {h.title}
-                </Link>
-              ))}
-            </nav>
-          )}
+          {!typed &&
+            (phone ? (
+              <div className="jump" role="group" aria-label="Whose products">
+                {HALVES.map((h) => (
+                  <button key={h.id} type="button" aria-pressed={tab === h.side} onClick={() => turn(h)}>
+                    {h.title}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <nav className="jump" aria-label="Jump to">
+                {HALVES.filter(sells).map((h) => (
+                  <Link key={h.id} to={keep(`${pathname}${without ? `?no=${encodeURIComponent(without)}` : ""}#${h.id}`)} replace aria-current={(show ? halves[0]?.id === h.id : dark === (h.side === "coke")) ? "true" : undefined}>
+                    {h.title}
+                  </Link>
+                ))}
+              </nav>
+            ))}
         </div>
       </div>
       {place && !elsewhere && (
@@ -414,7 +463,7 @@ export function ProductsPage() {
         <div className="none" />
       ) : (
         halves.map((h) => (
-          <div key={h.id} id={h.id} ref={h.side === "coke" ? half : undefined} className={`side side-${h.side}${h.side === "coke" ? " on-dark" : ""}`}>
+          <div key={h.id} id={phone ? undefined : h.id} ref={h.side === "coke" ? half : undefined} className={`side side-${h.side}${h.side === "coke" ? " on-dark" : ""}`}>
             <div className="side-head">
               <h2>{h.title}</h2>
               <div className="chips" role="group" aria-label={`Show only, ${h.title}`}>
@@ -427,7 +476,8 @@ export function ProductsPage() {
                   </button>
                 ))}
               </div>
-              {h.side === "coke" && (
+              {/* A phone keeps the room for the cans, until there's an office to suggest. */}
+              {h.side === "coke" && (place || !phone) && (
                 <p>
                   <Office place={place} side="coke" />
                 </p>
@@ -435,7 +485,7 @@ export function ProductsPage() {
             </div>
             {h.shown.length === 0 && <p className="grp">You said no to these. Clear that above to see them.</p>}
             {h.shown.map((group) => (
-              <Section key={group.id} group={group} items={PRODUCTS.filter((p) => p.group === group.id && p.id !== LEAD && !off?.has(p))} lead={group.id === "packaged" && !(off && PRODUCTS.some((p) => p.id === LEAD && off.has(p))) && <Lead />} open={show === group.id}>
+              <Section key={group.id} group={group} items={PRODUCTS.filter((p) => p.group === group.id && !off?.has(p))} open={show === group.id}>
                 {group.id === "water" && HALVES.every(sells) && (
                   <>
                     Dasani, Smartwater and Topo Chico Sabores are under <Link to={keep(`${pathname}#coca-cola`)}>{whole("Coca-Cola")}</Link>.

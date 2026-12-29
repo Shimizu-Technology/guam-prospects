@@ -145,6 +145,7 @@ function Footer() {
               </Link>
             ))}
           </nav>
+          <p>Brand names, logos and packages belong to their owners.</p>
           <ShimizuCredit slug={SLUG} className="ft-credit" />
         </div>
         {!pathname.endsWith("/chamoorita") && <CowArt className="ft-cow" />}
