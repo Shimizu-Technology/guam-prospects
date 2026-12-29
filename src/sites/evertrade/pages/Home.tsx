@@ -310,7 +310,7 @@ export function Home() {
             {[
               ["bags", "Trash bags", "4 to 55 gallons"],
               ["boxes", "Takeout boxes", "5″ to 9″"],
-              ["pans", "Pans", "Full down to 1/9"],
+              ["pans", "Steam table and foil pans", "Full down to 1/9"],
               ["dishers", "Dishers", "#6 to #30"],
               ["boards", "Cutting boards", "12\u00a0×\u00a018″ to 18\u00a0×\u00a024″"],
             ].map(([to, name, span]) => (
