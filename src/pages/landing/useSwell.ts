@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import { lineOf, type Metrics, type Place } from "./layout";
+import type { Metrics, Place, Row } from "./layout";
 import type { Piece } from "./pieces";
 
 const STEP = 12;
@@ -13,7 +13,7 @@ const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
  * and tilt of the water below it. Everything is worked out from the wave, so with motion turned
  * off the page is the same picture, holding still.
  */
-export function useSwell(root: RefObject<HTMLElement | null>, pieces: readonly Piece[], places: readonly Place[], m: Metrics, width: number) {
+export function useSwell(root: RefObject<HTMLElement | null>, pieces: readonly Piece[], places: readonly Place[], rows: readonly Row[], m: Metrics, width: number) {
   const crest = useRef({ x: 0, y: 0, toX: 0, toY: 0, up: 0, to: 0 });
   const sweep = useRef<number | null>(null);
   const frame = useRef(0);
@@ -26,7 +26,7 @@ export function useSwell(root: RefObject<HTMLElement | null>, pieces: readonly P
       sea: el.querySelector("[data-sea]"),
       foam: el.querySelector("[data-foam]"),
     }));
-    const line = lineOf(m);
+    const { line } = m;
     const reach = Math.max(m.length * 0.3, 90);
     paint.current = () => {
       const box = root.current?.getBoundingClientRect();
@@ -36,7 +36,7 @@ export function useSwell(root: RefObject<HTMLElement | null>, pieces: readonly P
       const height = (x: number, row: number) => {
         let y = Math.sin((x / m.length) * Math.PI * 2 + row * 2.1 + roll) * m.rise + Math.sin((x / m.length) * Math.PI * 3.3 - row * 1.3) * m.rise * 0.35;
         if (c.up > 0.002) {
-          const dy = (row * m.row + line * 0.6 - c.y) / (m.row * 0.75);
+          const dy = (rows[row]!.top + line * 0.6 - c.y) / ((line + m.sea) * 0.75);
           y += c.up * m.lift * Math.exp(-(((x - c.x) / reach) ** 2) - dy * dy);
         }
         if (sweep.current !== null) y += m.lift * 0.9 * Math.exp(-(((x - sweep.current + row * m.length * 0.35) / reach) ** 2));
@@ -45,25 +45,31 @@ export function useSwell(root: RefObject<HTMLElement | null>, pieces: readonly P
       places.forEach((place, i) => {
         const item = items[i];
         if (!item) return;
-        const top = box.top + place.row * m.row;
-        if (top > window.innerHeight + m.row || top + m.row < -m.row) return;
+        const row = rows[place.row]!;
+        const top = box.top + row.top;
+        if (top > window.innerHeight + row.height || top + row.height < -row.height) return;
         let d = "";
         for (let x = 0; ; x = Math.min(place.width, x + STEP)) {
           d += `${x ? "L" : "M"}${x} ${height(place.x + x, place.row).toFixed(1)}`;
           if (x >= place.width) break;
         }
         item.foam?.setAttribute("d", d);
-        item.sea?.setAttribute("d", `${d}V${m.row}H0Z`);
+        item.sea?.setAttribute("d", `${d}V${row.height}H0Z`);
         const mid = place.x + place.width / 2;
         const half = Math.max(20, place.art.width * 0.3);
         const [a, b] = [height(mid - half, place.row), height(mid + half, place.row)];
         const tilt = (Math.atan2(b - a, half * 2) * 180) / Math.PI;
         const sink = pieces[i]!.sink * place.art.height;
-        if (item.art) item.art.style.transform = `translate3d(0,${((a + b) / 2 - place.art.height + sink).toFixed(1)}px,0) rotate(${(tilt * 0.8).toFixed(2)}deg)`;
+        const turn = tilt * 0.8;
+        // However high the crest, the drawing's top corner stays in its place. The water comes up over it instead.
+        const angle = Math.abs((turn * Math.PI) / 180);
+        const corner = place.art.height * Math.cos(angle) + (place.art.width / 2) * Math.sin(angle) - place.art.height;
+        const y = Math.max(corner + 3, (a + b) / 2 - place.art.height + sink);
+        if (item.art) item.art.style.transform = `translate3d(0,${y.toFixed(1)}px,0) rotate(${turn.toFixed(2)}deg)`;
       });
     };
     paint.current();
-  }, [root, pieces, places, m]);
+  }, [root, pieces, places, rows, m]);
 
   const run = useCallback(() => {
     if (frame.current) return;

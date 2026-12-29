@@ -6,6 +6,8 @@
   "ink": "#0F2327",
   "order": 15,
   "sink": 0.09,
-  "hint": "Look around the building",
-  "words": "bananas produce ripening frozen dry goods warehouse yellow doors distributor food wholesaler wholesale"
+  "hint": "look around the building",
+  "names": "PDC, Pay-Less Distribution Center, Pay-Less Markets",
+  "is": "food distributor, wholesaler, supplier for hotels and restaurants, delivers on Guam, ships to Saipan and Micronesia",
+  "words": "produce, fruit, bananas, apples, mangoes, avocados, strawberries, berries, grapes, melons, papaya, pineapple, vegetables, lettuce, tomatoes, onions, potatoes, mushrooms, herbs, edible flowers, eggs, milk, oat milk, cheese, yogurt, beef, steak, brisket, ribs, ground beef, pork, pork belly, chicken, chicken wings, chicken nuggets, turkey, lamb, meat, seafood, shrimp, lobster, crab, oysters, tuna, mahi mahi, tilapia, Filipino fish, hot dogs, frozen vegetables, waffles, rice, bread, bagels, sauces, mayonnaise, mustard, ketchup, Tim Tams, cookies, chips, chocolate, Skittles, M&M’s, Snickers, Hershey’s, candy, gum, ice cream, Baskin-Robbins, Popsicle, coconut water, Prime drinks, sparkling drinks, coffee drinks, juice"
 }

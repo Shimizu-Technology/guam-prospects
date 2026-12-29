@@ -6,6 +6,8 @@
   "ink": "#121214",
   "order": 4,
   "sink": 0.07,
-  "hint": "Pick a patch to find an office",
-  "words": "milk ice cream water coca-cola coke dairy cow drinks distributor saipan"
+  "hint": "pick a patch to find an office",
+  "names": "Foremost Foods, Coca-Cola Beverage Co. (Guam), Coca-Cola Guam, Coke Guam",
+  "is": "drinks distributor, dairy, on Saipan too",
+  "words": "milk, low-fat milk, ice cream, cola, Coca-Cola, Coke, Diet Coke, Coke Zero, Sprite, Fanta, soda, fountain drinks, Barq’s Root Beer, Mello Yello, water, bottled water, Quench, Dasani, Smartwater, Vitaminwater, Powerade, Bodyarmor, sports drinks, Core Power protein shakes, iced coffee, tea, Gold Peak iced tea, Fuze, juice, Minute Maid, orange juice, lemonade, milkshakes, smoothies, CO2, soda machines"
 }

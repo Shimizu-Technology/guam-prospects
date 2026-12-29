@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { showcase } from "virtual:showcase";
 import { Finder, useFound } from "./landing/Finder";
 import { Ideas } from "./landing/Ideas";
+import { EMAIL, PHONE, PHONE_HREF } from "./landing/contact";
 import { toPieces } from "./landing/pieces";
 import { Swell } from "./landing/Swell";
 import { useKeptPlace } from "./landing/useKeptPlace";
@@ -45,8 +46,10 @@ export function ShimizuLanding() {
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState(() => params.get("find") ?? "");
   const pieces = useMemo(() => toPieces(entries), [entries]);
-  const found = useFound(pieces, query);
-  useKeptPlace();
+  const [opening] = useState(query);
+  // Everything stays up until the first answer, unless the page opened on a search. Then nothing does, so it doesn't flash by.
+  const found = useFound(pieces, query) ?? (opening.trim() ? null : pieces);
+  useKeptPlace(found !== null);
   const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -63,7 +66,21 @@ export function ShimizuLanding() {
       else next.delete("find");
       setParams(next, { replace: true, preventScrollReset: true });
     }, 250);
-    return () => window.clearTimeout(wait);
+    // Off to a site before the pause is over.
+    const leave = (e: Event) => {
+      if (e.type === "click" && !(e.target instanceof Element && e.target.closest("a"))) return;
+      const url = new URL(window.location.href);
+      if (query) url.searchParams.set("find", query);
+      else url.searchParams.delete("find");
+      window.history.replaceState(window.history.state, "", url);
+    };
+    document.addEventListener("click", leave, true);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.clearTimeout(wait);
+      document.removeEventListener("click", leave, true);
+      window.removeEventListener("pagehide", leave);
+    };
   }, [query, params, setParams]);
 
   function find(text: string) {
@@ -88,8 +105,8 @@ export function ShimizuLanding() {
             {pieces.length > 0 ? "Every one of these" : "Every site we make"} <em>{pieces.length > 0 ? "is a website." : "starts with the business."}</em>
           </h1>
           <p>
-            Designed and built in Guam by Shimizu Technology. Most are concepts we made as examples, not the
-            businesses’ official sites.
+            Built in Guam by Shimizu Technology. The ones at this address are our own concepts, not the businesses’
+            official sites.
           </p>
         </div>
         {pieces.length > 0 && (
@@ -97,23 +114,30 @@ export function ShimizuLanding() {
             <div ref={top} />
             {pieces.length > 5 && (
               <div className="cs-find-bar">
-                <Finder value={query} onChange={find} total={pieces.length} found={found.length} />
+                <Finder value={query} onChange={find} total={pieces.length} found={found?.length ?? 0} />
               </div>
             )}
-            {found.length > 0 ? (
+            {found === null ? (
+              <div className="cs-wait" />
+            ) : found.length > 0 ? (
               <Swell pieces={found} />
             ) : (
               <div className="cs-none">
-                <p>Nothing here matches “{query.trim()}”.</p>
+                <p>Nothing here matches “{query.trim().length > 40 ? `${query.trim().slice(0, 40)}…` : query.trim()}”.</p>
                 <button type="button" onClick={() => find("")}>
                   Show all {pieces.length}
                 </button>
+                <div className="cs-none-ask">
+                  <p>Email or call us and we’ll help.</p>
+                  <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+                  <a href={PHONE_HREF}>{PHONE}</a>
+                </div>
               </div>
             )}
           </div>
         )}
         <Ideas pieces={pieces} />
-        <Who />
+        <Who elsewhere={pieces.filter((p) => p.external).map((p) => p.label)} />
       </main>
       <BreakUiSwitch mode={mode} />
     </div>

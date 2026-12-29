@@ -6,6 +6,8 @@
   "ink": "#0A1719",
   "order": 20,
   "sink": 0.05,
-  "hint": "Scan a twelve-pack for points",
-  "words": "beer ambros drops trivia merch loyalty"
+  "hint": "scan a twelve-pack for points",
+  "names": "Current",
+  "is": "beer rewards, by Ambros",
+  "words": "beer, twelve-packs, points, drops, events, trivia nights, merch, giveaways"
 }

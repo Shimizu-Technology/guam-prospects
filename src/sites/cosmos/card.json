@@ -6,6 +6,8 @@
   "ink": "#141C52",
   "order": 9,
   "sink": 0.05,
-  "hint": "Type the name of a brand",
-  "words": "brands snacks candy cereal soap shampoo cleaning distributor stores"
+  "hint": "type a brand name",
+  "names": "Cosmos",
+  "is": "distributor, wholesaler, brands for stores",
+  "words": "Cheerios, OMO, Sunsilk, Skittles, cereal, Lucky Charms, Trix, Cocoa Puffs, Golden Grahams, Cinnamon Toast Crunch, Chex Mix, snacks, crackers, SkyFlakes, candy, gummies, gum, mints, chocolate, M&M’s, Snickers, Mars, Milky Way, Hershey’s, Reese’s, Nutella, Kinder, Ferrero Rocher, Starburst, Sour Patch Kids, Mentos, Trident, Dentyne, Trolli, Lipton tea, tea bags, mayonnaise, Best Foods, pancake mix, Betty Crocker, laundry detergent, Persil, fabric conditioner, dish soap, Lysol, disinfectant, air freshener, Air Wick, cleaning products, soap, shampoo, conditioner, Dove, TRESemmé, Suave, Vaseline, lotion, body wash, deodorant, Axe, Rexona, hand sanitizer"
 }

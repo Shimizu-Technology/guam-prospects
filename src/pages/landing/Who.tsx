@@ -1,10 +1,11 @@
+import { EMAIL, PHONE, PHONE_HREF, SITE_URL } from "./contact";
 import { WaveMark } from "./WaveMark";
 
-const SITE_URL = "https://shimizu-technology.com/?utm_source=poc-root&utm_medium=referral&utm_campaign=concept-studio";
-const EMAIL = "hello@shimizu-technology.com";
+const inWords = new Intl.ListFormat("en-GB");
+
 
 /** Who made these, whether they're official, and how to reach a person. */
-export function Who() {
+export function Who({ elsewhere }: { elsewhere: readonly string[] }) {
   return (
     <section className="cs-who" id="who" aria-labelledby="cs-who-title">
       <svg className="cs-shore" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -25,7 +26,7 @@ export function Who() {
               <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
             </li>
             <li>
-              <a href="tel:+16714830219">(671) 483-0219</a>
+              <a href={PHONE_HREF}>{PHONE}</a>
             </li>
             <li>
               <a href={SITE_URL} target="_blank" rel="noopener">
@@ -41,9 +42,15 @@ export function Who() {
             your official site, your business didn’t commission it, and you don’t owe us anything. If you’d like
             something changed, or you’d rather it wasn’t here, email us and we’ll change it or take it down.
           </p>
+          {elsewhere.length > 0 && (
+            <p>
+              {inWords.format([...elsewhere].sort((a, b) => a.localeCompare(b)))}{" "}
+              {elsewhere.length > 1 ? "have their own addresses. Email us about any of them." : "has its own address. Email us about it."}
+            </p>
+          )}
           <h3>What’s in them?</h3>
           <p>
-            Those same concepts are made from what each business already shows the public, and their forms are demos that
+            The concepts at this address are made from what each business already shows the public, and their forms are demos that
             send nothing. Search engines are asked not to list any of the sites on this page.
           </p>
           <h3>Is yours not here?</h3>

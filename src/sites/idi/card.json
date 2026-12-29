@@ -6,6 +6,8 @@
   "ink": "#FFFFFF",
   "order": 18,
   "sink": 0.07,
-  "hint": "Pick a price sheet",
-  "words": "international distributors produce cheese bakery stickers price sheets snacks islands distributor food wholesaler wholesale"
+  "hint": "pick a price sheet",
+  "names": "International Distributors, International Distributors Inc.",
+  "is": "food distributor, wholesaler, delivers around Micronesia",
+  "words": "produce, fruit, vegetables, air-flown produce, herbs, berries, apples, oranges, grapes, melons, onions, potatoes, lettuce, eggs, cheese, cheddar, mozzarella, parmesan, brie, frozen meat, beef, pork, chicken, bacon, seafood, fish, salmon, shrimp, bakery items, bread, bagels, croissants, muffins, pastries, mini donuts, cinnamon rolls, cheesecake, cookies, hot dog buns, hamburger buns, Wonder Bread, snacks, chocolate, nuts, fruit purée"
 }

@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import type { OutputBundle } from "rollup";
 import { readStudioData, renderStudioIndex, STUDIO_DIR, STUDIO_FONTS } from "./scripts/concept-index.ts";
-import { cardModule } from "./scripts/cards.ts";
+import { cardModule, cardWordsModule } from "./scripts/cards.ts";
 import { assertPublicSafe, readShowcase, SHOWCASE_DIR, showcaseFiles } from "./scripts/showcase.ts";
 import { BUILD_DIR, includedSites, isExcluded, includeHeld, readSites } from "./scripts/sites.ts";
 
@@ -346,18 +346,20 @@ function showcasePlugin(): Plugin {
 /**
  * `virtual:cards`: the drawing, colors and short name each gallery entry has on `/`. Only entries
  * that are in `virtual:showcase` are imported, so a held concept's drawing never reaches a build.
+ * `virtual:card-words` has the words search looks in, in a file of its own.
  */
-const CARDS_ID = "virtual:cards";
+const CARDS: Record<string, typeof cardModule> = { "virtual:cards": cardModule, "virtual:card-words": cardWordsModule };
 
 function cardsPlugin(): Plugin {
   return {
     name: "cards-plugin",
     resolveId(id) {
-      return id === CARDS_ID ? "\0" + CARDS_ID : null;
+      return CARDS[id] ? `\0${id}` : null;
     },
     load(id) {
-      if (id !== "\0" + CARDS_ID) return null;
-      const code = cardModule(readShowcase());
+      const make = id.startsWith("\0") ? CARDS[id.slice(1)] : undefined;
+      if (!make) return null;
+      const code = make(readShowcase());
       assertPublicSafe(code);
       return code;
     },

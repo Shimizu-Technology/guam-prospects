@@ -1,12 +1,14 @@
 {
   "label": "Quality Distributors",
-  "kind": "Frozen, chilled and dry food",
+  "kind": "Wholesale food",
   "sky": "#D7E8F4",
   "sea": "#07549D",
   "ink": "#FFFFFF",
   "order": 3,
   "sink": 0.17,
-  "hint": "Drag the ship to see inside",
-  "words": "frozen chilled dry beef seafood lobster shrimp distributor ship military food wholesaler wholesale",
-  "idea": "Food comes to Guam by ship. So this site is one, cut open, with frozen, chilled, dry and paper goods in their own holds."
+  "hint": "see inside the ship",
+  "idea": "Food comes to Guam by ship. So this site is one, cut open, with frozen, chilled, dry and paper goods in their own holds.",
+  "names": "QD, QDI",
+  "is": "food distributor, wholesaler, military supplier",
+  "words": "meat, beef, steak, ribeye, brisket, ground beef, beef patties, pork, pork chops, bacon, sausage, ham, chicken, chicken wings, chicken nuggets, turkey, seafood, shrimp, lobster, crab legs, fish, salmon, cod, tuna, eggs, milk, butter, cheese, yogurt, produce, potatoes, waffles, pastries, muffins, dinner rolls, French toast, pizza crusts, tortillas, lasagna, burritos, egg rolls, sandwiches, french fries, frozen vegetables, pasta, cereal, rice, flour, sugar, coffee, canned food, canned pineapple, peanut butter, ketchup, ranch dressing, cooking oil, chips, cookies, granola bars, candy, soda, energy drinks, sports drinks, water, orange juice"
 }

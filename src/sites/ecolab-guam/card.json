@@ -6,6 +6,8 @@
   "ink": "#FFFFFF",
   "order": 14,
   "sink": 0.12,
-  "hint": "Tap the number on your strip",
-  "words": "dish machine sanitizer laundry chemicals soap chlorine strip kitchen"
+  "hint": "tap the number on your strip",
+  "names": "Ecolab",
+  "is": "commercial cleaning supplier, supplies for kitchens and hotels",
+  "words": "sanitizer, dish machines, dishwashers, dishwashing detergent, dish soap, laundry detergent, rinse aid, chlorine sanitizer, cleaning chemicals, degreaser, stainless steel cleaner, stain remover, Lime-A-Way, hand soap, hand sanitizer, bathroom cleaner, floor cleaner, wipes, kitchen towels, bar mats, water filters, pest control"
 }

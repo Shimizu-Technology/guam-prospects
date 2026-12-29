@@ -6,6 +6,8 @@
   "ink": "#FFFFFF",
   "order": 5,
   "sink": 0.03,
-  "hint": "Pick a word off the truck",
-  "words": "seafood beef poultry pork produce dry food ice cream truck delivery distributor food wholesaler wholesale"
+  "hint": "pick a word off the truck",
+  "names": "Luen Fung Enterprises, LFE",
+  "is": "food distributor, wholesaler, Asian groceries, restaurant supplier, free delivery to restaurants, sells to Saipan",
+  "words": "seafood, shrimp, crab, lobster tails, mussels, fish, beef, steak, ribs, pork, poultry, chicken, chicken wings, meat, frozen vegetables, french fries, dumplings, dim sum, noodles, ramen, udon, rice, miso, soy sauce, sesame oil, Kikkoman, Lee Kum Kee, sushi ginger and nori, curry, Korean food, Thai food, kimchi, tapioca pearls (boba), Thai tea, green tea, canned tuna, canned fruit, spices, McCormick, ketchup, Heinz, cooking oil, flour, sugar, pasta, pizza sauce, pizza boxes, potato chips, rice crackers, candy, cookies, cookie dough, muffins, cheese, eggs by the pail, hot dogs, bacon, sausage, bottled water, juice, Pocari Sweat, ice cream bars, paper towels, paper napkins, toilet paper, foam trays, foam cups, plastic forks, foil, trash bags, gloves"
 }

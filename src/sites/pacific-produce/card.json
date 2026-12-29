@@ -6,6 +6,8 @@
   "ink": "#10222E",
   "order": 12,
   "sink": 0.05,
-  "hint": "Pick a food off the tray",
-  "words": "vegetables fruit meat bacon broccoli rice canned tray cafeteria distributor food wholesaler wholesale"
+  "hint": "pick a food off the tray",
+  "names": "PPC, Pacific Produce Corporation",
+  "is": "food distributor, wholesaler, food for schools and cafeterias",
+  "words": "meat, vegetables, fruit, produce, broccoli, carrots, cabbage, lettuce, cucumbers, bell peppers, celery, potatoes, tomatoes, green onions, corn, green beans, frozen vegetables, bananas, apples, oranges, grapes, watermelon, melons, kiwi, pears, canned fruit, applesauce, raisins, chicken, chicken wings, chicken thighs, turkey, ham, bacon, sausage, hot dogs, bologna, beef patties, ground turkey, fish sticks, seafood, tuna, luncheon meat, corned beef, chili, rice, brown rice, pasta, cup noodles, oatmeal, peanut butter, mayonnaise, tomato sauce, cooking oil, sugar, orange juice, popcorn, fruit snacks"
 }

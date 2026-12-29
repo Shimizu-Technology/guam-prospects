@@ -6,6 +6,8 @@
   "ink": "#FFFFFF",
   "order": 10,
   "sink": 0.07,
-  "hint": "Pick a drink to pour",
-  "words": "soda fountain pepsi mountain dew dr pepper syrup co2 bottling beverages ice"
+  "hint": "pick a drink to pour",
+  "names": "Pepsi Guam Bottling, Pepsi-Cola Bottling Company of Guam, Pepsi Cola",
+  "is": "drinks bottler, drinks distributor, soda company",
+  "words": "Pepsi, Diet Pepsi, cola, soda, soft drinks, fountain drinks, fountain syrup, 7UP, Dr Pepper, Mountain Dew, A&W Root Beer, Mug Root Beer, Orange Crush, Hawaiian Punch, Gatorade, sports drinks, Lipton Brisk iced tea, tea, lemonade, Tropicana Fruit Punch, Chamorro Punch, water, Hanom water, bottled water, ice, bags of ice, CO2"
 }

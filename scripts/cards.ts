@@ -16,13 +16,27 @@ function cardFiles(item: ShowcaseItem): { json: string; svg: string } {
   return { json: `${base}.json`, svg: `${base}.svg` };
 }
 
+const read = (json: string) => JSON.parse(fs.readFileSync(path.join(ROOT, json), "utf8"));
+
+/** `names`, `is` and `words` from each card: only for search, so they load when someone goes to type. */
+export function cardWordsModule(items: ShowcaseItem[]): string {
+  const entries = items.flatMap((item) => {
+    const { json } = cardFiles(item);
+    if (!fs.existsSync(path.join(ROOT, json))) return [];
+    const { names, is, words } = read(json);
+    return [`${JSON.stringify(item.id)}: ${JSON.stringify({ names, is, words })}`];
+  });
+  return `export const cardWords = { ${entries.join(", ")} };`;
+}
+
 export function cardModule(items: ShowcaseItem[]): string {
   const imports: string[] = [];
   const entries: string[] = [];
   items.forEach((item, i) => {
     const { json, svg } = cardFiles(item);
     if (!fs.existsSync(path.join(ROOT, json))) return;
-    const card = JSON.parse(fs.readFileSync(path.join(ROOT, json), "utf8"));
+    const card = read(json);
+    for (const searched of ["names", "is", "words"]) delete card[searched];
     let art = "";
     if (fs.existsSync(path.join(ROOT, svg))) {
       const box = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/.exec(fs.readFileSync(path.join(ROOT, svg), "utf8"));
