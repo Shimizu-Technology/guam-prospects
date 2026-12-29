@@ -304,7 +304,7 @@
   --ay: calc(var(--high) - var(--tray) - var(--u) * 0.43 - 16px);
 }
 [data-site="idi"] .print[data-sheet="air"] {
-  --from: 0.93;
+  --from: 0.86;
 }
 [data-site="idi"] .print[data-sheet="cheese"] {
   --from: 0.8;
@@ -452,6 +452,7 @@
   color: var(--ink);
   font-size: max(15px, calc(var(--u) * 0.047));
   line-height: 1.25;
+  text-wrap: balance;
 }
 [data-site="idi"] .label .press {
   min-height: 48px;
@@ -506,7 +507,7 @@
       gap: 6px;
       width: 68%;
     }
-    .label-big {
+    :is(h2, p) .label-big {
       display: none;
     }
     .label-small {
@@ -583,8 +584,31 @@
 [data-site="idi"] .pick-date[data-over] {
   color: #a4240b;
 }
+/* The longest one, "Special orders were due Dec 31.", still fits beside the button */
+@media (max-width: 389px) {
+  [data-site="idi"] .pick-date[data-over] {
+    font-size: 0.875rem;
+  }
+}
 [data-site="idi"] .pick .next {
   display: none;
+}
+/* At the end of the line that says what's on it, under the button. A picture that's there in a moment doesn't bring it up. */
+[data-site="idi"] .pick-late {
+  position: absolute;
+  right: var(--edge);
+  bottom: 2px;
+  background: var(--liner);
+  box-shadow: 0 0 8px 8px var(--liner);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  animation: id-loading 200ms 450ms both;
+}
+@keyframes id-loading {
+  from {
+    opacity: 0;
+  }
 }
 /* Beside the name and the date, over the line that says what's on it, which gets the whole width */
 [data-site="idi"] .pick .press {
@@ -604,6 +628,16 @@
 }
 [data-site="idi"] .tray-row::-webkit-scrollbar {
   display: none;
+}
+/* It fades out on the side where there are more */
+[data-site="idi"] .tray-row {
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / var(--more-left, 1)), #000 44px, #000 calc(100% - 44px), rgb(0 0 0 / var(--more-right, 1)));
+}
+[data-site="idi"] .tray-row[data-before] {
+  --more-left: 0;
+}
+[data-site="idi"] .tray-row[data-after] {
+  --more-right: 0;
 }
 [data-site="idi"] .tray-row button {
   flex: 0 0 auto;
@@ -683,6 +717,18 @@
 @media (max-width: 359px) {
   [data-site="idi"] {
     --edge: 16px;
+  }
+  /* A narrower button and smaller lines, so neither runs under the other */
+  [data-site="idi"] .pick p {
+    font-size: 0.875rem;
+  }
+  [data-site="idi"] .pick-date[data-over] {
+    font-size: 0.8125rem;
+  }
+  [data-site="idi"] .pick .press {
+    top: -5px;
+    min-width: 98px;
+    padding-inline: 9px;
   }
   [data-site="idi"] .id-header nav a {
     padding: 0 7px;
@@ -844,7 +890,6 @@
   max-width: none;
   height: calc(var(--w) * 0.6053);
   margin: calc(var(--w) * -0.052) 0 calc(var(--w) * -0.14) calc(50% - var(--w) * 0.72);
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 92%, transparent);
 }
 [data-site="idi"] .bake-words {
   position: relative;
@@ -983,6 +1028,10 @@
   z-index: 1;
   padding-block: calc(var(--hd) + 24px) 31vw;
 }
+/* Its last link stops above the orange */
+[data-site="idi"] .strip:only-child .strip-text {
+  padding-bottom: 38vw;
+}
 [data-site="idi"] .strip h1 {
   max-width: 7.5em;
 }
@@ -1068,6 +1117,11 @@
 [data-site="idi"] .bands .surface {
   z-index: -1;
 }
+/* The berries slope down to the left, so they sit lower, below the words */
+[data-site="idi"] .bands [data-sheet="air"] {
+  --ox: 0.56;
+  --oy: 0.4;
+}
 /* Plain ice-blue behind the words, so no bright edge of a cube runs through them */
 [data-site="idi"] .bands [data-sheet="freeze"]::after {
   content: "";
@@ -1110,10 +1164,11 @@
     --ox: 0.59;
   }
   [data-site="idi"] .bands [data-sheet="air"] {
-    --ox: 0.61;
+    --ox: 0.46;
+    --oy: 0.44;
   }
   [data-site="idi"] .bands [data-sheet="cheese"] {
-    --ox: 0.555;
+    --ox: 0.485;
   }
   [data-site="idi"] .bands [data-sheet="freeze"] {
     --ox: 0.6;
@@ -1146,11 +1201,8 @@
   [data-site="idi"] .bands [data-sheet="produce"] {
     --ox: 0.53;
   }
-  [data-site="idi"] .bands [data-sheet="air"] {
-    --ox: 0.61;
-  }
   [data-site="idi"] .bands [data-sheet="cheese"] {
-    --ox: 0.54;
+    --ox: 0.49;
   }
 }
 /* At this size the light on the vinyl is too fine to see, so phones don't fetch it */
@@ -1171,6 +1223,7 @@
 [data-site="idi"] .band p {
   margin-top: 2px;
   font-weight: 700;
+  text-wrap: balance;
 }
 [data-site="idi"] .band .band-on {
   margin-top: 6px;
@@ -1691,6 +1744,20 @@ html:has([data-site="idi"] .find) {
   max-width: 34em;
   margin-top: 12px;
 }
+[data-site="idi"] .slip-window {
+  font-size: 1.1875rem;
+}
+[data-site="idi"] .slip-window b {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(1.5rem, 1.25rem + 1.1vw, 2.125rem);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+[data-site="idi"] .slip-window + p {
+  max-width: 34em;
+  margin-top: 12px;
+}
 [data-site="idi"] .slip .holidays {
   margin-top: 20px;
 }
@@ -1727,6 +1794,9 @@ html:has([data-site="idi"] .find) {
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+[data-site="idi"] .id-footer-base p {
+  text-wrap: pretty;
 }
 [data-site="idi"] .id-footer-base {
   display: grid;
@@ -1859,7 +1929,7 @@ html:has([data-site="idi"] .find) {
   /* In half the width the food starts further right, clear of the words */
   [data-site="idi"] .bands li:is([data-sheet="air"], [data-sheet="cheese"]) {
     --k: 19vw;
-    --ox: 0.52;
+    --ox: 0.49;
   }
   [data-site="idi"] .bands li[data-sheet="specialty"] {
     --ox: 0.505;
@@ -1952,9 +2022,22 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .strip p {
     max-width: 22em;
   }
+  [data-site="idi"] .strip:only-child .strip-text {
+    padding-bottom: 34px;
+  }
   [data-site="idi"] .strip:only-child .surface {
     mask-image: linear-gradient(90deg, transparent, #000 16%), linear-gradient(transparent, #000 9%);
     mask-composite: intersect;
+  }
+  /* Nothing else is on this page, so its words start under the menu and the orange fills the rest */
+  [data-site="idi"] .strip:only-child {
+    --k: max(26vw, calc(var(--screen-h) * 0.3), 250px);
+    --cx: 80%;
+    --cy: calc(100% - var(--k) * 0.42);
+    align-items: start;
+    /* The picture is a row too, an empty one: it gets none of the room to spare */
+    align-content: start;
+    min-height: max(460px, calc(var(--screen-h) * 0.6));
   }
   [data-site="idi"] .strip.strip-low {
     min-height: 300px;
@@ -2046,8 +2129,11 @@ html:has([data-site="idi"] .find) {
     --ox: 0.505;
     mask-image: linear-gradient(90deg, transparent, #000 16%);
   }
+  [data-site="idi"] .print[data-sheet="air"] {
+    --dy: 0.14;
+  }
   [data-site="idi"] .print[data-sheet="air"] .surface {
-    --ox: 0.57;
+    --ox: 0.56;
   }
   /* The ice comes up out of its own pale blue, clear of the headline and the menu */
   [data-site="idi"] .print[data-sheet="freeze"] .print-food::after {

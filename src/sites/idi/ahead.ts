@@ -4,22 +4,31 @@ import { SHEETS, SLUG, TALL, TALL_SIZES, type Sheet } from "./data";
 import { lightFor } from "./peel/light";
 import { STICKERS } from "./peel/stickers";
 
-/** Resolves once every picture in here is down and unpacked, so showing it can't flash. One that failed is asked for again by the kit, and this waits for that. */
-export function whole(inside: Element): Promise<unknown> {
-  return Promise.all(
-    [...inside.querySelectorAll("img")].map(
-      (img) =>
-        new Promise<void>((done) => {
-          const look = () => {
-            if (!img.complete || !img.naturalWidth) return;
-            img.removeEventListener("load", look);
-            img.decode().then(done, () => done());
-          };
-          img.addEventListener("load", look);
-          look();
-        }),
-    ),
-  );
+/**
+ * Resolves once every picture in here is down and unpacked, so showing it can't flash. The kit asks again for one that failed, and this waits for that.
+ * After `tries` failures of the same picture it rejects and stops listening.
+ */
+export async function whole(inside: Element, tries = Infinity): Promise<void> {
+  const off = new AbortController();
+  const one = (img: HTMLImageElement) =>
+    new Promise<void>((done, fail) => {
+      let failed = 0;
+      const look = () => {
+        if (img.complete && img.naturalWidth) img.decode().then(done, () => done());
+      };
+      const miss = () => {
+        failed += 1;
+        if (failed >= tries) fail(new Error("A picture didn't load"));
+      };
+      img.addEventListener("load", look, { signal: off.signal });
+      img.addEventListener("error", miss, { signal: off.signal });
+      look();
+    });
+  try {
+    await Promise.all([...inside.querySelectorAll("img")].map(one));
+  } finally {
+    off.abort();
+  }
 }
 
 /** Held, or the browser may drop a picture nobody shows. */

@@ -76,7 +76,9 @@ function Footer() {
       </div>
       <div className="id-wrap id-footer-base">
         <p>
-          The food pictures are illustrations, not photos of our stock. Sheet dates checked {AS_OF}.
+          The food pictures are illustrations, not photos of our stock. Sheet dates checked {AS_OF.replace(" ", "\u00a0")}.
+          <br />
+          Brand names, logos and packages belong to their owners.
         </p>
         <ShimizuCredit slug={SLUG} />
       </div>

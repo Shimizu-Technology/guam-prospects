@@ -10,7 +10,7 @@ import { lightFor } from "./peel/light";
 import { borrow, release } from "./peel/shared";
 import { SmallSticker, Sticker } from "./peel/Sticker";
 import { STICKERS } from "./peel/stickers";
-import { rollBack, rollIn, rollTo, slap } from "./roll";
+import { letGo, rollBack, rollIn, rollTo, slap } from "./roll";
 import shapes from "./stickers/shapes.json";
 
 /** What is printed under the sticker, cut to the same shape. */
@@ -178,6 +178,9 @@ function Peel({ sheet, awake, loose, onLoose, onGone }: { sheet: Sheet; awake: b
     };
   }, [sheet.id, light, awake]);
 
+  // Whatever takes this sticker off the page also calls off the peel it was waiting for, whether or not the graphics had started.
+  useEffect(() => () => clearTimeout(early.current), []);
+
   const place = (e: Press) => {
     const box = canvas.current?.getBoundingClientRect();
     if (!box) return { x: 0, y: 0 };
@@ -306,6 +309,9 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   const [peeled, setPeeled] = useState<number | null>(() => (bare(sheet.id) ? 0 : null));
   const [gone, setGone] = useState<number | null>(peeled);
   const off = peeled === top.key;
+  /** They chose it and its picture isn't here: still on its way, or it never came. */
+  const late = wanted.id !== top.sheet.id && deck.coming?.sheet.id === wanted.id;
+  const lost = wanted.id !== top.sheet.id && !deck.coming;
   /** Counts the times a sticker was put back. Each gets a new one, so an old peel still playing can't take it away again. */
   const [round, setRound] = useState(0);
   const prints = useRef(new Map<number, HTMLDivElement>());
@@ -315,6 +321,8 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   const waiting = useRef<Sheet | null>(null);
   /** They used the button or Escape, so focus goes to the sticker. Safari doesn't focus a button it's tapping, so this keeps where focus was then. */
   const asked = useRef<Element | null | undefined>(undefined);
+  /** The print that takes over focus from the sticker it covers. */
+  const heir = useRef<number | null>(null);
   /** A finger moving the food sideways. `far` is how much of the next one shows, 0 to 1. */
   const swipe = useRef<{ x: number; y: number; at: number; far: number; key: number | null; side: 1 | -1 } | null>(null);
   const live = useRef({ deck, top, wanted, still, onSheet });
@@ -329,13 +337,16 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
     const { deck: now, top: old, still: quiet } = live.current;
     const node = prints.current.get(print.key);
     const over = now.down.map((p) => prints.current.get(p.key)).filter((n) => n !== undefined);
+    if (over.some((n) => n.contains(document.activeElement))) heir.current = print.key;
     setDeck({ down: [...now.down, print], coming: null });
     const settle = () => {
       setSettled((k) => Math.max(k, print.key));
       setDeck((d) => ({ ...d, down: d.down.filter((p) => p.key >= print.key) }));
     };
-    if (quiet || !node) settle();
-    else rollIn(node, over, print.side, from).then(settle, () => {});
+    if (quiet || !node) {
+      if (node) letGo(node, over.at(-1));
+      settle();
+    } else rollIn(node, over, print.side, from).then(settle, () => {});
     // Its address replaces the one below it, never the step for a peeled sticker.
     if (bare(old.sheet.id)) {
       waiting.current = print.sheet;
@@ -343,20 +354,33 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
     } else live.current.onSheet(print.sheet);
   }, []);
 
+  // Once the old sticker is out of reach, focus would fall off the page.
+  useLayoutEffect(() => {
+    if (heir.current !== top.key) return;
+    heir.current = null;
+    prints.current.get(top.key)?.querySelector<HTMLElement>(".peel-hit, .still-sticker")?.focus({ preventScroll: true });
+  }, [top.key]);
+
   const comingKey = deck.coming?.key;
   useEffect(() => {
     const node = comingKey === undefined ? undefined : prints.current.get(comingKey);
     if (!node) return;
     let dropped = false;
-    void whole(node).then(() => {
-      const print = live.current.deck.coming;
-      if (dropped || !print || print.key !== comingKey) return;
-      const hand = swipe.current;
-      node.dataset.ready = "";
-      // Still under a finger: it follows, and is laid when they let go.
-      if (hand && hand.key === print.key) rollTo(node, prints.current.get(live.current.top.key), hand.side, hand.far);
-      else lay(print);
-    });
+    void whole(node, 3).then(
+      () => {
+        const print = live.current.deck.coming;
+        if (dropped || !print || print.key !== comingKey) return;
+        const hand = swipe.current;
+        node.dataset.ready = "";
+        // Still under a finger: it follows, and is laid when they let go. With less motion it only waits for that.
+        if (!hand || hand.key !== print.key) lay(print);
+        else if (!live.current.still) rollTo(node, prints.current.get(live.current.top.key), hand.side, hand.far);
+      },
+      // It won't come. Taken away, so choosing it again starts afresh.
+      () => {
+        if (!dropped) setDeck((d) => (d.coming?.key === comingKey ? { ...d, coming: null } : d));
+      },
+    );
     return () => {
       dropped = true;
     };
@@ -416,7 +440,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   }, [top.sheet.id]);
 
   const go = (next: Sheet, side?: 1 | -1) => {
-    if (next.id === wanted.id) {
+    if (next.id === wanted.id && !lost) {
       // Tapping the one that's peeled puts its sticker back.
       if (off && next.id === top.sheet.id) putBack();
       return;
@@ -457,6 +481,24 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
     first.current = false;
     if (row && it) row.scrollTo({ left: it.offsetLeft + it.offsetWidth / 2 - row.clientWidth / 2, behavior: smooth ? "smooth" : "instant" });
   }, [wanted, still]);
+
+  // Which side of the row has more to scroll to.
+  useEffect(() => {
+    const row = rail.current;
+    if (!row) return;
+    const look = () => {
+      row.toggleAttribute("data-before", row.scrollLeft > 6);
+      row.toggleAttribute("data-after", row.scrollLeft < row.scrollWidth - row.clientWidth - 6);
+    };
+    look();
+    const size = new ResizeObserver(look);
+    size.observe(row);
+    row.addEventListener("scroll", look, { passive: true });
+    return () => {
+      size.disconnect();
+      row.removeEventListener("scroll", look);
+    };
+  }, []);
 
   /** The food follows a sideways finger, and the next one comes in with it. */
   const onDrag = (e: Press) => {
@@ -530,8 +572,14 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
             <p className="pick-date" data-over={over || undefined}>
               <SheetDate sheet={wanted} />
             </p>
-            <p>{onIt(wanted)}</p>
+            <p>{lost ? "It didn’t load. Tap it again below." : onIt(wanted)}</p>
           </div>
+          {/* Only for the eye: the name, the date and the button already work */}
+          {late && (
+            <span className="pick-late" aria-hidden="true">
+              Loading
+            </span>
+          )}
           <button
             type="button"
             className="press press-small"
@@ -548,7 +596,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
         {/* One stop for Tab, before the sticker it changes. Arrow keys move between the seven. */}
         <div className="tray-row" ref={rail} role="radiogroup" aria-label="Choose a price sheet" onKeyDown={onArrow}>
           {SHEETS.map((s) => (
-            <button key={s.id} type="button" role="radio" aria-label={s.name} aria-checked={s.id === wanted.id} data-late={(deck.coming?.sheet.id === s.id && s.id === wanted.id) || undefined} tabIndex={s.id === wanted.id ? 0 : -1} onClick={() => go(s)}>
+            <button key={s.id} type="button" role="radio" aria-label={s.name} aria-checked={s.id === wanted.id} data-late={(late && s.id === wanted.id) || undefined} tabIndex={s.id === wanted.id ? 0 : -1} onClick={() => go(s)}>
               <SmallSticker id={s.id} />
               <span>{s.tag}</span>
             </button>

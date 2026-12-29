@@ -40,7 +40,8 @@ export function rollTo(node: HTMLElement, old: HTMLElement | undefined, side: Si
   if (below.out) below.out.style.transform = place.out.transform;
   if (below.shade) below.shade.style.opacity = place.shade.opacity;
 }
-function letGo(node: HTMLElement, old: HTMLElement | undefined): void {
+/** Takes a finger's hold off both again. */
+export function letGo(node: HTMLElement, old: HTMLElement | undefined): void {
   const below = under(old);
   for (const el of [node, parts(node).food, parts(node).spot, below.out, below.shade]) el?.style.removeProperty("transform");
   for (const el of [parts(node).spot, below.shade]) el?.style.removeProperty("opacity");

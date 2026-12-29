@@ -13,7 +13,7 @@
       960,
       1170
     ],
-    "quality": 46,
+    "quality": 54,
     "placeholder": true
   },
   "orange-wide": {
@@ -25,7 +25,7 @@
       1900,
       2400
     ],
-    "quality": 50,
+    "quality": 56,
     "placeholder": true
   },
   "orange-light": {
@@ -36,8 +36,8 @@
     ],
     "quality": 50
   },
-  "grapes-phone": {
-    "file": "render/out/grapes-phone.png",
+  "blueberries-phone": {
+    "file": "render/out/blueberries-phone.png",
     "kind": "photo",
     "extract": {
       "left": 0,
@@ -52,8 +52,8 @@
     ],
     "quality": 46
   },
-  "grapes-wide": {
-    "file": "render/out/grapes-wide.png",
+  "blueberries-wide": {
+    "file": "render/out/blueberries-wide.png",
     "kind": "photo",
     "widths": [
       760,
@@ -63,8 +63,8 @@
     ],
     "quality": 50
   },
-  "grapes-light": {
-    "file": "render/out/grapes-light.png",
+  "blueberries-light": {
+    "file": "render/out/blueberries-light.png",
     "kind": "photo",
     "widths": [
       512
@@ -155,7 +155,7 @@
       960,
       1170
     ],
-    "quality": 46
+    "quality": 50
   },
   "chocolate-wide": {
     "file": "render/out/chocolate-wide.png",
@@ -166,7 +166,7 @@
       1900,
       2400
     ],
-    "quality": 50
+    "quality": 54
   },
   "chocolate-light": {
     "file": "render/out/chocolate-light.png",
@@ -190,7 +190,7 @@
       960,
       1170
     ],
-    "quality": 54
+    "quality": 58
   },
   "croissant-wide": {
     "file": "render/out/croissant-wide.png",
@@ -201,7 +201,7 @@
       1900,
       2400
     ],
-    "quality": 56
+    "quality": 60
   },
   "croissant-light": {
     "file": "render/out/croissant-light.png",

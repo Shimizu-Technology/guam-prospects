@@ -146,6 +146,19 @@ export function pickupUnsaid(now: GuamNow): { date: string; name: string } | nul
   return null;
 }
 
+/** The pick-up window to plan for: today's until it has closed, then the next day's. Only asked when `pickupUnsaid` is null. */
+export function nextPickup(now: GuamNow): { day: string; hours: string } {
+  for (const step of NEXT_WEEK) {
+    const next = day(now, step);
+    if (next.weekday === 0 || POSTED.some((d) => d.date === next.date)) continue;
+    const saturday = next.weekday === 6;
+    if (step === 0 && now.minutes >= (saturday ? PICKUP.saturday : PICKUP.weekday)[1]) continue;
+    const name = step === 0 ? "Today" : step === 1 ? "Tomorrow" : new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" }).format(new Date(`${next.date}T00:00:00Z`));
+    return { day: name, hours: PICKUP.rows[saturday ? 1 : 0]?.[1] ?? "" };
+  }
+  return { day: PICKUP.rows[0]?.[0] ?? "", hours: PICKUP.rows[0]?.[1] ?? "" };
+}
+
 /** What a caller can expect right now. "Usually", because a closure may be posted later than this page. */
 export function deskStatus(desk: Desk, now: GuamNow): { open: boolean | null; text: string } {
   const posted = POSTED.find((d) => d.date === now.date);

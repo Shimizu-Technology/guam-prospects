@@ -23,6 +23,7 @@
     "studio": "node scripts/studio.mjs",
     "test:archway": "node scripts/check-archway-search.mjs",
     "test:american-bakery": "node src/sites/american-bakery/search.cases.mjs",
+    "test:idi": "node --test src/sites/idi/stage.test.mjs",
     "test:ecolab": "node --test src/sites/ecolab-guam/find.test.mjs src/sites/ecolab-guam/ask.test.mjs src/sites/ecolab-guam/strip.test.mjs"
   },
   "dependencies": {
