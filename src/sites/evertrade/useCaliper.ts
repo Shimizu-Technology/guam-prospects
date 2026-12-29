@@ -119,7 +119,7 @@ export function useCaliper({ rim, arrive, onRim, onDrop, onCancel }: { rim: numb
     const mm = feel(raw);
     const near = nearest(mm);
     tools.paint(mm);
-    lid.current!.toggleAttribute("data-between", Math.abs(mm - near) > 0.35);
+    lid.current!.toggleAttribute("data-between", Math.round(mm) !== near);
     if (near !== said.current) {
       said.current = near;
       onRim(near);
