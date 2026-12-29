@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
+import { useOneTap } from "../../kit/oneTap";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { AskTag } from "./AskTag";
 import { type AskDraft } from "./ask";
 import { CONTACT, telHref } from "./data";
-import { oncePressed } from "./oncePressed";
 import { useArrived } from "./Pack";
 
 const BASE = "/pacific-grocers";
@@ -50,7 +50,7 @@ function Header() {
   return (
     <header className="pg-header">
       <div className="pg-wrap">
-        <Link ref={logo.box} to={BASE} className="pg-logo" data-lost={logo.lost} aria-label="Pacific Grocers, home">
+        <Link ref={logo.box} to={BASE} className="pg-logo" data-here={logo.arrived} aria-label="Pacific Grocers, home">
           {!logo.arrived && getPrivateImage("pacific-grocers", "logo") && <span>Pacific Grocers</span>}
           <SitePhoto slug="pacific-grocers" name="logo" mobileName="logo-phone" sizes="(max-width: 699px) 280px, 360px" priority alt="" fallback={<span>Pacific Grocers</span>} />
         </Link>
@@ -70,7 +70,7 @@ function Header() {
 export function SiteChrome({ title, ask, onCloseAsk, children }: { title?: string; ask: AskDraft | null; onCloseAsk: () => void; children: ReactNode }) {
   useSiteIcon(TIPPED_CAN);
   useOneBarColor();
-  useEffect(oncePressed, []);
+  useOneTap();
   return (
     <ConceptShell
       slug="pacific-grocers"

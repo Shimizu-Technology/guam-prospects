@@ -32,6 +32,16 @@ export function photoFits(answer: Answer, typed: string): boolean {
   return !namesAnother(answer.items, typed);
 }
 
+/**
+ * Whether the shelf is cleared: we have no answer to show, or they turned something down. A near match left standing
+ * beside the words could be taken for the answer.
+ */
+export const shelfIsBare = (answer: Answer, typed: string, ruled: boolean): boolean => (answer.kind === "writing" ? ruled : !photoFits(answer, typed));
+
+/** The only lemonade here has strawberry in it. Someone who wrote just "lemonade" is shown it as the closest, not as theirs. */
+export const isOnlyClose = (answer: Answer, typed: string): boolean =>
+  answer.kind === "found" && answer.items.every((item) => item.id === "arizona-golden-bear") && !/straw|gold|bear|nicklaus/i.test(typed);
+
 function namesAnother(items: readonly PublishedItem[], typed: string): boolean {
   const ours = new Set(items.flatMap((item) => wordsOf(`${item.brand} ${item.name} ${item.rest} ${item.unitShown}`)).flatMap((word) => (word === "lite" ? ["lite", "light"] : [word])));
   const words = wordsOf(typed);

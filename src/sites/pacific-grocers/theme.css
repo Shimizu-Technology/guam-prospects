@@ -208,7 +208,7 @@
   /* --cm is one real centimeter. Every package on a shelf is drawn at it, so a can and a bottle keep their true sizes. */
   & .pg-hero,
   & .pg-missing {
-    --cm: calc(100vw / 43);
+    --cm: calc(100vw / 45);
     --back-wall: linear-gradient(#fff, #f3f7fc 46%, #dbe6f4);
     background: var(--blue);
   }
@@ -292,6 +292,11 @@
       opacity: 0;
       transition: opacity 160ms ease-out;
     }
+  }
+  /* Nothing here answers them, so nothing is left that could be taken for it. */
+  & .pg-shelf[data-bare="true"] .pg-beside {
+    opacity: 0;
+    transition: opacity 160ms ease-out;
   }
   @media (max-width: 699px) {
     & .pg-beside[data-far="true"] {
@@ -393,8 +398,17 @@
       font-size: 10vw;
     }
   }
-  /* A picture the signal dropped is asked for again. Until then the browser's broken-picture sign stays off the carton. */
-  & :is(.pg-pack, .pg-mark, .pg-logo)[data-lost="true"] img {
+  /* In the Ask sheet, beside the name. Too small to write on, so there it has no stand-in. */
+  & .pg-thumb {
+    display: grid;
+    place-items: center start;
+    height: 58px;
+    & .pg-plain {
+      display: none;
+    }
+  }
+  /* The picture or its stand-in, never both, and never the browser's broken-picture sign. */
+  & :is(.pg-pack, .pg-mark, .pg-logo)[data-here="false"] img {
     opacity: 0;
   }
   @keyframes pg-stand-in {
@@ -584,7 +598,7 @@
     place-items: center;
   }
   & .pg-tag-say {
-    min-height: 5.6em;
+    min-height: 3.8em;
     padding: 10px 0 12px;
     font-size: 1.125rem;
     line-height: 1.3;
@@ -613,7 +627,6 @@
   & .pg-picks {
     display: flex;
     gap: 8px;
-    margin-bottom: 10px;
     & button {
       flex: 1 1 auto;
       min-height: 44px;
@@ -654,6 +667,13 @@
         background: var(--deep);
       }
     }
+  }
+  /* Under the ways to reach them, so those are on the first screen of a small phone. */
+  & .pg-counter .pg-delivers {
+    padding-top: 12px;
+    font-size: 1.125rem;
+    line-height: 1.3;
+    text-wrap: pretty;
   }
   & .pg-tag-do {
     display: flex;
@@ -876,6 +896,15 @@
     }
   }
 
+  /* One brand: its count on one line, so the first two names and their buttons are on the first screen. */
+  & .pg-head:has(h1[data-brand]) {
+    padding-block: 9px 5px;
+    & h1 {
+      font-size: clamp(2rem, 1.2rem + 3.4vw, 3.5rem);
+      line-height: 1;
+    }
+  }
+
   /* Nothing matched: the question has to be on the screen, so the page's own heading steps out of the way. */
   & .pg-head[data-tucked="true"] {
     position: absolute;
@@ -1000,6 +1029,17 @@
   }
   & .pg-unit-name {
     line-height: 1;
+  }
+  & .pg-unit[data-one] {
+    & .pg-bay {
+      padding-top: 11px;
+      &[data-brand="Clorox"] {
+        --mark: 116px;
+      }
+    }
+    & .pg-facing-tag {
+      padding-top: 20px;
+    }
   }
   & .pg-facings {
     display: flex;
@@ -1234,11 +1274,38 @@
   }
 
   /* ---------- not here: the same shelf, its gap still empty ---------- */
-  & .pg-missing {
-    /* Under the search, the question has to be on the first screen. */
-    &[data-found="none"] {
-      --cm: calc(100vw / 58);
+  /* Nothing here answers them, so their own words stand on the shelf, and it's only as tall as they are. */
+  & .pg-said {
+    position: relative;
+    display: grid;
+    align-items: end;
+    min-height: 124px;
+    padding: 24px 16px 30px;
+    background: var(--back-wall);
+    &::before {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: 16px;
+      background: linear-gradient(#b9c8de, #eef3fa 5px, #f8fbff);
     }
+    & h2 {
+      width: 100%;
+      max-width: 640px;
+      margin-inline: auto;
+      color: var(--blue);
+    }
+  }
+  & .pg-missing :is(h1, h2) {
+    font-size: clamp(2rem, 1.4rem + 2.8vw, 3.25rem);
+    line-height: 1.02;
+    overflow-wrap: anywhere;
+  }
+  & .pg-missing h2[data-long="true"] {
+    font: 700 clamp(1.25rem, 1rem + 1.1vw, 1.75rem) / 1.2 var(--d-font-sans);
+    white-space: pre-line;
+    max-height: 6lh;
+    overflow-y: auto;
   }
   & .pg-missing-tag {
     /* The lost page is a little taller than any phone, so nothing changes size when Chrome's bars hide. */
@@ -1262,23 +1329,16 @@
       display: block;
       margin-bottom: 3px;
       font: 400 1.625rem/1.05 var(--d-font-display);
+      &[data-in="line"] {
+        display: inline;
+        margin: 0;
+      }
       &[data-long="true"] {
         font: 800 1.125rem/1.3 var(--d-font-sans);
       }
     }
-    & :is(h1, h2) {
+    & h1 {
       padding-top: 6px;
-      font-size: clamp(2rem, 1.4rem + 2.8vw, 3.25rem);
-      overflow-wrap: anywhere;
-    }
-    & h2[data-long="true"] {
-      font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
-      font-family: var(--d-font-sans);
-      font-weight: 700;
-      line-height: 1.2;
-      white-space: pre-line;
-      max-height: 6lh;
-      overflow-y: auto;
     }
     & p {
       margin-block: 12px 16px;
@@ -1463,6 +1523,26 @@
     margin-bottom: 4px;
     font: 500 1rem/1.3 var(--d-font-sans);
     color: var(--ink);
+  }
+  /* It stands on the bottom of a phone, so any change in height would lift Guam and Saipan from under the finger. It's as
+     tall from the start as it gets, or as the screen allows, and the box they write in takes the room that's over. */
+  @media (max-width: 699px) {
+    & .kit-panel:has(.pg-where) {
+      height: 734px;
+      &:has(.pg-thumb) {
+        height: 870px;
+      }
+      & :is(.kit-panel-body, form, .kit-field:has(textarea)) {
+        display: flex;
+        flex-direction: column;
+      }
+      & .kit-panel-body {
+        flex: 1;
+      }
+      & :is(form, .kit-field:has(textarea), textarea) {
+        flex: 1 0 auto;
+      }
+    }
   }
   & .pg-where {
     position: relative;
@@ -1663,6 +1743,9 @@
       & strong:not([data-in], [data-long="true"]) {
         font-size: 2rem;
       }
+    }
+    & .pg-counter .pg-delivers {
+      text-align: center;
     }
     & .pg-counter .pg-tag-do {
       justify-content: center;

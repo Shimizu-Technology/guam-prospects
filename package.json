@@ -9,7 +9,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
-    "hygiene": "node --test scripts/screen-height.test.mjs scripts/held-names.test.mjs src/pages/landing/find.test.mjs src/pages/landing/cards.test.mjs && node scripts/hygiene-check.mjs",
+    "hygiene": "node --test scripts/screen-height.test.mjs scripts/held-names.test.mjs scripts/ask-again.test.mjs src/kit/oneTap.test.mjs src/pages/landing/find.test.mjs src/pages/landing/cards.test.mjs && node scripts/hygiene-check.mjs",
     "design:check": "node scripts/design-check.mjs --self-test && node scripts/design-check.mjs",
     "design:board": "node scripts/design-board.mjs",
     "import:luen-fung": "node scripts/import-luen-fung.mjs",

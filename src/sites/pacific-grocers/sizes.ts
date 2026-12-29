@@ -21,6 +21,8 @@ const cm: Record<string, { w: number; h: number; lid: number; high: number }> = 
 const of = (id: string) => cm[id] ?? { w: 8, h: 10, lid: 0, high: 1 };
 
 export const packStyle = (id: string): CSSProperties => ({ "--w": of(id).w, "--h": of(id).h, "--lid": of(id).lid }) as CSSProperties;
+/** One centimeter in a place 88 by 58 pixels. Here each one fills its own row, so they aren't to one scale. */
+export const thumbScale = (id: string) => `${Math.min(58 / of(id).h, 84 / of(id).w).toFixed(3)}px`;
 /** How many high it stands, the way a store stacks it. Every shelf is one scale, so a small can stays small. */
 export const highOf = (id: string) => of(id).high;
 /** One picture for every place a package stands, so it's fetched once and it's there the next time. */
@@ -42,6 +44,8 @@ const GROUPS: Record<string, string[]> = {
   "mix-armour": PUBLISHED_ITEMS.filter((item) => item.brand === "Armour").map((item) => item.id),
 };
 export const idsIn = (picture: string): string[] => GROUPS[picture] ?? picture.split("+");
+
+export const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven"];
 
 /** The tallest thing sold here, and the air between two stacks. */
 export const TALLEST = 25;

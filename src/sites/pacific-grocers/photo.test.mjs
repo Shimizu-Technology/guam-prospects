@@ -5,7 +5,8 @@ import fs from "node:fs";
 import test from "node:test";
 import { answerTo } from "./answer.ts";
 import { PUBLISHED_ITEMS } from "./data.ts";
-import { photoFits } from "./photo.ts";
+import { rulesOut } from "./answer.ts";
+import { isOnlyClose, photoFits, shelfIsBare } from "./photo.ts";
 import { loadReading } from "./reading.ts";
 
 await loadReading();
@@ -34,6 +35,18 @@ test("what they name exactly has its own photo and no other", () => {
     "Tall cans, not bottles": "arizona-golden-bear", "clorox rain clean 24 oz": "clorox-toilet-bowl-bleach", "treet and rice": "armour-treet", "do you have treet tomorrow": "armour-treet",
   };
   for (const [typed, id] of Object.entries(one)) assert.deepEqual(shown(typed), [id], typed);
+});
+
+test("with no answer to show, or a no in the line, nothing is left on the shelf beside their words", () => {
+  const bare = (typed) => shelfIsBare(answerTo(typed, true), typed, rulesOut(typed));
+  for (const typed of ["clorox toilet bowl cleaner lavender", "rice, no Treet", "no treet", "no mango arizona", "vienna bbq", "beef stew 15 oz", "arizona green tea", "spam", "rice"]) assert.equal(bare(typed), true, typed);
+  for (const typed of ["treet", "vienna sausage", "arizona", "Tall cans, not bottles"]) assert.equal(bare(typed), false, typed);
+});
+
+test("plain lemonade gets the closest, not an exact match", () => {
+  const close = (typed) => isOnlyClose(answerTo(typed, true), typed);
+  for (const typed of ["lemonade", "arizona lemonade", "lite lemonade"]) assert.equal(close(typed), true, typed);
+  for (const typed of ["golden bear", "strawberry lemonade", "jack nicklaus lemonade", "treet"]) assert.equal(close(typed), false, typed);
 });
 
 test("a brand or a kind alone shows all of it", () => {

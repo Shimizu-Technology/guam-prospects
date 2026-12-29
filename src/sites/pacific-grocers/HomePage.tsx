@@ -8,9 +8,10 @@ import { askFor, askForAnother, type AskDraft } from "./ask";
 import { BRANCHES, BRAND_GROUPS, CONTACT, EXPORT_ISLANDS, formatList, SHOW_GUESS, telHref, type PublishedItem } from "./data";
 import { useWarehouseStatus } from "./hours";
 import { callsSaipan } from "./places";
-import { photoFits } from "./photo";
+import { isOnlyClose, photoFits, shelfIsBare } from "./photo";
 import { loadReading, reading, UNREAD, useReading } from "./reading";
 import { BrandMark, Stack } from "./Pack";
+import { COUNTS } from "./sizes";
 import { useHeard, useSettled } from "./useSettled";
 import { WarehouseFallback } from "./WarehouseFallback";
 
@@ -29,7 +30,6 @@ const STACKS: Record<PublishedItem["brand"], string[][]> = {
 /** A few they can put on the shelf with one tap. Each is written on the tag for them, as if they'd typed it. */
 const PICKS = ["Treet", "Beef Stew", "Mucho Mango"];
 
-const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven"];
 /** Said over the names of two or more, in place of the same words under the line. */
 const FEATURED = "We’ve featured these";
 /** The line they wrote on finishes it: "Two items" vienna, "You asked" do you deliver to Yigo. It never says more than that. */
@@ -92,10 +92,11 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const picture = "items" in answer && photoFits(answer, wanted) ? pictureFor(answer.items) : null;
   const state: TagState = wanted ? stateFor(answer, picture === null || arrived.includes(picture)) : "empty";
   const spoken = useSettled(state === "found" || state === "many" || state === "closest" || state === "asking" ? spokenFor(answer, heard) : "", 150);
-  const heading = state === "closest" && picture === null ? "You asked" : headingFor(state, answer, wanted);
+  const heading = state === "closest" && picture === null ? "You asked" : state === "found" && isOnlyClose(answer, wanted) ? "The closest" : headingFor(state, answer, wanted);
   const words = wordsFor(answer);
   const said = heading === FEATURED ? { ...words, before: "", lead: words.lead.replace(/^all/, "All"), more: words.more.replace(/^\. /, "") } : words;
   const picking = state === "many" && answer.kind === "many" && answer.asks === 1;
+  const ruled = rulesOut(wanted);
   const saipan = callsSaipan(wanted);
   const list = `${BASE}/lines?q=${encodeURIComponent(wanted)}`;
 
@@ -144,7 +145,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             </h1>
             <p>Wholesale food and supplies for stores, restaurants, and hotels.</p>
           </div>
-          <Shelf state={state} picture={picture} likely={likely} onArrive={onArrive} alone={rulesOut(wanted)} story />
+          <Shelf state={state} picture={picture} likely={likely} onArrive={onArrive} alone={ruled} bare={wanted !== "" && shelfIsBare(answer, wanted, ruled)} story />
           <div className="pg-counter">
             <div className="pg-tag-ask">
               <WritingLine
@@ -166,7 +167,6 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                       </button>
                     ))}
                   </div>
-                  <p>Free local delivery anywhere on Guam, emergency runs included.</p>
                 </>
               )}
               {state === "writing" && <p>{read === UNREAD ? "Looking along the shelf…" : "Keep writing. We’ll look along the shelf."}</p>}
@@ -201,6 +201,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 </span>
               )}
             </div>
+            {state === "empty" && <p className="pg-delivers">Free local delivery anywhere on Guam, emergency runs included.</p>}
             <span className="pg-sr" role="status">
               {spoken}
             </span>
@@ -214,7 +215,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         </h2>
         <div className="pg-brand-row">
           {BRAND_GROUPS.map((group) => (
-            <Link key={group.brand} to={`${BASE}/lines?brand=${group.brand}`} className="pg-brand" data-brand={group.brand}>
+            <Link key={group.brand} to={`${BASE}/lines?brand=${group.brand}`} className="pg-brand" data-brand={group.brand} onClick={(e) => e.detail > 1 && e.preventDefault()}>
               <BrandMark brand={group.brand} />
               <span className="pg-brand-goods" aria-hidden="true">
                 {STACKS[group.brand].map((stack, i) => {

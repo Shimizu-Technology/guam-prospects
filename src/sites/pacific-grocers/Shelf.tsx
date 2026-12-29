@@ -10,12 +10,12 @@ export type TagState = "empty" | "writing" | "looking" | "found" | "many" | "clo
 
 /** The width of one empty place, in centimeters, and what a phone shows from side to side. */
 const PLACE = 9.4;
-const PHONE = 43;
+const PHONE = 45;
 /** What sold out, before the page asked. */
 const SOLD = "arizona-mucho-mango";
 /** From the gap outward: the first two on each side are what a phone has room for. */
-const LEFT = [["arizona-fruit-punch"], ["armour-treet", "armour-treet"], ["armour-vienna-original", "armour-vienna-original"], ["clorox-toilet-bowl-bleach"], ["armour-premium-luncheon", "armour-premium-luncheon"], ["arizona-golden-bear"]];
-const RIGHT = [["arizona-watermelon"], ["clorox-toilet-bowl-bleach"], ["armour-beef-stew", "armour-beef-stew"], ["arizona-golden-bear"], ["armour-vienna-chicken", "armour-vienna-chicken"], ["armour-potted-meat", "armour-potted-meat", "armour-potted-meat"]];
+const LEFT = [["arizona-fruit-punch"], ["armour-treet", "armour-treet"], ["armour-vienna-original", "armour-vienna-original"], ["clorox-toilet-bowl-bleach"], ["armour-premium-luncheon", "armour-premium-luncheon"]];
+const RIGHT = [["arizona-watermelon"], ["armour-beef-stew", "armour-beef-stew"], ["arizona-golden-bear"], ["armour-potted-meat", "armour-potted-meat", "armour-potted-meat"], ["armour-vienna-chicken", "armour-vienna-chicken"]];
 
 const decoded = (box: HTMLElement | null) => Promise.all([...(box?.querySelectorAll<HTMLImageElement>(".pg-stack:not(.pg-far) img, .pg-sold img") ?? [])].map((img) => img.decode()));
 
@@ -55,7 +55,9 @@ export function Shelf({
   likely = null,
   onArrive,
   alone = false,
+  bare = false,
   story = false,
+  full = false,
 }: {
   state?: TagState;
   /** What answers the words, as the search names it. */
@@ -65,8 +67,12 @@ export function Shelf({
   onArrive?: (picture: string) => void;
   /** They said "no" to something, so nothing they didn't ask for stands beside the answer. */
   alone?: boolean;
+  /** Nothing on it answers them, or they turned something down, so it's cleared. */
+  bare?: boolean;
   /** Home: the last one is sold as the page opens. */
   story?: boolean;
+  /** Where there's no search to explain a gap, nothing is sold. */
+  full?: boolean;
 }) {
   const [fetched, setFetched] = useState<string[]>([]);
   // The last few stay, so going back a word is instant. What's on the shelf always does.
@@ -104,14 +110,14 @@ export function Shelf({
       </span>
     ));
   return (
-    <div ref={box} className="pg-shelf" data-state={state} data-answered={shown !== null} style={{ "--open": open.toFixed(2), "--back": Math.min(1, PHONE / (wide + 4)).toFixed(3) } as CSSProperties} aria-hidden="true">
+    <div ref={box} className="pg-shelf" data-state={state} data-answered={shown !== null} data-bare={bare && shown === null} style={{ "--open": open.toFixed(2), "--back": Math.min(1, PHONE / (wide + 4)).toFixed(3) } as CSSProperties} aria-hidden="true">
       <div className="pg-row">
         <div className="pg-side" data-side="left">
           {side(LEFT)}
         </div>
         <div className="pg-gap">
-          {selling !== "no" && (
-            <span className="pg-sold" data-gone={selling === "sold" || state !== "empty"}>
+          {(full || selling !== "no") && (
+            <span className="pg-sold" data-gone={!full && (selling === "sold" || state !== "empty")}>
               <Pack id={SOLD} priority />
             </span>
           )}
