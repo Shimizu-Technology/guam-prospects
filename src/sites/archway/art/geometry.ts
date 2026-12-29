@@ -13,10 +13,10 @@ export interface Slab {
 }
 
 const HEIGHTS: [string, number][] = [
-  ["frappe", 90],
+  ["frappe", 84],
   ["coffee", 82],
   ["tea", 82],
-  ["smoothie", 74],
+  ["smoothie", 80],
   ["syrup", 82],
 ];
 
