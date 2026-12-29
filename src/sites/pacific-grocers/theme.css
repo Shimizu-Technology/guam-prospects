@@ -193,134 +193,231 @@
   }
 
   /* ---------- the shelf ---------- */
-  /* --u is one centimeter of the drawing; everything on it is placed in centimeters. */
-  & .pg-shelf {
-    --u: calc(100vw / 70);
-    --above: 16;
-    --below: 84;
-    --deck: calc((var(--above) + 38) * var(--u));
-    position: relative;
-    min-height: calc((var(--above) + 38 + var(--below)) * var(--u));
-    /* A strip of the shelf's edge shows under what stands on it, before the tag begins. */
-    padding: calc(var(--deck) + var(--lip, 1.9) * var(--u)) 0 24px;
-    overflow: hidden;
-    background: var(--rail);
+  /* --cm is one real centimeter. Every package on a shelf is drawn at it, so a can and a bottle keep their true sizes. */
+  & .pg-hero,
+  & .pg-missing {
+    --cm: calc(100vw / 42);
+    --back-wall: linear-gradient(#fff, #f3f7fc 46%, #dbe6f4);
+    background: var(--blue);
   }
-  & .pg-shelf-picture {
-    position: absolute;
-    left: 50%;
-    top: calc((var(--above) - 18) * var(--u));
-    width: calc(70 * var(--u));
-    max-width: none;
-    height: auto;
-    transform: translateX(-50%);
-  }
-  & .pg-shelf-dim {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(
-      ellipse calc(30 * var(--u)) calc(27 * var(--u)) at 50% calc(var(--deck) - 15 * var(--u)),
-      rgb(4 18 48 / 0) 52%,
-      rgb(4 18 48 / 0.74) 100%
-    );
-    opacity: 0;
-    transition: opacity 360ms ease-out;
-  }
-  & .pg-shelf[data-reaching="true"] .pg-shelf-dim {
-    opacity: 1;
-  }
-  /* Every answer brings the light back, the question too. */
-  & .pg-shelf:is([data-state="found"], [data-state="many"], [data-state="closest"], [data-state="asking"]) .pg-shelf-dim {
-    opacity: 0;
-  }
-  & .pg-gap {
-    position: absolute;
-    left: calc(50% - 17 * var(--u));
-    top: calc(var(--deck) - 30 * var(--u));
-    width: calc(34 * var(--u));
-    height: calc(32 * var(--u));
-    pointer-events: none;
-  }
-  & .pg-gap-clear {
-    position: absolute;
-    left: calc(1 * var(--u));
-    top: calc(15 * var(--u));
-    width: calc(16 * var(--u));
-    height: calc(12 * var(--u));
-    opacity: 0;
-    /* It melts into the drawing around it. */
-    mask: linear-gradient(90deg, transparent, #000 7%, #000 90%, transparent), linear-gradient(transparent, #000 9%, #000 90%, transparent);
-    mask-composite: intersect;
-    & img {
-      display: block;
-      width: 100%;
-      height: 100%;
+  & .pg-hero-head {
+    padding-block: 22px 14px;
+    background: #fff;
+    text-align: center;
+    & p {
+      margin-top: 8px;
+      text-wrap: balance;
+      color: var(--ink);
     }
   }
-  & .pg-shelf:is([data-state="found"], [data-state="many"], [data-state="closest"]) .pg-gap-clear {
-    opacity: 1;
-    transition: opacity 110ms linear;
-  }
-  & .pg-gap-goods {
-    isolation: isolate;
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    /* the point every line in the drawing runs to */
-    transform-origin: 50% 15.6%;
-    transform: scale(0.76);
-    & img {
-      width: 100%;
-      height: 100%;
-    }
-    &[data-on="true"] {
-      opacity: 1;
-      transform: none;
-      transition:
-        transform 460ms cubic-bezier(0.2, 1.05, 0.3, 1),
-        opacity 110ms linear;
-    }
-    &[data-apart="true"] {
-      --cm: calc(var(--fit) * var(--u));
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: calc(var(--between) * var(--cm));
-      padding-bottom: calc(2.6 * var(--u));
-      & img {
-        height: auto;
-      }
-    }
-  }
-
-  /* ---------- the tag ---------- */
-  /* The tag stands on the shelf edge, and the page makes room under it for a long request. */
-  & .pg-tag {
-    position: relative;
-    margin-inline: auto;
-    width: min(100vw - 20px, 400px);
-    padding: 14px 16px 16px;
-    background: linear-gradient(#ffdc45, var(--yellow) 26px);
-    color: var(--blue);
-    border-radius: 3px;
-    box-shadow:
-      0 1px 0 #fff2a8 inset,
-      0 3px 0 #c99a00,
-      0 18px 34px rgb(3 16 44 / 0.5);
-  }
-  & .pg-tag h1 {
-    --h1: min(3.25rem, 13.4vw);
-    --h1-line: 0.98;
+  & .pg-hero h1 {
+    --h1: min(4rem, 14.4vw);
     font-size: var(--h1);
-    line-height: var(--h1-line);
-    margin-bottom: 7px;
+    line-height: 1;
     letter-spacing: -0.01em;
     white-space: nowrap;
+    color: var(--blue);
     /* Smaller, on the same line, so nothing under it moves. */
     &[data-long="true"] {
       font-size: calc(var(--h1) * 0.66);
-      line-height: calc(var(--h1) * var(--h1-line));
+      line-height: var(--h1);
     }
+  }
+  & .pg-shelf {
+    position: relative;
+    height: calc(26 * var(--cm) + 12px);
+    overflow: hidden;
+    background: var(--back-wall);
+    /* The deck, seen from a little above. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: 16px;
+      background: linear-gradient(#b9c8de, #eef3fa 5px, #f8fbff);
+    }
+  }
+  & .pg-row {
+    position: absolute;
+    inset: 0 0 6px;
+    transform-origin: 50% 100%;
+    transition: transform 460ms cubic-bezier(0.2, 0.9, 0.25, 1);
+    /* A wide order stands a little farther back on a phone, all of it together. */
+    @media (max-width: 699px) {
+      transform: scale(var(--back));
+    }
+  }
+  & .pg-side {
+    position: absolute;
+    bottom: 0;
+    display: flex;
+    align-items: flex-end;
+    gap: calc(0.7 * var(--cm));
+    transition: transform 460ms cubic-bezier(0.2, 0.9, 0.25, 1);
+    &[data-side="left"] {
+      right: calc(50% + 4.7 * var(--cm));
+      flex-direction: row-reverse;
+      transform: translateX(calc(var(--open) * -1 * var(--cm)));
+    }
+    &[data-side="right"] {
+      left: calc(50% + 4.7 * var(--cm));
+      transform: translateX(calc(var(--open) * var(--cm)));
+    }
+  }
+  /* With an answer in the gap the rest steps back, so only what they asked for is lit. */
+  & .pg-beside {
+    transition: opacity 260ms ease-out;
+  }
+  & .pg-shelf[data-answered="true"] .pg-beside {
+    opacity: 0.2;
+    &[data-kept="false"] {
+      opacity: 0;
+    }
+  }
+  @media (max-width: 699px) {
+    & .pg-beside[data-far="true"] {
+      display: none;
+    }
+  }
+  & .pg-gap {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+  }
+  & :is(.pg-goods, .pg-sold) {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: flex-end;
+    gap: calc(0.7 * var(--cm));
+    transform: translateX(-50%);
+  }
+  /* Set down from in front of the shelf, and taken the same way. */
+  & .pg-goods:not([data-on="true"]) {
+    opacity: 0;
+    transform: translate(-50%, calc(-4.5 * var(--cm))) scale(1.07);
+    transition: opacity 120ms linear, transform 0s 120ms;
+  }
+  & .pg-goods[data-on="true"] {
+    transition: opacity 120ms linear, transform 460ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
+  & .pg-sold[data-gone="true"] {
+    opacity: 0;
+    transform: translate(-50%, calc(-4.5 * var(--cm))) scale(1.07);
+    transition: transform 520ms cubic-bezier(0.5, 0, 0.75, 0.4), opacity 200ms 320ms linear;
+  }
+
+  /* ---------- a package ---------- */
+  & .pg-stack {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    /* The upper one covers the top of the one it stands on. */
+    isolation: isolate;
+    & .pg-pack + .pg-pack {
+      margin-top: calc(-1 * var(--lid) * var(--cm));
+      z-index: -1;
+    }
+    & .pg-pack + .pg-pack + .pg-pack {
+      z-index: -2;
+    }
+    & .pg-pack:last-child::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      left: -3%;
+      right: -3%;
+      bottom: calc(-0.35 * var(--cm));
+      height: calc(1.2 * var(--cm));
+      background: radial-gradient(closest-side, rgb(7 30 74 / 0.55), transparent);
+    }
+  }
+  & .pg-pack {
+    position: relative;
+    display: block;
+    flex: none;
+    width: calc(var(--w) * var(--cm));
+    height: calc(var(--h) * var(--cm));
+    & img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+  }
+  /* A plain carton with the name on it, only when the photo isn't here within a moment. */
+  & .pg-plain {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 4px;
+    border: 1px solid rgb(10 62 135 / 0.35);
+    border-top-width: 5px;
+    border-radius: 3px;
+    background: #fff;
+    color: var(--blue);
+    font: 800 clamp(0.6875rem, calc(1.35 * var(--cm)), 1.0625rem) / 1.08 var(--d-font-sans);
+    text-align: center;
+    text-wrap: balance;
+    overflow: hidden;
+    animation: pg-stand-in 1ms 300ms both;
+  }
+  @keyframes pg-stand-in {
+    from {
+      opacity: 0;
+    }
+  }
+  & .pg-mark {
+    position: relative;
+    display: block;
+    font: 400 min(4rem, 15vw) / 0.9 var(--d-font-display);
+    color: var(--blue);
+    & > span {
+      display: flex;
+      align-items: center;
+      position: absolute;
+      inset: 0;
+      animation: pg-stand-in 1ms 300ms both;
+    }
+    & img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    &[data-type="false"] {
+      &[data-brand="Armour"] { width: calc(var(--mark) * 1.62); aspect-ratio: 1188 / 192; font-size: calc(var(--mark) * 0.3); }
+      &[data-brand="AriZona"] { width: calc(var(--mark) * 1.3); aspect-ratio: 528 / 140; font-size: calc(var(--mark) * 0.38); }
+      &[data-brand="Clorox"] { width: calc(var(--mark) * 0.84); aspect-ratio: 96 / 56; font-size: calc(var(--mark) * 0.26); }
+    }
+    &[data-type="true"] > span {
+      position: static;
+      animation: none;
+    }
+  }
+
+  /* ---------- the counter under it: the yellow tag to write on, and the ways to ask ---------- */
+  & .pg-counter {
+    position: relative;
+    padding: 10px 10px 18px;
+    background: linear-gradient(#2f74dc 0 3px, var(--rail) 3px 40px, #0b3478 40px 43px, var(--blue) 43px);
+    color: #fff;
+    & > * {
+      width: 100%;
+      max-width: 640px;
+      margin-inline: auto;
+    }
+    & :focus-visible {
+      outline-color: #fff;
+    }
+  }
+  & .pg-tag-ask {
+    padding: 5px;
+    background: var(--yellow);
+    border-radius: 3px;
+    box-shadow: 0 10px 20px rgb(3 16 44 / 0.35);
   }
   /* A place to write: paler than the tag, pressed into it, and outlined while you're in it. */
   & .pg-line {
@@ -391,6 +488,30 @@
       }
     }
   }
+  /* On blue, the button is the yellow one. */
+  & :is(.pg-counter, .pg-missing-tag) {
+    & .pg-tag-do > .pg-btn {
+      background: var(--yellow);
+      color: var(--blue);
+      @media (hover: hover) {
+        &:hover {
+          background: #ffe169;
+        }
+      }
+    }
+    & :is(.pg-tag-call, .pg-tag-more > *, .pg-quiet) {
+      color: #fff;
+    }
+  }
+  & .pg-tag-ask {
+    & .pg-line:focus-within {
+      outline: none;
+    }
+    &:has(textarea:focus-visible) {
+      outline: 3px solid #fff;
+      outline-offset: 2px;
+    }
+  }
   /* A whole order scrolls inside the line, so Ask stays within reach. */
   & .pg-tag .pg-line-word {
     max-height: calc(7lh + 12px);
@@ -416,20 +537,18 @@
     display: grid;
     place-items: center;
   }
-  & .pg-tag-say p {
-    text-wrap: pretty;
-  }
   & .pg-tag-say {
-    min-height: 5.9em;
-    padding-block: 9px 8px;
+    min-height: 6.1em;
+    padding: 12px 6px 8px;
     font-size: 1.125rem;
     line-height: 1.3;
-    color: var(--ink);
+    & p {
+      text-wrap: pretty;
+    }
     & strong {
       display: block;
       margin-bottom: 3px;
       font: 400 min(1.625rem, 6.6vw)/1.05 var(--d-font-display);
-      color: var(--blue);
       /* A name inside a sentence, and an answer too long for one line. */
       &[data-in="line"] {
         display: inline;
@@ -438,19 +557,34 @@
       }
       &[data-long="true"] {
         font: 800 1em/1.25 var(--d-font-sans);
-        color: var(--ink);
       }
-    }
-    & b {
-      display: block;
-      margin-bottom: 4px;
-      font: 400 min(1.3125rem, 5.35vw)/1.1 var(--d-font-display);
-      color: var(--blue);
     }
   }
   /* Nothing but the item's name to say, so no room is kept for a second line. */
   & .pg-tag-say[data-name-only="true"] {
     min-height: 0;
+  }
+  & .pg-picks {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    & button {
+      flex: 1 1 auto;
+      min-height: 44px;
+      padding: 4px 12px;
+      border: 2px solid var(--yellow);
+      border-radius: 3px;
+      font-weight: 700;
+      font-size: 1.0625rem;
+      white-space: nowrap;
+      color: var(--yellow);
+      @media (hover: hover) {
+        &:hover {
+          background: var(--yellow);
+          color: var(--blue);
+        }
+      }
+    }
   }
   & .pg-btn {
     display: inline-flex;
@@ -501,148 +635,80 @@
     gap: 18px;
   }
 
-  /* ---------- a blue price rail with a tag in it ---------- */
-  & .pg-rail {
-    display: block;
-    background: linear-gradient(#2f74dc 0 3px, var(--rail) 3px calc(100% - 4px), #0b3478 calc(100% - 4px));
-    box-shadow: 0 14px 18px -8px rgb(7 30 74 / 0.42);
-    position: relative;
-  }
-  & .pg-rail > .pg-wrap {
-    display: block;
-  }
-  & .pg-rail-tag {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    margin-block: 6px -10px;
-    padding: 6px 14px;
-    background: #fff;
-    color: var(--blue);
-    border-radius: 2px;
-    font-weight: 700;
-    box-shadow: 0 3px 8px rgb(3 16 44 / 0.35);
-    position: relative;
-  }
-
-  /* ---------- three brands, on three shelves, then two, then one ---------- */
+  /* ---------- three brands ---------- */
   & .pg-brands {
+    --cm: calc((100vw - 32px) / 43.5);
     background: var(--warm);
     color: var(--blue);
-    padding-block: 44px 52px;
+    padding-block: 44px 48px;
     overflow-x: clip;
     & h2 {
       font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);
       line-height: 1.04;
     }
   }
+  /* Two shelves on a phone, and all three brands on one where there's room. */
   & .pg-brand-row {
-    isolation: isolate;
     display: grid;
-    row-gap: 32px;
-    margin-top: 28px;
+    grid-template-columns: 1fr auto;
+    row-gap: 34px;
+    width: 100%;
+    max-width: 1320px;
+    margin: 28px auto 0;
+    padding-inline: var(--edge);
+    isolation: isolate;
   }
   & .pg-brand {
-    --cm: calc((100vw - 32px) / 46);
+    --mark: 128px;
+    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
-    position: relative;
     text-decoration: none;
+    &[data-brand="Armour"] {
+      grid-column: 1 / -1;
+    }
+    &[data-brand="Clorox"] {
+      align-items: flex-end;
+    }
     &:focus-visible {
       outline-offset: 6px;
     }
-    /* The shelf runs on past both ends of what stands on it. */
-    & .pg-rail {
-      background: none;
-      box-shadow: none;
-    }
-    & .pg-rail::before {
-      content: "";
-      position: absolute;
-      z-index: -2;
-      inset: -22px auto 0 50%;
-      width: 200vw;
-      translate: -50%;
-      background:
-        linear-gradient(#2f74dc 0 3px, var(--rail) 3px calc(100% - 4px), #0b3478 calc(100% - 4px)) 0 22px / 100% calc(100% - 22px) no-repeat,
-        linear-gradient(#c3d0e4, #eef3fa) 0 0 / 100% 22px no-repeat;
-      box-shadow: 0 14px 18px -8px rgb(7 30 74 / 0.42);
-    }
-  }
-  @media (max-width: 699px) {
-    & .pg-brand[data-brand="AriZona"] {
-      --cm: calc((100vw - 32px) / 35);
-    }
-    /* One item, so a short shelf: its name stands beside the row of three. */
-    & .pg-brand[data-brand="Clorox"] {
-      --cm: calc((100vw - 32px) / 58);
-      flex-flow: row wrap;
-      align-items: flex-end;
-      & .pg-brand-name {
-        padding-bottom: 0.2em;
-        font-size: 15.5vw;
-      }
-      & .pg-rail {
-        flex: 0 0 100%;
-      }
-    }
-  }
-  & .pg-brand .pg-rail-tag {
-    background: var(--yellow);
-  }
-  & .pg-brand-name {
-    font: 400 min(6.6rem, 26vw) / 0.78 var(--d-font-display);
-    letter-spacing: -0.02em;
-    padding-top: 0.08em;
   }
   & .pg-brand-goods {
     display: flex;
     flex: 1;
     align-items: flex-end;
-    justify-content: flex-end;
-    margin-top: 10px;
-    padding-bottom: 8px;
-    isolation: isolate;
+    gap: calc(0.8 * var(--cm));
+    margin-top: 16px;
+    padding-bottom: 6px;
   }
-  & .pg-stack {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    /* The lower can stands behind the upper one, and never behind the shelf. */
-    isolation: isolate;
-    & .pg-solo + .pg-solo {
-      margin-top: calc(-2.05 * var(--cm));
-      z-index: -1;
-    }
-    & .pg-solo:not(:last-child)::before {
-      content: none;
-    }
-  }
-  & .pg-solo {
-    position: relative;
-    display: block;
-    flex: none;
-    --c: var(--cm);
-    width: calc(var(--w) * var(--k) * var(--c));
-    height: calc((var(--h) - 1.4) * var(--k) * var(--c));
-    margin-inline: calc(-1.9 * var(--k) * var(--c));
-    & img {
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 100%;
-      max-width: none;
-      height: auto;
-    }
+  /* The rail runs on past both ends of what stands on it. */
+  & .pg-brand-see {
+    height: 40px;
     &::before {
       content: "";
       position: absolute;
-      left: 14%;
-      right: 8%;
-      bottom: calc(-0.5 * var(--cm));
-      height: calc(1.8 * var(--cm));
-      background: radial-gradient(closest-side, rgb(7 30 74 / 0.6), transparent);
+      z-index: -2;
+      inset: auto auto 0 50%;
+      width: 200vw;
+      height: 52px;
+      translate: -50%;
+      background:
+        linear-gradient(#2f74dc 0 3px, var(--rail) 3px calc(100% - 4px), #0b3478 calc(100% - 4px)) 0 12px / 100% calc(100% - 12px) no-repeat,
+        linear-gradient(#c3d0e4, #eef3fa) 0 0 / 100% 12px no-repeat;
+    }
+    & > span {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      margin-top: 12px;
+      padding: 4px 12px;
+      background: var(--yellow);
+      border-radius: 2px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 3px 8px rgb(3 16 44 / 0.35);
     }
   }
 
@@ -660,171 +726,82 @@
       height: auto;
     }
     & h2 {
-      padding-block: 26px 4px;
+      padding-block: 26px 0;
       font-size: clamp(2.5rem, 11vw, 5.5rem);
     }
   }
-  /* Four containers, stacked on a phone and lined up on a desk: ribbed sides, dark frame, steel corners. */
-  & .pg-yard-tags {
-    display: grid;
-    gap: 4px;
-    padding-block: 18px 48px;
-    & li {
-      --side: #7d2b23;
-      --frame: #5a1c16;
-      position: relative;
-      padding: 20px 22px 22px;
-      border: solid var(--frame);
-      border-width: 7px 5px 9px;
-      background:
-        linear-gradient(90deg, transparent, var(--calm, color-mix(in srgb, var(--side) 80%, transparent)) 14% 86%, transparent),
-        repeating-linear-gradient(90deg, rgb(0 0 0 / 0.17) 0 2px, transparent 2px 13px, rgb(255 255 255 / 0.1) 13px 15px, transparent 15px 26px),
-        linear-gradient(rgb(255 255 255 / 0.08), rgb(0 0 0 / 0.12)),
-        var(--side);
+  & .pg-moves {
+    padding-block: 18px 40px;
+    & > div {
+      display: grid;
+      grid-template-columns: 6.4rem 1fr;
+      padding-block: 13px;
+      border-top: 1px solid rgb(255 255 255 / 0.28);
     }
-    & li::before,
-    & li::after {
-      content: "";
-      position: absolute;
-      inset: -7px -5px auto;
-      height: 11px;
-      background: linear-gradient(#aeb8c6, #7e8a9b) 0 0 / 15px 100% no-repeat, linear-gradient(#aeb8c6, #7e8a9b) 100% 0 / 15px 100% no-repeat;
+    & > div:first-child {
+      border-top: 0;
     }
-    & li::after {
-      inset: auto -5px -9px;
-      height: 13px;
+    & dt {
+      font: 400 1.3125rem / 1.15 var(--d-font-display);
     }
-    & li:nth-child(2) {
-      --side: #eceae2;
-      --calm: rgb(236 234 226 / 0.92);
-      --frame: #c3c4c2;
-      color: var(--deep);
-    }
-    & li:nth-child(3) {
-      --side: #1c5cb4;
-      --frame: #134287;
-    }
-    & li:nth-child(4) {
-      --side: #344a63;
-      --frame: #22344a;
-    }
-    & h3 {
-      font-size: 2rem;
-    }
-    & p {
-      margin-top: 8px;
-      max-width: 34em;
-      font-weight: 500;
-    }
-    & > li > * {
-      position: relative;
-      z-index: 1;
+    & dd {
+      line-height: 1.35;
+      text-wrap: pretty;
     }
   }
 
   /* ---------- who they supply ---------- */
   & .pg-who {
     background: #fff;
-    padding-block: 56px 60px;
-  }
-  & .pg-grow {
-    color: var(--blue);
-    line-height: 1.02;
-    & span {
-      display: block;
-    }
-    /* A line each, from one size to three times it, and the last one fills the width. */
-    & span:nth-child(1) { font-size: 4.5vw; }
-    & span:nth-child(2) { font-size: 5.4vw; }
-    & span:nth-child(3) { font-size: 6.3vw; }
-    & span:nth-child(4) { font-size: 8vw; }
-    & span:nth-child(5) { font-size: 9.8vw; }
-    & span:nth-child(6) { font-size: 12vw; }
-    & span:nth-child(7) { font-size: 13.4vw; }
-  }
-  & .pg-stockers {
-    margin-top: 40px;
-    padding: 22px 20px 24px;
-    background: var(--blue);
-    color: #fff;
-    border-radius: 3px;
-    & h3 {
-      font-size: 2rem;
+    padding-block: 52px 56px;
+    & h2 {
+      font-size: clamp(2.5rem, 11.4vw, 5.25rem);
+      line-height: 0.98;
+      color: var(--blue);
     }
     & p {
-      margin-top: 8px;
+      max-width: 34em;
+      margin-top: 16px;
       font-size: 1.125rem;
       text-wrap: pretty;
+    }
+    & p:last-child {
+      font: 400 1.375rem / 1.15 var(--d-font-display);
+      color: var(--blue);
     }
   }
 
   /* ---------- Guam and Saipan ---------- */
   & .pg-two {
-    background:
-      radial-gradient(circle at 50% 50%, #0c3677 0 2.6px, transparent 3.2px) 0 0 / 26px 26px,
-      linear-gradient(#12438f, #174da3);
-    color: #fff;
-    padding-block: 34px 26px;
-    & :focus-visible {
-      outline-color: var(--yellow);
-    }
-  }
-  & .pg-island + .pg-island {
-    margin-top: 44px;
-  }
-  @media (max-width: 999px) {
-    & .pg-island + .pg-island .pg-rail > .pg-wrap {
-      min-height: 26px;
-    }
-  }
-  & .pg-island-deck {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    column-gap: 32px;
-    position: relative;
-    z-index: 1;
-    & h3 {
-      font-size: min(7rem, 27vw);
-      line-height: 0.86;
-      letter-spacing: -0.02em;
-      text-shadow: 0 8px 14px rgb(4 24 66 / 0.35);
-    }
+    background: var(--yellow);
+    color: var(--blue);
+    padding-block: 26px 22px;
     & a {
-      padding-block: 24px 14px;
-      font: 400 min(2.5rem, 9vw) / 1 var(--d-font-display);
-      color: var(--yellow);
-      text-decoration: none;
-      white-space: nowrap;
-    }
-  }
-  /* Once the phone number fits beside the name, the name stands right over the shelf. */
-  @media (min-width: 500px) and (max-width: 699px) {
-    & .pg-island-deck h3 {
-      line-height: 1.32;
-    }
-  }
-  & .pg-island .pg-rail-tag {
-    flex-wrap: wrap;
-    column-gap: 0.5em;
-    font-weight: 500;
-    & strong {
-      font-weight: 800;
-    }
-  }
-  & .pg-two-more {
-    margin-top: 34px;
-    & a {
-      color: #fff;
-      text-decoration: underline;
       display: inline-flex;
       align-items: center;
       min-height: 44px;
       font-weight: 700;
-      font-size: 1.125rem;
       text-underline-offset: 4px;
     }
+  }
+  & .pg-island {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 2px solid rgb(10 62 135 / 0.3);
+    & span {
+      font: 400 min(2.75rem, 10.6vw) / 1.35 var(--d-font-display);
+    }
+    & a {
+      font: 400 min(2.125rem, 7.9vw) / 1 var(--d-font-display);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+  }
+  & .pg-two-now {
+    margin-block: 16px 4px;
+    color: var(--ink);
+    text-wrap: pretty;
   }
 
   /* ---------- inner pages ---------- */
@@ -840,17 +817,6 @@
       margin-top: 14px;
       font-size: 1.125rem;
     }
-  }
-
-  & .pg-brands .pg-drawn {
-    margin-top: 28px;
-    font-size: 0.9375rem;
-    color: var(--soft);
-  }
-  & .pg-head .pg-drawn {
-    margin-top: 6px;
-    font-size: 0.9375rem;
-    color: var(--soft);
   }
 
   /* Nothing matched: the question has to be on the screen, so the page's own heading steps out of the way. */
@@ -930,8 +896,7 @@
     }
   }
   & .pg-unit {
-    --cm: min(1.86vw, 9px);
-    background: var(--warm);
+    background: #fff;
     overflow-x: clip;
     & :focus-visible {
       outline-offset: -4px;
@@ -954,14 +919,15 @@
       flex: 1 0 auto;
     }
   }
+  /* One scale for everything on a shelf. The canned meats, and any mix, are set by the widest pair that stands side by side. */
   & .pg-bay {
-    --deck: round(calc((var(--tallest, 22) + 3) * var(--cm) + 22px), 1px);
+    --cm: 2.05vw;
+    --mark: 150px;
+    --deck: round(calc((var(--tallest, 22) + 2.2) * var(--cm) + 6px), 1px);
     position: relative;
     isolation: isolate;
-  }
-  /* Every shelf has a light back to it, so the packages lead: warm paper behind the cans and the cleaner, and pale pegboard behind the drinks between them. */
-  & .pg-bay {
-    padding-block: 26px 28px;
+    padding-block: 28px 28px;
+    /* Light at the back of every shelf, so the packages lead: warm behind the cans and the cleaner, cool behind the drinks. */
     &::before {
       content: "";
       position: absolute;
@@ -969,22 +935,14 @@
       inset: 0 auto 0 50%;
       width: 200vw;
       translate: -50%;
-      background: #fcefd3;
+      background: var(--warm);
     }
-    &:not([data-brand="Armour"], [data-brand="Clorox"])::before {
-      background:
-        radial-gradient(circle at 50% 50%, #bfd3ee 0 2px, transparent 2.6px) 50% 0 / 26px 26px,
-        #d9e6f7;
+    &[data-brand="AriZona"]::before {
+      background: #e3ecf8;
     }
-  }
-  & .pg-bay[data-brand="Armour"] {
-    --cm: min(1.72vw, 9px);
   }
   & .pg-unit-name {
-    font-size: min(8.5rem, 21vw);
-    line-height: 0.8;
-    letter-spacing: -0.02em;
-    color: var(--blue);
+    line-height: 1;
   }
   & .pg-facings {
     display: flex;
@@ -1006,20 +964,81 @@
       text-align: left;
     }
   }
-  /* Nothing is drawn wider than the place it stands in. */
   & .pg-facing-deck {
-    container-type: inline-size;
-    & .pg-solo {
-      --c: min(var(--cm), 88cqi / ((var(--w) - 4.8) * var(--k)));
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: calc(1.2 * var(--cm));
+    height: var(--deck);
+    padding-bottom: 6px;
+    /* the steel deck, seen from a little above */
+    background: linear-gradient(transparent calc(100% - 14px), #c3d0e4 calc(100% - 14px), #eef3fa);
+  }
+  /* The rail in front of the shelf, then the name, the size, and the part to press. */
+  & .pg-facing-tag {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 24px 12px 20px var(--edge);
+    background: linear-gradient(#2f74dc 0 3px, var(--rail) 3px 12px, #fff 12px);
+    color: var(--ink);
+  }
+  & .pg-facing-name {
+    font-size: 1.1875rem;
+    font-weight: 800;
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+  & .pg-facing-unit {
+    margin-top: 5px;
+    font-size: 0.9375rem;
+    color: var(--soft);
+    text-wrap: balance;
+  }
+  & .pg-facing-ask {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    margin-top: auto;
+    padding: 6px 22px 7px;
+    border-radius: 2px;
+    background: var(--yellow);
+    font: 400 1.1875rem/1 var(--d-font-display);
+    color: var(--blue);
+    white-space: pre-wrap;
+  }
+  & .pg-facing-unit,
+  & .pg-facing-name:has(+ .pg-facing-ask) {
+    margin-bottom: 12px;
+  }
+  /* An item with the shelf to itself is faced up across it, as a store would. */
+  @media (max-width: 699px) {
+    & .pg-facings[data-count="2"] .pg-stack ~ .pg-stack {
+      display: none;
     }
-    @media (max-width: 699px) {
-      /* Its shadow too, so nothing runs off the side of the screen. */
-      & .pg-solo {
-        --c: min(var(--cm), 88cqi / ((var(--w) - 4.8) * var(--k)), 100cqi / (var(--w) * var(--k)));
+    /* Three six-packs are wider than a phone. */
+    & .pg-facing-deck:has([style*="20.2"]) .pg-stack ~ .pg-stack ~ .pg-stack {
+      display: none;
+    }
+    /* A long button goes under its words. */
+    & .pg-count ~ .pg-strip {
+      flex-direction: column;
+      align-items: stretch;
+      & .pg-btn {
+        max-width: none;
       }
     }
-    & .pg-solo + .pg-solo {
-      margin-top: calc(-2.05 * var(--k) * var(--c));
+  }
+  /* Read out, not drawn: the name is right above it, and there's no room for it twice. */
+  @media (max-width: 999px) {
+    & .pg-facing-about {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
   }
   /* The rest of a short shelf, given to everything that isn't on it. */
@@ -1049,96 +1068,6 @@
       font: 400 min(1.875rem, 7.4vw)/1.02 var(--d-font-display);
       color: var(--blue);
       text-wrap: balance;
-    }
-  }
-  & .pg-facing-deck {
-    --steel: linear-gradient(transparent calc(100% - 24px), #c3d0e4 calc(100% - 24px), #eef3fa);
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    height: var(--deck);
-    padding-bottom: 9px;
-    /* the steel deck, seen from a little above */
-    background: var(--steel);
-  }
-  & .pg-facing-tag {
-    position: relative;
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    align-items: flex-start;
-    margin: 0;
-    padding: 12px 14px 14px;
-    border-inline: 5px solid var(--rail);
-    border-block: 9px solid var(--rail);
-    background: #fff padding-box;
-    color: var(--ink);
-    box-shadow: 0 1px 0 #2f74dc inset;
-  }
-  /* The name leads, the size follows, and Ask is the part to press. */
-  & .pg-facing-name {
-    font-size: 1.1875rem;
-    font-weight: 800;
-    line-height: 1.12;
-    text-wrap: balance;
-  }
-  & .pg-facing-unit {
-    margin-top: 5px;
-    font-size: 0.9375rem;
-    color: var(--soft);
-  }
-  & .pg-facing-ask {
-    display: inline-flex;
-    align-items: center;
-    min-height: 38px;
-    margin-top: auto;
-    padding: 6px 20px 7px;
-    border-radius: 2px;
-    background: var(--yellow);
-    font: 400 1.1875rem/1 var(--d-font-display);
-    color: var(--blue);
-    white-space: pre-wrap;
-  }
-  & .pg-facing-unit,
-  & .pg-facing-name:has(+ .pg-facing-ask) {
-    margin-bottom: 12px;
-  }
-  /* An item with the shelf to itself is faced up across it, as a store would. The ones that don't fit wrap out of sight. */
-  & .pg-facing[data-faced="true"] {
-    & .pg-facing-deck {
-      flex-wrap: wrap;
-      align-content: flex-start;
-      column-gap: calc(6 * var(--cm));
-      overflow: clip;
-      overflow-clip-margin: 0;
-    }
-    & .pg-stack {
-      justify-content: flex-end;
-      height: calc(var(--deck) - 9px);
-    }
-  }
-  @media (max-width: 699px) {
-    & .pg-facings[data-count="2"] .pg-stack ~ .pg-stack {
-      display: none;
-    }
-    /* A long button goes under its words. */
-    & .pg-count ~ .pg-strip {
-      flex-direction: column;
-      align-items: stretch;
-      & .pg-btn {
-        max-width: none;
-      }
-    }
-  }
-  /* Read out, not drawn: the name is right above it, and there's no room for it twice. */
-  @media (max-width: 999px) {
-    & .pg-facing-about {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
     }
   }
   /* A strip the width of the shelf, its button beside its words. */
@@ -1238,66 +1167,45 @@
     overflow-wrap: anywhere;
   }
   @media (hover: hover) {
-    & .pg-facing .pg-solo {
-      transition: transform 200ms var(--ease-out);
+    & .pg-facing .pg-stack {
+      transform-origin: 50% 100%;
+      transition: transform 200ms ease-out;
     }
-    & .pg-facing button:hover .pg-solo {
-      transform: scale(1.05);
-      transform-origin: 50% 95%;
+    & .pg-facing button:hover .pg-stack {
+      transform: scale(1.04);
     }
   }
 
-  /* ---------- not here: the same shelf and gap as Home, in the same centimeters ---------- */
+  /* ---------- not here: the same shelf, its gap still empty ---------- */
   & .pg-missing {
-    --u: calc(100vw / 70);
-    --deck: 36;
-    --top: 56;
-    --rest: 84;
-    --around: 10.5rem;
-    position: relative;
-    min-height: calc((var(--deck) + var(--rest)) * var(--u));
-    padding-block: calc((var(--deck) - 0.2) * var(--u)) 28px;
-    background: var(--rail);
-    overflow: hidden;
     /* Under the search, the question has to be on the first screen. */
     &[data-found="none"] {
-      --deck: 26;
-      --around: 15rem;
-    }
-  }
-  & .pg-missing-picture img {
-    position: absolute;
-    left: 50%;
-    top: calc((var(--deck) - var(--top)) * var(--u));
-    width: calc(70 * var(--u));
-    max-width: none;
-    height: auto;
-    translate: -50%;
-  }
-  & .pg-missing-tag strong {
-    display: block;
-    margin-bottom: 3px;
-    font: 400 1.625rem/1.05 var(--d-font-display);
-    color: var(--blue);
-    &[data-long="true"] {
-      font: 800 1.125rem/1.3 var(--d-font-sans);
-      color: var(--ink);
+      --cm: calc(100vw / 58);
     }
   }
   & .pg-missing-tag {
-    position: relative;
-    width: min(100vw - 20px, 640px);
-    margin-inline: auto;
-    padding: 18px 18px 14px;
-    background: linear-gradient(#ffdc45, var(--yellow) 26px);
-    border-radius: 3px;
-    box-shadow:
-      0 1px 0 #fff2a8 inset,
-      0 3px 0 #c99a00,
-      0 18px 34px rgb(3 16 44 / 0.5);
+    padding: 20px 16px 22px;
+    background: linear-gradient(#2f74dc 0 3px, var(--rail) 3px 12px, #0b3478 12px 15px, var(--blue) 15px);
+    color: #fff;
+    & > * {
+      width: 100%;
+      max-width: 640px;
+      margin-inline: auto;
+    }
+    & :focus-visible {
+      outline-color: #fff;
+    }
+    & strong {
+      display: block;
+      margin-bottom: 3px;
+      font: 400 1.625rem/1.05 var(--d-font-display);
+      &[data-long="true"] {
+        font: 800 1.125rem/1.3 var(--d-font-sans);
+      }
+    }
     & :is(h1, h2) {
+      padding-top: 6px;
       font-size: clamp(2rem, 1.4rem + 2.8vw, 3.25rem);
-      color: var(--blue);
       overflow-wrap: anywhere;
     }
     & h2[data-long="true"] {
@@ -1325,65 +1233,69 @@
       outline-color: var(--yellow);
     }
   }
+  /* The week in cartons: five tall ones, a short one, and an empty place for Sunday. */
   & .pg-week-shelf {
-    --cm: calc(100vw / 92);
-    --step: 12.84;
-    --wide: 11.46;
-    position: relative;
-    aspect-ratio: 92 / 38;
-    z-index: 1;
-    background: var(--panel);
-    & img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    --high: min(30vw, 210px);
+    background: linear-gradient(#fff, #f3f7fc 46%, #dbe6f4);
+    border-bottom: 34px solid var(--rail);
+    box-shadow: 0 -3px 0 #2f74dc inset;
+    & ol {
+      display: flex;
+      align-items: flex-end;
+      gap: min(1.2vw, 12px);
+      max-width: 1100px;
+      margin-inline: auto;
+      padding: 14px 8px 5px;
     }
     & li {
-      position: absolute;
-      bottom: calc(5.3 * var(--cm));
+      position: relative;
+      display: flex;
+      flex: 1;
+      align-items: flex-end;
+      justify-content: center;
+      height: var(--high);
+      padding-bottom: min(3vw, 22px);
+      text-align: center;
+      color: #3a2208;
+      font-size: clamp(0.875rem, 3.4vw, 1.375rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      background:
+        linear-gradient(#efd9ae, #e6cb97) 50% 0 / 24% 34% no-repeat,
+        linear-gradient(90deg, #c4935a, #d2a36a 12% 88%, #bb8a52);
+      border-radius: 2px;
+      box-shadow: 0 5px 5px -2px rgb(7 30 74 / 0.5), 0 2px 0 rgb(255 255 255 / 0.3) inset;
     }
-  }
-  & .pg-week-shelf li {
-    width: calc(var(--wide) * var(--cm));
-    left: calc(50% + (var(--i) - 3) * var(--step) * var(--cm) - var(--wide) * var(--cm) / 2);
-    height: calc(var(--tall, 26.7) * var(--cm));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    color: var(--deep);
-    font-size: 0.9375rem;
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
-    & > span[aria-hidden] {
-      padding-top: 10%;
+    & li[data-day="5"] {
+      height: 52%;
+      height: calc(var(--high) * 0.56);
+      padding-bottom: min(1.8vw, 14px);
+      background:
+        linear-gradient(#efd9ae, #e6cb97) 50% 0 / 24% 24% no-repeat,
+        linear-gradient(90deg, #c4935a, #d2a36a 12% 88%, #bb8a52);
+    }
+    & li[data-day="6"] {
+      background: none;
+      box-shadow: none;
+      color: var(--blue);
     }
     & b {
       display: block;
-      font: 400 1.1875rem/1.05 var(--d-font-display);
+      font: 400 1.25em/1.05 var(--d-font-display);
       letter-spacing: 0;
     }
     & em {
       position: absolute;
-      top: 100%;
-      margin-top: calc(1.1 * var(--cm));
-      padding: 3px 6px;
+      top: calc(100% + 11px);
+      padding: 3px 7px;
       background: #fff;
       color: var(--blue);
       font-style: normal;
       font-size: 0.875rem;
       line-height: 1.1;
       border-radius: 2px;
-      box-shadow: 0 2px 5px rgb(3 16 44 / 0.4);
     }
-    &[data-day="0"] { --i: 0; }
-    &[data-day="1"] { --i: 1; }
-    &[data-day="2"] { --i: 2; }
-    &[data-day="3"] { --i: 3; }
-    &[data-day="4"] { --i: 4; }
-    &[data-day="5"] { --i: 5; --tall: 11.9; }
-    &[data-day="6"] { --i: 6; --tall: 26; color: #fff; }
   }
   & .pg-offices {
     display: grid;
@@ -1668,109 +1580,63 @@
 
   @media (min-width: 700px) {
     --edge: 32px;
-    & .pg-shelf {
-      --u: calc(100vw / 120);
-      --above: 11;
-      --below: 43.5;
+    /* The whole shelf always fits what stands on it, and it never outgrows a laptop's first screen. */
+    & .pg-hero,
+    & .pg-missing {
+      --cm: max(min(1.45vw, 12px), 100vw / 128);
     }
-    & .pg-shelf-picture {
-      top: calc((var(--above) - 16) * var(--u));
-      width: calc(168 * var(--u));
+    & .pg-hero h1 {
+      --h1: 4.25rem;
     }
-    & .pg-tag {
-      width: min(100vw - 64px, 860px);
-      display: grid;
-      grid-template-columns: 1fr auto;
-      column-gap: 32px;
-      padding: 20px 28px 20px;
-    }
-    & .pg-tag-ask {
-      grid-column: 1 / -1;
-      display: flex;
-      align-items: flex-start;
-      gap: 20px;
-      & .pg-line {
-        --least: 1.75rem;
-        flex: 1;
-        font-size: 2.75rem;
-        line-height: 1.16;
-        &[data-long="true"] {
-          --least: 1.5rem;
-        }
+    & .pg-hero-head {
+      padding-block: 24px 12px;
+      & p {
+        font-size: 1.1875rem;
       }
-      /* The heading and the first line of what's written stand on one baseline, whatever size it's written in. */
-      & .pg-line-word > :is(span, textarea) {
-        padding-block: calc(var(--stand) - 0.93em) 10px;
-      }
-      & .pg-line-word {
-        --stand: 48px;
-      }
-    }
-    & .pg-tag-ask:has(.pg-line[data-tall="all"]) {
-      display: block;
-      /* Two lines fewer, so Ask is still on a laptop's first screen. */
-      & .pg-line-word {
-        --stand: 38px;
-        max-height: calc(5lh + 12px);
-      }
-    }
-    & .pg-tag h1 {
-      --h1: 3.5rem;
-      --h1-line: 1.02;
     }
     & .pg-tag-say {
-      min-height: 5.8em;
-      padding-block: 10px 0;
-      font-size: 1.1875rem;
-      & b {
-        font-size: 1.75rem;
-      }
+      min-height: 5.2em;
+      text-align: center;
       & strong:not([data-in], [data-long="true"]) {
-        font-size: 2.125rem;
+        font-size: 2rem;
       }
     }
-    & .pg-tag-do {
-      flex-direction: column;
-      align-items: stretch;
-      justify-content: flex-end;
-      width: 260px;
-      padding-top: 14px;
-      & .pg-btn {
-        flex: none;
-      }
-    }
-    & :is(.pg-tag-call, .pg-tag-more) {
+    & .pg-counter .pg-tag-do {
       justify-content: center;
+      & .pg-btn {
+        flex: 0 1 auto;
+        min-width: 200px;
+      }
     }
-    /* Only a name to say: it sits level with the buttons, with no empty yellow under it. */
-    & .pg-tag-say[data-name-only="true"] {
-      align-self: center;
+    & .pg-picks {
+      justify-content: center;
+      & button {
+        flex: 0 0 auto;
+        padding-inline: 20px;
+      }
     }
 
     & .pg-brands {
-      padding-block: 60px 72px;
+      --cm: calc((min(100vw, 1320px) - 2 * var(--edge)) / 100);
+      padding-block: 56px 72px;
+      & h2 {
+        text-align: center;
+      }
     }
-    /* One shelf for all three, each name standing over its own. */
+    /* One shelf for all three, each logo standing over its own. */
     & .pg-brand-row {
       grid-template-columns: auto auto auto;
       justify-content: space-between;
-      margin-top: 34px;
+      margin-top: 40px;
     }
     & .pg-brand {
-      /* Sized from the column they stand in, so the brands keep the same air between them on any desk. */
-      --cm: calc((min(100vw, 1320px) - 2 * var(--edge)) / 127);
-      &:not([data-brand="Armour"]) .pg-rail::before {
+      --mark: min(15vw, 190px);
+      &[data-brand="Armour"] {
+        grid-column: auto;
+      }
+      &:not([data-brand="Armour"]) .pg-brand-see::before {
         content: none;
       }
-    }
-    & .pg-brand-name {
-      font-size: min(6.6vw, 5.6rem);
-    }
-    & .pg-brand-goods {
-      justify-content: flex-start;
-    }
-    & .pg-brand .pg-rail-tag {
-      white-space: nowrap;
     }
     /* The ramp is pale, and the last word crosses it. */
     & .pg-yard-photo::after {
@@ -1787,57 +1653,55 @@
       padding-bottom: 3.4vw;
       font-size: min(7vw, 5.75rem);
     }
-    & .pg-yard-tags {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 5px;
-      padding-block: 34px 64px;
-      & li {
-        padding: 22px 26px 26px;
+    & .pg-moves {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 48px;
+      padding-block: 26px 44px;
+      & > div {
+        padding-block: 16px;
       }
-      & h3 {
-        font-size: 2.375rem;
+      & > div:nth-child(2) {
+        border-top: 0;
       }
     }
-
     & .pg-who {
-      padding-block: 80px 88px;
+      padding-block: 80px 84px;
+      & .pg-wrap {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        align-items: center;
+        gap: 56px;
+      }
+      & h2 {
+        font-size: min(7vw, 5.5rem);
+      }
+      & p:first-child {
+        margin-top: 0;
+      }
     }
-    & .pg-who .pg-wrap {
-      --t: min(1.36vw, 18px);
-    }
-    & .pg-grow {
-      line-height: 1;
-      & span:nth-child(1) { font-size: calc(2.2 * var(--t)); }
-      & span:nth-child(2) { font-size: calc(2.8 * var(--t)); }
-      & span:nth-child(3) { font-size: calc(3.4 * var(--t)); }
-      & span:nth-child(4) { font-size: calc(4.2 * var(--t)); }
-      & span:nth-child(5) { font-size: calc(5.2 * var(--t)); }
-      & span:nth-child(6) { font-size: calc(6.3 * var(--t)); }
-      & span:nth-child(7) { font-size: calc(7.4 * var(--t)); }
-    }
-
     & .pg-two {
-      padding-block: 60px 34px;
-    }
-    & .pg-island-deck {
-      & h3 {
-        /* The tail of Saipan's "p" ends above the shelf. */
-        padding-bottom: 0.18em;
-        font-size: min(16vw, 14rem);
-        line-height: 0.745;
+      padding-block: 30px 28px;
+      & .pg-wrap {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 48px;
       }
       & a {
-        font-size: min(5vw, 4.25rem);
-        padding-block: 0 12px;
+        justify-self: start;
+      }
+      & > .pg-wrap > a {
+        justify-self: end;
+        margin-top: 8px;
       }
     }
-    & .pg-island + .pg-island {
-      margin-top: 60px;
-    }
-    /* On the right, under its phone number, so the tail of Saipan's "p" hangs over a clear rail. */
-    & .pg-two .pg-rail > .pg-wrap {
-      display: flex;
-      justify-content: flex-end;
+    & .pg-island {
+      & span {
+        font-size: min(3.75rem, 5vw);
+      }
+      & a {
+        font-size: min(2.75rem, 3.6vw);
+      }
     }
 
     & .pg-find {
@@ -1855,16 +1719,10 @@
     & .pg-find-brands {
       padding: 0;
     }
-    /* Products line up with the headings; the deck and the rail run on past them to both sides. */
-    & .pg-unit {
-      --cm: min((100vw - 2 * var(--edge)) / 113, 10.8px);
-      & .pg-bay {
-        --cm: inherit;
-        padding-top: 34px;
-      }
-      & .pg-unit-name {
-        font-size: min(5.6rem, 12vw);
-      }
+    & .pg-unit .pg-bay {
+      --cm: min((100vw - 2 * var(--edge)) / 96, 12.8px);
+      --mark: 200px;
+      padding-top: 34px;
     }
     & .pg-bay:has(.pg-panel) {
       display: flex;
@@ -1877,8 +1735,8 @@
     & .pg-facings {
       margin-inline: 0;
     }
+    /* Packages line up with the logos. The deck, the rail and the white under it run on to both sides. */
     & .pg-facing {
-      --facing: calc((min(100vw, 1320px) - 2 * var(--edge)) / 4);
       position: relative;
       flex-basis: 25%;
       &::before {
@@ -1889,29 +1747,7 @@
         left: 50%;
         width: 200vw;
         translate: -50%;
-        background: linear-gradient(transparent calc(var(--deck) - 24px), #c3d0e4 0, #eef3fa var(--deck), var(--rail) 0);
-      }
-    }
-    /* The name, its size under it, and Ask at the right, once a tag is wide enough for both. */
-    @media (min-width: 1100px) {
-      & .pg-facings:not([data-count="1"]) .pg-facing-tag {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-content: start;
-        column-gap: 14px;
-        & :is(.pg-facing-name, .pg-facing-unit) {
-          grid-column: 1;
-          margin-bottom: 0;
-        }
-        /* "Rain Clean · 24 fl oz" stays on one line. */
-        & .pg-facing-unit {
-          text-wrap: balance;
-        }
-        & .pg-facing-ask {
-          grid-area: 1 / 2 / span 2;
-          align-self: start;
-          margin-top: 0;
-        }
+        background: linear-gradient(transparent calc(var(--deck) - 14px), #c3d0e4 0, #eef3fa var(--deck), #2f74dc 0 calc(var(--deck) + 3px), var(--rail) 0 calc(var(--deck) + 12px), #fff 0);
       }
     }
     /* In three or four across, the button says Ask. The rest is read out. */
@@ -1930,8 +1766,7 @@
         flex-direction: row;
         align-items: baseline;
         gap: 6px 22px;
-        padding: 18px 26px 20px;
-        min-height: 0;
+        padding: 30px 26px 20px;
       }
       & .pg-facing-name {
         font-size: 1.625rem;
@@ -1944,8 +1779,6 @@
       }
       & .pg-facing-ask {
         margin: 0 0 0 auto;
-        padding: 9px 22px 10px;
-        font-size: 1.25rem;
       }
     }
     & .pg-facings[data-count="2"] .pg-facing {
@@ -1960,21 +1793,19 @@
       align-items: center;
       justify-content: space-between;
       gap: 28px;
-      /* It hangs beside the one item, from the back of the shelf down over the rail. */
-      align-self: stretch;
+      align-self: center;
       margin: 16px 0 14px 28px;
-      padding: 16px min(4vw, 56px);
+      padding: 22px min(4vw, 48px);
       & p {
-        font-size: min(2vw, 1.375rem);
+        font-size: min(2vw, 1.25rem);
       }
       & strong {
-        font-size: min(4.6vw, 3.9rem);
-        line-height: 0.95;
-        margin-bottom: min(2vw, 18px);
+        font-size: min(4vw, 2.75rem);
+        line-height: 0.98;
       }
       & .pg-btn {
         flex: none;
-        min-width: min(17vw, 220px);
+        min-width: min(17vw, 200px);
       }
     }
     & .pg-facings:is([data-count="3"], [data-count="5"], [data-count="6"]) .pg-facing {
@@ -1985,7 +1816,7 @@
       display: none;
     }
     & .pg-strip {
-      margin-top: 20px;
+      margin-top: 24px;
       padding: 18px 22px 20px 26px;
       & p {
         font-size: 1.1875rem;
@@ -1994,42 +1825,31 @@
         font-size: 1.875rem;
       }
     }
-    /* On a tall screen the shelf grows, so the page still ends at the bottom. */
+    /* On a tall screen the page still ends at the bottom. */
     & .pg-missing {
-      --u: max(100vw / 120, (var(--screen-h) - var(--around)) / (var(--deck) + var(--rest)));
-      --top: 54;
-      --rest: 43.5;
-      padding-bottom: 48px;
-    }
-    & .pg-missing-picture img {
-      width: calc(168 * var(--u));
+      display: flex;
+      flex-direction: column;
+      min-height: calc(var(--screen-h) - 10.5rem);
+      &[data-found="none"] {
+        --cm: max(min(1.2vw, 10px), 100vw / 128);
+        min-height: calc(var(--screen-h) - 15rem);
+      }
     }
     & .pg-missing-tag {
-      padding: 26px 30px 22px;
+      flex: 1;
+      padding: 30px 32px 32px;
+      text-align: center;
       & .pg-tag-do {
-        width: auto;
-        flex-direction: row;
-        align-items: center;
-        justify-content: flex-start;
-        padding-top: 0;
+        justify-content: center;
+        & .pg-btn {
+          flex: none;
+          min-width: 200px;
+        }
       }
     }
 
-    & .pg-week-shelf {
-      --cm: calc(100vw / 180);
-      --step: 22.7;
-      --wide: 19.75;
-      aspect-ratio: 180 / 38;
-    }
-    & .pg-week-shelf li {
-      font-size: clamp(1.0625rem, 1.9vw, 1.75rem);
-      & b {
-        font-size: clamp(1.5rem, 3vw, 2.75rem);
-      }
-      & em {
-        font-size: 1rem;
-        padding: 4px 12px;
-      }
+    & .pg-week-shelf ol {
+      padding: 30px 48px 5px;
     }
     & .pg-offices {
       grid-template-columns: 1fr 1fr;
@@ -2060,61 +1880,6 @@
         width: auto;
         min-width: 220px;
       }
-    }
-  }
-
-  @media (min-width: 700px) and (max-width: 939px) {
-    & .pg-tag h1 {
-      --h1: 2.75rem;
-      padding-top: 6px;
-    }
-    & .pg-tag-ask:has(.pg-line[data-tall]) {
-      display: block;
-    }
-    & .pg-tag-ask .pg-line {
-      --least: 1.5rem;
-      font-size: 2.25rem;
-    }
-    & .pg-tag-ask .pg-line-word {
-      --stand: 44px;
-    }
-    & .pg-tag-say :is(b, strong:not([data-in], [data-long="true"])) {
-      font-size: 1.375rem;
-    }
-    /* One row under the words: the button, the call, and something else. */
-    & .pg-tag-say {
-      grid-column: 1 / -1;
-      min-height: 4.4em;
-    }
-    & .pg-tag > .pg-tag-do {
-      grid-column: 1 / -1;
-      flex-flow: row wrap;
-      align-items: center;
-      justify-content: flex-start;
-      column-gap: 18px;
-      width: auto;
-      & .pg-btn {
-        flex: 1 1 200px;
-        max-width: 340px;
-      }
-    }
-  }
-  /* Two lines of hours, so the tail of Saipan's "p" has the rail to itself. */
-  @media (min-width: 700px) and (max-width: 899px) {
-    & .pg-island .pg-rail-tag {
-      max-width: 27rem;
-    }
-  }
-  @media (min-width: 700px) and (max-width: 999px) {
-    & .pg-island-deck h3 {
-      font-size: 13.5vw;
-      line-height: 1;
-    }
-    & .pg-who {
-      padding-block: 60px 64px;
-    }
-    & .pg-stockers {
-      margin-top: 28px;
     }
   }
   @media (min-width: 740px) {
@@ -2166,119 +1931,12 @@
     & .pg-logo img {
       width: 340px;
     }
-  }
-  @media (min-width: 940px) {
-    /* "Something else" stands beside the call, so the tag ends where its words do. */
-    & .pg-tag {
-      width: min(100vw - 64px, 924px);
-      column-gap: 24px;
-    }
-    & .pg-tag > .pg-tag-do {
-      flex-flow: row wrap;
-      align-content: flex-end;
-      justify-content: center;
-      column-gap: 20px;
-      width: 332px;
-      & .pg-btn {
-        flex: 1 0 100%;
-      }
-    }
     & .pg-credit {
       margin-left: auto;
-    }
-    & .pg-yard-tags {
-      grid-template-columns: 1.2fr 1.2fr 1fr 1fr;
-    }
-    /* The list and what they do for the stores on it, side by side on one screen. */
-    & .pg-who {
-      padding-block: 64px 68px;
-      & .pg-wrap {
-        /* The last line, "supermarkets.", and the rest grow up to it. */
-        --t: min(6vw, 72px);
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        align-items: center;
-        gap: 56px;
-      }
-    }
-    & .pg-grow {
-      line-height: 1.04;
-      & span:nth-child(1) { font-size: calc(0.36 * var(--t)); }
-      & span:nth-child(2) { font-size: calc(0.43 * var(--t)); }
-      & span:nth-child(3) { font-size: calc(0.51 * var(--t)); }
-      & span:nth-child(4) { font-size: calc(0.61 * var(--t)); }
-      & span:nth-child(5) { font-size: calc(0.73 * var(--t)); }
-      & span:nth-child(6) { font-size: calc(0.86 * var(--t)); }
-      & span:nth-child(7) { font-size: var(--t); }
-    }
-    & .pg-stockers {
-      margin-top: 0;
-      padding: 30px 32px 32px;
-      & h3 {
-        font-size: min(4vw, 3.25rem);
-      }
-      & p {
-        margin-top: 14px;
-        font-size: clamp(1.0625rem, 1.6vw, 1.375rem);
-      }
-      & p:last-child {
-        margin-top: 20px;
-        font: 400 min(2.6vw, 2.125rem) / 1.12 var(--d-font-display);
-        text-wrap: balance;
-      }
     }
   }
   @media (min-width: 1000px) {
     --edge: 48px;
-    /* The two offices side by side on one shelf, with the week they share on a tag between them. */
-    & .pg-two {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      padding-block: 56px 30px;
-    }
-    & .pg-island + .pg-island {
-      margin-top: 0;
-    }
-    & .pg-island .pg-island-deck {
-      flex-direction: column;
-      align-items: flex-start;
-      padding-inline: max(var(--edge), (100vw - 1320px) / 2 + var(--edge)) 0;
-      & h3 {
-        padding-bottom: 0.2em;
-        font-size: min(13vw, 11rem);
-        line-height: 0.8;
-      }
-      & a {
-        padding-block: 0 20px;
-        font-size: min(4.6vw, 3.75rem);
-      }
-    }
-    & .pg-island + .pg-island .pg-island-deck {
-      padding-inline: var(--edge);
-    }
-    & .pg-island .pg-rail > .pg-wrap {
-      min-height: 50px;
-      max-width: none;
-      padding: 0;
-    }
-    & .pg-island .pg-rail-tag {
-      z-index: 1;
-      flex: none;
-      flex-wrap: nowrap;
-      translate: 50%;
-      white-space: nowrap;
-    }
-    /* It stands between the two of them, so it needn't say it's for both. */
-    & .pg-same-hours {
-      display: none;
-    }
-    & .pg-island:first-of-type .pg-rail {
-      z-index: 2;
-    }
-    & .pg-two-more {
-      grid-column: 1 / -1;
-      text-align: center;
-    }
     /* On one line, so both offices' numbers are on the first screen under the week. */
     & .pg-head-week {
       padding-block: 24px 22px;
@@ -2290,37 +1948,27 @@
     & .pg-offices {
       padding-top: 30px;
     }
-    & .pg-shelf {
-      --u: calc(100vw / 168);
-    }
-    & .pg-missing {
-      --u: max(100vw / 168, (var(--screen-h) - var(--around)) / (var(--deck) + var(--rest)));
-    }
   }
-  /* A short phone: the shelf moves up so both ways to reach them fit on the first screen. */
+  /* A short phone: a lower shelf, so the ways to reach them fit on the first screen. */
   @screen-layout (max-width: 699px) and (max-height: 640px) {
     & .pg-header > .pg-wrap {
       min-height: 52px;
     }
-    & .pg-shelf {
-      --above: -0.7;
+    & .pg-hero {
+      --cm: calc(100vw / 52);
     }
-    & .pg-tag {
-      padding: 10px 14px 8px;
+    & .pg-hero-head {
+      padding-block: 12px 8px;
+      & p {
+        margin-top: 4px;
+        font-size: 1rem;
+      }
     }
-    & .pg-tag h1 {
-      --h1: min(2.75rem, 12vw);
-    }
-    & .pg-tag-say {
-      min-height: 5.3em;
-      padding-block: 6px;
-      font-size: 1rem;
-    }
-    & .pg-tag .pg-btn {
+    & .pg-counter .pg-btn {
       min-height: 46px;
     }
   }
-  /* A phone on its side: the question and its box come up into view, over the foot of the gap. */
+  /* A phone on its side. */
   @screen-layout (min-width: 560px) and (max-height: 480px) {
     & .pg-find {
       display: flex;
@@ -2334,8 +1982,14 @@
     & .pg-header > .pg-wrap {
       min-height: 52px;
     }
-    & .pg-shelf {
-      --above: -19;
+    & .pg-hero {
+      --cm: calc(100vw / 116);
+    }
+    & .pg-hero-head {
+      padding-block: 8px 4px;
+    }
+    & .pg-hero h1 {
+      --h1: 2.5rem;
     }
     & .pg-head {
       padding-block: 12px;
@@ -2346,11 +2000,6 @@
         margin-top: 4px;
         font-size: 1rem;
       }
-    }
-  }
-  @screen-layout (max-width: 359px) and (max-height: 640px) {
-    & .pg-shelf {
-      --above: -7.7;
     }
   }
   @media (min-width: 700px) and (max-width: 899px) {
@@ -2366,41 +2015,13 @@
     }
   }
   @media (max-width: 359px) {
-    /* One item found: a smaller shelf and no spare room, so the way to ask for something else is on the screen. */
-    & .pg-tag:is([data-state="found"], [data-state="many"]) .pg-tag-say {
-      min-height: 0;
-    }
-    & :is(.pg-tag, .pg-strip) .pg-btn {
+    & :is(.pg-counter, .pg-strip) .pg-btn {
       padding-inline: 10px;
       font-size: 1.125rem;
     }
-    & .pg-bay:has(> .pg-facings[data-count="1"]) {
-      --cm: 1.5vw;
-      padding-top: 12px;
-      & .pg-stack ~ .pg-stack {
-        display: none;
-      }
-      & .pg-facing button {
-        flex-direction: row;
-      }
-      & .pg-facing-deck {
-        flex: none;
-        width: 36%;
-        height: auto;
-      }
-      & .pg-stack {
-        height: auto;
-      }
-      & .pg-facings + .pg-strip {
-        margin-top: 10px;
-        padding-top: 10px;
-      }
-      & .pg-count {
-        padding-bottom: 6px;
-      }
-      & .pg-facing-tag {
-        padding-block: 8px 10px;
-      }
+    & .pg-picks button {
+      padding-inline: 6px;
+      font-size: 1rem;
     }
     & .pg-office dl > div {
       grid-template-columns: 6.2rem 1fr;
@@ -2408,16 +2029,6 @@
     }
     & .pg-office dd a[href^="mailto"] {
       font-size: 0.875rem;
-    }
-    & .pg-week-shelf li {
-      font-size: 0.875rem;
-      letter-spacing: -0.03em;
-      & b {
-        font-size: 1.0625rem;
-      }
-      &[data-day="6"] {
-        translate: -3px;
-      }
     }
   }
   @media (prefers-reduced-motion: reduce) {

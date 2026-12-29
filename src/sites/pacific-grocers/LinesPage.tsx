@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useLocation, useSearchParams } from "react-router";
-import { Art } from "./Art";
+import { BrandMark, Stack } from "./Pack";
 import { Answered, kept, WhichOnes, WritingLine } from "./Tag";
 import { useHeard, useSettled } from "./useSettled";
 import { askAsWritten, askFor, askForAnother, makeBrandAsk, type AskDraft } from "./ask";
@@ -10,7 +10,8 @@ import { AS_TYPED, BRAND_GROUPS, CONTACT, SHOW_GUESS, telHref, type PublishedIte
 import { useWarehouseStatus } from "./hours";
 import { callsSaipan, routeOf } from "./places";
 import { loadReading, UNREAD, useReading } from "./reading";
-import { highOf, rowHeight, showsAt, SOLO } from "./sizes";
+import { Shelf } from "./Shelf";
+import { highOf, rowHeight } from "./sizes";
 
 const BRAND_FILTERS = ["All", "Armour", "AriZona", "Clorox"] as const;
 type BrandFilter = (typeof BRAND_FILTERS)[number];
@@ -33,13 +34,7 @@ function Facing({ item, withBrand, named, faced, onAsk }: { item: PublishedItem;
       <button type="button" onClick={() => onAsk(item)}>
         <span className="pg-facing-deck">
           {(faced ? ACROSS : [0]).map((i) => (
-            <span key={i} className="pg-stack" aria-hidden={i > 0}>
-              {Array.from({ length: highOf(item.id) }, (_, n) => (
-                <span key={n} className="pg-solo" style={SOLO[item.id]}>
-                  <Art name={`solo-${item.id}`} sizes={showsAt(item.id)} />
-                </span>
-              ))}
-            </span>
+            <Stack key={i} ids={Array.from({ length: highOf(item.id) }, () => item.id)} />
           ))}
         </span>
         <span className="pg-facing-tag">
@@ -243,7 +238,6 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
       <section className="pg-head pg-wrap" data-tucked={searching} aria-labelledby="pg-lines-title">
         <h1 id="pg-lines-title">Eleven items we’ve featured</h1>
         <p>All from our 2024 and 2025 promotions, and only a small part of what we supply. If yours isn’t shown, type it here and ask us.</p>
-        <p className="pg-drawn">Package drawings are illustrations.</p>
       </section>
 
       <form className="pg-find" ref={bar} onSubmit={submit} role="search">
@@ -269,18 +263,10 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         </span>
       </form>
 
-      {/* The empty shelf is fetched as soon as the line is touched, so it's there if the answer is a question. */}
-      {reached && !nothing && (
-        <div hidden>
-          <Art name="shelf-wide" mobileName="shelf-phone" priority />
-        </div>
-      )}
       <div ref={shown}>
         {nothing ? (
           <section className="pg-missing" data-found="none" aria-label="Your question">
-            <div className="pg-missing-picture">
-              <Art name="shelf-wide" mobileName="shelf-phone" />
-            </div>
+            <Shelf state="asking" />
             <div className="pg-missing-tag">
               <h2 data-long={wanted.length > 32 || wanted.includes("\n")}>“{wanted}”</h2>
               <Answered words={elsewhere ? { before: "", lead: `No ${brand} items match this search.`, more: alsoSaid(answer) } : said} />
@@ -333,7 +319,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               shelves.map((group) => (
                 <section key={group.brand} className="pg-bay pg-wrap" data-brand={group.brand} aria-labelledby={`pg-${group.brand}`} style={rowHeight(group.items)}>
                   <h2 id={`pg-${group.brand}`} className="pg-unit-name">
-                    {group.brand}
+                    <BrandMark brand={group.brand} />
                   </h2>
                   <ul className="pg-facings" data-count={group.items.length === 1 ? "beside" : group.items.length}>
                     {group.items.map((item, i) => (

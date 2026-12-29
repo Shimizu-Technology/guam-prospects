@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Link, useNavigate } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { type Answer } from "./answer";
-import { Art } from "./Art";
 import { Shelf, type TagState } from "./Shelf";
 import { Answered, WhichOnes, WritingLine } from "./Tag";
 import { askFor, askForAnother, type AskDraft } from "./ask";
@@ -10,7 +9,7 @@ import { BRANCHES, BRAND_GROUPS, CONTACT, EXPORT_ISLANDS, formatList, SHOW_GUESS
 import { useWarehouseStatus } from "./hours";
 import { callsSaipan } from "./places";
 import { loadReading, reading, UNREAD, useReading } from "./reading";
-import { STACKED } from "./sizes";
+import { BrandMark, Stack } from "./Pack";
 import { useHeard, useSettled } from "./useSettled";
 import { WarehouseFallback } from "./WarehouseFallback";
 
@@ -24,8 +23,10 @@ const STACKS: Record<PublishedItem["brand"], string[][]> = {
     ["armour-potted-meat", "armour-beef-stew"],
   ],
   AriZona: [["arizona-fruit-punch"], ["arizona-watermelon"], ["arizona-mucho-mango"], ["arizona-golden-bear"]],
-  Clorox: [["clorox-toilet-bowl-bleach"], ["clorox-toilet-bowl-bleach"], ["clorox-toilet-bowl-bleach"]],
+  Clorox: [["clorox-toilet-bowl-bleach"]],
 };
+/** A few they can put on the shelf with one tap. Each is written on the tag for them, as if they'd typed it. */
+const PICKS = ["Treet", "Beef Stew", "Mucho Mango"];
 
 const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven"];
 /** Said over the names of two or more, in place of the same words under the line. */
@@ -53,12 +54,14 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const [written, setWritten] = useState(lastWritten);
   const [focused, setFocused] = useState(false);
   const read = useReading(focused || written !== "");
-  const { answerTo, askLabel, opened, pictureFor, refuses, sameAnswer, spokenFor, stillTrue, wordsFor } = read;
+  const { answerTo, askLabel, opened, pictureFor, refuses, rulesOut, sameAnswer, spokenFor, stillTrue, wordsFor } = read;
   const status = useWarehouseStatus();
   const navigate = useNavigate();
 
   const wanted = written.trim();
-  const heard = useHeard(wanted);
+  // A tap on one of ours is a whole answer, so there's no pause to wait out.
+  const [tapped, setTapped] = useState("");
+  const heard = useHeard(wanted, tapped);
   const rested = useSettled(wanted, 1500) === wanted;
   // Our guess at a sentence we weren't sure of comes out only on a tap, and only for those words.
   const [openFor, setOpenFor] = useState("");
@@ -122,15 +125,27 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
     else onAsk(askFor(wanted));
   }
 
+  const button = useRef<HTMLButtonElement>(null);
+  function pick(words: string) {
+    setTapped(words);
+    write(words);
+    // The row of names gives way to the answer, so the cursor goes to what they'd press next.
+    button.current?.focus({ preventScroll: true });
+  }
+
   return (
     <>
       <section className="pg-hero" aria-labelledby="pg-title">
-        <Shelf state={state} picture={picture} likely={likely} onArrive={onArrive} reaching={focused || wanted.length > 0}>
-          <form className="pg-tag" data-state={state} onSubmit={submit}>
+        <form className="pg-tag" data-state={state} onSubmit={submit}>
+          <div className="pg-hero-head pg-wrap">
+            <h1 id="pg-title" data-long={heading === FEATURED}>
+              {heading}
+            </h1>
+            <p>Wholesale food and supplies for stores, restaurants, and hotels.</p>
+          </div>
+          <Shelf state={state} picture={picture} likely={likely} onArrive={onArrive} alone={rulesOut(wanted)} story />
+          <div className="pg-counter">
             <div className="pg-tag-ask">
-              <h1 id="pg-title" data-long={heading === FEATURED}>
-                {heading}
-              </h1>
               <WritingLine
                 value={written}
                 onChange={write}
@@ -142,9 +157,16 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             </div>
             <div className="pg-tag-say" data-name-only={state === "found" && !said.more} ref={say}>
               {state === "empty" && (
-                <p>
-                  <b>Free local delivery anywhere on Guam, emergency runs included.</b> Wholesale food and supplies for stores, restaurants, and hotels. Exports to {formatList(EXPORT_ISLANDS)}.
-                </p>
+                <>
+                  <div className="pg-picks" role="group" aria-label="Or pick one">
+                    {PICKS.map((words) => (
+                      <button key={words} type="button" onClick={() => pick(words)}>
+                        {words}
+                      </button>
+                    ))}
+                  </div>
+                  <p>Free local delivery anywhere on Guam, emergency runs included.</p>
+                </>
               )}
               {state === "writing" && <p>{read === UNREAD ? "Looking along the shelf…" : "Keep writing. We’ll look along the shelf."}</p>}
               {state === "looking" && <p>Looking along the shelf…</p>}
@@ -152,7 +174,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             </div>
             <div className="pg-tag-do">
               {"which" in answer && answer.which && <WhichOnes which={answer.which} onPick={(yes) => setPicked({ words: wanted, wants: yes })} />}
-              <button type="submit" className="pg-btn">
+              <button ref={button} type="submit" className="pg-btn">
                 {picking && "items" in answer ? (answer.items.length === 2 ? "See both" : `See all ${answer.items.length}`) : state === "looking" || state === "empty" ? "Ask us" : askLabel(answer, wanted)}
               </button>
               {saipan && (
@@ -181,39 +203,33 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             <span className="pg-sr" role="status">
               {spoken}
             </span>
-          </form>
-        </Shelf>
+          </div>
+        </form>
       </section>
 
       <section className="pg-brands" aria-labelledby="pg-brands-title">
         <h2 id="pg-brands-title" className="pg-wrap">
           Three brands we’ve featured. Over 5,000 products in all.
         </h2>
-        <div className="pg-brand-row pg-wrap">
+        <div className="pg-brand-row">
           {BRAND_GROUPS.map((group) => (
             <Link key={group.brand} to={`${BASE}/lines?brand=${group.brand}`} className="pg-brand" data-brand={group.brand}>
-              <span className="pg-brand-name">{group.brand}</span>
+              <BrandMark brand={group.brand} />
               <span className="pg-brand-goods" aria-hidden="true">
-                {STACKS[group.brand].map((stack, i) => (
-                  <span key={i} className="pg-stack">
-                    {stack.map((id) => (
-                      // What they've turned down is off these shelves too, and its place stays empty.
-                      <span key={id} className="pg-solo" style={wanted && refuses(wanted, id) ? { ...STACKED[id], visibility: "hidden" } : STACKED[id]}>
-                        <Art name={`solo-${id}`} sizes="280px" />
-                      </span>
-                    ))}
-                  </span>
-                ))}
+                {STACKS[group.brand].map((stack, i) => {
+                  // What they've turned down is off these shelves too, and its place stays empty.
+                  const left = stack.filter((id) => !(wanted && refuses(wanted, id)));
+                  return left.length > 0 && <Stack key={i} ids={left} />;
+                })}
               </span>
-              <span className="pg-rail">
-                <span className="pg-rail-tag">
-                  See {group.items.length} featured
+              <span className="pg-brand-see">
+                <span>
+                  See {group.items.length} featured<span className="pg-sr"> from {group.brand}</span>
                 </span>
               </span>
             </Link>
           ))}
         </div>
-        <p className="pg-wrap pg-drawn">Package drawings are illustrations.</p>
       </section>
 
       <section className="pg-yard" id="delivery" aria-labelledby="pg-yard-title">
@@ -230,65 +246,51 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             In by container, out by truck.
           </h2>
         </div>
-        <ul className="pg-yard-tags pg-wrap">
-          <li>
-            <h3>Comes in</h3>
-            <p>We import from makers and distributors in the United States, Japan, Korea, the Philippines, and other countries.</p>
-          </li>
-          <li>
-            <h3>Goes out</h3>
-            <p>Order by phone, or through your sales rep. We drive it from one end of Guam to the other.</p>
-          </li>
-          <li>
-            <h3>Pick it up</h3>
-            <p>Walk-in and pickup customers are welcome. Our Guam address is 196 Juan C. Fejeran St., Barrigada.</p>
-          </li>
-          <li>
-            <h3>Ships on</h3>
-            <p>We export by air cargo and by sea to {formatList(EXPORT_ISLANDS)}.</p>
-          </li>
-        </ul>
+        <dl className="pg-moves pg-wrap">
+          <div>
+            <dt>Comes in</dt>
+            <dd>From the United States, Japan, Korea, the Philippines, and other countries.</dd>
+          </div>
+          <div>
+            <dt>Goes out</dt>
+            <dd>Order by phone, or through your sales rep. We drive it from one end of Guam to the other.</dd>
+          </div>
+          <div>
+            <dt>Pick it up</dt>
+            <dd>Walk-in and pickup customers are welcome. Our Guam address is 196 Juan C. Fejeran St., Barrigada.</dd>
+          </div>
+          <div>
+            <dt>Ships on</dt>
+            <dd>We export by air cargo and by sea to {formatList(EXPORT_ISLANDS)}.</dd>
+          </div>
+        </dl>
       </section>
 
       <section className="pg-who" aria-labelledby="pg-who-title">
         <div className="pg-wrap">
-          <h2 id="pg-who-title" className="pg-grow">
-            <span>From small hot dog stands, cafes</span> <span>and bakeries, gas stations,</span> <span>caterers, restaurants, hotels,</span> <span>food retailers on base</span> <span>and grocery stores</span>{" "}
-            <span>to large chain</span> <span>supermarkets.</span>
-          </h2>
-          <div className="pg-stockers">
-            <h3>And we’ll stock the shelf.</h3>
-            <p>Our merchandisers restock and organize the shelves that hold our goods in local supermarkets. Our marketing team sets up food sampling in the store, and our sales reps can help you price your shelf.</p>
+          <h2 id="pg-who-title">From small hot dog stands to large chain supermarkets.</h2>
+          <div>
+            <p>Our merchandisers restock and organize the shelves that hold our goods in local supermarkets. Our sales reps can help you price your shelf.</p>
             <p>We’ve been at it on Guam for over 30 years.</p>
           </div>
         </div>
       </section>
 
       <section className="pg-two" aria-labelledby="pg-two-title">
-        <h2 id="pg-two-title" className="pg-sr">
-          Guam and Saipan
-        </h2>
-        {BRANCHES.map((branch, i) => (
-          <div key={branch.id} className="pg-island">
-            <div className="pg-wrap pg-island-deck">
-              <h3>{branch.island}</h3>
-              <a href={telHref(branch.primaryPhone)}>{branch.primaryPhone}</a>
-            </div>
-            <div className="pg-rail">
-              <div className="pg-wrap">
-                {i === 0 && (
-                  <p className="pg-rail-tag" data-open={status.open}>
-                    <strong>{status.open ? "Usually open now" : "Usually closed now"}</strong> <span className="pg-nowrap">{status.detail}.</span>{" "}
-                    <span className="pg-nowrap pg-same-hours">Same hours on Guam and Saipan.</span> <span className="pg-nowrap">{status.holidayNote}</span>
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-        ))}
-        <p className="pg-wrap pg-two-more">
+        <div className="pg-wrap">
+          <h2 id="pg-two-title" className="pg-sr">
+            Guam and Saipan
+          </h2>
+          {BRANCHES.map((branch) => (
+            <p key={branch.id} className="pg-island">
+              <span>{branch.island}</span> <a href={telHref(branch.primaryPhone)}>{branch.primaryPhone}</a>
+            </p>
+          ))}
+          <p className="pg-two-now">
+            <strong>{status.open ? "Usually open now." : "Usually closed now."}</strong> {status.detail}. Same hours on Guam and Saipan. {status.holidayNote}
+          </p>
           <Link to={`${BASE}/contact`}>Hours, addresses, and all phone numbers</Link>
-        </p>
+        </div>
       </section>
     </>
   );

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Art } from "./Art";
-import { rowOf, STACKED, together } from "./sizes";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Pack, Stack } from "./Pack";
+import { standing } from "./sizes";
 
 /**
  * What the visitor has written on the tag: nothing, half a word, something we've featured (looking,
@@ -8,93 +8,121 @@ import { rowOf, STACKED, together } from "./sizes";
  */
 export type TagState = "empty" | "writing" | "looking" | "found" | "many" | "closest" | "asking";
 
-/** One product, or a few of them, standing in the gap once it has arrived. */
-function Goods({ id, on, onArrive }: { id: string; on: boolean; onArrive: (id: string) => void }) {
+/** The width of one empty place, in centimeters, and what a phone shows from side to side. */
+const PLACE = 9.4;
+const PHONE = 42;
+/** What sold out, before the page asked. */
+const SOLD = "arizona-mucho-mango";
+/** From the gap outward: the first two on each side are what a phone has room for. */
+const LEFT = [["arizona-fruit-punch"], ["armour-treet", "armour-treet"], ["armour-vienna-original", "armour-vienna-original"], ["clorox-toilet-bowl-bleach"], ["armour-premium-luncheon", "armour-premium-luncheon"], ["arizona-golden-bear"]];
+const RIGHT = [["arizona-watermelon"], ["clorox-toilet-bowl-bleach"], ["armour-beef-stew", "armour-beef-stew"], ["arizona-golden-bear"], ["armour-vienna-chicken", "armour-vienna-chicken"], ["armour-potted-meat", "armour-potted-meat", "armour-potted-meat"]];
+
+const decoded = (box: HTMLElement | null) => Promise.all([...(box?.querySelectorAll<HTMLImageElement>(".pg-stack:not(.pg-far) img, .pg-sold img") ?? [])].map((img) => img.decode()));
+
+/** What they asked for, standing in the gap once it has arrived. */
+function Goods({ picture, on, onArrive }: { picture: string; on: boolean; onArrive: (picture: string) => void }) {
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const images = [...(box.current?.querySelectorAll("img") ?? [])];
-    if (images.length === 0) return;
     let gone = false;
-    // A picture that can't load still gets its answer, and so does one that takes too long.
-    const arrive = () => !gone && onArrive(id);
-    Promise.all(images.map((img) => img.decode())).then(arrive, arrive);
-    const late = window.setTimeout(arrive, 8000);
+    // A picture that can't load still gets its answer, and so does one that takes too long: its name stands there instead.
+    const arrive = () => !gone && onArrive(picture);
+    void Promise.all([...(box.current?.querySelectorAll("img") ?? [])].map((img) => img.decode())).then(arrive, arrive);
+    const late = window.setTimeout(arrive, 2500);
     return () => {
       gone = true;
       window.clearTimeout(late);
     };
-  }, [id, onArrive]);
-  // Things that were never drawn together stand next to each other, at one scale.
-  const each = id.split("+");
-  // At the narrowest there's room for one bowl cleaner, not a row of the same bottle.
-  const bottles = id === "clorox-toilet-bowl-bleach";
-  const alone = bottles && window.matchMedia("(max-width: 359px)").matches;
-  const { columns, style } = bottles && !alone ? rowOf(id) : together(each);
-  const apart = each.length > 1 || bottles;
+  }, [picture, onArrive]);
   return (
-    <span ref={box} className="pg-gap-goods" data-on={on} data-apart={apart} style={apart ? style : undefined}>
-      {!apart ? (
-        <Art name={`fill-${id}`} sizes="380px" priority />
-      ) : (
-        columns.map((column, i) => (
-          <span key={i} className="pg-stack">
-            {column.map((one) => (
-              <span key={one} className="pg-solo" style={STACKED[one]}>
-                <Art name={`solo-${one}`} sizes="240px" priority />
-              </span>
-            ))}
-          </span>
-        ))
-      )}
+    <span ref={box} className="pg-goods" data-on={on}>
+      {standing(picture).columns.map((ids, i) => (
+        <Stack key={i} ids={ids} priority />
+      ))}
     </span>
   );
 }
 
+/** Once in a visit, so Back never finds it playing again. */
+let told = false;
+
 /**
- * The stocked shelf with one gap. Every line in the drawing runs back to a point inside the gap, so
- * scaling a product from that point is the same as sliding it forward along the shelf.
+ * A stocked shelf of the real packages with one empty place in it. Everything on it is one scale. When something is asked
+ * for, the shelf opens as wide as it needs and it's set down in the gap.
  */
 export function Shelf({
-  state,
-  picture,
-  likely,
+  state = "empty",
+  picture = null,
+  likely = null,
   onArrive,
-  reaching,
-  children,
+  alone = false,
+  story = false,
 }: {
-  state: TagState;
-  /** The drawing that answers what's written. */
-  picture: string | null;
+  state?: TagState;
+  /** What answers the words, as the search names it. */
+  picture?: string | null;
   /** The best guess for what's typed so far. Only its picture is fetched, ahead of the answer. */
-  likely: string | null;
-  onArrive: (id: string) => void;
-  reaching: boolean;
-  children: ReactNode;
+  likely?: string | null;
+  onArrive?: (picture: string) => void;
+  /** They said "no" to something, so nothing they didn't ask for stands beside the answer. */
+  alone?: boolean;
+  /** Home: the last one is sold as the page opens. */
+  story?: boolean;
 }) {
   const [fetched, setFetched] = useState<string[]>([]);
   // The last few stay, so going back a word is instant. What's on the shelf always does.
   if (likely && !fetched.includes(likely)) setFetched([...fetched.filter((id, i) => id === picture || i > fetched.length - 6), likely]);
   const shown = state === "found" || state === "many" || state === "closest" ? picture : null;
+  const { wide, columns } = shown ? standing(shown) : { wide: 0, columns: [] };
+  const ids = columns.flat();
+  const open = Math.max(0, (wide + 1.6 - PLACE) / 2);
+
+  const box = useRef<HTMLDivElement>(null);
+  const [selling, setSelling] = useState<"no" | "waiting" | "sold">(() => (story && !told && state === "empty" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "waiting" : "no"));
+  useEffect(() => {
+    if (selling !== "waiting") return;
+    told = true;
+    let timer = 0;
+    // It's sold once the whole shelf can be seen, or after three seconds on a slow phone.
+    const sell = () => {
+      window.clearTimeout(late);
+      timer = window.setTimeout(() => setSelling("sold"), 550);
+    };
+    const late = window.setTimeout(sell, 3000);
+    void decoded(box.current).then(sell, () => {});
+    return () => {
+      window.clearTimeout(late);
+      window.clearTimeout(timer);
+    };
+  }, [selling]);
+
+  /** Beside the answer, others of its brand could be taken for part of it. */
+  const kept = (one: string) => shown === null || (!alone && !ids.includes(one) && ids.every((id) => id.split("-")[0] !== one.split("-")[0]));
+  const side = (stacks: string[][]): ReactNode =>
+    stacks.map((stack, i) => (
+      <span key={i} className="pg-beside" data-far={i > 1} data-kept={kept(stack[0] ?? "")}>
+        <Stack ids={stack} priority={i < 2} className={i > 1 ? "pg-far" : ""} />
+      </span>
+    ));
   return (
-    <div className="pg-shelf" data-state={state} data-reaching={reaching}>
-      <Art
-        name="shelf-wide"
-        mobileName="shelf-phone"
-        priority
-        className="pg-shelf-picture"
-        alt="A drawing of a packed store shelf: ribbed cans, soy sauce bottles, noodle packs, cartons, and rice sacks in plain wrappers. In the middle of one row there is a gap, with one can rolled over at the back."
-      />
-      <div className="pg-shelf-dim" aria-hidden="true" />
-      <div className="pg-gap" aria-hidden="true">
-        {/* The same corner without the rolled can, so it doesn't show behind what comes to stand there. */}
-        <span className="pg-gap-clear">
-          <Art name="shelf-clear" sizes="380px" />
-        </span>
-        {fetched.map((id) => (
-          <Goods key={id} id={id} on={shown === id} onArrive={onArrive} />
-        ))}
+    <div ref={box} className="pg-shelf" data-state={state} data-answered={shown !== null} style={{ "--open": open.toFixed(2), "--back": Math.min(1, PHONE / (wide + 4)).toFixed(3) } as CSSProperties} aria-hidden="true">
+      <div className="pg-row">
+        <div className="pg-side" data-side="left">
+          {side(LEFT)}
+        </div>
+        <div className="pg-gap">
+          {selling !== "no" && (
+            <span className="pg-sold" data-gone={selling === "sold" || state !== "empty"}>
+              <Pack id={SOLD} priority />
+            </span>
+          )}
+          {fetched.map((each) => (
+            <Goods key={each} picture={each} on={shown === each} onArrive={onArrive ?? (() => {})} />
+          ))}
+        </div>
+        <div className="pg-side" data-side="right">
+          {side(RIGHT)}
+        </div>
       </div>
-      {children}
     </div>
   );
 }

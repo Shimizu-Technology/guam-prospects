@@ -79,6 +79,7 @@ export function SiteChrome({ title, ask, onCloseAsk, children }: { title?: strin
             <Link to={`${BASE}/lines`}>Featured items</Link>
             <Link to={`${BASE}/contact`}>Hours and contact</Link>
             <ShimizuCredit slug="pacific-grocers" className="pg-credit" />
+            <p>Brand names, logos and packages belong to their owners.</p>
           </div>
         </footer>
       }
