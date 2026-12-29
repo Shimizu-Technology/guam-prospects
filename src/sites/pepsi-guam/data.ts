@@ -1,4 +1,3 @@
-import type { LabelName } from "./art/labels";
 import type { LiquidName } from "./art/liquids";
 import type { VesselShape } from "./art/Vessel";
 
@@ -38,8 +37,6 @@ export interface Product {
   liquid?: LiquidName;
   /** What it is poured in for its picture, when that isn't the fountain glass. */
   vessel?: VesselShape;
-  /** The color band on its bottle, can or carton. */
-  label?: LabelName;
   sugarFree?: boolean;
   /** We can't say it's current: last ordered in 2025 or before. */
   older?: boolean;
@@ -68,14 +65,14 @@ export interface Product {
 
 type Extra = Partial<Pick<Product, "older" | "sugarFree" | "ordered" | "dated">> & { ask?: string };
 
-function cooler(id: string, name: string, form: "can" | "bottle", label: LabelName, extra: Extra & { detail?: string; one?: string } = {}): Product {
+function cooler(id: string, name: string, form: "can" | "bottle", extra: Extra & { detail?: string; one?: string } = {}): Product {
   const { detail, one = "a box of 24", ...rest } = extra;
   const pack: Pack = { form, size: form === "can" ? 12 : 20, unit: "oz", one };
   const says = `${name} ${pack.size} oz ${form}s`;
   // The drink is already named, so "a box of two 12-packs of" loses its last word and a bare "24" says 24 what.
   const those = one === "24" ? `24 ${form}s` : one.replace(/ of$/, "");
   const question = rest.older ? `Do you have ${says} now? If so, what would ${those} cost us?` : `What would ${one} ${says} cost us, and do you have them now?`;
-  return { id, name, detail: detail ?? `${pack.size} oz ${form}s, 24 per box`, pack, group: "cans", art: form, label, says, many: true, question, ...rest };
+  return { id, name, detail: detail ?? `${pack.size} oz ${form}s, 24 per box`, pack, group: "cans", art: form, says, many: true, question, ...rest };
 }
 /** The orders say "24/12 oz" for these and name no box or case. */
 const LOOSE = { detail: "12 oz cans, 24 count", one: "24" };
@@ -96,17 +93,17 @@ const PACKED = "Pack size on request";
 const WHICH_SIZES = "Sizes on request";
 const BRANDS_TOO = "Brands and sizes on request";
 
-const base = (id: string, name: string, liquid: LiquidName, extra: Extra & { label?: LabelName; searchOnly?: boolean } = {}): Product =>
+const base = (id: string, name: string, liquid: LiquidName, extra: Extra & { searchOnly?: boolean } = {}): Product =>
   loose({ id, name, detail: PACKED, group: "fountain", art: "base", liquid, says: `the ${name[0]!.toLowerCase()}${name.slice(1)}`, ...extra });
 
 const SIZES = "which sizes does it come in";
 
 /** One flavor of Gatorade, found by searching for it. */
 const flavor = (name: string, liquid: LiquidName, extra: Extra = {}): Product =>
-  loose({ id: `gatorade-${name.toLowerCase().replaceAll(" ", "-")}`, name: `Gatorade ${name}`, detail: WHICH_SIZES, group: "more", art: "glass", liquid, vessel: "sport", searchOnly: true, ask: SIZES, ...extra });
+  loose({ id: `gatorade-${name.toLowerCase().replaceAll(" ", "-")}`, name: `Gatorade ${name}`, detail: WHICH_SIZES, group: "more", art: "glass", liquid, searchOnly: true, ask: SIZES, ...extra });
 
 /** Something last ordered before 2025, by the name on the order. Only the last year is given: earlier records are patchy. */
-function past(id: string, name: string, detail: string, last: number | undefined, liquid: LiquidName, group: Group, extra: Extra & Partial<Pick<Product, "art" | "says" | "label">> = {}): Product {
+function past(id: string, name: string, detail: string, last: number | undefined, liquid: LiquidName, group: Group, extra: Extra & Partial<Pick<Product, "art" | "says">> = {}): Product {
   const [, gallons] = detail.match(/^(\d)-gallon/) ?? [];
   const [, ounces, form] = detail.match(/^(\d+) oz (can|bottle)s/) ?? [];
   const pack: Pack | undefined = gallons ? { form: "syrup", size: Number(gallons), unit: "gal", one: "" } : ounces ? { form: form as "can" | "bottle", size: Number(ounces), unit: "oz", one: "" } : undefined;
@@ -125,21 +122,21 @@ const sealed = (id: string, name: string, detail: string, liquid: LiquidName, ex
 
 /** Everything ordered from the company in 2025 or 2026, plus what its Guam Product Seal names. The ones marked searchOnly come up only when someone asks for them. */
 export const PRODUCTS: Product[] = [
-  cooler("pepsi-20oz", "Pepsi", "bottle", "pepsi"),
-  cooler("pepsi-cans", "Pepsi", "can", "pepsi"),
-  cooler("dr-pepper-20oz", "Dr Pepper", "bottle", "drPepper"),
-  cooler("dr-pepper-cans", "Dr Pepper", "can", "drPepper", { older: true, ordered: "May 2025" }),
-  cooler("aw-root-beer-20oz", "A&W Root Beer", "bottle", "aw"),
-  cooler("aw-root-beer-cans", "A&W Root Beer", "can", "aw", LOOSE),
-  cooler("dew-cans", "Mountain Dew", "can", "dew", { older: true, ordered: "September 2025" }),
-  cooler("diet-dr-pepper-cans", "Diet Dr Pepper", "can", "dietDrPepper", { older: true, ordered: "March 2026", dated: true, sugarFree: true, detail: "12 oz cans, two 12-packs", one: "a box of two 12-packs of" }),
-  cooler("7up-cans", "7UP", "can", "sevenUp", { older: true, ordered: "July 2025", detail: "12 oz cans, 24 per case", one: "a case of 24" }),
+  cooler("pepsi-20oz", "Pepsi", "bottle"),
+  cooler("pepsi-cans", "Pepsi", "can"),
+  cooler("dr-pepper-20oz", "Dr Pepper", "bottle"),
+  cooler("dr-pepper-cans", "Dr Pepper", "can", { older: true, ordered: "May 2025" }),
+  cooler("aw-root-beer-20oz", "A&W Root Beer", "bottle"),
+  cooler("aw-root-beer-cans", "A&W Root Beer", "can", LOOSE),
+  cooler("dew-cans", "Mountain Dew", "can", { older: true, ordered: "September 2025" }),
+  cooler("diet-dr-pepper-cans", "Diet Dr Pepper", "can", { older: true, ordered: "March 2026", dated: true, sugarFree: true, detail: "12 oz cans, two 12-packs", one: "a box of two 12-packs of" }),
+  cooler("7up-cans", "7UP", "can", { older: true, ordered: "July 2025", detail: "12 oz cans, 24 per case", one: "a case of 24" }),
   // Another order says "7 UP, lemon-lime" and never how it comes.
   loose({ id: "7up-loose", name: "7UP", detail: WHICH_SIZES, row: { name: "7UP", line: "Ask about other sizes" }, group: "cans", art: "glass", liquid: "lemonLime", older: true, ordered: "August 2025", ask: "how does it come" }),
-  cooler("orange-crush-cans", "Orange Crush", "can", "orangeCrush", { older: true, ordered: "October 2025", ...LOOSE }),
-  cooler("strawberry-crush-cans", "Strawberry Crush", "can", "strawberryCrush", { older: true, ordered: "August 2025", ...LOOSE }),
-  cooler("hawaiian-punch-cans", "Hawaiian Punch Original Red", "can", "hawaiianPunch"),
-  cooler("brisk-lemon-cans", "Lipton Brisk Lemon", "can", "briskLemon"),
+  cooler("orange-crush-cans", "Orange Crush", "can", { older: true, ordered: "October 2025", ...LOOSE }),
+  cooler("strawberry-crush-cans", "Strawberry Crush", "can", { older: true, ordered: "August 2025", ...LOOSE }),
+  cooler("hawaiian-punch-cans", "Hawaiian Punch Original Red", "can"),
+  cooler("brisk-lemon-cans", "Lipton Brisk Lemon", "can"),
   {
     id: "gatorade",
     name: "Gatorade",
@@ -147,7 +144,6 @@ export const PRODUCTS: Product[] = [
     group: "more",
     art: "glass",
     liquid: "coolBlue",
-    vessel: "sport",
     says: "Gatorade",
     question: "Which flavors of Gatorade do you have now, in which sizes, and what would they cost us?",
   },
@@ -158,7 +154,6 @@ export const PRODUCTS: Product[] = [
     group: "more",
     art: "glass",
     liquid: "punch",
-    vessel: "sport",
     older: true,
     ordered: "2025",
     dated: true,
@@ -175,9 +170,9 @@ export const PRODUCTS: Product[] = [
   flavor("Fierce Blue Cherry", "coolBlue", { older: true, ordered: "2025" }),
   flavor("Strawberry Watermelon", "punch", { older: true, ordered: "2025" }),
   flavor("Zero", "coolBlue", { sugarFree: true }),
-  loose({ id: "baja-blast", name: "Mountain Dew Baja Blast", detail: PACKED, group: "more", art: "glass", liquid: "baja", vessel: "flared" }),
-  loose({ id: "brisk-raspberry", name: "Lipton Brisk Raspberry Tea", detail: PACKED, group: "more", art: "glass", liquid: "raspberryTea", vessel: "jar" }),
-  loose({ id: "tropicana-punch", name: "Tropicana Fruit Punch", detail: PACKED, group: "more", art: "glass", liquid: "fruitPunch", vessel: "footed" }),
+  loose({ id: "baja-blast", name: "Mountain Dew Baja Blast", detail: PACKED, group: "more", art: "glass", liquid: "baja" }),
+  loose({ id: "brisk-raspberry", name: "Lipton Brisk Raspberry Tea", detail: PACKED, group: "more", art: "glass", liquid: "raspberryTea" }),
+  loose({ id: "tropicana-punch", name: "Tropicana Fruit Punch", detail: PACKED, group: "more", art: "glass", liquid: "fruitPunch" }),
   {
     ...past("lemon-lime-soda", "Lemon-lime soda", BRANDS_TOO, undefined, "lemonLime", "more"),
     question: "Which lemon-lime soda do you have now, how is it packed, and what would it cost us?",
@@ -189,8 +184,8 @@ export const PRODUCTS: Product[] = [
   loose({ id: "chamorro-punch", name: "Chamorro Punch", detail: WHICH_SIZES, seal: SEAL, group: "local", art: "glass", liquid: "punch", vessel: "low", ask: SIZES }),
   loose({ id: "chamorro-cha", name: "Chamorro Cha Lemon Tea", detail: "Launched in 2015", group: "local", art: "glass", liquid: "tea", vessel: "tea", older: true, ask: SIZES }),
   sealed("sealed-water", "Locally bottled water", "Guam Product Seal, January and March 2026", "water", { vessel: "water", apart: true, seal: undefined, row: { name: "Water", line: "Locally bottled" } }),
-  loose({ id: "drinking-water", name: "Drinking water", detail: BRANDS_TOO, group: "local", art: "glass", liquid: "water", vessel: "jug", apart: true, row: { name: "Water", line: "Ask about another brand" }, says: "drinking water", ask: "which brand is it, which sizes does it come in" }),
-  loose({ id: "hanom-water", name: "Hanom water", detail: WHICH_SIZES, group: "local", art: "glass", liquid: "water", vessel: "tumbler", apart: true, row: { name: "Water", line: "Hanom" }, older: true, ordered: "June 2025", dated: true, ask: SIZES }),
+  loose({ id: "drinking-water", name: "Drinking water", detail: BRANDS_TOO, group: "local", art: "glass", liquid: "water", vessel: "water", apart: true, row: { name: "Water", line: "Ask about another brand" }, says: "drinking water", ask: "which brand is it, which sizes does it come in" }),
+  loose({ id: "hanom-water", name: "Hanom water", detail: WHICH_SIZES, group: "local", art: "glass", liquid: "water", apart: true, row: { name: "Water", line: "Hanom" }, older: true, ordered: "June 2025", dated: true, ask: SIZES }),
   loose({ id: "ice", name: "Packaged ice", detail: "Guam Product Seal, January 2026. Bag sizes on request.", group: "local", art: "ice", apart: true, says: "packaged ice", ask: "which bag sizes does it come in" }),
   sealed("sealed-tea", "Locally bottled or packaged tea", BRANDS_TOO, "tea", { vessel: "tea", searchOnly: true }),
   sealed("sealed-soda", "Locally bottled or packaged soft drinks", BRANDS_TOO, "cola", {
@@ -203,24 +198,24 @@ export const PRODUCTS: Product[] = [
   base("sugar-free-cola-base", "Sugar-free cola base", "dietCola", { sugarFree: true }),
   base("lemon-lime-base", "Lemon-lime base", "lemonLime"),
   base("lemonade-base", "Yellow lemonade base", "lemonade"),
-  base("orange-lemon-lime-base", "Sugar-free orange lemon-lime base", "orange", { sugarFree: true, label: "orangeBase", older: true, ordered: "September 2025" }),
+  base("orange-lemon-lime-base", "Sugar-free orange lemon-lime base", "orange", { sugarFree: true, older: true, ordered: "September 2025" }),
 
   loose({ id: "co2", name: "CO2 for fountain systems", detail: WHICH_SIZES, asks: "Ask how it’s supplied", group: "fountain", art: "tank", says: "CO2 for fountain systems", ask: "how do you supply it" }),
 
-  past("diet-pepsi-3gal", "Diet Pepsi", "3-gallon bag-in-box", 2024, "dietCola", "fountain", { sugarFree: true, label: "dietPepsi" }),
-  past("diet-pepsi-5gal", "Diet Pepsi", "5-gallon bag-in-box", 2016, "dietCola", "fountain", { sugarFree: true, label: "dietPepsi" }),
+  past("diet-pepsi-3gal", "Diet Pepsi", "3-gallon bag-in-box", 2024, "dietCola", "fountain", { sugarFree: true }),
+  past("diet-pepsi-5gal", "Diet Pepsi", "5-gallon bag-in-box", 2016, "dietCola", "fountain", { sugarFree: true }),
   past("pepsi-free", "Pepsi Free", "12 oz cans, 24 count", 2023, "cola", "cans"),
   past("pepsi-free-diet", "Pepsi Free, Diet", "12 oz cans, 24 count", 2016, "dietCola", "cans", { sugarFree: true }),
   past("caffeine-free-cola", "Caffeine-free sugar-free cola", PACKED, 2022, "dietCola", "more", { sugarFree: true }),
-  past("wild-cherry", "Wild Cherry Pepsi", "3-gallon bag-in-box", 2021, "cola", "fountain", { label: "wildCherry" }),
-  past("code-red", "Mountain Dew Code Red", "3-gallon bag-in-box", 2021, "punch", "fountain", { label: "codeRed" }),
-  past("gatorade-bib", "Gatorade Fruit Punch for the fountain", "3-gallon bag-in-box", 2021, "punch", "fountain", { label: "fruitPunch" }),
+  past("wild-cherry", "Wild Cherry Pepsi", "3-gallon bag-in-box", 2021, "cola", "fountain"),
+  past("code-red", "Mountain Dew Code Red", "3-gallon bag-in-box", 2021, "punch", "fountain"),
+  past("gatorade-bib", "Gatorade Fruit Punch for the fountain", "3-gallon bag-in-box", 2021, "punch", "fountain"),
   past("g2", "Gatorade G2 Fruit Punch", WHICH_SIZES, 2022, "punch", "more"),
   past("rain-berry", "Gatorade Frost Rain Berry", WHICH_SIZES, 2024, "water", "more"),
   past("7up-20oz", "7UP", "20 oz bottles, 24 per box", 2020, "lemonLime", "cans"),
-  past("raspberry-lipton-3gal", "Raspberry Lipton Tea", "3-gallon bag-in-box", 2020, "raspberryTea", "fountain", { label: "raspberryTea" }),
-  past("raspberry-lipton-5gal", "Raspberry Lipton Tea", "5-gallon bag-in-box", 2020, "raspberryTea", "fountain", { label: "raspberryTea" }),
-  past("brisk-tea-bib", "Lipton Brisk Tea", "3-gallon bag-in-box", 2021, "tea", "fountain", { label: "briskLemon" }),
+  past("raspberry-lipton-3gal", "Raspberry Lipton Tea", "3-gallon bag-in-box", 2020, "raspberryTea", "fountain"),
+  past("raspberry-lipton-5gal", "Raspberry Lipton Tea", "5-gallon bag-in-box", 2020, "raspberryTea", "fountain"),
+  past("brisk-tea-bib", "Lipton Brisk Tea", "3-gallon bag-in-box", 2021, "tea", "fountain"),
   past("sf-lemon-lime-base", "Sugar-free lemon-lime base", PACKED, 2023, "lemonLime", "fountain", { sugarFree: true, says: "the sugar-free lemon-lime base" }),
   past("chamorro-punch-base", "Chamorro Punch base", PACKED, 2019, "punch", "fountain", { says: "the Chamorro Punch base" }),
   past("lemon-base", "Lemon base", PACKED, 2021, "lemonade", "fountain", { says: "the lemon base" }),
@@ -246,18 +241,17 @@ export interface Drink {
   liquid: LiquidName;
   color: string;
   dark: string;
-  hose: string;
   bagInBox: boolean;
 }
 
 export const DRINKS: Drink[] = [
-  { id: "pepsi", productId: "pepsi-bib", name: "Pepsi-Cola", plate: ["Pepsi"], liquid: "cola", color: "#1a47b0", dark: "#0e2a72", hose: "#3d78f0", bagInBox: true },
-  { id: "dr-pepper", productId: "dr-pepper-bib", name: "Dr Pepper", plate: ["Dr Pepper"], liquid: "drPepper", color: "#8c1c22", dark: "#560f14", hose: "#d2453f", bagInBox: true },
-  { id: "mug", productId: "mug-bib", name: "Mug Root Beer", plate: ["Mug"], liquid: "rootBeer", color: "#8d4513", dark: "#572908", hose: "#dd8a38", bagInBox: true },
-  { id: "sugar-free-cola", productId: "sugar-free-cola-base", name: "Sugar-free cola", plate: ["Sugar-free", "cola"], liquid: "dietCola", color: "#46566e", dark: "#2a3648", hose: "#94abc9", bagInBox: false },
-  { id: "lemon-lime", productId: "lemon-lime-base", name: "Lemon-lime", plate: ["Lemon-lime"], liquid: "lemonLime", color: "#147a55", dark: "#0a4c35", hose: "#3fc992", bagInBox: false },
-  { id: "lemonade", productId: "lemonade-base", name: "Yellow lemonade", plate: ["Yellow", "lemonade"], liquid: "lemonade", color: "#8a6a00", dark: "#5b4500", hose: "#f2cf3a", bagInBox: false },
-  { id: "dew", productId: "dew-bib", name: "Mountain Dew", plate: ["Mtn Dew"], liquid: "dew", color: "#2f7d17", dark: "#1c5410", hose: "#7ac93a", bagInBox: true },
+  { id: "pepsi", productId: "pepsi-bib", name: "Pepsi-Cola", plate: ["Pepsi"], liquid: "cola", color: "#1a47b0", dark: "#0e2a72", bagInBox: true },
+  { id: "dr-pepper", productId: "dr-pepper-bib", name: "Dr Pepper", plate: ["Dr Pepper"], liquid: "drPepper", color: "#8c1c22", dark: "#560f14", bagInBox: true },
+  { id: "mug", productId: "mug-bib", name: "Mug Root Beer", plate: ["Mug"], liquid: "rootBeer", color: "#8d4513", dark: "#572908", bagInBox: true },
+  { id: "sugar-free-cola", productId: "sugar-free-cola-base", name: "Sugar-free cola", plate: ["Sugar-free", "cola"], liquid: "dietCola", color: "#46566e", dark: "#2a3648", bagInBox: false },
+  { id: "lemon-lime", productId: "lemon-lime-base", name: "Lemon-lime", plate: ["Lemon-lime"], liquid: "lemonLime", color: "#147a55", dark: "#0a4c35", bagInBox: false },
+  { id: "lemonade", productId: "lemonade-base", name: "Yellow lemonade", plate: ["Yellow", "lemonade"], liquid: "lemonade", color: "#8a6a00", dark: "#5b4500", bagInBox: false },
+  { id: "dew", productId: "dew-bib", name: "Mountain Dew", plate: ["Mtn Dew"], liquid: "dew", color: "#2f7d17", dark: "#1c5410", bagInBox: true },
 ];
 
 /** In the order they stand on the page, from the cooler out front to the wall in back. */

@@ -1,9 +1,14 @@
 {
-  "routes": ["", "fountain", "range", "harmon"],
+  "routes": [
+    "",
+    "fountain",
+    "range",
+    "harmon"
+  ],
   "slug": "pepsi-guam",
   "businessName": "Pepsi Guam Bottling",
   "shortName": "Pepsi Guam",
-  "structure": "counter-wall-flip",
+  "structure": "fountain-counter-rail",
   "preloadFonts": [
     "barlow-condensed-latin-800-normal",
     "ibm-plex-sans-latin-400-normal",
@@ -12,32 +17,30 @@
   ],
   "theme": {
     "white": "#FFFFFF",
+    "ice": "#EEF4FB",
     "steel": "#DFE7F0",
-    "blue": "#12307C",
-    "deep": "#0D2464",
+    "blue": "#1037B8",
+    "deep": "#0A237A",
     "red": "#D11F26",
-    "blockwall": "#3A2C21",
-    "lamp": "#FFD58A",
-    "cream": "#FFF4E0",
     "ink": "#0D1730"
   },
   "imagery": {
     "hero": {
-      "kind": "typographic",
-      "reason": "We have no cleared photos of the plant or the drinks, so the counter is drawn from scratch: steel, seven nozzles, a real pour over ice, and the block wall, boxes, hoses and tank behind it. Bottles and cans wear a plain color band with the name in our own type, never a logo."
+      "image": "glass-pepsi",
+      "alt": "A full glass of Pepsi over ice under a fountain nozzle with the Pepsi logo"
     }
   },
   "signatureMoment": {
-    "heading": "Front of the counter, behind the counter",
-    "story": "Pour one of seven drinks, then throw the switch. The counter turns around and the box feeding that drink is in the middle, plumbed to its own hose beside the CO2. The side and the drink stay in the address."
+    "heading": "Pick a nozzle and it pours",
+    "story": "Seven nozzles hang over the drip tray, each with its drink's own logo. Pick one and it slides to the middle, its glass of ice fills behind the logo printed on it, and it ends as the photograph of the full glass. The drink stays in the address."
   },
   "system": {
-    "name": "One counter, seen from both sides",
+    "name": "From the nozzle to the shelf",
     "divisions": [
-      "Counter: the pour, and what is behind it",
-      "Fountain: the counter cut through the wall",
-      "Drinks: from the cooler out front to the boxes in back",
-      "Contact: the phone on the back room wall"
+      "Counter: seven nozzles and a pour",
+      "Fountain: the glass out front beside the box, pump and CO2 behind it",
+      "Drinks: the searchable list, each with its own package",
+      "Contact: the phone number over a shelf of drinks"
     ]
   }
 }

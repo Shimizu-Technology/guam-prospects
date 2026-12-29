@@ -1,7 +1,10 @@
-import { WallPhone } from "./art/WallPhone";
-import { Blocks } from "./Blocks";
-import { BUSINESS } from "./data";
+import { BUSINESS, product } from "./data";
 import type { AskRequest } from "./index";
+import { shotsOf } from "./pictures";
+import { Pack } from "./Shots";
+
+/** On the shelf under the number. Each is a drink and a size the list names. */
+const SHELF = ["pepsi-20oz", "pepsi-cans", "dr-pepper-20oz", "dew-cans", "aw-root-beer-20oz", "7up-cans"];
 
 const ACCOUNT: AskRequest = {
   title: "Ask about an account",
@@ -18,11 +21,10 @@ export function HarmonPage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void
   return (
     <>
       <section className="pg-phone" aria-labelledby="pg-phone-title">
-        <Blocks />
         <div className="pg-wrap pg-phone-in">
           <div>
             <h1 id="pg-phone-title" className="pg-title">
-              The phone&rsquo;s in the back.
+              Give us a call.
             </h1>
             <a className="pg-phone-number" href={BUSINESS.phoneHref}>
               {BUSINESS.phone}
@@ -32,7 +34,11 @@ export function HarmonPage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void
               Ask about an account
             </button>
           </div>
-          <WallPhone className="pg-wallphone" />
+          <div className="pg-stand" aria-hidden="true">
+            {SHELF.flatMap((id) => shotsOf(product(id))).map((shot) => (
+              <Pack key={shot.name} shot={shot} sizes="(min-width: 900px) 110px, 80px" priority />
+            ))}
+          </div>
         </div>
       </section>
 
