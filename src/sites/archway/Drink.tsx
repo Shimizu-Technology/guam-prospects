@@ -3,10 +3,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { Band } from "./art/Cup";
 import { MachineDrawing } from "./art/Machine";
-import { VIEW } from "./art/view";
+import { half } from "./art/geometry";
+import { LABEL_Y, VIEW } from "./art/view";
 import { askProduct, useAsk } from "./ask";
 import { countIn, ESPRESSO, LAYERS, MACHINE_BRANDS, PRODUCTS, product, warnings, type BandId, type Layer } from "./data";
+import { PackPhoto, packsToWarm } from "./pics";
 import { PRINTABLE } from "./print";
+import { warmPhotos } from "../../kit/warmPhotos";
+import { placesOf, slideFrom, stopSliding, type Places } from "./settle";
 
 const ORDER: BandId[] = ["cups", ...LAYERS.map((l) => l.id), "machines"];
 
@@ -32,7 +36,6 @@ function place(i: number, at: number, y: number): number {
 /** Space added over the drink on a phone, by history entry, so Back finds the page the height it was. */
 const spaces = new Map<string, number>();
 
-const SHUT = "none";
 const WIDE = "(min-width: 768px)";
 
 function useWide() {
@@ -54,10 +57,10 @@ function LayerDetail({ layer, wide }: { layer: Layer; wide: boolean }) {
     <>
       {wide && <p className="tbs-detail-line">{layer.line}</p>}
       <ul className="tbs-picks">
-        {layer.first.map((id) => {
+        {layer.first.map((id, i) => {
           const p = product(id);
           return (
-            <li key={id}>
+            <li key={id} style={{ "--i": i } as CSSProperties}>
               <button type="button" onClick={() => ask(askProduct(p))}>
                 <span className="tbs-pick-name">{p.name}</span>
                 <span className="tbs-pick-meta">
@@ -69,6 +72,7 @@ function LayerDetail({ layer, wide }: { layer: Layer; wide: boolean }) {
                     </span>
                   ))}
                 </span>
+                <PackPhoto p={p} />
                 <span className="tbs-pick-ask">Ask</span>
               </button>
             </li>
@@ -91,34 +95,6 @@ function LayerDetail({ layer, wide }: { layer: Layer; wide: boolean }) {
   );
 }
 
-/** Beside the closed cup on wide screens: the whole drink at a glance. */
-function Overview({ shown }: { shown: boolean }) {
-  return (
-    <div className="tbs-detail" data-for="all" data-open={shown || undefined} role="region" aria-label="The whole cup" inert={!shown}>
-      <div className="tbs-detail-clip">
-        <div className="tbs-detail-inner">
-          <h2>
-            The whole cup<span>{PRODUCTS.length}</span>
-          </h2>
-          <p className="tbs-detail-line">Everything we list, by layer. Pick one on the cup to pull it out.</p>
-          <ul className="tbs-overview">
-            {LAYERS.map((l) => (
-              <li key={l.id}>
-                <Link to={`/archway/range?layer=${l.id}`} style={{ "--layer": l.color } as CSSProperties}>
-                  {l.name} <span>{countIn(l.id)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link className="tbs-go" to="/archway/range">
-            See all {PRODUCTS.length} items
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 const PRINTED = "Your café’s logo, printed on any of these.";
 
 function detailFor(id: BandId, wide: boolean): { title: string; body: ReactNode } {
@@ -129,8 +105,8 @@ function detailFor(id: BandId, wide: boolean): { title: string; body: ReactNode 
         <>
           {wide && <p className="tbs-detail-line">{PRINTED}</p>}
           <ul className="tbs-prints">
-            {PRINTABLE.map(({ item, label }) => (
-              <li key={item}>
+            {PRINTABLE.map(({ item, label }, i) => (
+              <li key={item} style={{ "--i": i } as CSSProperties}>
                 <Link to={`/archway/printing?item=${item}`}>{label}</Link>
               </li>
             ))}
@@ -183,6 +159,19 @@ const LABELS = {
   ),
 } as Record<BandId, Lettering>;
 
+/** Beside the shut cup on wide screens: how many things are in each layer. It belongs to the layer, so it opens it too. */
+function Callout({ id }: { id: BandId }) {
+  const layer = LAYERS.find((l) => l.id === id);
+  if (!layer) return null;
+  const { top, bottom } = VIEW[id];
+  const y = LABEL_Y[layer.id] - 8;
+  return (
+    <span className="tbs-callout" aria-hidden="true" style={{ "--at": `${((y - top) / (bottom - top)) * 100}%`, "--edge": (240 + half(y) + 16) / 480 } as CSSProperties}>
+      <b>{countIn(layer.id)}</b> {layer.noun}
+    </span>
+  );
+}
+
 /** Up and Down step through the layers, whatever is open between them. */
 function step(e: KeyboardEvent<HTMLDivElement>) {
   const buttons = [...e.currentTarget.querySelectorAll<HTMLElement>(".tbs-band-button")];
@@ -199,22 +188,29 @@ export function Drink() {
   const wide = useWide();
   const [params, setParams] = useSearchParams();
   const root = useRef<HTMLDivElement>(null);
-  const tapped = useRef<{ button: HTMLElement; top: number } | null>(null);
+  const tapped = useRef<{ band: HTMLElement; top: number; places: Places } | null>(null);
   // The open layer lives in the address, so Back puts the last one back.
-  const picked = ORDER.find((id) => id === params.get("layer"));
-  // Wide screens start with coffee pulled out, so a closed cup has to say so.
-  const open = picked ?? (wide && params.get("layer") !== SHUT ? "coffee" : null);
+  const open = ORDER.find((id) => id === params.get("layer")) ?? null;
   const at = open ? ORDER.indexOf(open) : -1;
   // The picked layer stays under the pointer, wherever the last pick had left it. The others move.
   const [stand, setStand] = useState({ at, y: 0 });
   if (stand.at !== at) setStand({ at, y: at < 0 ? stand.y : place(at, stand.at, stand.y) });
 
+  /** Everything on a phone that has to slide when a layer opens or shuts: the layers, and what's on either side of the drink. */
+  function movers(): HTMLElement[] {
+    const drink = root.current;
+    const hero = drink?.closest("section");
+    if (!drink || !hero) return [];
+    return [...drink.querySelectorAll<HTMLElement>(".tbs-band"), ...hero.querySelectorAll<HTMLElement>(".tbs-hero-copy, .tbs-hero-more"), hero.nextElementSibling].filter((el) => el instanceof HTMLElement);
+  }
+
   function pick(id: BandId, button: HTMLElement) {
-    tapped.current = { button, top: button.getBoundingClientRect().top };
+    const band = button.parentElement!;
+    const places = placesOf(wide ? [band] : movers());
+    tapped.current = { band, top: places.get(band)!, places };
     // Tell the shell where this entry is scrolled to before leaving it; a busy phone may not have said yet.
     window.dispatchEvent(new Event("scroll"));
-    const shut: Record<string, string> = wide ? { layer: SHUT } : {};
-    setParams(id === open ? shut : { layer: id }, { preventScrollReset: true });
+    setParams(id === open ? {} : { layer: id }, { preventScrollReset: true });
   }
 
   // On wide screens the picked layer slides out from under the pointer's exact spot, and its neighbor can edge onto it.
@@ -274,10 +270,10 @@ export function Drink() {
     if (!wide && !held && space) drink.style.paddingTop = `${space}px`;
     if (before.open === open) return;
     if (!wide) {
-      // Settle at full height now, so Back can return to the right place on the page.
-      drink.dataset.swap = "";
+      // The page is at its full height at once, so Back can return to the right place on it. Then the layers slide there.
+      stopSliding();
       if (held || !space) drink.style.paddingTop = "";
-      const moved = () => (held?.button ?? drink).getBoundingClientRect().top - (held?.top ?? 0);
+      const moved = () => (held?.band ?? drink).getBoundingClientRect().top - (held?.top ?? 0);
       const by = moved();
       if (held && Math.abs(by) > 1) window.scrollBy({ top: by, behavior: "instant" });
       // The page can't scroll above its top, so there the lid comes down to the layer instead.
@@ -287,7 +283,11 @@ export function Drink() {
         spaces.set(key, short);
       }
       // The page never moves after that. A second tap in the same place is the same layer, and what's below it is a scroll away.
-      delete drink.dataset.swap;
+      const hero = drink.closest<HTMLElement>("section");
+      if (held && hero) {
+        hero.dataset.moving = "";
+        slideFrom(held.places, () => delete hero.dataset.moving);
+      }
     }
     // Back and Forward leave focus on the layer they changed.
     if (!held && how === "POP" && before.key !== key) drink.querySelector<HTMLElement>(`[data-band="${open ?? before.open}"] .tbs-band-button`)?.focus({ preventScroll: true });
@@ -347,6 +347,9 @@ export function Drink() {
     };
   }, []);
 
+  // What each layer opens on, here before the first tap.
+  useEffect(() => warmPhotos("archway", packsToWarm(LAYERS.flatMap((l) => l.first))), []);
+
   const detail = (id: BandId) => {
     const { title, body } = detailFor(id, wide);
     const { count } = LABELS[id];
@@ -361,14 +364,12 @@ export function Drink() {
         aria-label={title}
         inert={id !== open}
       >
-        <div className="tbs-detail-clip">
-          <div className="tbs-detail-inner">
-            <h2>
-              {title}
-              {count !== undefined && <span>{count}</span>}
-            </h2>
-            {body}
-          </div>
+        <div className="tbs-detail-inner">
+          <h2>
+            {title}
+            {count !== undefined && <span>{count}</span>}
+          </h2>
+          {body}
         </div>
       </div>
     );
@@ -397,13 +398,13 @@ export function Drink() {
               onClick={(e) => pick(id, e.currentTarget)}
             >
               <Band id={id} label={label} on={on} open={isOpen} below={isOpen && below} />
+              {wide && <Callout id={id} />}
             </button>
             {/* Beside the drink on wide screens, but still next in line for Tab. */}
             {detail(id)}
           </div>
         );
       })}
-      {wide && <Overview shown={!open} />}
     </div>
   );
 }

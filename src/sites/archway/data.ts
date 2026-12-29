@@ -92,7 +92,7 @@ export const LAYERS: Layer[] = [
     on: CREAM,
     line: "Lavazza espresso and filter coffee, Kona and Jamaican Blue Mountain from Mountanos, and Devil Mountain’s Black Label.",
     brief: "Lavazza, Mountanos and Devil Mountain’s Black Label.",
-    first: ["lavazza-super-crema", "lavazza-gran-espresso", "colombian-supremo", "kona-fancy"],
+    first: ["lavazza-super-crema", "lavazza-gran-espresso", "black-label", "kona-fancy"],
   },
   {
     id: "tea",
@@ -171,94 +171,74 @@ export const MACHINE_BRANDS = ["Rancilio", "Egro", "Wilbur Curtis", "Robot Coupe
 /** On their home page as brands, with no items listed. */
 export const PARTNERS = ["Karat", "Tea Zone", "KAV", "Ramar"];
 
-export type BottleShape = "original" | "puremade" | "sauce";
-
 export interface SyrupSet {
   label: string;
-  /** On the jump links. */
+  /** On its tab. */
   short: string;
-  shape: BottleShape;
-  cap: string;
-  /** Liquid colors illustrate the flavor; they aren't a product claim. */
-  items: [id: string, short: string, liquid: string][];
+  items: [id: string, short: string][];
 }
 
-const ORIGINALS: SyrupSet[] = [
+/** The shelf holds one of these at a time. */
+export const SHELF: SyrupSet[] = [
   {
     label: "Original syrups",
     short: "Original",
-    shape: "original",
-    cap: "#DDB15F",
     items: [
-      ["watermelon", "Watermelon", "#E2435A"],
-      ["strawberry-syrup", "Strawberry", "#C9203B"],
-      ["raspberry-syrup", "Raspberry", "#9E1239"],
-      ["blueberry-syrup", "Blueberry", "#4B3A78"],
-      ["mojito-mint-syrup", "Mojito Mint", "#6FA868"],
-      ["pineapple-syrup", "Pineapple", "#F0C93F"],
-      ["creme-de-banana-syrup", "Crème de Banana", "#F3D877"],
-      ["mango-syrup", "Mango", "#F2A02C"],
-      ["passion-fruit-syrup", "Passion Fruit", "#EB8424"],
-      ["peach-syrup", "Peach", "#EF9A6B"],
-      ["coconut-syrup", "Coconut", "#DCE0D2"],
-      ["macadamia-nut-syrup", "Macadamia Nut", "#D9A45A"],
-      ["hazelnut-syrup", "Hazelnut", "#B06A2A"],
-      ["caramel-syrup", "Caramel", "#A7530F"],
-      ["brown-sugar-cinnamon-syrup", "Brown Sugar Cinnamon", "#7A3714"],
+      ["watermelon", "Watermelon"],
+      ["strawberry-syrup", "Strawberry"],
+      ["raspberry-syrup", "Raspberry"],
+      ["blueberry-syrup", "Blueberry"],
+      ["mojito-mint-syrup", "Mojito Mint"],
+      ["pineapple-syrup", "Pineapple"],
+      ["creme-de-banana-syrup", "Crème de Banana"],
+      ["mango-syrup", "Mango"],
+      ["passion-fruit-syrup", "Passion Fruit"],
+      ["peach-syrup", "Peach"],
+      ["coconut-syrup", "Coconut"],
+      ["macadamia-nut-syrup", "Macadamia Nut"],
+      ["hazelnut-syrup", "Hazelnut"],
+      ["caramel-syrup", "Caramel"],
+      ["brown-sugar-cinnamon-syrup", "Brown Sugar Cinnamon"],
     ],
   },
-];
-
-const THE_REST: SyrupSet[] = [
   {
     label: "Puremade syrups",
     short: "Puremade",
-    shape: "puremade",
-    cap: "#A3173A",
     items: [
-      ["puremade-vanilla-syrup", "Vanilla", "#E6DFB4"],
-      ["puremade-hazelnut-syrup", "Hazelnut", "#B9732F"],
-      ["puremade-mango-syrup", "Mango", "#F0A52F"],
-      ["puremade-white-peach-syrup", "White Peach", "#F2C6A0"],
-      ["puremade-strawberry-syrup", "Strawberry", "#D33A48"],
-      ["puremade-raspberry-syrup", "Raspberry", "#A81A43"],
+      ["puremade-vanilla-syrup", "Vanilla"],
+      ["puremade-hazelnut-syrup", "Hazelnut"],
+      ["puremade-mango-syrup", "Mango"],
+      ["puremade-white-peach-syrup", "White Peach"],
+      ["puremade-strawberry-syrup", "Strawberry"],
+      ["puremade-raspberry-syrup", "Raspberry"],
     ],
   },
   {
     label: "Puremade zero sugar",
     short: "Zero sugar",
-    shape: "puremade",
-    cap: "#F7F2E2",
     items: [
-      ["puremade-zero-sugar-vanilla-syrup", "Vanilla", "#E9E3BF"],
-      ["puremade-zero-sugar-caramel-syrup", "Caramel", "#B8651C"],
-      ["puremade-zero-sugar-hazelnut-syrup", "Hazelnut", "#A8642A"],
+      ["puremade-zero-sugar-vanilla-syrup", "Vanilla"],
+      ["puremade-zero-sugar-caramel-syrup", "Caramel"],
+      ["puremade-zero-sugar-hazelnut-syrup", "Hazelnut"],
     ],
   },
   {
     label: "Sugar free",
     short: "Sugar free",
-    shape: "original",
-    cap: "#A9B55C",
     items: [
-      ["sugar-free-vanilla-syrup", "Vanilla", "#E4DDB2"],
-      ["sugar-free-caramel-syrup", "Caramel", "#AF5C17"],
-      ["sugar-free-hazelnut-syrup", "Hazelnut", "#A05D25"],
-      ["sugar-free-raspberry-syrup", "Raspberry", "#B02048"],
+      ["sugar-free-vanilla-syrup", "Vanilla"],
+      ["sugar-free-caramel-syrup", "Caramel"],
+      ["sugar-free-hazelnut-syrup", "Hazelnut"],
+      ["sugar-free-raspberry-syrup", "Raspberry"],
     ],
   },
   {
     label: "Puremade sauces",
     short: "Sauces",
-    shape: "sauce",
-    cap: "#D07A24",
     items: [
-      ["puremade-caramel-sauce", "Caramel", "#A2520F"],
-      ["puremade-dark-chocolate-sauce", "Dark Chocolate", "#36180B"],
-      ["puremade-white-chocolate-sauce", "White Chocolate", "#EFE4C4"],
+      ["puremade-caramel-sauce", "Caramel"],
+      ["puremade-dark-chocolate-sauce", "Dark Chocolate"],
+      ["puremade-white-chocolate-sauce", "White Chocolate"],
     ],
   },
 ];
-
-/** One shelf of originals, one of everything else. */
-export const SHELVES = [ORIGINALS, THE_REST];

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ASKED, askOwn, askPartner, askProduct, askThis, useAsk } from "../ask";
-import { Pack } from "../art/Packs";
 import { countIn, LAYERS, NOT_SURE, PARTNERS, product, PRODUCTS, warnings, type Layer, type Product } from "../data";
 import { DrinkFilter } from "../Drink";
 import type { Found, Lead } from "../find";
 import { loadSearch, searching } from "../search";
+import { MakerLogo, PackPhoto, StandPhoto } from "../pics";
 import { SearchBox } from "../SearchBox";
 import { useTucked } from "../tuck";
 
@@ -47,6 +47,7 @@ function Row({ p, branded, q = "", closest }: { p: Product; branded?: boolean; q
             </span>
           ))}
         </span>
+        <PackPhoto p={p} />
         <span className="tbs-row-ask">Ask</span>
       </button>
     </li>
@@ -106,7 +107,7 @@ function LayerList({ layer, items, q, top, close, small, onAll }: { layer: Layer
       <header>
         <h2 id={`list-${layer.id}`}>{layer.name}</h2>
         <p>{small ? layer.brief : layer.line}</p>
-        <Pack id={layer.id} className="tbs-list-pack" />
+        <StandPhoto layer={layer.id} />
       </header>
       {onAll && (
         <div className="tbs-group" data-few="">
@@ -514,7 +515,7 @@ export function RangePage() {
                 {PARTNERS.map((name) => (
                   <li key={name}>
                     <button type="button" onClick={() => ask(askPartner(name))}>
-                      <strong>{name}</strong>
+                      <MakerLogo name={name} />
                       <em>Ask what we carry</em>
                     </button>
                   </li>

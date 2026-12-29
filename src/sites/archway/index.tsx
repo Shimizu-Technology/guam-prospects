@@ -147,6 +147,7 @@ function Footer() {
           <Emblem />
           <span>The Beverage Source is a division of Archway, Inc.</span>
         </div>
+        <span>Brand names, logos and packages belong to their owners.</span>
         <ShimizuCredit slug={site.slug} />
       </div>
     </footer>

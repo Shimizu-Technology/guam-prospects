@@ -13,5 +13,1134 @@
       "width": 1966,
       "height": 1974
     }
+  },
+  "pack-mango-passion-lotus-fruit-fusion-concentrate": {
+    "file": "pack-mango-passion-lotus-fruit-fusion-concentrate.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-strawberry-lotus-fruit-fusion-concentrate": {
+    "file": "pack-strawberry-lotus-fruit-fusion-concentrate.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-100-crushed-strawberry-banana": {
+    "file": "pack-100-crushed-strawberry-banana.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-100-crushed-strawberry": {
+    "file": "pack-100-crushed-strawberry.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-100-crushed-mango": {
+    "file": "pack-100-crushed-mango.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-shangri-la-tropical-passion-iced-tea-3-gallon-box-of-20": {
+    "file": "pack-shangri-la-tropical-passion-iced-tea-3-gallon-box-of-20.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-shangri-la-natural-black-iced-tea-3-gallon-box-of-20": {
+    "file": "pack-shangri-la-natural-black-iced-tea-3-gallon-box-of-20.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-tropical-green-iced-tea-1-gallon-box-of-50": {
+    "file": "pack-tropical-green-iced-tea-1-gallon-box-of-50.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-japanese-sencha-tea-box-of-50": {
+    "file": "pack-japanese-sencha-tea-box-of-50.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-english-breakfast": {
+    "file": "pack-english-breakfast.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-thai-tea": {
+    "file": "pack-thai-tea.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-green-tea-matcha": {
+    "file": "pack-green-tea-matcha.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-java-chip": {
+    "file": "pack-java-chip.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-vanilla-bean": {
+    "file": "pack-vanilla-bean.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-taro": {
+    "file": "pack-taro.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-cotton-candy": {
+    "file": "pack-cotton-candy.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-belgian-hot-chocolate": {
+    "file": "pack-belgian-hot-chocolate.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-pb2-original-powdered-peanut-butter": {
+    "file": "pack-pb2-original-powdered-peanut-butter.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-aiya-matcha-zen-cafe-blend": {
+    "file": "pack-aiya-matcha-zen-cafe-blend.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-puremade-white-chocolate-sauce": {
+    "file": "bottle-puremade-white-chocolate-sauce.png",
+    "kind": "photo",
+    "widths": [
+      116,
+      232,
+      348
+    ],
+    "quality": 54
+  },
+  "pack-puremade-white-chocolate-sauce": {
+    "file": "pack-puremade-white-chocolate-sauce.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-puremade-dark-chocolate-sauce": {
+    "file": "bottle-puremade-dark-chocolate-sauce.png",
+    "kind": "photo",
+    "widths": [
+      116,
+      232,
+      348
+    ],
+    "quality": 54
+  },
+  "pack-puremade-dark-chocolate-sauce": {
+    "file": "pack-puremade-dark-chocolate-sauce.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-puremade-caramel-sauce": {
+    "file": "bottle-puremade-caramel-sauce.png",
+    "kind": "photo",
+    "widths": [
+      116,
+      232,
+      348
+    ],
+    "quality": 54
+  },
+  "pack-puremade-caramel-sauce": {
+    "file": "pack-puremade-caramel-sauce.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-puremade-zero-sugar-vanilla-syrup": {
+    "file": "bottle-puremade-zero-sugar-vanilla-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-puremade-zero-sugar-vanilla-syrup": {
+    "file": "pack-puremade-zero-sugar-vanilla-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-puremade-zero-sugar-hazelnut-syrup": {
+    "file": "bottle-puremade-zero-sugar-hazelnut-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-puremade-zero-sugar-hazelnut-syrup": {
+    "file": "pack-puremade-zero-sugar-hazelnut-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-puremade-zero-sugar-caramel-syrup": {
+    "file": "bottle-puremade-zero-sugar-caramel-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-puremade-zero-sugar-caramel-syrup": {
+    "file": "pack-puremade-zero-sugar-caramel-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-puremade-white-peach-syrup": {
+    "file": "bottle-puremade-white-peach-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-puremade-white-peach-syrup": {
+    "file": "pack-puremade-white-peach-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-puremade-vanilla-syrup": {
+    "file": "bottle-puremade-vanilla-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-puremade-vanilla-syrup": {
+    "file": "pack-puremade-vanilla-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-puremade-strawberry-syrup": {
+    "file": "bottle-puremade-strawberry-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-puremade-strawberry-syrup": {
+    "file": "pack-puremade-strawberry-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-puremade-raspberry-syrup": {
+    "file": "bottle-puremade-raspberry-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-puremade-raspberry-syrup": {
+    "file": "pack-puremade-raspberry-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-puremade-mango-syrup": {
+    "file": "bottle-puremade-mango-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-puremade-mango-syrup": {
+    "file": "pack-puremade-mango-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-puremade-hazelnut-syrup": {
+    "file": "bottle-puremade-hazelnut-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-puremade-hazelnut-syrup": {
+    "file": "pack-puremade-hazelnut-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-sugar-free-vanilla-syrup": {
+    "file": "bottle-sugar-free-vanilla-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-sugar-free-vanilla-syrup": {
+    "file": "pack-sugar-free-vanilla-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-sugar-free-raspberry-syrup": {
+    "file": "bottle-sugar-free-raspberry-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-sugar-free-raspberry-syrup": {
+    "file": "pack-sugar-free-raspberry-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-sugar-free-hazelnut-syrup": {
+    "file": "bottle-sugar-free-hazelnut-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-sugar-free-hazelnut-syrup": {
+    "file": "pack-sugar-free-hazelnut-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-sugar-free-caramel-syrup": {
+    "file": "bottle-sugar-free-caramel-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-sugar-free-caramel-syrup": {
+    "file": "pack-sugar-free-caramel-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-watermelon": {
+    "file": "bottle-watermelon.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-watermelon": {
+    "file": "pack-watermelon.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-strawberry-syrup": {
+    "file": "bottle-strawberry-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-strawberry-syrup": {
+    "file": "pack-strawberry-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-raspberry-syrup": {
+    "file": "bottle-raspberry-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-raspberry-syrup": {
+    "file": "pack-raspberry-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-pineapple-syrup": {
+    "file": "bottle-pineapple-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-pineapple-syrup": {
+    "file": "pack-pineapple-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-peach-syrup": {
+    "file": "bottle-peach-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-peach-syrup": {
+    "file": "pack-peach-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-passion-fruit-syrup": {
+    "file": "bottle-passion-fruit-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-passion-fruit-syrup": {
+    "file": "pack-passion-fruit-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-mojito-mint-syrup": {
+    "file": "bottle-mojito-mint-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-mojito-mint-syrup": {
+    "file": "pack-mojito-mint-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-mango-syrup": {
+    "file": "bottle-mango-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-mango-syrup": {
+    "file": "pack-mango-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-macadamia-nut-syrup": {
+    "file": "bottle-macadamia-nut-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-macadamia-nut-syrup": {
+    "file": "pack-macadamia-nut-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-hazelnut-syrup": {
+    "file": "bottle-hazelnut-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-hazelnut-syrup": {
+    "file": "pack-hazelnut-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-creme-de-banana-syrup": {
+    "file": "bottle-creme-de-banana-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-creme-de-banana-syrup": {
+    "file": "pack-creme-de-banana-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-coconut-syrup": {
+    "file": "bottle-coconut-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-coconut-syrup": {
+    "file": "pack-coconut-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-caramel-syrup": {
+    "file": "bottle-caramel-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-caramel-syrup": {
+    "file": "pack-caramel-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-brown-sugar-cinnamon-syrup": {
+    "file": "bottle-brown-sugar-cinnamon-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-brown-sugar-cinnamon-syrup": {
+    "file": "pack-brown-sugar-cinnamon-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "bottle-blueberry-syrup": {
+    "file": "bottle-blueberry-syrup.png",
+    "kind": "photo",
+    "widths": [
+      80,
+      160,
+      240
+    ],
+    "quality": 54
+  },
+  "pack-blueberry-syrup": {
+    "file": "pack-blueberry-syrup.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-vanilla-whey-protein": {
+    "file": "pack-vanilla-whey-protein.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-chocolate-whey-protein": {
+    "file": "pack-chocolate-whey-protein.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-cafe-caramel-latte": {
+    "file": "pack-cafe-caramel-latte.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-tiger-spice-chai": {
+    "file": "pack-tiger-spice-chai.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-extreme-toffee-coffee": {
+    "file": "pack-extreme-toffee-coffee.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-tart-culture": {
+    "file": "pack-tart-culture.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-red-velvet": {
+    "file": "pack-red-velvet.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-toasted-pistachio": {
+    "file": "pack-toasted-pistachio.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-hot-cocoa": {
+    "file": "pack-hot-cocoa.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-white-chocolate-latte": {
+    "file": "pack-white-chocolate-latte.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-honeydew-creme": {
+    "file": "pack-honeydew-creme.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-coconut-creme": {
+    "file": "pack-coconut-creme.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-kona-mocha": {
+    "file": "pack-kona-mocha.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-caramel-latte": {
+    "file": "pack-caramel-latte.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-wild-berry-hibiscus": {
+    "file": "pack-wild-berry-hibiscus.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-organic-breakfast": {
+    "file": "pack-organic-breakfast.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-organic-spring-jasmine": {
+    "file": "pack-organic-spring-jasmine.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-chamomile-citrus": {
+    "file": "pack-chamomile-citrus.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-organic-earl-grey": {
+    "file": "pack-organic-earl-grey.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-black-label": {
+    "file": "pack-black-label.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-kona-fancy": {
+    "file": "pack-kona-fancy.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-jamaican-blue-mountain": {
+    "file": "pack-jamaican-blue-mountain.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-lavazza-dek-decaf-espresso": {
+    "file": "pack-lavazza-dek-decaf-espresso.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-lavazza-gran-espresso": {
+    "file": "pack-lavazza-gran-espresso.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-green-tea-tropical": {
+    "file": "pack-green-tea-tropical.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "pack-lavazza-super-crema": {
+    "file": "pack-lavazza-super-crema.png",
+    "kind": "photo",
+    "widths": [
+      64,
+      128,
+      192
+    ]
+  },
+  "stand-frappe": {
+    "file": "stand-frappe.png",
+    "kind": "photo",
+    "widths": [
+      90,
+      180,
+      270
+    ]
+  },
+  "stand-coffee": {
+    "file": "stand-coffee.png",
+    "kind": "photo",
+    "widths": [
+      90,
+      180,
+      270
+    ]
+  },
+  "stand-tea": {
+    "file": "stand-tea.png",
+    "kind": "photo",
+    "widths": [
+      150,
+      300,
+      450
+    ]
+  },
+  "stand-smoothie": {
+    "file": "stand-smoothie.png",
+    "kind": "photo",
+    "widths": [
+      90,
+      180,
+      270
+    ]
+  },
+  "stand-syrup": {
+    "file": "stand-syrup.png",
+    "kind": "photo",
+    "widths": [
+      48,
+      96,
+      144
+    ]
+  },
+  "logo-rancilio": {
+    "file": "logo-rancilio.png",
+    "kind": "logo",
+    "widths": [
+      160,
+      320,
+      480
+    ]
+  },
+  "logo-egro": {
+    "file": "logo-egro.png",
+    "kind": "logo",
+    "widths": [
+      160,
+      320,
+      480
+    ]
+  },
+  "logo-wilbur-curtis": {
+    "file": "logo-wilbur-curtis.png",
+    "kind": "logo",
+    "widths": [
+      160,
+      320,
+      480
+    ]
+  },
+  "logo-robot-coupe": {
+    "file": "logo-robot-coupe.png",
+    "kind": "logo",
+    "widths": [
+      160,
+      320,
+      480
+    ]
+  },
+  "logo-turbo-chef": {
+    "file": "logo-turbo-chef.png",
+    "kind": "logo",
+    "widths": [
+      160,
+      320,
+      480
+    ]
+  },
+  "logo-turbo-air": {
+    "file": "logo-turbo-air.png",
+    "kind": "logo",
+    "widths": [
+      160,
+      320,
+      480
+    ]
+  },
+  "logo-karat": {
+    "file": "logo-karat.png",
+    "kind": "logo",
+    "widths": [
+      160,
+      320,
+      480
+    ]
+  },
+  "logo-kav": {
+    "file": "logo-kav.png",
+    "kind": "logo",
+    "widths": [
+      160,
+      320,
+      480
+    ]
+  },
+  "logo-ramar": {
+    "file": "logo-ramar.png",
+    "kind": "logo",
+    "widths": [
+      160,
+      320,
+      480
+    ]
+  },
+  "logo-tea-zone": {
+    "file": "logo-tea-zone.png",
+    "kind": "logo",
+    "widths": [
+      160,
+      320,
+      480
+    ]
   }
 }
