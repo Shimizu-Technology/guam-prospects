@@ -10,7 +10,7 @@ export type TagState = "empty" | "writing" | "looking" | "found" | "many" | "clo
 
 /** The width of one empty place, in centimeters, and what a phone shows from side to side. */
 const PLACE = 9.4;
-const PHONE = 42;
+const PHONE = 43;
 /** What sold out, before the page asked. */
 const SOLD = "arizona-mucho-mango";
 /** From the gap outward: the first two on each side are what a phone has room for. */
