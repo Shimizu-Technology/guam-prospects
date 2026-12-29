@@ -53,7 +53,7 @@ export function ShimizuLanding() {
   const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    document.title = "Shimizu Technology · Sites we’ve made in Guam";
+    document.title = "Every one of these is a website · Shimizu Technology";
   }, []);
 
   // The search is kept in the address, so Back from a site returns to the same results. It waits for a

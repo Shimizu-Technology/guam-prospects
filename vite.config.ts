@@ -7,6 +7,7 @@ import type { OutputBundle } from "rollup";
 import { readStudioData, renderStudioIndex, STUDIO_DIR, STUDIO_FONTS } from "./scripts/concept-index.ts";
 import { cardModule, cardWordsModule } from "./scripts/cards.ts";
 import { assertPublicSafe, readShowcase, SHOWCASE_DIR, showcaseFiles } from "./scripts/showcase.ts";
+import { frontPage, shareName, sharePicture } from "./scripts/share.ts";
 import { BUILD_DIR, includedSites, isExcluded, includeHeld, readSites } from "./scripts/sites.ts";
 
 const PRIVATE_ASSETS_DIR = path.resolve(__dirname, "assets-private");
@@ -366,6 +367,27 @@ function cardsPlugin(): Plugin {
   };
 }
 
+/**
+ * `/` has its own title, description and share picture. Every other address starts from
+ * `concept.html`, the page as it is in index.html, so a concept's link never shows ours.
+ */
+function frontPagePlugin(): Plugin {
+  return {
+    name: "front-page-plugin",
+    apply: "build",
+    async writeBundle(options) {
+      const outDir = options.dir ? path.resolve(options.dir) : path.resolve(__dirname, "dist");
+      const index = path.join(outDir, "index.html");
+      const html = fs.readFileSync(index, "utf8");
+      const picture = await sharePicture(readShowcase());
+      const name = picture && shareName(picture);
+      if (picture && name) fs.writeFileSync(path.join(outDir, name), picture);
+      fs.writeFileSync(path.join(outDir, "concept.html"), html);
+      fs.writeFileSync(index, frontPage(html, name));
+    },
+  };
+}
+
 function fontLicenses(): Plugin {
   return {
     name: "font-licenses",
@@ -397,7 +419,7 @@ function fontLicenses(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [sitesPlugin(), fontLicenses(), react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin(), showcasePlugin(), cardsPlugin()],
+  plugins: [sitesPlugin(), fontLicenses(), react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin(), showcasePlugin(), cardsPlugin(), frontPagePlugin()],
   build: {
     outDir: BUILD_DIR,
     target: "es2022",

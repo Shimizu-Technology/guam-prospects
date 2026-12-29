@@ -18,7 +18,7 @@ export function useSwell(root: RefObject<HTMLElement | null>, pieces: readonly P
   const sweep = useRef<number | null>(null);
   const frame = useRef(0);
   const last = useRef(0);
-  const paint = useRef<() => void>(() => undefined);
+  const paint = useRef<(all?: boolean) => void>(() => undefined);
 
   useLayoutEffect(() => {
     const items = [...(root.current?.querySelectorAll<HTMLElement>("[data-piece]") ?? [])].map((el) => ({
@@ -28,7 +28,7 @@ export function useSwell(root: RefObject<HTMLElement | null>, pieces: readonly P
     }));
     const { line } = m;
     const reach = Math.max(m.length * 0.3, 90);
-    paint.current = () => {
+    paint.current = (all = false) => {
       const box = root.current?.getBoundingClientRect();
       if (!box) return;
       const roll = still() ? 0 : window.scrollY / 210;
@@ -47,7 +47,7 @@ export function useSwell(root: RefObject<HTMLElement | null>, pieces: readonly P
         if (!item) return;
         const row = rows[place.row]!;
         const top = box.top + row.top;
-        if (top > window.innerHeight + row.height || top + row.height < -row.height) return;
+        if (!all && (top > window.innerHeight + row.height || top + row.height < -row.height)) return;
         let d = "";
         for (let x = 0; ; x = Math.min(place.width, x + STEP)) {
           d += `${x ? "L" : "M"}${x} ${height(place.x + x, place.row).toFixed(1)}`;
@@ -68,7 +68,7 @@ export function useSwell(root: RefObject<HTMLElement | null>, pieces: readonly P
         if (item.art) item.art.style.transform = `translate3d(0,${y.toFixed(1)}px,0) rotate(${turn.toFixed(2)}deg)`;
       });
     };
-    paint.current();
+    paint.current(true);
   }, [root, pieces, places, rows, m]);
 
   const run = useCallback(() => {

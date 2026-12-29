@@ -456,7 +456,7 @@
 }
 
 .cs-ideas li > div {
-  flex: 1 1 9em;
+  flex: 1 1 8em;
   min-width: 0;
 }
 
@@ -491,6 +491,10 @@
   width: 100%;
   height: auto;
   border-radius: 11px;
+}
+
+.cs-phone img:not([src]) {
+  visibility: hidden;
 }
 
 .cs-idea-art {
@@ -647,7 +651,8 @@
   }
 
   .cs-phone {
-    height: min(38vw, 480px);
+    /* The shore crosses all three pictures below a line of their text, not through one. */
+    aspect-ratio: 330 / 446;
     border-width: 6px;
     border-bottom: 0;
     border-radius: 26px 26px 0 0;

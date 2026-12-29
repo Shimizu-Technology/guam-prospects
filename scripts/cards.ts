@@ -10,7 +10,7 @@ import type { ShowcaseItem } from "./showcase.ts";
  */
 const ROOT = path.resolve(import.meta.dirname, "..");
 
-function cardFiles(item: ShowcaseItem): { json: string; svg: string } {
+export function cardFiles(item: ShowcaseItem): { json: string; svg: string } {
   const slug = item.external ? "" : item.href.replaceAll("/", "");
   const base = item.external ? `src/pages/landing/cards/${item.id}` : `src/sites/${slug}/card`;
   return { json: `${base}.json`, svg: `${base}.svg` };
