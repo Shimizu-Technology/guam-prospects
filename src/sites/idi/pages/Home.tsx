@@ -4,8 +4,8 @@ import { SitePhoto } from "../../../kit/SitePhoto";
 import { useAsk } from "../ask";
 import { askIsland } from "../asks";
 import { FindBox } from "../FindBox";
-import { Desks, Holidays, PickupLead } from "../Hours";
-import { ADDRESS, BREADS, COMPANY, HOME, ISLANDS, SALES, SHEETS, sheetById, SLUG, WHERE, type Sheet } from "../data";
+import { Holidays, PickupLead, RightNow } from "../Hours";
+import { BREADS, COMPANY, HOME, ISLANDS, SALES, SHEETS, sheetById, SLUG, type Sheet } from "../data";
 import { Page, Surface } from "../parts";
 import { Sticker } from "../peel/Sticker";
 import { loadSearch, noPicture, turnsDown } from "../search";
@@ -41,7 +41,7 @@ export function HomePage() {
         <div className="id-wrap trucks-words">
           <h2>&ldquo;Locally Owned.&rdquo; It&rsquo;s on our trucks.</h2>
           <p>
-            {COMPANY} has been serving Guam and Micronesia since 1980. Find us at {ADDRESS[0]} in Barrigada.
+            {COMPANY} has been serving Guam and Micronesia since 1980.
           </p>
         </div>
       </section>
@@ -49,7 +49,7 @@ export function HomePage() {
       <section className="islands">
         <div className="id-wrap">
           <h2>Where our customers are.</h2>
-          <p>{WHERE}. Pick yours to ask Sales about ordering.</p>
+          <p>Pick yours to ask Sales about ordering.</p>
         </div>
         <ul className="liner">
           {ISLANDS.map((name) => (
@@ -90,16 +90,26 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="visit id-wrap">
-        <div>
-          <PickupLead />
-          <Holidays />
-          <p className="visit-call">
-            <span>Call Sales</span>
-            <a href={SALES.tel}>{SALES.phone}</a>
-          </p>
+      <section className="pickup">
+        <div className="id-wrap">
+          <div className="slip">
+            <div>
+              <PickupLead />
+            </div>
+            <div>
+              <RightNow />
+              <Holidays />
+              <div className="slip-ways">
+                <a href={SALES.tel} className="press">
+                  Call Sales, {SALES.phone}
+                </a>
+                <Link to={`${HOME}/contact`} className="go">
+                  All hours
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
-        <Desks />
       </section>
     </Page>
   );

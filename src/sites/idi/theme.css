@@ -152,6 +152,10 @@
   }
 }
 
+[data-site="idi"] .kit-notice {
+  text-wrap: balance;
+}
+
 /* ---- Header ---- */
 [data-site="idi"] .id-header {
   /* It lies over the picture that follows */
@@ -225,114 +229,127 @@
 }
 
 /* ---- The opening ---- */
+/* Three parts, top to bottom on a phone: the headline on clear ground, the food with its sticker, and the seven to choose from.
+   The food starts right under the headline whatever the screen, so no word ever sits on it. */
 [data-site="idi"] .stage {
-  /* As big as fits with the words above still on clear ground */
   /* What shows of the next section, so the page reads as going on */
   --peek: 84px;
-  /* "Dates checked", on a line of its own under the seven */
-  --note: 17px;
-  --most: max(225px, min(76vw, (var(--screen-h) - 371px - var(--note) - var(--peek)) / 1.36, 340px));
-  --u: var(--most);
-  /* Big enough that the picture reaches the top of the stage */
-  --low: calc(660px + var(--note));
-  --tall: max(var(--low), var(--need, 0px));
-  --cover: calc((max(var(--tall), min(1000px, var(--screen-h) - var(--peek))) - var(--tray) - var(--u) * 0.5 - var(--under, 26px)) / (1.728 - var(--dy)) + 3px);
-  --k: max(var(--u), 67.4vw, var(--cover));
-  /* How far the food slides down under the sticker, in stickers */
-  --dy: 0;
-  --iw: 1.5;
-  --ih: 3.2;
-  --ox: 0.5;
-  --oy: 0.54;
-  --ax: 50%;
-  --tray: calc(138px + var(--note));
-  --ay: calc(100% - var(--tray) - var(--u) * 0.5 - var(--under, 26px));
+  --head: min(13.4vw, calc(var(--screen-h) * 0.074), 62px);
+  --top: calc(var(--hd) + 4px);
+  --words: calc(var(--top) + var(--head) * 1.96);
+  --tray: 190px;
+  --high: max(calc(var(--words) + var(--tray) + 236px), min(1000px, calc(var(--screen-h) - var(--peek))));
   position: relative;
-  height: calc(var(--screen-h) - var(--peek));
-  min-height: var(--tall);
-  max-height: 1000px;
+  height: var(--high);
   overflow: clip;
   color: var(--on);
-  touch-action: pan-y;
 }
-[data-site="idi"] :is(.stage-art, .stage-now, .stage-was) {
+/* A food, edge to edge, with its sticker. The next one is laid over it. */
+[data-site="idi"] :is(.print, .print-out, .print-food, .print-shade) {
   position: absolute;
   inset: 0;
+}
+[data-site="idi"] :is(.print, .print-food) {
   overflow: hidden;
+}
+[data-site="idi"] .print {
+  --room: calc(var(--high) - var(--words) - var(--tray));
+  --u: min(70vw, calc(var(--room) * 0.8), 340px);
+  --ax: 50%;
+  --ay: calc(var(--words) + var(--room) * 0.54);
+  /* The picture is 1.5 by 2.692 of these. Its food begins --from of them down. */
+  --k: max(67.4vw, calc((var(--room) + 6px) / (2.69 - var(--from))));
+  --from: 0.9;
+  --gap: 10px;
+  touch-action: pan-y;
+}
+/* It lies over the last one, so its edge throws a shadow on it as it comes */
+[data-site="idi"] .print {
+  box-shadow: 0 0 40px 6px rgb(28 13 0 / 0.5);
+}
+[data-site="idi"] .print[data-coming] {
+  visibility: hidden;
+}
+[data-site="idi"] .print-food {
+  transform-origin: var(--ax) var(--ay);
+}
+[data-site="idi"] .print-shade {
+  background: #1c0d00;
+  opacity: 0;
+  pointer-events: none;
+}
+[data-site="idi"] .print-food .surface {
+  position: absolute;
+  max-width: none;
+  width: calc(1.5 * var(--k));
+  height: calc(2.692 * var(--k));
+  left: calc(50% - 0.75 * var(--k));
+  top: calc(var(--words) + var(--gap) - var(--from) * var(--k));
+  transform-origin: 50% 60%;
+  user-select: none;
+}
+[data-site="idi"] .print:not([data-ready]) .surface {
+  background: var(--soft-wide, none) center / 100% 100%;
+  filter: blur(12px);
+}
+@screen-layout (max-width: 699px), (max-width: 1100px) and (orientation: portrait) {
+  [data-site="idi"] .print:not([data-ready]) .surface {
+    background-image: var(--soft-tall, none);
+  }
+}
+/* The orange's stem shows above the sticker */
+[data-site="idi"] .print[data-sheet="produce"] {
+  --from: 0.968;
+  --u: min(66vw, calc((var(--room) - 0.29 * var(--k) - 28px) * 1.163), 330px);
+  --ay: calc(var(--high) - var(--tray) - var(--u) * 0.43 - 16px);
+}
+[data-site="idi"] .print[data-sheet="air"] {
+  --from: 0.93;
+}
+[data-site="idi"] .print[data-sheet="cheese"] {
+  --from: 0.8;
+}
+[data-site="idi"] .print[data-sheet="freeze"] {
+  --from: 1.12;
+}
+[data-site="idi"] .print[data-sheet="specialty"] {
+  --from: 0.7;
+}
+[data-site="idi"] .print[data-sheet="lechef"] {
+  --from: 1;
+  --ay: calc(var(--words) + var(--room) * 0.56);
+}
+[data-site="idi"] .print[data-sheet="snack"] {
+  --from: 0.84;
 }
 /* The ice comes up out of its own pale blue, below the words */
 @screen-layout (max-width: 699px), (max-width: 1100px) and (orientation: portrait) {
-  [data-site="idi"] .stage-art [data-sheet="freeze"]::after {
+  [data-site="idi"] .print[data-sheet="freeze"] .print-food::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(var(--ground) calc(var(--hd) + 130px), transparent calc(var(--hd) + 250px));
+    background: linear-gradient(var(--ice, #b2dceb) calc(var(--words) - 20px), transparent calc(var(--words) + 70px));
   }
 }
-/* The wedge's rind stays below the words */
-@media (max-width: 699px) {
-  [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
-    --dy: 0.2;
-  }
-}
-@media (max-width: 699px) {
-  [data-site="idi"] .stage:has([data-sheet="air"].stage-now) {
-    --dy: 0.18;
-  }
-  /* The nuts and the sugar start below the words */
-  [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
-    --dy: 0.4;
-  }
-  [data-site="idi"] .stage:has([data-sheet="snack"].stage-now) {
-    --dy: 0.2;
-  }
-}
-@media (max-width: 389px) {
-  [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
-    --dy: 0.52;
-  }
-}
-[data-site="idi"] .stage-art .surface {
-  position: absolute;
-  max-width: none;
-  width: calc(var(--iw) * var(--k));
-  height: calc(var(--ih) * var(--k));
-  left: calc(var(--ax) - var(--ox) * var(--iw) * var(--k));
-  top: calc(var(--ay) + (var(--dy) - var(--oy) * var(--ih)) * var(--k));
-  user-select: none;
+/* Until the food is there, its sticker waits. The ground is the food's own color. */
+[data-site="idi"] .print:not([data-ready]) .spot,
+[data-site="idi"] .spot:not(:has(.peel[data-live])) .label[inert] {
+  visibility: hidden;
 }
 [data-site="idi"] .stage-words {
   position: absolute;
   z-index: 2;
-  inset: calc(var(--hd) + 6px) var(--edge) auto;
+  inset: var(--top) var(--edge) auto;
   pointer-events: none;
 }
 [data-site="idi"] .stage-words h1 {
-  font-size: min(13.4vw, calc(var(--screen-h) * 0.074), 62px);
-}
-[data-site="idi"] .stage-intro {
-  display: grid;
-}
-[data-site="idi"] .stage-intro > p {
-  grid-area: 1 / 1;
-}
-[data-site="idi"] .stage-intro > [data-off] {
-  visibility: hidden;
-}
-[data-site="idi"] .stage-words p {
-  max-width: 21em;
-  margin-top: 10px;
-  font-size: 1.125rem;
-  font-weight: 600;
-  line-height: 1.3;
-  text-wrap: balance;
+  font-size: var(--head);
 }
 [data-site="idi"] .wide-only {
   display: none;
 }
 [data-site="idi"] .spot {
   position: absolute;
-  z-index: 3;
   width: var(--u);
   height: var(--u);
   -webkit-user-select: none;
@@ -446,7 +463,7 @@
   display: none;
 }
 /* The hat: words in its crown, the button in its band. The burst: everything inside its points. */
-[data-site="idi"] .label:is([data-sheet="lechef"], [data-sheet="snack"]):not([data-still]) {
+[data-site="idi"] .label:is([data-sheet="lechef"], [data-sheet="snack"]) {
   .ask-short {
     display: inline;
   }
@@ -454,7 +471,7 @@
     display: none;
   }
 }
-[data-site="idi"] .label[data-sheet="lechef"]:not([data-still]) {
+[data-site="idi"] .label[data-sheet="lechef"] {
   .label-text {
     position: absolute;
     inset: 27% 10% 9%;
@@ -473,7 +490,7 @@
     margin-bottom: calc(var(--u) * 0.022);
   }
 }
-[data-site="idi"] .label[data-sheet="snack"]:not([data-still]) {
+[data-site="idi"] .label[data-sheet="snack"] {
   .label-text {
     width: 62%;
     gap: max(6px, calc(var(--u) * 0.024));
@@ -484,7 +501,7 @@
 }
 /* Short phones, and any phone on its side, have a smaller sticker, so its label says it shorter */
 @screen-layout (max-height: 759px) and (max-width: 699px), (max-height: 479px) {
-  [data-site="idi"] .label:not([data-still]) {
+  [data-site="idi"] .label {
     .label-text {
       gap: 6px;
       width: 68%;
@@ -511,11 +528,11 @@
       min-height: 44px;
     }
   }
-  [data-site="idi"] .label[data-sheet="specialty"]:not([data-still]) .label-text {
+  [data-site="idi"] .label[data-sheet="specialty"] .label-text {
     gap: 2px;
   }
   /* The star's top spikes leave room for two lines */
-  [data-site="idi"] .label[data-sheet="snack"]:not([data-still]) h2 .label-small {
+  [data-site="idi"] .label[data-sheet="snack"] h2 .label-small {
     display: none;
   }
 }
@@ -523,210 +540,150 @@
 [data-site="idi"] .label[inert] {
   mask: var(--shape) center / 100% 100% no-repeat;
 }
-
-/* Quiet, under the peeled card: at the end of the tray's own line, or below the card where there's open picture */
-[data-site="idi"] .put-back {
-  position: absolute;
-  z-index: 1;
-  top: -14px;
-  right: calc(var(--edge) - 4px);
-  display: grid;
-  align-items: end;
-  height: 44px;
-  padding: 0 4px 3px;
-  color: var(--ink);
-  font-size: 0.9375rem;
-  font-weight: 700;
-  line-height: 1.2;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  white-space: nowrap;
+/* Reduced motion: nothing to peel, so the sticker itself asks */
+[data-site="idi"] .still-sticker {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 3px rgb(40 10 0 / 0.4));
   cursor: pointer;
 }
-[data-site="idi"] .spot .put-back {
-  display: none;
-}
 
-/* Reduced motion: the sticker with its details under it, nothing to peel */
-[data-site="idi"] .stage[data-still] {
-  --low: calc(752px + var(--note));
-  /* The sticker, and the height of the card under it */
-  --still: clamp(128px, calc(var(--screen-h) * 0.62) - 383px, var(--u) * 0.86);
-  --card: 162px;
-}
-/* Where the words are at their biggest, the orange needs a little more under them */
-@screen-layout (max-width: 699px) and (min-height: 760px) {
-  [data-site="idi"] .stage[data-still] {
-    --low: calc(784px + var(--note));
-  }
-}
-@media (min-width: 700px) {
-  [data-site="idi"] .stage[data-still] {
-    --card: 142px;
-    --still: clamp(128px, calc(var(--screen-h) * 0.62) - 400px, 300px);
-  }
-}
-[data-site="idi"] .stage[data-still] .spot {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  width: max(var(--u), 288px);
-  height: auto;
-  top: auto;
-  bottom: calc(var(--tray) + 16px);
-  left: var(--ax);
-  translate: -50%;
-}
-[data-site="idi"] .label[data-still] {
-  position: static;
-  order: 2;
-  width: 100%;
-  padding: 14px 16px 16px;
-  border-radius: 22px;
-  background: #fffdf6;
-  box-shadow: 0 1px 2px rgb(40 15 0 / 0.3), 0 10px 26px rgb(40 15 0 / 0.22);
-}
-[data-site="idi"] .label[data-still] .label-text {
-  width: 100%;
-  translate: none;
-}
-[data-site="idi"] .label[data-still] h2 {
-  font-size: 1.75rem;
-}
-[data-site="idi"] .label[data-still] h2 .label-big {
-  display: inline;
-}
-[data-site="idi"] .label[data-still] p {
-  max-width: none;
-  font-size: 1rem;
-}
-[data-site="idi"] .still-sticker {
-  width: var(--still);
-  aspect-ratio: 1;
-  filter: drop-shadow(0 2px 3px rgb(40 10 0 / 0.4));
-}
-
-/* The backing sheet: all seven, always in reach */
+/* The backing sheet: the one they chose, and all seven to choose from */
 [data-site="idi"] .tray {
   position: absolute;
   z-index: 4;
   inset: auto 0 0;
   height: var(--tray);
-  padding: 13px var(--edge) 0;
+  padding-top: 14px;
   background: var(--liner);
   color: var(--ink);
 }
-[data-site="idi"] .tray p {
+[data-site="idi"] .pick {
+  position: relative;
+  /* Three lines, always, so nothing below moves from one sheet to the next */
+  height: 72px;
+  padding-inline: var(--edge);
+}
+[data-site="idi"] .pick h2 {
+  font-size: min(1.625rem, 5.9vw);
+  line-height: 1.12;
+  white-space: nowrap;
+}
+[data-site="idi"] .pick p {
+  overflow: hidden;
   font-size: 1rem;
   line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+[data-site="idi"] .pick-date {
+  font-weight: 700;
+}
+[data-site="idi"] .pick-date[data-over] {
+  color: #a4240b;
+}
+[data-site="idi"] .pick .next {
+  display: none;
+}
+/* Beside the name and the date, over the line that says what's on it, which gets the whole width */
+[data-site="idi"] .pick .press {
+  position: absolute;
+  top: 1px;
+  right: var(--edge);
+  min-width: 112px;
+  padding-inline: 14px;
+  white-space: nowrap;
 }
 [data-site="idi"] .tray-row {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  margin: 6px -14px 0;
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 6px calc(var(--edge) - 10px) 0;
+}
+[data-site="idi"] .tray-row::-webkit-scrollbar {
+  display: none;
 }
 [data-site="idi"] .tray-row button {
-  position: relative;
+  flex: 0 0 auto;
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 5px;
-  height: 82px;
-  padding-top: 6px;
-  font-size: 0.8125rem;
+  gap: 4px;
+  /* Four and a half on a phone, so the row reads as going on */
+  min-width: 21.6vw;
+  height: 98px;
+  padding: 5px 4px 0;
+  font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.1;
   white-space: nowrap;
   cursor: pointer;
 }
+[data-site="idi"] .tray-row button:focus-visible {
+  outline-offset: -3px;
+  border-radius: 14px;
+}
 [data-site="idi"] .tray-row button > span:last-child {
-  padding: 2px 5px;
-  border-radius: 6px;
+  padding: 3px 8px;
+  border-radius: 8px;
 }
 [data-site="idi"] .tray-row [aria-checked="true"] > span:last-child {
   background: var(--navy);
   color: #fff;
 }
 [data-site="idi"] .tray-row .st {
-  width: min(46px, 100%);
+  width: 62px;
   aspect-ratio: 1;
   filter: drop-shadow(0 1px 1px rgb(30 20 0 / 0.35));
   transition: transform 220ms var(--ease-out);
 }
+[data-site="idi"] .tray-row button:active .st {
+  transform: scale(0.94);
+}
 [data-site="idi"] .tray-row [aria-checked="true"] .st {
-  transform: translateY(-4px) scale(1.12) rotate(-5deg);
+  transform: scale(1.08) rotate(-6deg);
 }
-
-[data-site="idi"] .tray .tray-note {
-  font-size: 0.8125rem;
-  line-height: 1.25;
-}
-@media (min-width: 431px) {
-  [data-site="idi"] .stage {
-    --note: 26px;
-  }
-  [data-site="idi"] .tray .tray-note {
-    margin-top: 15px;
-  }
-}
-
+/* Its picture is on the way: the small sticker lifts its corner now and then until it's there */
 @media (prefers-reduced-motion: no-preference) {
-  [data-site="idi"] .stage-now[data-turn] {
-    animation: id-turn 340ms var(--ease-out);
+  [data-site="idi"] .tray-row [data-late] .st {
+    animation: id-late 900ms 350ms ease-in-out infinite;
   }
-  [data-site="idi"] .spot[data-turn] {
-    animation: id-slap 300ms var(--ease-out);
-  }
-  @keyframes id-turn {
-    from {
-      opacity: 0;
-    }
-  }
-  @keyframes id-slap {
-    from {
-      opacity: 0;
-      transform: scale(1.22) rotate(5deg);
-    }
-    70% {
-      opacity: 1;
-      transform: scale(0.985) rotate(-0.5deg);
+  @keyframes id-late {
+    50% {
+      transform: scale(1.14) rotate(6deg);
     }
   }
 }
-
+/* Short phones, once the browser's own bars are up */
+@screen-layout (max-width: 699px) and (max-height: 759px) {
+  [data-site="idi"] .stage {
+    --tray: 174px;
+    --peek: 70px;
+  }
+  [data-site="idi"] .tray {
+    padding-top: 9px;
+  }
+  [data-site="idi"] .tray-row {
+    padding-top: 2px;
+  }
+  [data-site="idi"] .tray-row button {
+    height: 88px;
+  }
+  [data-site="idi"] .tray-row .st {
+    width: 54px;
+  }
+}
+@media (max-width: 389px) {
+  [data-site="idi"] .pick p {
+    font-size: 0.9375rem;
+  }
+}
 @media (max-width: 359px) {
   [data-site="idi"] {
     --edge: 16px;
   }
-  [data-site="idi"] .stage-words p {
-    font-size: 1rem;
-  }
-}
-
-@media (max-width: 389px) {
-  /* Two lines, so the stem has its room below them */
-  [data-site="idi"] .stage-words p {
-    font-size: 1rem;
-  }
-  [data-site="idi"] .tray p {
-    font-size: 0.9375rem;
-    letter-spacing: -0.01em;
-  }
-}
-@media (max-width: 459px) {
-  /* Each name gets the room it needs, so all seven stay whole at 13px */
-  [data-site="idi"] .tray-row {
-    grid-template-columns: repeat(7, auto);
-  }
-  [data-site="idi"] .tray-row button {
-    min-width: 44px;
-    letter-spacing: -0.02em;
-  }
-  [data-site="idi"] .tray-row button > span:last-child {
-    padding-inline: 2px;
-  }
-}
-@media (max-width: 359px) {
   [data-site="idi"] .id-header nav a {
     padding: 0 7px;
     font-size: 1rem;
@@ -734,146 +691,8 @@
   [data-site="idi"] .id-logo {
     width: 68px;
   }
-}
-/* Most phones, once the browser's own bars are up */
-@screen-layout (max-height: 759px) and (max-width: 699px) {
-  [data-site="idi"] .stage {
-    --low: calc(600px + var(--note));
-    --tray: calc(134px + var(--note));
-    --under: 20px;
-    --dy: 0.12;
-  }
-  [data-site="idi"] .stage:has(:is([data-sheet="air"], [data-sheet="lechef"]).stage-now) {
-    --dy: 0.3;
-  }
-  [data-site="idi"] .stage:has([data-sheet="snack"].stage-now) {
-    --dy: 0.4;
-  }
-  [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
-    --dy: 0.6;
-  }
-  [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
-    --dy: 0.52;
-  }
-  [data-site="idi"] .stage-words {
-    top: calc(var(--hd) + 1px);
-  }
-  [data-site="idi"] .stage-words p {
-    margin-top: 8px;
-  }
-  [data-site="idi"] .tray {
-    padding-top: 10px;
-  }
-  [data-site="idi"] .tray-row {
-    margin-top: 2px;
-  }
-}
-/* The words take three lines here */
-@media (max-width: 359px) {
-  [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
-    --dy: 0.84;
-  }
-}
-/* The card says the dates, so the tray's line has room for the way back */
-@media (max-width: 499px) {
-  [data-site="idi"] .tray p[data-off] > span {
-    position: absolute;
-    clip-path: inset(50%);
-  }
-}
-/* Phones: the seven small stickers in two rows, four and three, so each has its room */
-@media (max-width: 430px) {
-  [data-site="idi"] .stage {
-    --most: max(205px, min(76vw, (var(--screen-h) - 405px - var(--note) - var(--peek)) / 1.36, 340px));
-    --tray: calc(172px + var(--note));
-    --under: 20px;
-  }
-  [data-site="idi"] .tray {
-    padding-top: 8px;
-  }
-  [data-site="idi"] .tray p {
-    line-height: 1.2;
-  }
-  [data-site="idi"] .tray-row {
-    grid-template-columns: repeat(8, 1fr);
-    margin: 0 -8px;
-  }
-  [data-site="idi"] .tray-row button {
-    grid-column: span 2;
-    gap: 1px;
-    height: 68px;
-    padding-top: 4px;
-    letter-spacing: 0;
-  }
-  [data-site="idi"] .tray-row button:nth-child(5) {
-    grid-column: 2 / span 2;
-  }
-  [data-site="idi"] .tray-row button > span:last-child {
-    padding-inline: 5px;
-  }
-  [data-site="idi"] .tray-row .st {
-    width: 46px;
-  }
-  [data-site="idi"] .tray-row [aria-checked="true"] .st {
-    transform: rotate(-5deg);
-  }
-}
-@screen-layout (max-width: 430px) and (min-height: 760px) {
-  [data-site="idi"] .stage {
-    --note: 28px;
-  }
-  [data-site="idi"] .tray .tray-note {
-    margin-top: 11px;
-  }
-}
-@screen-layout (max-width: 430px) and (max-height: 759px) {
-  [data-site="idi"] .stage {
-    --low: calc(624px + var(--note));
-    --tray: calc(146px + var(--note));
-    --under: 2px;
-  }
-  [data-site="idi"] .tray-row button {
-    gap: 0;
-    height: 54px;
-    padding-top: 2px;
-  }
-  [data-site="idi"] .tray {
-    padding-top: 5px;
-  }
-  [data-site="idi"] .tray .tray-note {
-    margin-top: 3px;
-  }
-  [data-site="idi"] .tray-row .st {
-    width: 37px;
-  }
-}
-/* The narrowest phones */
-@media (max-width: 359px) {
-  [data-site="idi"] .stage {
-    --most: 190px;
-    --low: calc(582px + var(--note));
-    --tray: calc(136px + var(--note));
-    --under: -4px;
-    --dy: 0.25;
-  }
-  [data-site="idi"] .stage:has([data-sheet="lechef"].stage-now) {
-    --dy: 0.26;
-  }
-  [data-site="idi"] .label[data-sheet="specialty"]:not([data-still]) .press {
-    min-height: 44px;
-  }
-  [data-site="idi"] .tray-row button {
-    gap: 0;
-    height: 52px;
-    padding-top: 2px;
-  }
-  [data-site="idi"] .tray-row .st {
-    width: 34px;
-  }
-}
-/* The oval is small here, so its button is narrower and sits up from the dotted line */
-@media (max-width: 359px) {
-  [data-site="idi"] .label[data-sheet="produce"]:not([data-still]) {
+  /* The oval and the hat are small here, so their buttons are narrower */
+  [data-site="idi"] .label[data-sheet="produce"] {
     .label-text {
       gap: 3px;
       margin-bottom: 10px;
@@ -884,93 +703,57 @@
     }
   }
 }
-/* The band of the hat is narrow on these, and its dotted line shows on both sides of the button */
 @screen-layout (max-width: 359px), (max-height: 479px) {
-  [data-site="idi"] .label[data-sheet="lechef"]:not([data-still]) .press {
+  [data-site="idi"] .label[data-sheet="lechef"] .press {
     padding-inline: 8px;
     font-size: 0.9375rem;
     letter-spacing: -0.01em;
   }
 }
-/* The orange's stem stands just clear above the sticker, whatever size either one is.
-   In the picture its foot is 1.242 of --k down from the top edge. */
-@screen-layout (max-width: 699px), (max-width: 1100px) and (orientation: portrait) {
-  [data-site="idi"] .stage:has([data-sheet="produce"].stage-now) {
-    --high: max(var(--tall), min(1000px, var(--screen-h) - var(--peek)));
-    --below: calc(var(--tray) + var(--u) * 0.93 + var(--under, 26px));
-    --cover: calc((var(--high) - var(--below)) / 1.242 + 3px);
-  }
-  [data-site="idi"] .stage[data-still]:has([data-sheet="produce"].stage-now) {
-    --below: calc(var(--tray) + 28px + var(--card) + var(--still) * 0.93);
-  }
-  [data-site="idi"] .stage-now[data-sheet="produce"] .surface {
-    top: calc(100% - var(--below) - 6px - var(--k) * 1.242);
-  }
-}
-/* The edge of the orange stays under the words, so no line of them crosses it. In the picture the edge is 0.276 of --k above the foot of the stem.
-   Every stage is tall enough for that at any width (--need), so its height never changes with the sticker, and this sticker gets a little smaller. */
-@media (max-width: 699px) {
-  [data-site="idi"] .stage {
-    --lines: 2;
-    /* Down to the last line, and a little more */
-    --words: calc(var(--hd) + var(--clear, 28px) + min(13.4vw, calc(var(--screen-h) * 0.074), 62px) * 1.96 + var(--lines) * 1.4625rem);
-    --foot: max(var(--words) + 18.6vw, var(--words) / 0.778);
-    --need: calc(var(--foot) + var(--tray) + var(--under, 26px) + 6px + 153px);
-  }
-  [data-site="idi"] .stage[data-still] {
-    --lines: 2;
-    --need: calc(var(--foot) + var(--tray) + 34px + 144px + 105px);
-  }
-  [data-site="idi"] .stage:has([data-sheet="produce"].stage-now) {
-    --k: max(67.4vw, var(--cover));
-    --u: max(164px, min(var(--most), (var(--high) - var(--tray) - var(--under, 26px) - 6px - var(--foot)) / 0.93));
-  }
-  [data-site="idi"] .stage[data-still]:has([data-sheet="produce"].stage-now) {
-    --card: 144px;
-    --u: var(--most);
-    --still: max(112px, min(calc(var(--screen-h) * 0.62) - 383px, var(--u) * 0.86, (var(--high) - var(--tray) - 34px - var(--card) - var(--foot)) / 0.93));
-  }
-}
-@media (max-width: 359px) {
-  [data-site="idi"] .stage {
-    --lines: 3;
-    --clear: 20px;
-    --need: calc(var(--foot) + var(--tray) + var(--under) + 6px + 144px);
-  }
-}
-/* The same on a tablet held upright, where the words are bigger still */
+/* A tablet held upright */
 @screen-layout (min-width: 700px) and (max-width: 1100px) and (orientation: portrait) {
   [data-site="idi"] .stage {
-    --foot: calc(var(--hd) + 28px + 11vw * 1.96 + 2 * 1.4625rem + 18.6vw);
-    --tall: calc(var(--foot) + var(--tray) + 20px + 180px);
+    --head: 11vw;
+    --top: calc(var(--hd) + 8px);
+    --high: max(calc(var(--words) + var(--tray) + 300px), min(1100px, calc(var(--screen-h) - var(--peek))));
   }
-  [data-site="idi"] .stage[data-still] {
-    --tall: calc(var(--foot) + var(--tray) + 34px + var(--card) + 128px);
+  [data-site="idi"] .print {
+    --u: min(56vw, calc(var(--room) * 0.8), 480px);
   }
-  [data-site="idi"] .stage:has([data-sheet="produce"].stage-now) {
-    --high: max(var(--tall), min(1100px, var(--screen-h) - var(--peek)));
-    --k: max(67.4vw, var(--cover));
-    --u: min(52vw, calc(var(--screen-h) * 0.39), 480px, (var(--high) - var(--tray) - 20px - var(--foot)) / 0.93);
+  [data-site="idi"] .print[data-sheet="produce"] {
+    --u: min(56vw, calc((var(--room) - 0.29 * var(--k) - 34px) * 1.163), 460px);
   }
-  [data-site="idi"] .stage[data-still]:has([data-sheet="produce"].stage-now) {
-    --still: max(128px, min(calc(var(--screen-h) * 0.62) - 400px, 300px, (var(--high) - var(--tray) - 34px - var(--card) - var(--foot)) / 0.93));
+  [data-site="idi"] .tray-row {
+    justify-content: space-between;
+  }
+  [data-site="idi"] .tray-row button {
+    min-width: 0;
   }
 }
 
 /* ---- The trucks ---- */
+/* The stripe on the warehouse, and the yellow of the fruit on the trucks */
+[data-site="idi"] .trucks {
+  background: var(--navy);
+  color: #fff;
+}
+[data-site="idi"] .trucks h2 {
+  color: var(--sun);
+}
 [data-site="idi"] .trucks-photo {
   display: block;
   width: 100%;
   height: auto;
 }
 [data-site="idi"] .trucks-words {
-  padding-block: 30px 64px;
+  padding-block: 30px 46px;
 }
 [data-site="idi"] .trucks-words h2,
-[data-site="idi"] :is(.islands, .visit, .bake) h2 {
+[data-site="idi"] :is(.islands, .bake, .slip) h2 {
   font-size: clamp(2.375rem, 1.6rem + 3.4vw, 4.75rem);
 }
 [data-site="idi"] .trucks-words p {
+  text-wrap: balance;
   max-width: 34em;
   margin-top: 14px;
   font-size: 1.1875rem;
@@ -1104,16 +887,6 @@
 }
 
 /* ---- Hours ---- */
-[data-site="idi"] .visit {
-  display: grid;
-  gap: 34px;
-  padding-block: 64px 72px;
-}
-[data-site="idi"] .visit > div > p {
-  max-width: 30em;
-  margin-top: 14px;
-  font-size: 1.1875rem;
-}
 [data-site="idi"] .desks {
   display: grid;
   gap: 30px;
@@ -1154,17 +927,13 @@
   margin-top: 26px;
 }
 [data-site="idi"] .holidays li {
+  text-wrap: balance;
   margin-top: 6px;
 }
 [data-site="idi"] .holidays b {
   display: block;
 }
-[data-site="idi"] .visit-call {
-  display: grid;
-  gap: 2px;
-  font-size: 1.1875rem;
-}
-[data-site="idi"] :is(.visit-call a, .reach-phone) {
+[data-site="idi"] .reach-phone {
   display: inline-flex;
   align-items: center;
   min-height: 48px;
@@ -1183,9 +952,9 @@
 }
 [data-site="idi"] .strip {
   --iw: 1.5;
-  --ih: 3.2;
+  --ih: 2.692;
   --ox: 0.5;
-  --oy: 0.54;
+  --oy: 0.642;
   --k: 66.8vw;
   --cx: 50%;
   --cy: calc(100% + 13vw);
@@ -1299,17 +1068,6 @@
 [data-site="idi"] .bands .surface {
   z-index: -1;
 }
-/* One line over the tray on a phone. The sticker right above it is the way to ask. */
-@media (max-width: 499px) {
-  [data-site="idi"] .tray [data-sheet]:not([data-sheet="produce"]) .next {
-    display: none;
-  }
-}
-@media (max-width: 379px) {
-  [data-site="idi"] .tray .next {
-    display: none;
-  }
-}
 /* Plain ice-blue behind the words, so no bright edge of a cube runs through them */
 [data-site="idi"] .bands [data-sheet="freeze"]::after {
   content: "";
@@ -1411,8 +1169,14 @@
   font-size: clamp(1.75rem, 1.35rem + 1.9vw, 3.25rem);
 }
 [data-site="idi"] .band p {
-  margin-top: 6px;
+  margin-top: 2px;
   font-weight: 700;
+}
+[data-site="idi"] .band .band-on {
+  margin-top: 6px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-wrap: balance;
 }
 /* The sticker is part of its button: one thing to press, one stop for Tab */
 [data-site="idi"] .band .press {
@@ -1463,7 +1227,7 @@ html:has([data-site="idi"] .find) {
 [data-site="idi"] .strip-low .surface {
   --w: 168px;
   width: var(--w);
-  height: calc(var(--w) * 2.1333);
+  height: calc(var(--w) * 1.7949);
   left: calc(100% - var(--w) - 4px);
   /* Faded on every side, so the picture's own edges never show on the page's color */
   mask-image: linear-gradient(90deg, transparent, #000 24%, #000 90%, transparent), linear-gradient(transparent 12%, #000 34%);
@@ -1880,7 +1644,7 @@ html:has([data-site="idi"] .find) {
 [data-site="idi"] .reach {
   display: grid;
   gap: 30px;
-  padding-block: 40px 0;
+  padding-block: 40px 52px;
 }
 [data-site="idi"] .reach h2 {
   font-size: 1.625rem;
@@ -1895,6 +1659,47 @@ html:has([data-site="idi"] .find) {
   font-size: 1.1875rem;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+/* ---- Picking up: the same paper as under the stickers, on the footer's yellow ---- */
+[data-site="idi"] .pickup {
+  padding-block: 44px 12px;
+  background: var(--sun);
+}
+[data-site="idi"] .slip {
+  position: relative;
+  display: grid;
+  gap: 24px;
+  padding: 36px 26px 30px;
+  border-radius: 34px;
+  background: #fffdf6;
+  box-shadow: 0 1px 2px rgb(60 30 0 / 0.35), 0 12px 26px rgb(60 30 0 / 0.16);
+}
+[data-site="idi"] .slip::before {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border: 2.5px dotted var(--navy);
+  border-radius: 24px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+[data-site="idi"] .slip h2 {
+  color: var(--navy);
+}
+[data-site="idi"] .slip h2 + p {
+  max-width: 34em;
+  margin-top: 12px;
+}
+[data-site="idi"] .slip .holidays {
+  margin-top: 20px;
+}
+[data-site="idi"] .slip-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  margin-top: 22px;
 }
 
 /* ---- Footer ---- */
@@ -1986,14 +1791,6 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .reach {
     grid-template-columns: repeat(2, 1fr);
   }
-  [data-site="idi"] .visit {
-    grid-template-columns: 1fr 1fr;
-    gap: 40px 7vw;
-    padding-block: 96px 104px;
-  }
-  [data-site="idi"] .visit-page {
-    grid-template-columns: 1fr;
-  }
   [data-site="idi"] .visit-page .desks {
     grid-template-columns: 1fr 1fr;
     gap: 22px 5vw;
@@ -2012,6 +1809,19 @@ html:has([data-site="idi"] .find) {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+  }
+}
+@media (min-width: 900px) {
+  [data-site="idi"] .pickup {
+    padding-block: 72px 24px;
+  }
+  [data-site="idi"] .slip {
+    padding: 60px 56px;
+  }
+  [data-site="idi"] .slip:not(.visit-page) {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 5vw;
+    align-items: center;
   }
 }
 @media (min-width: 1000px) {
@@ -2082,8 +1892,10 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .reach {
     grid-template-columns: repeat(3, 1fr);
   }
-  [data-site="idi"] .visit-page {
+  [data-site="idi"] .slip.visit-page {
     grid-template-columns: 2.6fr 1fr;
+    align-items: start;
+    gap: 40px 5vw;
   }
   [data-site="idi"] .visit-page > :first-child {
     grid-column: 1 / -1;
@@ -2194,80 +2006,73 @@ html:has([data-site="idi"] .find) {
   }
 }
 
-@screen-layout (min-width: 700px) and (max-width: 1100px) and (orientation: portrait) {
-  [data-site="idi"] .stage {
-    --dy: 0.22;
-  }
-  [data-site="idi"] .stage:has([data-sheet="lechef"].stage-now) {
-    --dy: 0.27;
-  }
-  [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
-    --dy: 0.66;
-  }
-  [data-site="idi"] .stage:has([data-sheet="snack"].stage-now) {
-    --dy: 0.44;
-  }
-  [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
-    --dy: 0.44;
-  }
-}
-
 /* The wide opening: words on the left, the sticker on the right */
 @screen-layout (min-width: 700px) and (orientation: landscape), (min-width: 1101px) {
   [data-site="idi"] .stage {
     /* The ribbon above it, and a little of the next section */
     --peek: 64px;
-    --u: min(31vw, calc(var(--screen-h) * 0.52), 580px);
-    --k: max(var(--u), 28.4vw, calc(var(--screen-h) * 0.49), 275px);
-    --iw: 3.8;
-    --ih: 2.3;
-    --ox: 0.66;
-    --oy: 0.5;
-    --ax: 72%;
-    --ay: 56%;
-    --tray: 0px;
-    min-height: 560px;
+    --high: max(580px, min(1000px, calc(var(--screen-h) - var(--peek))));
   }
-  [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
+  [data-site="idi"] .print {
+    --u: min(31vw, calc(var(--screen-h) * 0.52), 580px);
+    --k: max(var(--u), 28.4vw, calc(var(--screen-h) * 0.49), 300px);
+    /* On a narrow desktop it moves right, so the card never covers the sticker's date */
+    --ax: max(72%, calc(var(--side) + 540px + var(--u) * 0.47));
+    --ay: 56%;
+    --ox: 0.66;
+    /* How far the food slides down under the sticker, in stickers */
+    --dy: 0;
+  }
+  [data-site="idi"] .print[data-sheet] {
+    --u: min(31vw, calc(var(--screen-h) * 0.52), 580px);
+    --ay: 56%;
+  }
+  [data-site="idi"] .print-food .surface {
+    width: calc(3.8 * var(--k));
+    height: calc(2.3 * var(--k));
+    left: calc(var(--ax) - var(--ox) * 3.8 * var(--k));
+    top: calc(var(--ay) + (var(--dy) - 1.15) * var(--k));
+  }
+  [data-site="idi"] .print[data-sheet="cheese"] {
     --dy: 0.18;
   }
   /* The orange starts past the end of the headline, and its shade runs on into the page */
-  [data-site="idi"] .stage-art [data-sheet="produce"] .surface {
+  [data-site="idi"] .print[data-sheet="produce"] .surface {
     --ox: 0.585;
     mask-image: linear-gradient(90deg, transparent, #000 14%);
   }
   /* So do these two */
-  [data-site="idi"] .stage-art :is([data-sheet="cheese"], [data-sheet="air"]) .surface {
+  [data-site="idi"] .print:is([data-sheet="cheese"], [data-sheet="air"]) .surface {
     --ox: 0.505;
     mask-image: linear-gradient(90deg, transparent, #000 16%);
   }
-  [data-site="idi"] .stage-art [data-sheet="air"] .surface {
+  [data-site="idi"] .print[data-sheet="air"] .surface {
     --ox: 0.57;
   }
   /* The ice comes up out of its own pale blue, clear of the headline and the menu */
-  [data-site="idi"] .stage-art [data-sheet="freeze"]::after {
+  [data-site="idi"] .print[data-sheet="freeze"] .print-food::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, var(--ground) 38%, transparent 56%), linear-gradient(var(--ground) 76px, transparent 190px);
+    background: linear-gradient(90deg, #b2dceb 38%, transparent 56%), linear-gradient(#b2dceb 76px, transparent 190px);
   }
   /* The nuts keep clear of the headline, and the slab of the menu */
-  [data-site="idi"] .stage:has(:is([data-sheet="specialty"], [data-sheet="snack"]).stage-now) {
+  [data-site="idi"] .print:is([data-sheet="specialty"], [data-sheet="snack"]) {
     /* Bigger, so it still reaches the top */
-    --k: max(var(--u), 31vw, min(calc(var(--screen-h) * 0.55), 585px), 312px);
+    --k: max(var(--u), 31vw, min(calc(var(--screen-h) * 0.55), 585px), 316px);
     --dy: 0.12;
   }
-  [data-site="idi"] .stage-art [data-sheet="specialty"] .surface {
+  [data-site="idi"] .print[data-sheet="specialty"] .surface {
     --ox: 0.53;
     mask-image: linear-gradient(90deg, transparent, #000 14%), linear-gradient(transparent 7%, #000 9.5%);
     mask-composite: intersect;
   }
-  [data-site="idi"] .stage-art [data-sheet="snack"] .surface {
+  [data-site="idi"] .print[data-sheet="snack"] .surface {
     --ox: 0.61;
     mask-image: linear-gradient(90deg, transparent, #000 14%);
   }
   [data-site="idi"] .stage-words {
-    inset: auto 48% calc(142px + var(--note) + calc(var(--screen-h) * 0.05)) var(--side);
+    inset: auto 48% calc(var(--tray) + 28px + min(var(--screen-h) * 0.09, 90px)) var(--side);
   }
   [data-site="idi"] .stage-words h1 {
     font-size: min(6.1vw, calc(var(--screen-h) * 0.126), 108px);
@@ -2277,83 +2082,38 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .wide-only {
     display: inline;
   }
-  [data-site="idi"] .stage-words p {
-    max-width: 24em;
-    margin-top: 18px;
-    font-size: clamp(1.125rem, 1.55vw, 1.5rem);
-  }
   [data-site="idi"] .tray {
     inset: auto auto 28px var(--side);
-    height: auto;
-    padding: 12px 18px 10px;
-    border-radius: 20px;
+    padding-inline: 8px;
+    border-radius: 22px;
     box-shadow: 0 1px 2px rgb(40 15 0 / 0.3), 0 10px 26px rgb(40 15 0 / 0.2);
   }
+  [data-site="idi"] .pick {
+    padding-inline: 14px;
+  }
+  [data-site="idi"] .pick .press {
+    right: 12px;
+  }
   [data-site="idi"] .tray-row {
-    grid-template-columns: repeat(7, 66px);
-    margin: 4px -6px 0;
+    padding-inline: 0;
   }
-  [data-site="idi"] .tray-row .st {
-    width: 54px;
+  [data-site="idi"] .tray-row button {
+    min-width: 72px;
+    font-size: 0.875rem;
   }
-  [data-site="idi"] .tray .put-back {
-    display: none;
-  }
-  [data-site="idi"] .spot .put-back {
-    top: calc(95% + 6px);
-    right: auto;
-    left: 50%;
-    display: grid;
-    align-items: center;
-    padding: 0 16px;
-    border-radius: 999px;
-    background: var(--liner);
-    box-shadow: 0 1px 2px rgb(40 15 0 / 0.3), 0 4px 10px rgb(40 15 0 / 0.18);
-    translate: -50%;
-    font-size: 1.0625rem;
-  }
-  [data-site="idi"] .stage[data-still] {
-    --k: max(var(--u), 28.4vw, calc(var(--screen-h) * 0.49), 296px);
-    min-height: 600px;
-  }
-  [data-site="idi"] .stage[data-still] .spot {
-    top: var(--ay);
-    bottom: auto;
-    translate: -50% -50%;
-  }
-  [data-site="idi"] .still-sticker {
-    width: calc(var(--u) * 0.8);
+  [data-site="idi"] .tray-row button > span:last-child {
+    padding-inline: 5px;
   }
 }
-/* With the width for it, the seven names get more room, and the words stand higher over them */
 @media (min-width: 1200px) {
-  [data-site="idi"] .stage-words {
-    bottom: calc(142px + var(--note) + min(calc(var(--screen-h) * 0.05) + 80px, calc(var(--screen-h) * 0.15)));
-  }
-  [data-site="idi"] .tray-row {
-    grid-template-columns: repeat(7, 76px);
-  }
-  [data-site="idi"] .tray-row .st {
-    width: 58px;
+  [data-site="idi"] .tray-row button {
+    min-width: 80px;
+    font-size: 0.9375rem;
   }
 }
 @screen-layout (min-width: 700px) and (max-width: 1100px) and (orientation: landscape) {
-  [data-site="idi"] .stage-art [data-sheet="specialty"] .surface {
+  [data-site="idi"] .print[data-sheet="specialty"] .surface {
     --ox: 0.5;
-  }
-}
-@screen-layout (min-width: 700px) and (max-width: 1100px) and (orientation: portrait) {
-  [data-site="idi"] .stage {
-    --u: min(52vw, calc(var(--screen-h) * 0.39), 480px);
-    --tray: calc(156px + var(--note));
-    --under: 14px;
-    max-height: 1100px;
-  }
-  [data-site="idi"] .stage-words h1 {
-    font-size: 11vw;
-  }
-  [data-site="idi"] .tray-row .st {
-    width: 58px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

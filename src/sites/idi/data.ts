@@ -101,6 +101,9 @@ const NEXT = { Prices: "Ask for the current sheet.", "Orders due": "Ask about th
 export const dated = (s: Sheet, today: string) => `${shorter(dateLine(s, today))}${isOver(s, today) ? "." : ""}`.replace(/(\bto|\b[A-Z][a-z]{2}|[Pp]rices|Effective|\bdue|ended|\d+(?= to)) /g, "$1\u00a0");
 export const askNext = (s: Sheet, today: string) => (isOver(s, today) ? NEXT[s.dated[0]] : "");
 
+/** "Fresh fruit, vegetables and eggs" */
+export const onIt = (s: Sheet) => s.covers.charAt(0).toUpperCase() + s.covers.slice(1);
+
 export const sheetById = (id: string | null) => SHEETS.find((s) => s.id === id);
 
 export const ISLANDS = ["Guam", "Rota", "Tinian", "Saipan", "Majuro"] as const;
@@ -134,3 +137,5 @@ export const BREAD_GROUPS = [...new Set(BREADS.map((b) => b.group))];
 
 /** Screens that get the upright picture of a sheet. */
 export const TALL = "(max-width: 699px), (max-width: 1100px) and (orientation: portrait)";
+/** The upright pictures at about twice a phone's own pixels: more can't be seen under a sticker, and it's what a weak signal waits for. The same words are in site.json, for the first one. */
+export const TALL_SIZES = "(max-width: 699px) 72vw, 100vw";
