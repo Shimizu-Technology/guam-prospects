@@ -44,6 +44,7 @@ test("every picture is its own item's, and only items with a read label have one
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true }, appType: "custom", logLevel: "error" });
 after(() => vite.close());
 const { find } = await vite.ssrLoadModule("/src/sites/archway/find.ts");
+const { pictured, printedOn } = await vite.ssrLoadModule("/src/sites/archway/printed.ts");
 
 // What they type, the item that has to come first, and whether it has a picture.
 for (const [q, id, shown] of [
@@ -65,4 +66,39 @@ for (const [q, id, shown] of [
   test(`“${q}” ${shown ? "shows its own pack" : "is a name without a picture"}`, () => {
     assert.equal(find(q).items[0]?.id, id);
     assert.equal(`pack-${id}` in pictures, shown);
+  });
+
+// A photo of one size or grind is hidden from someone asking for another.
+const ML = { "750 mL": 750, "64 fl oz": 1893, "1 lb": 453.6 };
+test("an item sold more ways than one, or with no size on its listing, knows which one its photo is", () => {
+  for (const [id, { size: printed, form }] of Object.entries(labels)) {
+    const p = byId.get(id);
+    const open = / or /.test(p.pack) || p.brand === "Torani";
+    assert.equal(printedOn(p) !== undefined, open, id);
+    if (!open) continue;
+    assert.equal(printedOn(p).size, ML[printed], id);
+    assert.equal(printedOn(p).ground, form && form === "ground", id);
+  }
+});
+for (const [q, id, shown] of [
+  ["black label", "black-label", true],
+  ["1 lb Black Label", "black-label", true],
+  ["black label ground 16 oz", "black-label", true],
+  ["5 lb Black Label", "black-label", false],
+  ["black label five pound bag", "black-label", false],
+  ["5lb black label", "black-label", false],
+  ["Black Label whole bean", "black-label", false],
+  ["kona fancy whole bean", "kona-fancy", true],
+  ["ground kona fancy", "kona-fancy", false],
+  ["jamaican blue mountain ground", "jamaican-blue-mountain", false],
+  ["mango syrup 750 ml", "mango-syrup", true],
+  ["mango syrup 25.4 oz", "mango-syrup", true],
+  ["mango syrup 1 liter", "mango-syrup", false],
+  ["puremade caramel sauce half gallon", "puremade-caramel-sauce", true],
+  ["puremade caramel sauce 16.5 oz", "puremade-caramel-sauce", false],
+  ["2.2 lb super crema", "lavazza-super-crema", true],
+])
+  test(`“${q}” ${shown ? "shows" : "hides"} the photo`, () => {
+    assert.ok([...find(q).items, ...find(q).related].some((p) => p.id === id), "it's still listed");
+    assert.equal(pictured(byId.get(id), q), shown);
   });

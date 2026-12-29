@@ -5,9 +5,10 @@ import { countIn, LAYERS, NOT_SURE, PARTNERS, product, PRODUCTS, warnings, type 
 import { DrinkFilter } from "../Drink";
 import type { Found, Lead } from "../find";
 import { loadSearch, searching } from "../search";
-import { MakerLogo, PackPhoto, StandPhoto } from "../pics";
+import { MakerLogo, PackPhoto, packsToWarm, StandPhoto } from "../pics";
 import { SearchBox } from "../SearchBox";
 import { useTucked } from "../tuck";
+import { warmPhotos } from "../../../kit/warmPhotos";
 
 /** Phones and tablets open on a few from each layer; one tap shows the rest. */
 const ROOMY = "(min-width: 1024px)";
@@ -47,7 +48,7 @@ function Row({ p, branded, q = "", closest }: { p: Product; branded?: boolean; q
             </span>
           ))}
         </span>
-        <PackPhoto p={p} />
+        <PackPhoto p={p} q={q} />
         <span className="tbs-row-ask">Ask</span>
       </button>
     </li>
@@ -233,6 +234,9 @@ export function RangePage() {
   const pick = (id: string) => {
     if (id !== (layer?.id ?? "")) go({ layer: id }, false);
   };
+
+  // Every pack, in the order of the list, here before "See all", a layer or a search shows it.
+  useEffect(() => warmPhotos("archway", packsToWarm(LAYERS.flatMap((l) => PRODUCTS.filter((p) => p.layer === l.id).map((p) => p.id)))), []);
 
   const [search, setSearch] = useState(searching);
   const [failed, setFailed] = useState(false);

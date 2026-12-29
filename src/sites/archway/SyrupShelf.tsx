@@ -6,10 +6,10 @@ import { BottlePhoto, hasBottles } from "./pics";
 const slugOf = (short: string) => short.toLowerCase().replace(" ", "-");
 /** As many as a phone shows at once, and the one at the edge. */
 const IN_VIEW = 5;
-/** On a very weak signal the shelf changes anyway, and the names are there to read. */
-const LONGEST = 3_000;
+/** On a weak signal the shelf changes anyway. The names are there to read, and each bottle stands up as it arrives. */
+const LONGEST = 250;
 
-/** The first bottles of a group, decoded, so the shelf is never bare while they load. */
+/** The first bottles of a group, decoded, so a shelf that has them changes with them on it. */
 function ready(row: HTMLElement): Promise<unknown> {
   const first = [...row.querySelectorAll("img")].slice(0, IN_VIEW);
   const all = first.map((img) => {
@@ -19,7 +19,7 @@ function ready(row: HTMLElement): Promise<unknown> {
   return Promise.race([Promise.all(all), new Promise((done) => window.setTimeout(done, LONGEST))]);
 }
 
-function Row({ set, on, moved }: { set: SyrupSet; on: boolean; moved: boolean }) {
+function Row({ set, on, live, moved }: { set: SyrupSet; on: boolean; live: boolean; moved: boolean }) {
   const ask = useAsk();
   const real = hasBottles(set.items.map(([id]) => id));
   return (
@@ -31,7 +31,7 @@ function Row({ set, on, moved }: { set: SyrupSet; on: boolean; moved: boolean })
       data-on={on || undefined}
       data-moved={moved || undefined}
       data-type={real ? undefined : ""}
-      inert={!on}
+      inert={!live}
     >
       <ul>
         {set.items.map(([id, short], i) => (
@@ -54,7 +54,7 @@ function Row({ set, on, moved }: { set: SyrupSet; on: boolean; moved: boolean })
 /** One shelf. The kinds of syrup change on it, in place. */
 export function SyrupShelf() {
   const ask = useAsk();
-  // What they picked shows at once on the tabs. The shelf follows when its bottles are here.
+  // The tab, its bottles and what they ask about change together. Between the tap and that, the old bottles do nothing.
   const [picked, setPicked] = useState(0);
   const [stocked, setStocked] = useState(0);
   const [moved, setMoved] = useState(false);
@@ -65,9 +65,10 @@ export function SyrupShelf() {
   function pick(at: number) {
     const mine = ++turn.current;
     setPicked(at);
+    if (at === stocked) return;
     const row = shelf.current?.querySelectorAll<HTMLElement>(".tbs-rack")[at];
     if (!row) return;
-    if (at !== stocked) row.scrollLeft = 0;
+    row.scrollLeft = 0;
     void ready(row).then(() => {
       if (turn.current !== mine) return;
       setMoved(true);
@@ -88,14 +89,14 @@ export function SyrupShelf() {
     <div className="tbs-shelves">
       <div className="tbs-kinds" role="tablist" aria-label="Kind of syrup" onKeyDown={step}>
         {SHELF.map((one, i) => (
-          <button key={one.short} id={`tbs-kind-${slugOf(one.short)}`} type="button" role="tab" aria-selected={i === picked} aria-controls={`tbs-rack-${slugOf(one.short)}`} tabIndex={i === picked ? 0 : -1} onClick={() => pick(i)}>
+          <button key={one.short} id={`tbs-kind-${slugOf(one.short)}`} type="button" role="tab" aria-selected={i === stocked} data-picked={i === picked || undefined} aria-controls={`tbs-rack-${slugOf(one.short)}`} tabIndex={i === picked ? 0 : -1} onClick={() => pick(i)}>
             {one.short}
           </button>
         ))}
       </div>
       <div className="tbs-racks" ref={shelf}>
         {SHELF.map((one, i) => (
-          <Row key={one.short} set={one} on={i === stocked} moved={moved} />
+          <Row key={one.short} set={one} on={i === stocked} live={i === stocked && i === picked} moved={moved} />
         ))}
       </div>
       <div className="tbs-shelf-foot">

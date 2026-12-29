@@ -378,8 +378,10 @@ html:has([data-site="archway"] .tbs-drink) {
     transform: translateY(3px);
     transition-duration: 60ms;
   }
-  .tbs-band[data-state="above"] .tbs-band-button {
-    transform: translateY(-9px);
+  @media (max-width: 767px) {
+    .tbs-band[data-state="above"] .tbs-band-button {
+      transform: translateY(-9px);
+    }
   }
   .tbs-band[data-state="open"] .tbs-band-button {
     transform: translateX(3.5%);
@@ -512,6 +514,17 @@ html:has([data-site="archway"] .tbs-drink) {
     border-radius: 8px;
     background: #fff;
   }
+  /* No picture yet, no tile. */
+  .tbs-arrive {
+    display: contents;
+    img {
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+    &[data-here] img {
+      opacity: 1;
+    }
+  }
   .tbs-pick-ask {
     grid-area: 1 / 3 / span 2;
     font-weight: 700;
@@ -643,8 +656,10 @@ html:has([data-site="archway"] .tbs-drink) {
         transform: scaleX(0);
         transition: transform 240ms var(--swift);
       }
-      &[aria-selected="true"] {
+      &[data-picked] {
         color: var(--espresso);
+      }
+      &[aria-selected="true"] {
         &::after {
           transform: scaleX(1);
         }
@@ -741,7 +756,7 @@ html:has([data-site="archway"] .tbs-drink) {
       width: auto;
       max-width: none;
       height: 100%;
-      transition: transform 240ms var(--swift);
+      transition: transform 240ms var(--swift), opacity 180ms ease;
     }
     &[data-jug] img {
       height: 90%;
@@ -756,6 +771,9 @@ html:has([data-site="archway"] .tbs-drink) {
       height: 9px;
       border-radius: 50%;
       background: radial-gradient(closest-side, rgb(42 21 11 / 0.55), transparent);
+    }
+    &:not(:has([data-here]))::before {
+      display: none;
     }
   }
   .tbs-rack button:active img {

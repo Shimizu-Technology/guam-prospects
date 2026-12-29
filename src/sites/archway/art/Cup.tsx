@@ -328,20 +328,15 @@ function outline(id: BandId): string {
   return face(y0 + 7, y1 - 6, 1);
 }
 
-/** One band of the drink as its own drawing, lettered around the glass. `below` when its contents are still off the screen. */
-export const Band = memo(function Band({ id, label, on, lettered = true, open, below = false }: { id: BandId; label: string; on: string; lettered?: boolean; open?: boolean; below?: boolean }) {
+/** One band of the drink as its own drawing, lettered around the glass. */
+export const Band = memo(function Band({ id, label, on, lettered = true, open }: { id: BandId; label: string; on: string; lettered?: boolean; open?: boolean }) {
   const { top, bottom } = VIEW[id];
   const Art = ART[id];
   const layer = id !== "cups" && id !== "machines" ? slab(id) : null;
   const clip = `tbs-clip-${id}`;
   const line = `tbs-line-${id}`;
-  const text = below ? `${label} below ↓` : label;
   // The small cup puts the count beside the name, and the frappe layer has the longest one.
-  const usual = id === "cups" ? 25 : id === "machines" ? 28 : id === "frappe" ? (open === undefined ? 31 : 35) : 37;
-  // Smaller with the cue on it, so it stays clear of the minus.
-  const size = below ? Math.min(usual, (usual * (id === "machines" || id === "cups" ? 21 : 10.2)) / text.length) : usual;
-  // The middle of the letters stays where it was as they shrink.
-  const lift = (usual - size) * 0.35;
+  const size = id === "cups" ? 25 : id === "machines" ? 28 : id === "frappe" ? (open === undefined ? 31 : 35) : 37;
   return (
     <svg viewBox={`0 ${top} 480 ${bottom - top}`} aria-hidden="true" focusable="false" className="tbs-band-art">
       {layer && (
@@ -351,20 +346,20 @@ export const Band = memo(function Band({ id, label, on, lettered = true, open, b
       )}
       <Art clip={clip} />
       {lettered && id === "machines" && (
-        <text x={240} y={495 - lift} textAnchor="middle" className="tbs-letter" fill={on} fontSize={size}>
-          {text}
+        <text x={240} y={495} textAnchor="middle" className="tbs-letter" fill={on} fontSize={size}>
+          {label}
         </text>
       )}
       {lettered && id !== "machines" && (
         <>
-          <path id={line} d={id === "cups" ? baseline(-5 - lift, -0.8, 0.8, GLASS + 5) : baseline(LABEL_Y[id] - lift, -0.76, 0.98)} fill="none" />
+          <path id={line} d={id === "cups" ? baseline(-5, -0.8, 0.8, GLASS + 5) : baseline(LABEL_Y[id], -0.76, 0.98)} fill="none" />
           <text className="tbs-letter" fill={on} fontSize={size}>
             {id === "cups" ? (
               <textPath href={`#${line}`} startOffset="50%" textAnchor="middle">
-                {text}
+                {label}
               </textPath>
             ) : (
-              <textPath href={`#${line}`}>{text}</textPath>
+              <textPath href={`#${line}`}>{label}</textPath>
             )}
           </text>
         </>

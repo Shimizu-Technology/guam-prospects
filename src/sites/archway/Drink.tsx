@@ -322,7 +322,13 @@ export function Drink() {
         drink.style.paddingTop = `${short}px`;
         spaces.set(key, short);
       }
-      // The page never moves after that. A second tap in the same place is the same layer, and what's below it is a scroll away.
+      // A layer low on the screen would open under its edge. Then the drink comes up, just until the first thing in it shows.
+      const inner = held && open ? drink.querySelector(`#tbs-detail-${open} .tbs-detail-inner`) : null;
+      if (inner && inner.getBoundingClientRect().top + 56 > window.innerHeight) {
+        const first = inner.querySelector("a, button") ?? inner;
+        window.scrollBy({ top: Math.ceil(first.getBoundingClientRect().bottom + 12 - window.innerHeight), behavior: "instant" });
+      }
+      // The page never moves after that. A second tap in the same place does nothing new (taps.ts).
       const hero = drink.closest<HTMLElement>("section");
       if (held && hero) {
         hero.dataset.moving = "";
@@ -332,24 +338,6 @@ export function Drink() {
     // Back and Forward leave focus on the layer they changed.
     if (!held && how === "POP" && before.key !== key) drink.querySelector<HTMLElement>(`[data-band="${open ?? before.open}"] .tbs-band-button`)?.focus({ preventScroll: true });
   }, [open, wide, key, how]);
-
-  // Low on a phone, a layer can open with its contents still off the screen. Then the layer itself says where they are.
-  const [below, setBelow] = useState(false);
-  useEffect(() => {
-    if (wide || !open) return;
-    const look = () => {
-      const inner = root.current?.querySelector(`[data-band="${open}"] .tbs-detail-inner`);
-      setBelow(inner !== null && inner !== undefined && inner.getBoundingClientRect().top + 56 > window.innerHeight);
-    };
-    look();
-    window.addEventListener("scroll", look, { passive: true });
-    window.addEventListener("resize", look);
-    return () => {
-      setBelow(false);
-      window.removeEventListener("scroll", look);
-      window.removeEventListener("resize", look);
-    };
-  }, [open, wide]);
 
   // On its side, a phone shows the list from the layer they tapped. A long one from a low layer needs more page under it.
   useLayoutEffect(() => {
@@ -466,7 +454,7 @@ export function Drink() {
               aria-label={hint}
               onClick={(e) => pick(id, e.currentTarget)}
             >
-              <Band id={id} label={label} on={on} open={isOpen} below={isOpen && below} />
+              <Band id={id} label={label} on={on} open={isOpen} />
               {wide && <Callout id={id} />}
             </button>
             {/* Beside the drink on wide screens, but still next in line for Tab. */}

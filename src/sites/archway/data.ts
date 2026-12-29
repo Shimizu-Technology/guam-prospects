@@ -80,7 +80,7 @@ export const LAYERS: Layer[] = [
     on: ESPRESSO,
     line: "Blended coffee, tea and crème powders, plus whey protein and powdered peanut butter.",
     brief: "Coffee, tea and crème powders, whey and peanut butter.",
-    first: ["taro", "aiya-matcha-zen-cafe-blend", "java-chip", "tiger-spice-chai"],
+    first: ["taro", "aiya-matcha-zen-cafe-blend", "kona-mocha", "tiger-spice-chai"],
   },
   {
     id: "coffee",
