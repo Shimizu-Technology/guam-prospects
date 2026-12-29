@@ -12,7 +12,7 @@ import { alone, buildWalls, gather, roomToSay, STRIP, THUMB, type Arrangement, t
 import { BRANDS, byId, type Brand } from "./names";
 import { Pack, Tag } from "./Packs";
 import { packSize, tagSize } from "./photos";
-import { drawingOf } from "./sizes";
+import { drawingOf, LARGEST } from "./sizes";
 
 /** A hair over, so rounding never leaves a button 43.98 px wide. */
 const TAP = THUMB + 0.5;
@@ -30,6 +30,10 @@ const PROMPT = "Say the name";
 const GLIDE = { duration: 640, easing: "cubic-bezier(.32,.72,0,1)" };
 /** From a lone pack's feet to the counter. */
 const SHELF = 24;
+/** Between the answer and the pack that stands under it. */
+const AIR = 40;
+/** A second tap this near the first one is the same tap again. */
+const SAME = 40;
 
 interface Room {
   width: number;
@@ -104,6 +108,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   const list = useRef<HTMLUListElement>(null);
   const answer = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const caret = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const wallScroll = useRef(0);
   /** They pressed "Show all" or "Show fewer" themselves. */
@@ -120,6 +125,40 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   const [room, setRoom] = useState<Room>(() => ({ width: document.documentElement.clientWidth, height: 560, seen: 560 }));
   const [fieldWidth, setFieldWidth] = useState(320);
   const [answerHeight, setAnswerHeight] = useState(260);
+
+  /* ---------- a double tap counts once ---------- */
+
+  /** Where the finger last went down, and until when a tap there still means what it did the first time. */
+  const down = useRef({ x: 0, y: 0, at: -Infinity });
+  const held = useRef({ x: 0, y: 0, until: 0 });
+  /** Something was pressed. Until then the page is still settling, and nothing slides. */
+  const acted = useRef(false);
+  /** What they pressed is about to move away, and something else will stand under the finger. */
+  function hold() {
+    const { x, y, at } = down.current;
+    if (performance.now() - at < 1000) held.current = { x, y, until: performance.now() + GLIDE.duration };
+  }
+  useEffect(() => {
+    const press = (e: PointerEvent) => {
+      acted.current = true;
+      down.current = { x: e.clientX, y: e.clientY, at: performance.now() };
+    };
+    const again = (e: MouseEvent) => {
+      const { x, y, until } = held.current;
+      // A keyboard's click has no count, and always goes through.
+      if (e.detail === 0 || performance.now() > until || Math.hypot(e.clientX - x, e.clientY - y) > SAME) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener("pointerdown", press, true);
+    window.addEventListener("mousedown", again, true);
+    window.addEventListener("click", again, true);
+    return () => {
+      window.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("mousedown", again, true);
+      window.removeEventListener("click", again, true);
+    };
+  }, []);
 
   /* ---------- the address bar follows the search, so Back and shared links work ---------- */
 
@@ -160,6 +199,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
 
   /** "Dove, no Axe, Lysol and OMO": their order again, said the way they meant it. */
   function choose(order: string) {
+    hold();
     write(typed, picked, false);
     flushSync(() => {
       setText(order);
@@ -171,6 +211,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
 
   /** One left standing. The words stay as they were typed, if there were any. */
   function pick(id: string) {
+    hold();
     // Back returns to what was typed, even if that was only a moment ago.
     const left = { pack: id, y: window.scrollY };
     if (query) write(typed, picked, false, left);
@@ -202,6 +243,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
 
   /** The button goes once it's pressed, so the keyboard moves on to what it showed. */
   function show() {
+    hold();
     write(typed, picked, false);
     flushSync(() => setShowing(query));
     stage.current?.querySelector<HTMLElement>("[data-main]")?.focus({ preventScroll: true });
@@ -216,7 +258,8 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   const { kind, brands, older } = found;
   const clearing = kind !== "all";
   const only = clearing && brands.length === 1 ? brands[0] : undefined;
-  const missing = clearing && brands.length === 0 && !found.pending;
+  /** Nothing on the wall goes by it, or not so far. */
+  const missing = clearing && brands.length === 0;
   const answered = Boolean(only) || (clearing && brands.length === 0);
   /** Every shelf stays open behind a search, so the packs go back to where they stood. The address says so again a moment after the wall does. */
   const [full, setFull] = useState(fullHere);
@@ -302,20 +345,46 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
     if (brands.length > 1) return gather(brands.map((brand) => brand.id), room.width, room.height, size);
     const id = only?.id ?? TAG;
     const { width, height, seen } = room;
-    const most = only ? 3 : wide ? 2.2 : 1.4;
+    const most = only ? (LARGEST[drawn.get(id) ?? id] ?? 3) : wide ? 2.2 : 1.4;
     if (wide) {
       const inner = Math.min(width, 1440);
       return alone(id, { x: (width - inner) / 2 + inner * 0.06, width: inner * 0.4, floor: height - SHELF, height: Math.min(height - SHELF - 30, 420) }, height, size, most);
     }
     if (tight) {
-      // A tag is low, so the wall comes down to it.
-      const low = only ? height : Math.min(height, Math.max(190, answerHeight + 60));
-      return alone(id, { x: 16, width: width * 0.36, floor: low - 13, height: Math.min(low, seen) - 13 - 26 }, low, size, most);
+      // The wall comes down to the answer, or to a pack taller than it. Not while a phone's keyboard is up: the field would move under what they're typing.
+      const { w, h } = size(id);
+      const stands = h * Math.min((width * 0.36) / w, (seen - 39) / h, most);
+      const needs = Math.max(answerHeight, stands) + 25 + AIR;
+      const low = !only ? Math.min(height, Math.max(190, answerHeight + 60)) : seen < height || height - needs < 24 ? height : needs;
+      return alone(id, { x: 16, width: width * 0.36, floor: low - 13, height: stands }, low, size, most);
     }
-    // On a shelf of its own, clear of the button above and the counter below.
-    const tall = Math.max(height, answerHeight + 210);
-    return alone(id, { x: 28, width: width - 56, floor: tall - SHELF, height: Math.min(tall - answerHeight - SHELF - 30, 330) }, tall, size, most);
+    // On a shelf of its own, clear of the button above and the counter below. The wall comes up to a low one.
+    const free = Math.max(height, answerHeight + 220) - answerHeight - AIR - SHELF;
+    const { w, h } = size(id);
+    const stands = h * Math.min((width - 40) / w, Math.min(free, 400) / h, most);
+    const tall = free - stands < 24 ? answerHeight + AIR + free + SHELF : answerHeight + AIR + stands + SHELF;
+    return alone(id, { x: 20, width: width - 40, floor: tall - SHELF, height: stands }, tall, size, most);
   }, [clearing, wall, brands, only, room, wide, tight, answerHeight, drawn, word]);
+
+  /* ---------- when the wall gets shorter or taller around one pack, the counter and the next aisle slide there with it ---------- */
+
+  /** Where the counter's top is on the screen: over the bottom edge, or right under a wall that ends above it. */
+  const counterAt = (wallHeight: number, scrolled: number) => {
+    const bar = counter.current!;
+    const top = stage.current!.getBoundingClientRect().top + window.scrollY - scrolled;
+    return Math.min(window.innerHeight - bar.offsetHeight, top + wallHeight);
+  };
+  const last = useRef({ height: shown.height, clearing });
+  /** Set as the wall changes, before anything scrolls, and used once it has. */
+  const barFrom = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const was = last.current;
+    last.current = { height: shown.height, clearing };
+    if (was.height === shown.height || (!was.clearing && !clearing) || !counter.current || !acted.current) return;
+    // Still sliding from the time before, or measured twice in one go.
+    const moving = new DOMMatrixReadOnly(getComputedStyle(counter.current).transform).m42;
+    barFrom.current = counterAt(was.height, window.scrollY) + moving;
+  }, [shown.height, clearing]);
 
   /* ---------- keep the eye in place when the wall clears from halfway down ---------- */
 
@@ -335,6 +404,21 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
       for (const pack of list.current?.querySelectorAll(clearing ? "li:not([data-out])" : "[data-first]") ?? []) pack.animate([{ translate: `0 ${shift}px` }, { translate: "0 0" }], GLIDE);
     }
   }, [clearing]);
+
+  const slides = useRef<Animation[]>([]);
+  useLayoutEffect(() => {
+    const from = barFrom.current;
+    barFrom.current = undefined;
+    if (from === undefined || !counter.current || !region.current) return;
+    for (const slide of slides.current) slide.cancel();
+    slides.current = [];
+    const shift = from - counterAt(shown.height, window.scrollY);
+    if (Math.abs(shift) < 1 || Math.abs(shift) > window.innerHeight || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const next = stage.current?.nextElementSibling;
+    slides.current = [counter.current, ...(next ? [next] : [])].map((el) => el.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], GLIDE));
+    // Until they're up, what's over them is still wall.
+    if (shift > 0) slides.current.push(region.current.animate([{ boxShadow: `0 ${shift}px 0 var(--wall)` }, { boxShadow: "0 0 0 var(--wall)" }], GLIDE));
+  }, [shown.height, clearing]);
 
   /* ---------- Back puts the keyboard on the pack it came from, or in the field if that's where it started ---------- */
 
@@ -381,6 +465,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      acted.current = true;
       if (e.key === "Tab") tabbed.current = true;
       if (e.key === "Escape" && !document.querySelector('[role="dialog"]')) {
         if (input.current?.value) input.current.focus({ preventScroll: true });
@@ -409,6 +494,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
 
   /** Opening is a step, so Back puts the shelves away before it leaves the page. */
   function toggleWall() {
+    hold();
     pressed.current = true;
     stood.current = counter.current?.getBoundingClientRect().top;
     setRestock(false);
@@ -452,6 +538,16 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
     }
   }, [full, clearing, front, order]);
 
+  /** The caret blinks only while someone can see it. */
+  const resting = !text;
+  useEffect(() => {
+    const el = caret.current;
+    if (!resting || !el) return;
+    const watch = new IntersectionObserver(([entry]) => el.toggleAttribute("data-seen", entry?.isIntersecting));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [resting]);
+
   const main = mainAsk(found);
   const answerText = said(found);
   const offered = found.display && kind !== "display" && (
@@ -465,15 +561,15 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   const above = roomToSay(room.height);
   const wallLine = `${above ? "Pick a pack or type a name." : "Cosmos supplies Guam’s stores, hotels and kitchens."} ${SOURCE}`;
   // Once something is typed, the answer is all there is to read: two sentences, wherever they stand.
-  const line = answerText && answered ? (found.also.length > 0 || found.lost ? told : "") : only ? (only.last && !isClose(found) ? "" : told || SOURCE) : told || wallLine;
+  const line = found.pending && word ? "" : answerText && answered ? (found.also.length > 0 || found.lost ? told : "") : only ? (only.last && !isClose(found) ? "" : told || SOURCE) : told || wallLine;
   const pickOne = typed && isClose(found) ? "" : listed > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in.";
 
   const size = room.low ? 54 : room.width >= 760 ? Math.min(112, Math.max(72, fieldWidth * 0.1)) : fieldWidth < 300 ? 38 : 46;
   // What the magnifying glass takes, and the clear button or the resting caret.
   const beside = room.width >= 760 ? (text ? 172 : 126) : text ? 118 : 74;
-  const lettering = fitText(text || PROMPT, fieldWidth - beside, size, text ? 110 : 105);
-  // Past a few words, squeezing it onto one line only makes it hard to read.
-  const long = lettering.size < size * 0.7 || text.includes("\n");
+  const lettering = fitText(text || PROMPT, fieldWidth - beside, size, text ? 110 : 105, 84);
+  // Smaller before narrower, and past a few words on to two lines: letters pressed together are hard to read.
+  const long = lettering.size < size * 0.62 || text.includes("\n");
   // Between the two there's a middle size, for words that fit on two lines of it.
   const middle = long && !text.includes("\n") && text.length * 0.56 * (room.width >= 760 ? 36 : 24) < (fieldWidth - beside) * 1.8 && !room.low;
 
@@ -508,6 +604,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
               className="cz-clear"
               aria-label="Clear and restock the wall"
               onClick={() => {
+                hold();
                 clear();
                 if (window.matchMedia("(pointer: fine)").matches) input.current?.focus({ preventScroll: true });
               }}
@@ -517,7 +614,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
           )}
           <Search className="cz-mark" strokeWidth={3} aria-hidden="true" onClick={() => input.current?.focus()} />
           <span>
-            {!text && <i aria-hidden="true" />}
+            {!text && <i ref={caret} aria-hidden="true" />}
             <Field field={input} aria-label="Type a brand or a product" placeholder={PROMPT} value={text} long={long} middle={middle} style={long ? undefined : { fontSize: lettering.size, fontStretch: `${lettering.stretch}%` }} onText={type} onEnter={submit} />
           </span>
         </div>
@@ -549,6 +646,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
             const shelf = wall.floors.findIndex((floor) => floor > (wall.spots.get(id)?.y ?? 0));
             const style = {
               transform: `translate(${x}px, ${y}px) scale(${scale})`,
+              "--scale": scale,
               "--wait": `${wall.spots.has(id) && id !== alonePack ? Math.min(6, shelf) * 55 + (home.x / Math.max(1, room.width)) * 130 : 0}ms`,
             } as CSSProperties;
             return (
@@ -574,7 +672,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
         )}
 
         {answered && (
-          <div ref={answer} className="cz-answer" data-tight={tight || undefined} data-free={(missing && !word) || undefined} key={only?.id ?? kind}>
+          <div ref={answer} className="cz-answer" data-tight={tight || undefined} data-free={(missing && !word) || undefined} data-miss={missing || undefined} key={only?.id ?? kind}>
             {only && packed ? (
               <>
                 {answerText ? <h2 data-long="">{answerText.title}</h2> : <h2 className="cz-sr">{only.name}</h2>}

@@ -143,7 +143,7 @@ function Home() {
   // Once they've turned something down, nothing under the wall shows it, and an aisle narrows their search.
   const limited = found?.typed && found.ruled && found.kind !== "all" ? found : undefined;
   const aisles = limited ? AISLES.filter(({ id }) => limited.brands.some((brand) => brand.aisle === id)) : AISLES;
-  const stores = !limited || !["Unilever OMO detergent", "Unilever Best Foods mayonnaise"].some((name) => refused(limited.typed, [name]));
+  const stores = !limited || !["Unilever OMO detergent", "Unilever Best Foods mayonnaise", "SkyFlakes crackers"].some((name) => refused(limited.typed, [name]));
   return (
     <>
       <Stage onFound={setFound} />
@@ -158,16 +158,16 @@ function Home() {
           ))}
         </section>
       )}
-      {stores && <section className="cz-stores" data-photo={hasPhoto("donki") || undefined}>
-        {hasPhoto("donki") && (
+      {stores && <section className="cz-stores" data-photo={hasPhoto("payless") || undefined}>
+        {hasPhoto("payless") && (
           <figure>
-            <SitePhoto slug="cosmos" name="donki" alt={PHOTOS.donki.alt} sizes="(min-width: 760px) 46vw, 92vw" />
-            <figcaption>OMO at Don Don Donki, April 2025</figcaption>
+            <SitePhoto slug="cosmos" name="payless" alt={PHOTOS.payless.alt} sizes="(min-width: 760px) 46vw, 92vw" />
+            <figcaption>Mangilao’s, with SkyFlakes up the middle</figcaption>
           </figure>
         )}
         <div>
-          <h2>{"Seen at Don\u00a0Don\u00a0Donki"}</h2>
-          <p>OMO went on display at <span className="cz-keep">Don Don Donki</span> in April 2025. Best Foods was at four <span className="cz-keep">Pay-Less</span> stores the month before.</p>
+          <h2>{"On display at four Pay\u2011Less stores"}</h2>
+          <p>Best Foods went up in Mangilao, Micromall, Sumay and Yigo in March 2025. A month later, OMO was on display at <span className="cz-keep">Don Don Donki</span>.</p>
           <p>In 2023, an earlier Best Foods campaign, “Make Taste Not Waste”, won Cosmos an award from Unilever.</p>
           <Link className="cz-button" to={`${HOME}/displays`}>
             See the displays and the award
