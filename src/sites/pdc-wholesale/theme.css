@@ -424,7 +424,7 @@
   .hero-strip {
     display: grid;
     gap: 8px;
-    padding: 16px var(--pad) max(18px, env(safe-area-inset-bottom));
+    padding: 16px var(--pad) 18px;
     color: #fff;
   }
   .hero-strip h1 {
