@@ -62,6 +62,8 @@ export function Swell({ pieces }: { pieces: readonly Piece[] }) {
             <li key={p.key} data-piece="" style={{ left: place.x, top: row.top, width: place.width, height: row.height, background: p.sky, color: p.ink }}>
               <a
                 href={p.href}
+                target="_blank"
+                rel="noopener"
                 data-open={p.id}
                 draggable={false}
                 onFocus={(e) => e.currentTarget.matches(":focus-visible") && raise(place.x + place.width / 2, row.top + m.line)}

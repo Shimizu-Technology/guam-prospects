@@ -10,7 +10,7 @@ import { AS_TYPED, BRAND_GROUPS, CONTACT, SHOW_GUESS, telHref, type PublishedIte
 import { useWarehouseStatus } from "./hours";
 import { callsSaipan, routeOf } from "./places";
 import { loadReading, UNREAD, useReading } from "./reading";
-import { highOf, rowHeight, SOLO } from "./sizes";
+import { highOf, rowHeight, showsAt, SOLO } from "./sizes";
 
 const BRAND_FILTERS = ["All", "Armour", "AriZona", "Clorox"] as const;
 type BrandFilter = (typeof BRAND_FILTERS)[number];
@@ -26,8 +26,6 @@ const closestOf = (items: readonly unknown[]) => (items.length === 1 ? "This com
 
 /** Side by side on a shelf an item has to itself. Those that don't fit aren't seen. */
 const ACROSS = [0, 1, 2];
-/** How wide a package shows at most: the six-packs are three times the width of a bottle. */
-const showsAt = (id: string) => `(max-width: 699px) ${id.startsWith("armour-vienna") ? "46vw" : "34vw"}, ${id.startsWith("armour-vienna") ? "360px" : "240px"}`;
 
 function Facing({ item, withBrand, named, faced, onAsk }: { item: PublishedItem; withBrand: boolean; /** There's another button for the whole request, so this one says which item it's for. */ named?: boolean; /** It has the shelf, or half of it, to itself: one or two in all, or the last of an odd number on a phone. */ faced?: boolean; onAsk: (item: PublishedItem) => void }) {
   return (

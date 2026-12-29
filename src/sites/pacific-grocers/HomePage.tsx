@@ -10,7 +10,7 @@ import { BRANCHES, BRAND_GROUPS, CONTACT, EXPORT_ISLANDS, formatList, SHOW_GUESS
 import { useWarehouseStatus } from "./hours";
 import { callsSaipan } from "./places";
 import { loadReading, reading, UNREAD, useReading } from "./reading";
-import { STACKED } from "./sizes";
+import { showsAt, STACKED } from "./sizes";
 import { useHeard, useSettled } from "./useSettled";
 import { WarehouseFallback } from "./WarehouseFallback";
 
@@ -199,7 +199,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                     {stack.map((id) => (
                       // What they've turned down is off these shelves too, and its place stays empty.
                       <span key={id} className="pg-solo" style={wanted && refuses(wanted, id) ? { ...STACKED[id], visibility: "hidden" } : STACKED[id]}>
-                        <Art name={`solo-${id}`} sizes="280px" />
+                        <Art name={`solo-${id}`} sizes={showsAt(id)} />
                       </span>
                     ))}
                   </span>

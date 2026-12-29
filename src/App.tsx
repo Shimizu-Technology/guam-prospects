@@ -1,7 +1,8 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Route, Routes, useLocation, useNavigate } from "react-router";
 import { sites } from "virtual:sites";
 import { CrashGuard } from "./kit/CrashGuard";
+import { steadyPictures } from "./kit/steadyPictures";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ShimizuLanding } from "./pages/ShimizuLanding";
 
@@ -31,6 +32,7 @@ function SiteGuard({ children }: { children: ReactNode }) {
 }
 
 export function App() {
+  useEffect(steadyPictures, []);
   return (
     <Suspense fallback={<SiteLoadingFallback />}>
       <Routes>

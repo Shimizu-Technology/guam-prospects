@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react";
+import { useInPlace } from "../../kit/useInPlace";
 import { painting } from "./light";
 
 const hidden: CSSProperties = { display: "none" };
@@ -31,6 +32,7 @@ export function Painting({
   const { src, srcSets } = painting(name);
   // A picture that never comes leaves the room behind it, not its description lettered over the headline.
   const [missing, setMissing] = useState(false);
+  const img = useInPlace(src);
   // The painted skies have no drawn version: Sky draws its own underneath.
   if (!src) return null;
   return (
@@ -43,7 +45,7 @@ export function Painting({
         <source key={s.type} style={hidden} type={s.type} srcSet={s.srcSet} sizes={sizes} />
       ))}
       <img
-        src={src}
+        ref={img}
         alt={alt}
         aria-hidden={alt === "" || undefined}
         width={width}
@@ -58,7 +60,10 @@ export function Painting({
           setMissing(true);
           onReady?.();
         }}
-        onLoad={onReady && ((e) => void e.currentTarget.decode().then(onReady, onReady))}
+        onLoad={(e) => {
+          setMissing(false);
+          if (onReady) void e.currentTarget.decode().then(onReady, onReady);
+        }}
       />
     </picture>
   );

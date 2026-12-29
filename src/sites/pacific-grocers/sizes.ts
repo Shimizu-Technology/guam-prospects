@@ -69,3 +69,6 @@ export function together(ids: readonly string[]): { columns: string[][]; style: 
   const fit = Math.min(1.5, 27 / high, Math.max(WIDTH / (across + gaps), Math.min(0.95, WIDTH / least)));
   return { columns, style: { "--fit": fit, "--between": Math.min(1, (WIDTH / fit - across) / gaps) } as CSSProperties };
 }
+
+/** How wide a package shows at most: the six-packs are three times the width of a bottle. */
+export const showsAt = (id: string) => `(max-width: 699px) ${id.startsWith("armour-vienna") ? "46vw" : "34vw"}, ${id.startsWith("armour-vienna") ? "360px" : "240px"}`;
