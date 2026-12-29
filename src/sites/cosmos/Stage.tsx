@@ -8,15 +8,28 @@ import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
 import { only as onlyThat, shownIf, useEntered, useFind, type Found } from "./found";
 import { fitText } from "./fit";
-import { alone, frontWall, gather, openWall, roomToSay, stockWall, STRIP, THUMB, type Arrangement } from "./layout";
+import { alone, buildWalls, gather, roomToSay, STRIP, THUMB, type Arrangement, type Spot } from "./layout";
 import { BRANDS, byId, type Brand } from "./names";
-import { Pack } from "./Packs";
-import { drawingOf, sizeOf } from "./sizes";
+import { Pack, Tag } from "./Packs";
+import { packSize, tagSize } from "./photos";
+import { drawingOf } from "./sizes";
 
 /** A hair over, so rounding never leaves a button 43.98 px wide. */
 const TAP = THUMB + 0.5;
-const ORDER = BRANDS.map((brand) => brand.id);
+/**
+ * How the shelves are filled: tall packs and low ones each in this order, so the first screen shows the range.
+ * Names left out here follow in the order they're listed.
+ */
+const FIRST = "lysol,cheerios,sunsilk,omo,tresemme,cinnamon-toast-crunch,air-wick,skittles,best-foods,dove,mms,nutella,lipton,snickers,vaseline,kinder,persil,lucky-charms,sour-patch-kids,lime-a-way,trix,suave,betty-crocker,sunlight,cocoa-puffs,comfort,chex-mix,golden-grahams,starburst,hersheys,axe,skyflakes,mentos,st-ives,reeses,trolli,rexona,ferrero-rocher,cream-silk,trident,lifebuoy,mars,lever-2000,tropigo-hawaii,dentyne,efrutti".split(",");
+const ORDER = [...FIRST.filter((id) => byId.has(id)), ...BRANDS.map((brand) => brand.id).filter((id) => !FIRST.includes(id))];
+const usualSize = (id: string) => packSize(id, byId.get(id)?.name ?? id);
+/** The bare shelf's own tag. */
+const TAG = "tag";
 const PROMPT = "Say the name";
+/** The one move on the wall. The stylesheet has the same. */
+const GLIDE = { duration: 640, easing: "cubic-bezier(.32,.72,0,1)" };
+/** From a lone pack's feet to the counter. */
+const SHELF = 24;
 
 interface Room {
   width: number;
@@ -63,7 +76,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   }, [steps]);
   const urlName = params.get("name") ?? "";
   const urlPick = params.get("pick") ?? "";
-  const full = params.get("wall") === "all";
+  const fullHere = params.get("wall") === "all";
   const ask = useAsk();
 
   const [text, setText] = useState(shownFor(urlName, urlPick));
@@ -89,6 +102,12 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   const wallScroll = useRef(0);
   /** They pressed "Show all" or "Show fewer" themselves. */
   const pressed = useRef(false);
+  /** Where the counter stood on the screen just before. */
+  const stood = useRef<number | undefined>(undefined);
+  /** After a search the packs come back shelf by shelf. When the whole wall opens they all move as one. */
+  const [restock, setRestock] = useState(false);
+  /** The pack that stood alone. It goes back first. */
+  const [alonePack, setAlonePack] = useState("");
   /** Tab has been pressed, so there's a keyboard to give the focus back to. */
   const tabbed = useRef(false);
 
@@ -98,10 +117,15 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
 
   /* ---------- the address bar follows the search, so Back and shared links work ---------- */
 
+  /** The address as it was last read. It changes a moment after a tap, and until then it still says what came before. */
+  const read = useRef(written.current);
   useEffect(() => {
-    if (address(urlName, urlPick) === written.current) return;
+    const here = address(urlName, urlPick);
+    if (here === read.current) return;
+    read.current = here;
+    if (here === written.current) return;
     window.clearTimeout(timer.current);
-    written.current = address(urlName, urlPick);
+    written.current = here;
     setText(shownFor(urlName, urlPick));
     done(shownFor(urlName, urlPick));
     setPicked(urlPick);
@@ -188,6 +212,9 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   const only = clearing && brands.length === 1 ? brands[0] : undefined;
   const missing = clearing && brands.length === 0 && !found.pending;
   const answered = Boolean(only) || (clearing && brands.length === 0);
+  /** Every shelf stays open behind a search, so the packs go back to where they stood. The address says so again a moment after the wall does. */
+  const [full, setFull] = useState(fullHere);
+  if (!clearing && !urlName && !urlPick && full !== fullHere) setFull(fullHere);
 
   /* ---------- measuring ---------- */
 
@@ -250,29 +277,34 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
     setAnswerHeight(tall);
   }, [fitting, answered, space, level, drops.length]);
 
-  const stock = useMemo(() => stockWall(ORDER, room.width), [room.width]);
   /** Every name fits above the counter, or the first shelves do and the rest are one tap away. */
-  const short = stock.height > room.height + 10;
-  const front = useMemo(() => (short ? frontWall(ORDER, room.width, room.height) : stock), [short, stock, room]);
-  const open = useMemo(() => (short ? openWall(ORDER, front, room.width) : stock), [short, front, stock, room.width]);
+  const { order, front, open, short, aside } = useMemo(() => buildWalls(ORDER, room.width, room.height, usualSize), [room.width, room.height]);
   // "What do you sell" gets every name, not the first shelves.
   const wall = full || found.browse ? open : front;
-  const ledges = Math.max(12, open.floors.length);
+  const ledges = Math.max(14, open.floors.length);
+  const pack = (id: string) => byId.get(id)!;
+  const drawn = useMemo(() => new Map(BRANDS.map((brand) => [brand.id, drawingOf(brand, found)])), [found]);
+  /** A word nobody listed gets the tag on the bare shelf. A sentence doesn't fit on one. */
+  const word = (kind === "none" || kind === "older") && query.length <= 18 && !query.includes("\n") ? query : "";
+  if (clearing && !restock) setRestock(true);
+  if (clearing && alonePack !== (only?.id ?? "")) setAlonePack(only?.id ?? "");
 
   const shown: Arrangement = useMemo(() => {
     if (!clearing) return wall;
-    if (brands.length > 1) return gather(brands.map((brand) => brand.id), room.width, room.height);
-    const id = only?.id ?? "carton";
+    const size = (id: string) => (id === TAG ? tagSize(word) : packSize(drawn.get(id) ?? id, byId.get(id)?.name ?? id));
+    if (brands.length > 1) return gather(brands.map((brand) => brand.id), room.width, room.height, size);
+    const id = only?.id ?? TAG;
     const { width, height, seen } = room;
+    const most = only ? 3 : wide ? 2.2 : 1.4;
     if (wide) {
       const inner = Math.min(width, 1440);
-      return alone(id, { x: (width - inner) / 2 + inner * 0.06, width: inner * 0.4, floor: height, height: Math.min(height - 36, 400) }, height);
+      return alone(id, { x: (width - inner) / 2 + inner * 0.06, width: inner * 0.4, floor: height - SHELF, height: Math.min(height - SHELF - 30, 420) }, height, size, most);
     }
-    if (tight) return alone(id, { x: 16, width: width * 0.36, floor: height - 14, height: seen - 40 }, height);
+    if (tight) return alone(id, { x: 16, width: width * 0.36, floor: height - SHELF, height: seen - SHELF - 26 }, height, size, most);
     // On a shelf of its own, clear of the button above and the counter below.
-    const tall = Math.max(height, answerHeight + 190);
-    return alone(id, { x: 28, width: width - 56, floor: tall - 30, height: tall - answerHeight - 30 - 30 }, tall);
-  }, [clearing, wall, brands, only, room, wide, tight, answerHeight]);
+    const tall = Math.max(height, answerHeight + 210);
+    return alone(id, { x: 28, width: width - 56, floor: tall - SHELF, height: Math.min(tall - answerHeight - SHELF - 30, 330) }, tall, size, most);
+  }, [clearing, wall, brands, only, room, wide, tight, answerHeight, drawn, word]);
 
   /* ---------- keep the eye in place when the wall clears from halfway down ---------- */
 
@@ -283,11 +315,13 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
     const from = window.scrollY;
     const to = clearing ? 0 : (leftHere()?.y ?? wallScroll.current);
     if (clearing) wallScroll.current = from;
+    const shift = to - from;
+    // What's asked for leaves from where it was on the screen, and the rest fade where they stood. Coming back, only the pack they looked at travels.
+    list.current?.style.setProperty("--shift", clearing ? `${shift}px` : "0px");
     if (from === to) return;
     window.scrollTo(0, to);
-    const shift = to - from;
     if (Math.abs(shift) < window.innerHeight * 1.5 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      list.current?.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], { duration: 480, easing: "cubic-bezier(.2,.9,.25,1)" });
+      for (const pack of list.current?.querySelectorAll(clearing ? "li:not([data-out])" : "[data-first]") ?? []) pack.animate([{ translate: `0 ${shift}px` }, { translate: "0 0" }], GLIDE);
     }
   }, [clearing]);
 
@@ -298,7 +332,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   useEffect(() => {
     lift.current = (id) => {
       const spot = wall.spots.get(id);
-      const button = list.current?.children[ORDER.indexOf(id)]?.querySelector("button");
+      const button = list.current?.children[order.indexOf(id)]?.querySelector("button");
       if (!button?.matches(":focus-visible") || !spot || !region.current || !counter.current) return;
       const top = region.current.getBoundingClientRect().top;
       const under = top + wall.floors.find((floor) => floor > spot.y)! + 12 - (window.innerHeight - counter.current.offsetHeight);
@@ -322,11 +356,11 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
       again(2);
     }
     if (!(put || (from.clearing && !clearing)) || (document.activeElement && document.activeElement !== document.body)) return;
-    const pack = put ? list.current?.children[ORDER.indexOf(from.picked)]?.querySelector("button") : undefined;
+    const pack = put ? list.current?.children[order.indexOf(from.picked)]?.querySelector("button") : undefined;
     if (pack && !pack.closest("[inert]")) {
       pack.focus({ preventScroll: true });
     } else if (tabbed.current || window.matchMedia("(pointer: fine)").matches) input.current?.focus({ preventScroll: true });
-  }, [picked, clearing]);
+  }, [picked, clearing, order]);
 
   /* ---------- on a computer, just start typing, and Escape restocks from anywhere ---------- */
 
@@ -365,10 +399,28 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   /** Opening is a step, so Back puts the shelves away before it leaves the page. */
   function toggleWall() {
     pressed.current = true;
+    stood.current = counter.current?.getBoundingClientRect().top;
+    setRestock(false);
     if (!full) navigate({ search: "?wall=all" }, { state: { wallOpened: true } satisfies Step, preventScrollReset: true });
     else if (step?.wallOpened) navigate(-1);
     else navigate({ search: "" }, { replace: true });
   }
+  /** The field and the strip over it go to the edge of the screen when the wall gets taller than it. They slide there with the packs. */
+  useLayoutEffect(() => {
+    const from = stood.current;
+    stood.current = undefined;
+    if (from === undefined || !counter.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!full) window.scrollTo(0, 0);
+    const shift = from - counter.current.getBoundingClientRect().top;
+    if (Math.abs(shift) < 1 || Math.abs(shift) > 400) return;
+    const bar = counter.current;
+    if (full) {
+      // What it leaves room for is the counter too, not the shelves behind it.
+      bar.dataset.reach = "";
+      window.setTimeout(() => delete bar.dataset.reach, 660);
+    }
+    for (const el of [bar, toggle.current]) el?.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], GLIDE);
+  }, [full]);
   const wasFull = useRef(full);
   useEffect(() => {
     if (clearing) return;
@@ -379,14 +431,14 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
     if (full) {
       // On to the first pack that wasn't there before. Back and Forward go to the one they left instead.
       if (!now) return;
-      const first = ORDER[front.spots.size] ?? "";
-      list.current?.children[front.spots.size]?.querySelector("button")?.focus({ preventScroll: true });
-      lift.current(first);
+      const first = order.findIndex((id) => !front.spots.has(id));
+      list.current?.children[first]?.querySelector("button")?.focus({ preventScroll: true });
+      lift.current(order[first] ?? "");
     } else if (!leftHere() && document.activeElement !== input.current) {
       window.scrollTo(0, 0);
       toggle.current?.focus({ preventScroll: true });
     }
-  }, [full, clearing, front]);
+  }, [full, clearing, front, order]);
 
   const main = mainAsk(found);
   const answerText = said(found);
@@ -461,50 +513,53 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
       <div ref={region} className="cz-wall" data-clear={clearing || undefined} style={{ height: shown.height }}>
         {Array.from({ length: ledges }, (_, i) => {
           const y = shown.floors[i];
-          const last = clearing && (wide || tight || brands.length > 1) && i === shown.floors.length - 1;
-          return <span key={i} className="cz-ledge" aria-hidden="true" style={{ transform: `translateY(${y ?? shown.height + 40}px)`, opacity: y === undefined || last ? 0 : 1 }} />;
+          // A shelf that isn't in view waits below, where it would be if you stood closer.
+          const below = clearing || wall !== front || !short ? shown.height + 60 : shown.height + ((open.floors[i] ?? open.height) - (open.floors[front.floors.length - 1] ?? 0)) * 1.25;
+          return <span key={i} className="cz-ledge" aria-hidden="true" style={{ transform: `translateY(${y ?? below}px)`, opacity: y === undefined && clearing ? 0 : 1 }} />;
         })}
         {!clearing && above && <p className="cz-say">{room.width < 760 ? "Supplying Guam’s stores and hotels" : "Supplying Guam’s stores, hotels and kitchens"}</p>}
-        <ul ref={list} className="cz-packs" aria-label="Brands">
-          {BRANDS.map((brand, i) => {
-            const spot = shown.spots.get(brand.id);
-            const home = wall.spots.get(brand.id) ?? open.spots.get(brand.id)!;
-            const { w, h } = sizeOf(brand.id);
+        <ul ref={list} className="cz-packs" aria-label="Brands" data-restock={restock || undefined}>
+          {order.map((id, i) => {
+            const brand = pack(id);
+            const spot = shown.spots.get(id);
+            const drawing = drawn.get(id) ?? id;
+            const { w, h } = spot ? packSize(drawing, brand.name) : usualSize(id);
+            // On the shelf, off to the side of the first ones, or a step back while others are asked about.
+            const home: Spot = (clearing ? undefined : aside.get(id)) ?? wall.spots.get(id) ?? open.spots.get(id)!;
+            const at = spot ?? home;
             // The button is a thumb wide and tall even when the pack isn't.
-            const slim = (scale: number) => Math.max(0, (TAP / scale - w) / 2);
-            const low = (scale: number) => Math.max(0, TAP / scale - h);
-            const lean = ((i * 47) % 29) - 14;
-            const style: CSSProperties = spot
-              ? { transform: `translate(${spot.x - slim(spot.scale) * spot.scale}px, ${spot.y - low(spot.scale) * spot.scale}px) scale(${spot.scale})`, transitionDelay: clearing ? "0ms" : `${(i * 37) % 130}ms` }
-              : { transform: `translate(${home.x - slim(home.scale) * home.scale}px, ${shown.height + 50}px) rotate(${lean}deg) scale(${home.scale})`, transitionDelay: `${(i * 53) % 110}ms` };
+            const slim = Math.max(0, (TAP / at.scale - w) / 2);
+            const low = Math.max(0, TAP / at.scale - h);
+            const back = !spot && clearing ? 0.9 : 1;
+            const scale = at.scale * back;
+            const x = at.x + (w * at.scale * (1 - back)) / 2 - slim * scale;
+            const y = at.y + h * at.scale * (1 - back) - low * scale;
+            const shelf = wall.floors.findIndex((floor) => floor > (wall.spots.get(id)?.y ?? 0));
+            const style = {
+              transform: `translate(${x}px, ${y}px) scale(${scale})`,
+              "--wait": `${wall.spots.has(id) && id !== alonePack ? Math.min(6, shelf) * 55 + (home.x / Math.max(1, room.width)) * 130 : 0}ms`,
+            } as CSSProperties;
             return (
-              <li key={brand.id} data-out={spot ? undefined : ""} data-foot={(spot && spot.y + h * spot.scale > shown.height - 9) || undefined} inert={!spot} style={style}>
+              <li key={id} data-out={spot ? undefined : clearing ? "back" : "aside"} data-only={only?.id === id || undefined} data-first={alonePack === id || undefined} inert={!spot} style={style}>
                 <button
                   type="button"
                   // Alone, it does what the button beside it does, so Tab goes on to the first item.
                   tabIndex={only ? -1 : undefined}
-                  aria-label={only?.id === brand.id ? main.button : brand.id === "ferrero-rocher" ? "Ferrero Rocher" : brand.name}
-                  style={{ width: w, height: h, paddingInline: slim((spot ?? home).scale), paddingTop: low((spot ?? home).scale), boxSizing: "content-box" }}
-                  onClick={() => (only ? asking(main.question) : pick(brand.id))}
+                  aria-label={only?.id === id ? main.button : id === "ferrero-rocher" ? "Ferrero Rocher" : brand.name}
+                  style={{ width: w, height: h, paddingInline: slim, paddingTop: low, boxSizing: "content-box" }}
+                  onClick={() => (only ? asking(main.question) : pick(id))}
                 >
-                  <Pack id={brand.id} name={brand.name} drawing={drawingOf(brand, found)} />
+                  <Pack id={id} name={brand.name} drawing={drawing} wide={spot && clearing ? w * at.scale : undefined} priority={i < 4 || front.spots.has(id)} />
                 </button>
               </li>
             );
           })}
         </ul>
-        <span
-          className="cz-carton"
-          aria-hidden="true"
-          data-out={missing ? undefined : ""}
-          style={{
-            width: sizeOf("carton").w,
-            height: sizeOf("carton").h,
-            transform: missing ? transformOf(shown, "carton") : `translate(${wide ? room.width * 0.12 : 40}px, -420px) rotate(-7deg) scale(1.2)`,
-          }}
-        >
-          <Pack id="carton" />
-        </span>
+        {missing && word && (
+          <span className="cz-card" aria-hidden="true" style={{ width: tagSize(word).w, height: tagSize(word).h, transform: transformOf(shown, TAG) }}>
+            <Tag name={word} />
+          </span>
+        )}
 
         {answered && (
           <div ref={answer} className="cz-answer" data-tight={tight || undefined} key={only?.id ?? kind}>
