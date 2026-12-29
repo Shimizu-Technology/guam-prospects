@@ -1,0 +1,215 @@
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { lift, places, swing, type Swing } from "./swing";
+
+/** It rolls up by itself the first time the home page is seen, and never again. After that it's theirs to pull. */
+let rolled = false;
+/** Long enough to read the name. */
+const HOLD = 650;
+/** If the name is slow to arrive, the door doesn't wait for it any longer than this. */
+const PATIENCE = 1500;
+/** How far a finger goes before it's a pull and not a press. */
+const SURE = 7;
+/** Pixels a millisecond. Let go of faster than this, it keeps going that way. */
+const THROWN = 0.35;
+
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Carries the page on after a swipe that began on the handle, slowing down as the phone's own scrolling does. */
+function coast(speed: number) {
+  const from = window.scrollY;
+  const began = performance.now();
+  let frame = 0;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    for (const touch of ["pointerdown", "wheel", "keydown"]) window.removeEventListener(touch, stop, true);
+  };
+  const step = (now: number) => {
+    const t = Math.max(0, now - began);
+    window.scrollTo({ top: from - speed * 455 * (1 - Math.exp(-t / 325)), behavior: "instant" });
+    if (t < 1600) frame = requestAnimationFrame(step);
+    else stop();
+  };
+  frame = requestAnimationFrame(step);
+  for (const touch of ["pointerdown", "wheel", "keydown"]) window.addEventListener(touch, stop, { capture: true, passive: true });
+}
+
+interface Pull {
+  y: number;
+  x: number;
+  touch: boolean;
+  /** Where the door was when it came to hand, or where the page was when it turned out to be a scroll. */
+  door?: number;
+  page?: number;
+  trail: { y: number; t: number }[];
+}
+
+/**
+ * A roll-up door with the name on it. Lifted, its last slats stay in view with the name on them, so the same
+ * painted name is the heading of the page. The door is one picture that only ever slides.
+ */
+export function Door({ sign, children }: { sign: ReactNode; children: ReactNode }) {
+  const [shut, setShut] = useState(() => !rolled && !still());
+  /** They pulled it down themselves, so what's behind it is out of reach until it's up again. */
+  const [away, setAway] = useState(false);
+  const opening = useRef<HTMLDivElement>(null);
+  const door = useRef<HTMLDivElement>(null);
+  const name = useRef<HTMLDivElement>(null);
+  /** The run it's on. */
+  const run = useRef<{ swing: Swing; play: Animation; down: boolean } | null>(null);
+  const held = useRef<Pull | null>(null);
+  const pulled = useRef(false);
+
+  const depth = () => (opening.current?.clientHeight ?? 0) - (name.current?.offsetHeight ?? 0);
+
+  /** Stops it where it is. */
+  function stop(): { y: number; v: number } {
+    const now = run.current;
+    if (!now) return { y: shut ? depth() : 0, v: 0 };
+    const at = now.swing.at(Number(now.play.currentTime ?? 0));
+    now.play.onfinish = null;
+    now.play.cancel();
+    run.current = null;
+    return at;
+  }
+
+  function send(down: boolean, from = stop()) {
+    const el = door.current;
+    if (!el) return;
+    rolled = true;
+    const far = depth();
+    const land = () => {
+      run.current = null;
+      el.style.transform = "";
+      el.dataset.shut = String(down);
+      setShut(down);
+      setAway(down);
+    };
+    if (!down) setAway(false);
+    const to = down ? far : 0;
+    if (still() || (Math.abs(from.y - to) < 1 && Math.abs(from.v) < 0.05)) return land();
+    const next = swing(from.y, to, from.v);
+    // Under the run, in case it's let go of a frame before or after.
+    el.style.transform = lift(to, far);
+    const play = el.animate(places(next, far), { duration: next.time, easing: "linear" });
+    play.onfinish = land;
+    run.current = { swing: next, play, down };
+  }
+  const latest = useRef(send);
+  useEffect(() => void (latest.current = send));
+
+  // The first time: shut for as long as it takes to read the name, and then up.
+  useLayoutEffect(() => {
+    if (rolled || still()) return;
+    let timer = 0;
+    let here = true;
+    const go = () => {
+      if (!here || rolled || held.current) return;
+      // In a tab nobody is looking at, it waits.
+      if (document.hidden) document.addEventListener("visibilitychange", wait, { once: true });
+      else latest.current(false);
+    };
+    const wait = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(go, HOLD);
+    };
+    const logo = door.current?.querySelector("img");
+    const seen = logo && !logo.complete ? new Promise((done) => logo.addEventListener("load", done, { once: true })) : Promise.resolve();
+    void Promise.race([seen, new Promise((done) => window.setTimeout(done, PATIENCE))]).then(() => here && wait());
+    return () => {
+      here = false;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", wait);
+    };
+  }, []);
+  useEffect(
+    () => () => {
+      if (run.current) run.current.play.onfinish = null;
+      run.current?.play.cancel();
+    },
+    []
+  );
+
+  const speed = (trail: Pull["trail"]) => {
+    const first = trail[0];
+    const last = trail.at(-1);
+    return first && last && last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0;
+  };
+
+  const handle = {
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      pulled.current = false;
+      if (e.button !== 0 || !e.isPrimary) return;
+      held.current = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch", trail: [{ y: e.clientY, t: e.timeStamp }] };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      const hand = held.current;
+      const el = door.current;
+      if (!hand || !el || !e.isPrimary) return;
+      if (e.buttons === 0) return letGo();
+      const moved = e.clientY - hand.y;
+      if (hand.door === undefined && hand.page === undefined) {
+        if (Math.abs(moved) < SURE) return;
+        pulled.current = true;
+        hand.y += Math.sign(moved) * SURE;
+        // Lifted already, there's nowhere for it to go but down. Anything else is someone scrolling.
+        const up = !shut && !run.current;
+        if (hand.touch && up && (moved < 0 || window.scrollY > 8)) hand.page = window.scrollY;
+        else {
+          rolled = true;
+          hand.door = stop().y;
+          setAway(false);
+        }
+      }
+      hand.trail = [...hand.trail.filter((p) => e.timeStamp - p.t < 90), { y: e.clientY, t: e.timeStamp }];
+      if (hand.page !== undefined) window.scrollTo({ top: hand.page - (e.clientY - hand.y), behavior: "instant" });
+      else el.style.transform = lift(Math.max(0, (hand.door ?? 0) + e.clientY - hand.y), depth());
+    },
+    onPointerUp: (e: PointerEvent<HTMLElement>) => {
+      const { left, right, top, bottom } = e.currentTarget.getBoundingClientRect();
+      // Slid off it before letting go. That isn't a press.
+      if (!pulled.current && (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom)) pulled.current = true;
+      letGo(e.timeStamp);
+    },
+    onPointerCancel: () => letGo(),
+    onLostPointerCapture: () => letGo(),
+    onClick: (e: MouseEvent<HTMLElement>) => {
+      e.stopPropagation();
+      if (!(pulled.current && e.detail > 0)) send(run.current ? !run.current.down : !shut);
+      pulled.current = false;
+    },
+  };
+
+  function letGo(at?: number) {
+    const hand = held.current;
+    held.current = null;
+    if (!hand) return;
+    // A finger that had stopped before it lifted isn't throwing anything.
+    const v = at !== undefined && at - (hand.trail.at(-1)?.t ?? 0) < 60 ? speed(hand.trail) : 0;
+    if (hand.page !== undefined) return void (Math.abs(v) > 0.05 && coast(v));
+    if (hand.door === undefined) return;
+    const far = depth();
+    const y = Math.min(far, Math.max(0, hand.door + (hand.trail.at(-1)?.y ?? hand.y) - hand.y));
+    send(Math.abs(v) > THROWN ? v > 0 : y > far / 2, { y, v: Math.max(-2.4, Math.min(2.4, v)) });
+  }
+
+  return (
+    <div className="lf-opening" ref={opening}>
+      {/* The keyboard gets there before the door does. */}
+      <div className="lf-inside" id="lf-inside" inert={away} onFocus={() => shut && !run.current && send(false)}>
+        {children}
+      </div>
+      {/* Shut, a tap anywhere on it will do. The handle is the button. */}
+      <div className="lf-door" ref={door} data-shut={shut} onClick={() => shut && !run.current && send(false)}>
+        <div className="lf-door-name" ref={name}>
+          {sign}
+          <div className="lf-rail">
+            <button type="button" className="lf-handle" aria-expanded={!away} aria-controls="lf-inside" aria-label="The door" draggable={false} {...handle}>
+              <i />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

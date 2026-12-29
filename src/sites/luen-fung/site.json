@@ -3,26 +3,24 @@
   "slug": "luen-fung",
   "businessName": "Luen Fung Enterprises",
   "shortName": "Luen Fung",
-  "structure": "truck-door",
+  "structure": "roll-up-door",
   "preloadFonts": ["asap-latin-wdth-normal", "francois-one-latin-400-normal"],
   "theme": {
-    "panel": "#F3F5F6",
-    "scriptBlue": "#23339B",
-    "signRed": "#C4242F",
-    "wallPink": "#F0A6C2",
-    "officeBlue": "#1C6BA8",
-    "eaveTurquoise": "#4FBFAF",
-    "trimYellow": "#F6E9A6"
+    "buildingBlue": "#124F80",
+    "wallPink": "#F3B5CB",
+    "blush": "#FCF1F5",
+    "ink": "#1B2233",
+    "white": "#FFFFFF"
   },
   "imagery": {
-    "hero": { "image": "wordmark", "alt": "Luen Fung Enterprises", "sizes": "(min-width: 760px) 620px, 100vw" }
+    "hero": { "image": "wordmark", "alt": "Luen Fung Enterprises", "sizes": "(min-width: 760px) 440px, 326px" }
   },
   "signatureMoment": {
-    "heading": "Read it off the truck",
-    "story": "The opening is the painted side of a Luen Fung truck. Tap a painted word or type an item and the panel rolls up like a truck door on the matching lines from their own product list."
+    "heading": "The door goes up",
+    "story": "Their name is on a white roll-up door in a pink wall with a blue top, the colors of their own building. The door rolls up once and stops with the name still in view, over the departments painted on their truck. The search is on the sill the whole time. After that the door can be pulled down and up by its handle."
   },
   "system": {
-    "name": "Painted words",
+    "name": "Departments",
     "words": ["Seafood", "Beef", "Poultry", "Pork", "Produce", "Dry food & ice cream", "House hold", "Personal care", "Non-food"]
   }
 }

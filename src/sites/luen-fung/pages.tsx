@@ -2,50 +2,43 @@ import { Link } from "react-router";
 import { useGuamNow } from "../../kit/guam-clock";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { ADDRESS, BASE, EMAILS, HOURS, MAP, PLACES, PHONE, TEL, openNow } from "./facts";
-import { Painted } from "./Painted";
+import { SIZES } from "./photos";
 import { SAID } from "./said";
 import meta from "./catalog-meta.json";
 
 export function HomeBelow() {
   return (
     <>
-      <section className="lf-free" aria-labelledby="lf-free-title">
-        <div className="lf-free-say">
-          <h2 id="lf-free-title">
-            <Painted word="free" />
-            <Painted word="delivery" />
-            <span className="lf-sr">Free delivery</span>
-          </h2>
-          <p>Our drivers deliver to restaurants and hotels all over Guam.</p>
-          <a className="lf-button" href={TEL}>
-            Call 646-7072
-          </a>
-        </div>
-        <div className="lf-free-truck">
-          <SitePhoto
-            slug="luen-fung"
-            name="truck"
-            mobileName="truck-phone"
-            alt="A white Luen Fung truck by a pink wall. Its side lists seafood, beef, poultry, pork, produce, dry food and ice cream, house hold, personal care and non-food, and says to call for free delivery."
-            sizes="(min-width: 760px) 66vw, 100vw"
-          />
+      <section className="lf-part-of lf-free" aria-labelledby="lf-free-title">
+        <div className="lf-wrap lf-pair">
+          <div className="lf-photo">
+            <SitePhoto
+              slug="luen-fung"
+              name="truck"
+              mobileName="truck-phone"
+              alt="A white Luen Fung truck by a pink wall. Its side lists seafood, beef, poultry, pork, produce, dry food and ice cream, house hold, personal care and non-food, and says to call for free delivery."
+              sizes={SIZES.truck}
+            />
+          </div>
+          <div className="lf-say">
+            <h2 id="lf-free-title">Free delivery</h2>
+            <p>For Guam restaurants and hotels.</p>
+            <a className="lf-button" href={TEL}>
+              Call 646-7072
+            </a>
+          </div>
         </div>
       </section>
 
-      <section className="lf-said" aria-labelledby="lf-said-title">
+      <section className="lf-part-of lf-said" aria-labelledby="lf-said-title">
         <div className="lf-wrap">
-          <div className="lf-said-head">
-            <h2 id="lf-said-title">Say it the way your kitchen says it</h2>
-            <p>The list is written in warehouse shorthand. Try calamari for squid rings, or an item number.</p>
-          </div>
-          <ul className="lf-said-list" role="list">
-            {SAID.map(([says, item, pack]) => (
+          <h2 id="lf-said-title">Say it the way your kitchen says it</h2>
+          <ul role="list">
+            {SAID.map(([says, item]) => (
               <li key={says}>
                 <Link to={`${BASE}/list?q=${encodeURIComponent(says)}`}>
                   <span className="lf-said-word">{says}</span>
-                  <span className="lf-said-item">
-                    {item} <b>{pack}</b>
-                  </span>
+                  <span className="lf-said-item">{item}</span>
                 </Link>
               </li>
             ))}
@@ -53,19 +46,19 @@ export function HomeBelow() {
         </div>
       </section>
 
-      <section className="lf-home-place" aria-labelledby="lf-place-title">
-        <div className="lf-wrap lf-home-place-grid">
+      <section className="lf-part-of lf-place" aria-labelledby="lf-place-title">
+        <div className="lf-wrap lf-pair">
           <div className="lf-photo">
             <SitePhoto
               slug="luen-fung"
               name="building"
               alt="The cab of a Luen Fung truck beside the company’s pink building, with its yellow stairway and blue metal upper floor."
-              sizes="(min-width: 1000px) and (min-resolution: 1.5dppx) 349px, (min-width: 1286px) 540px, (min-width: 1000px) 42vw, (min-width: 760px) 50vw, 100vw"
+              sizes="(min-width: 1000px) 480px, 100vw"
             />
           </div>
-          <div className="lf-home-place-say">
+          <div className="lf-say">
             <h2 id="lf-place-title">Look for the pink building with the blue top</h2>
-            <p>Walk-ins are welcome at our main office in Tamuning. Over 140 of us work on Guam and Saipan.</p>
+            <p>Walk-ins are welcome at our main office in Tamuning.</p>
             <Link className="lf-button" to={`${BASE}/contact`}>
               Hours and directions
             </Link>
@@ -79,44 +72,42 @@ export function HomeBelow() {
 export function AboutPage() {
   return (
     <>
-      <section className="lf-since">
-        <div className="lf-wrap lf-since-grid">
-          <h1>
-            <Painted word="since" />
-            <span className="lf-sr">Since 1972</span>
-          </h1>
-          <p className="lf-lead">
-            We started in Tamuning in 1972 as a wholesaler and distributor of general merchandise. We serve hotels,
-            restaurants, supermarkets and other stores throughout Guam and the Micronesian Islands.
-          </p>
-        </div>
-        <div className="lf-photo lf-since-photo">
-          <SitePhoto
-            slug="luen-fung"
-            name="forklift"
-            alt="A worker drives a red forklift beside a blue pallet of boxes, under the blue beams of the warehouse."
-            sizes="(min-width: 1305px) 600px, (min-width: 1000px) 46vw, 100vw"
-          />
+      <section className="lf-part-of lf-since">
+        <div className="lf-wrap lf-pair">
+          <div className="lf-say">
+            <h1>Since 1972</h1>
+            <p className="lf-lead">
+              We started in Tamuning in 1972 as a wholesaler and distributor of general merchandise. We serve hotels,
+              restaurants, supermarkets and other stores throughout Guam and the Micronesian Islands.
+            </p>
+          </div>
+          <div className="lf-photo">
+            <SitePhoto
+              slug="luen-fung"
+              name="forklift"
+              alt="A worker drives a red forklift beside a blue pallet of boxes, under the blue beams of the warehouse."
+              sizes={SIZES.forklift}
+              priority
+            />
+          </div>
         </div>
       </section>
-      <section className="lf-racks" aria-label="Our warehouse">
-        <div className="lf-photo lf-racks-photo">
-          <SitePhoto
-            slug="luen-fung"
-            name="warehouse"
-            alt="An aisle in the warehouse. Cartons are stacked on orange racks several levels high, and a loaded blue pallet waits on the floor."
-            sizes="(min-width: 1392px) 640px, (min-width: 1000px) 46vw, 100vw"
-          />
-        </div>
-        <div className="lf-shelves">
-          <div>
+      <section className="lf-part-of lf-stock" aria-label="Our warehouse">
+        <div className="lf-wrap lf-pair">
+          <div className="lf-photo">
+            <SitePhoto
+              slug="luen-fung"
+              name="warehouse"
+              alt="An aisle in the warehouse. Cartons are stacked on orange racks several levels high, and a loaded blue pallet waits on the floor."
+              sizes="(min-width: 1000px) 480px, 100vw"
+            />
+          </div>
+          <div className="lf-say">
             <h2>What we bring in</h2>
             <p>
               Dry canned goods, frozen meat and seafood, chilled fruits and vegetables. They come from the mainland
               U.S., Australia and Southeast Asia.
             </p>
-          </div>
-          <div>
             <h2>Over 140 people</h2>
             <p>
               That’s all of us on Guam and Saipan: drivers, dispatchers, pullers, mechanics, purchasing, sales and the
@@ -125,13 +116,15 @@ export function AboutPage() {
           </div>
         </div>
       </section>
-      <section className="lf-three" aria-labelledby="lf-three-title">
-        <div className="lf-wrap">
-          <h2 id="lf-three-title">Two locations on Guam, one on Saipan</h2>
-          <p className="lf-three-say">
-            Our Guam locations include a <span className="lf-whole">USDA-approved</span> facility.
-          </p>
-          <ul>
+      <section className="lf-part-of lf-place" aria-labelledby="lf-three-title">
+        <div className="lf-wrap lf-three">
+          <div>
+            <h2 id="lf-three-title">Two locations on Guam, one on Saipan</h2>
+            <p>
+              Our Guam locations include a <span className="lf-whole">USDA-approved</span> facility.
+            </p>
+          </div>
+          <ul role="list">
             {PLACES.map((p) => (
               <li key={p.name}>
                 <h3>{p.name}</h3>
@@ -139,9 +132,6 @@ export function AboutPage() {
               </li>
             ))}
           </ul>
-          <Link className="lf-button" to={`${BASE}/list`}>
-            See the list
-          </Link>
         </div>
       </section>
     </>
@@ -152,23 +142,20 @@ export function ContactPage() {
   const now = openNow(useGuamNow());
   return (
     <>
-      <section className="lf-reach">
-        <div className="lf-wrap">
-          <div>
+      <section className="lf-part-of lf-reach">
+        <div className="lf-wrap lf-pair">
+          <div className="lf-say">
             <h1>Call for price, stock or free delivery</h1>
             <a className="lf-big-number" href={TEL}>
-              <Painted word="number" />
-              <span className="lf-sr">Call 646-7072</span>
+              646-7072
             </a>
-            <p className="lf-lead">Our drivers deliver to restaurants and hotels all over Guam.</p>
-            <p className="lf-lead">
+            <p>
               Off island, dial <a href={TEL}>{PHONE}</a>.
             </p>
           </div>
           <div className="lf-today">
-            <h2>{now.day}</h2>
-            <p className="lf-today-time">{now.says[0]}</p>
-            {now.says[1] && <p>{now.says[1]}</p>}
+            <h2>{now.says[0]}</h2>
+            <p>{now.says[1] ?? now.day}</p>
             <dl className="lf-hours">
               {HOURS.map((h) => (
                 <div key={h.days} data-today={h.time === now.hours || undefined}>
@@ -180,10 +167,35 @@ export function ContactPage() {
           </div>
         </div>
       </section>
-      <section className="lf-details">
-        <div className="lf-wrap lf-details-grid">
-          <h2>Email</h2>
-          <dl className="lf-emails">
+      <section className="lf-part-of lf-place" aria-labelledby="lf-find-us-title">
+        <div className="lf-wrap lf-pair">
+          <div className="lf-photo">
+            <SitePhoto
+              slug="luen-fung"
+              name="sign"
+              alt="The Luen Fung Enterprises corporate office sign on a blue metal wall, above white windows."
+              sizes={SIZES.sign}
+              priority
+            />
+          </div>
+          <div className="lf-say">
+            <h2 id="lf-find-us-title">Come to the main office</h2>
+            <address>
+              {ADDRESS[0]}
+              <br />
+              {ADDRESS[1]}
+            </address>
+            <p>We sell directly to customers here.</p>
+            <a className="lf-button" href={MAP} target="_blank" rel="noopener noreferrer">
+              Open the map
+            </a>
+          </div>
+        </div>
+      </section>
+      <section className="lf-part-of lf-mail" aria-labelledby="lf-mail-title">
+        <div className="lf-wrap">
+          <h2 id="lf-mail-title">Email</h2>
+          <dl>
             {EMAILS.map((e) => (
               <div key={e.address}>
                 <dt>{e.label}</dt>
@@ -195,38 +207,16 @@ export function ContactPage() {
           </dl>
         </div>
       </section>
-      <section className="lf-find-us" aria-labelledby="lf-find-us-title">
-        <div className="lf-photo">
-          <SitePhoto
-            slug="luen-fung"
-            name="sign"
-            alt="The Luen Fung Enterprises corporate office sign on a blue metal wall, above white windows."
-            sizes="(min-width: 1536px) 860px, (min-width: 1000px) 56vw, 100vw"
-          />
-        </div>
-        <div className="lf-find-us-say">
-          <h2 id="lf-find-us-title">Come to the main office</h2>
-          <address>
-            {ADDRESS[0]}
-            <br />
-            {ADDRESS[1]}
-          </address>
-          <p>We sell directly to customers here.</p>
-          <a className="lf-button" href={MAP} target="_blank" rel="noopener noreferrer">
-            Open the map
-          </a>
-        </div>
-      </section>
     </>
   );
 }
 
 export function MissingPage() {
   return (
-    <section className="lf-reach lf-missing">
-      <div className="lf-wrap">
+    <section className="lf-part-of lf-reach">
+      <div className="lf-wrap lf-say">
         <h1>That page isn’t on the truck</h1>
-        <p className="lf-lead">Our list is, with {meta.total.toLocaleString("en-US")} items.</p>
+        <p>Our list is, with {meta.total.toLocaleString("en-US")} items.</p>
         <Link className="lf-button" to={`${BASE}/list`}>
           Open the list
         </Link>
