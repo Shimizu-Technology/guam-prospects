@@ -6,6 +6,7 @@ import { useSiteIcon } from "../../kit/useSiteIcon";
 import { warmPhotos } from "../../kit/warmPhotos";
 import { AskContext, type Ask } from "./ask";
 import { ADDRESS, BASE, COMPANY, EMAIL, HOURS, TEL } from "./facts";
+import { useOneTap } from "./oneTap";
 import { AboutPage, ContactPage, HomeBelow, MissingPage } from "./pages";
 import { SIZES } from "./photos";
 import { Truck, Wordmark } from "./Truck";
@@ -190,6 +191,7 @@ export default function LuenFung() {
 
 function Site() {
   useSiteIcon(ICON);
+  useOneTap();
   const [ask, setAsk] = useState<Ask | null>(null);
   const opener = useRef<Opener | null>(null);
   // Safari doesn't focus a button that's tapped, so what was pressed is kept here.

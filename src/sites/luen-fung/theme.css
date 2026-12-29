@@ -1308,6 +1308,10 @@
     aspect-ratio: 4 / 3;
     object-fit: cover;
   }
+  /* The blue top is what to look for. */
+  .lf .lf-place .lf-building img {
+    object-position: 50% 0;
+  }
   .lf .lf-say :is(p, address) {
     font-size: 1.1875rem;
   }
@@ -1351,7 +1355,7 @@
   .lf .lf-side {
     display: block;
     position: sticky;
-    top: 96px;
+    top: calc(var(--bar, 72px) + 24px);
     align-self: start;
   }
   .lf .lf-side .lf-depts {

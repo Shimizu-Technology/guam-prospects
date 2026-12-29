@@ -176,12 +176,15 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
     if (open) opened.current = view.under;
   }, [open, view.under]);
   // The page keeps whatever the keyboard lands on clear of the stuck search bar, however tall it has grown.
+  // The departments beside the rows stay under it too.
   useEffect(() => {
     const el = bar.current;
     if (!open || !el) return;
     const page = document.documentElement;
     const size = new ResizeObserver(() => {
-      page.style.scrollPaddingTop = `${Math.ceil(el.offsetHeight) + 12}px`;
+      const tall = Math.ceil(el.offsetHeight);
+      page.style.scrollPaddingTop = `${tall + 12}px`;
+      yard.current?.style.setProperty("--bar", `${tall}px`);
     });
     size.observe(el);
     return () => {
@@ -225,7 +228,7 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
               sign={
                 <>
                   <Wordmark sizes="(min-width: 760px) 460px, 326px" />
-                  <p>For Guam’s restaurants, hotels and stores since 1972</p>
+                  <p>Food wholesaler for Guam’s restaurants and stores</p>
                 </>
               }
             >

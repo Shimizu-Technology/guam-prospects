@@ -16,7 +16,7 @@ export function HomeBelow() {
               slug="luen-fung"
               name="truck"
               mobileName="truck-phone"
-              alt="A white Luen Fung truck by a pink wall. Its side lists seafood, beef, poultry, pork, produce, dry food and ice cream, house hold, personal care and non-food, and says to call for free delivery."
+              alt="A white Luen Fung truck by a pink wall. Its side lists seafood, beef, poultry, pork, produce, dry food and ice cream, household, personal care and non-food, and says to call for free delivery."
               sizes={SIZES.truck}
             />
           </div>
@@ -48,7 +48,7 @@ export function HomeBelow() {
 
       <section className="lf-part-of lf-place" aria-labelledby="lf-place-title">
         <div className="lf-wrap lf-pair">
-          <div className="lf-photo">
+          <div className="lf-photo lf-building">
             <SitePhoto
               slug="luen-fung"
               name="building"
@@ -146,6 +146,7 @@ export function ContactPage() {
         <div className="lf-wrap lf-pair">
           <div className="lf-say">
             <h1>Call for price, stock or free delivery</h1>
+            <p>Free delivery is for Guam restaurants and hotels.</p>
             <a className="lf-big-number" href={TEL}>
               646-7072
             </a>

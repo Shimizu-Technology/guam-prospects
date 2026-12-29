@@ -11,6 +11,8 @@ const PATIENCE = 1500;
 const SURE = 7;
 /** Pixels a millisecond. Let go of faster than this, it keeps going that way. */
 const THROWN = 0.35;
+/** Two taps closer together than this are one tap, so a double tap doesn't send the door back again. */
+const TWICE = 350;
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -58,6 +60,7 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
   const run = useRef<{ swing: Swing; play: Animation; down: boolean } | null>(null);
   const held = useRef<Pull | null>(null);
   const pulled = useRef(false);
+  const tapped = useRef(-TWICE);
 
   const depth = () => (opening.current?.clientHeight ?? 0) - (name.current?.offsetHeight ?? 0);
 
@@ -175,8 +178,11 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
     onLostPointerCapture: () => letGo(),
     onClick: (e: MouseEvent<HTMLElement>) => {
       e.stopPropagation();
-      if (!(pulled.current && e.detail > 0)) send(run.current ? !run.current.down : !shut);
+      const drag = pulled.current && e.detail > 0;
       pulled.current = false;
+      if (drag || (e.detail > 0 && e.timeStamp - tapped.current < TWICE)) return;
+      if (e.detail > 0) tapped.current = e.timeStamp;
+      send(run.current ? !run.current.down : !shut);
     },
   };
 

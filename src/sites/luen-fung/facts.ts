@@ -18,7 +18,7 @@ export const EMAILS = [
   { label: "Accounting", address: "accounting@luenfungent.com" },
 ] as const;
 
-/** The nine words painted on the side of their truck, spelled as they are there. */
+/** The nine words painted on the side of their truck. They paint "House hold". Here it has its usual spelling. */
 export const PAINTED = {
   seafood: "Seafood",
   beef: "Beef",
@@ -26,7 +26,7 @@ export const PAINTED = {
   pork: "Pork",
   produce: "Produce",
   dry: "Dry food & ice cream",
-  household: "House hold",
+  household: "Household",
   personal: "Personal care",
   nonfood: "Non-food",
 } as const;

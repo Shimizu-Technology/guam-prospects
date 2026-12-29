@@ -21,6 +21,6 @@
   },
   "system": {
     "name": "Departments",
-    "words": ["Seafood", "Beef", "Poultry", "Pork", "Produce", "Dry food & ice cream", "House hold", "Personal care", "Non-food"]
+    "words": ["Seafood", "Beef", "Poultry", "Pork", "Produce", "Dry food & ice cream", "Household", "Personal care", "Non-food"]
   }
 }
