@@ -1,5 +1,6 @@
 import { search } from "../find";
 import { about } from "../message";
+import { noCards } from "./japanese";
 
 /** Things that share a card, each by every name buyers use for it. */
 const CARDS: string[][][] = [
@@ -15,7 +16,7 @@ const CARDS: string[][][] = [
 ];
 const japanese = (text: string) => /[\u3041-\u9fff]/.test(text);
 
-/** "No shoyu, miso only": what they turned down is in no name, description, picture, Ask sheet or message, in either language. */
+/** "No shoyu, miso only": in Japanese no card at all. In English what they turned down is in no name, description, picture, Ask sheet or message, in either language. */
 export function names(check: (group: string, what: string, got: string, want: string) => void) {
   for (const card of CARDS)
     for (const no of card)
@@ -23,7 +24,11 @@ export function names(check: (group: string, what: string, got: string, want: st
         if (no === wanted) continue;
         for (const a of no)
           for (const b of wanted) {
-            const queries = japanese(a) !== japanese(b) ? [`no ${a}, 2 cs ${b}`] : japanese(a) ? [`${a}は不要、${b}だけ`, `${b}2ケース、${a}なし`, `${a}抜きで${b}`] : [`no ${a}, ${b} only`, `2 cs ${b} - ${a} not needed`];
+            if (japanese(a) || japanese(b)) {
+              for (const query of [`no ${a}, 2 cs ${b}`, `${a}は不要、${b}だけ`, `${b}2ケース、${a}なし`, `${a}抜きで${b}`]) noCards(check, "by any name", query);
+              continue;
+            }
+            const queries = [`no ${a}, ${b} only`, `2 cs ${b} - ${a} not needed`];
             for (const query of queries) check("by any name", `"${query}"`, search(query).found.flatMap(({ line, subject }) => {
               if (!("line" in subject)) return [];
               const said = [subject.as ?? "", ...(subject.as && subject.bare ? [] : [line.name.en, line.name.ja]), ...(subject.brief || !line.detail ? [] : [line.detail.en, line.detail.ja]), about(subject, "en"), about(subject, "ja"), ...(subject.crate ? [] : [line.drawn])].join("; ").replaceAll("|", "").toLowerCase();

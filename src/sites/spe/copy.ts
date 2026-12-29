@@ -95,8 +95,9 @@ export const range = {
   one: p("1 product group", "表示中の品目：|1件"),
   many: p("{n} product groups", "表示中の品目：|{n}件"),
   /** Any word left over. */
-  oneClose: p("This comes closest. Your question goes as you typed it.", "最も近い品目を|表示しております。|ご入力内容のまま、|お問い合わせいただけます。"),
-  close: p("These come closest. Your question goes as you typed it.", "最も近い品目を|表示しております。|ご入力内容のまま、|お問い合わせいただけます。"),
+  /** English only: in Japanese nothing is shown that is only close. */
+  oneClose: "This comes closest. Your question goes as you typed it.",
+  close: "These come closest. Your question goes as you typed it.",
   /** The one instruction for the whole shelf. */
   pickOne: p("Pick a line and ask what we can supply on Guam.", "グアムでの|取り扱いについては、|品目を選んで|お問い合わせください。"),
   cantTell: p("We can’t tell from here. Ask us.", "このサイトでは|確認できません。|お問い合わせください。"),
@@ -106,6 +107,8 @@ export const range = {
   failedBody: p("Try again, or ask us and your words go in the message.", "もう一度|お試しいただくか、|ご入力内容のまま、|お問い合わせください。"),
   failedRetry: p("Try the search again", "もう一度|検索する"),
   unsure: p("We may have read that wrong, so we haven’t guessed.", "お探しの品目を|特定できませんでした。"),
+  /** They said what they don't want, so nothing failed: a person reads it as they wrote it. */
+  asWritten: p("Ask us, and your words go in the message.", "ご希望の内容は、|そのまま|お問い合わせいただけます。"),
   unsureBody: p("Ask us, and your words go in the message.", "ご入力内容のまま、|お問い合わせいただけます。"),
   unsureShow: p("Show what we matched", "該当しそうな品目を|表示する"),
   /** In Japanese, for the rest of a sentence, which can't be cut out of it and still say the same. */

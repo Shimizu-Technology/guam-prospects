@@ -3,8 +3,10 @@ import { LISTED as LINES, listed as line } from "../listed";
 import { add, message, offer, ourQuestion, starter } from "../message";
 import type { Lang, Subject } from "../lang";
 import type { Route } from "../message";
-import { ALL_ALONG, CANT_TELL, NOT_SURE, EITHER, LEFT_OFF, ANY_NO, HOW_ONLY, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, ON_TAP, OPENINGS, OPENINGS_ENGLISH, ORDERS, ORDERS_ENGLISH, SAME, SEARCHES } from "./cases";
-import { NOT_PLAIN, NOT_PLAIN_ENGLISH, NOT_PLAIN_WHOLE, PLAIN, PLAIN_ENGLISH, PLAIN_WHOLE } from "./plain";
+import { CANT_TELL, NOT_SURE, EITHER, LEFT_OFF, ANY_NO, HOW_ONLY, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, ON_TAP, OPENINGS, OPENINGS_ENGLISH, ORDERS, ORDERS_ENGLISH, SAME, SEARCHES } from "./cases";
+import { NOT_PLAIN, NOT_PLAIN_ENGLISH, NOT_PLAIN_WHOLE, PLAIN, PLAIN_ENGLISH, PLAIN_WHOLE, TOLD } from "./plain";
+import { japanese } from "./japanese";
+import { lists } from "./lists";
 import { names } from "./names";
 import { turned } from "./turned";
 import { afterTheName, clearNo, pairs, polite } from "./pairs";
@@ -79,9 +81,12 @@ const back = (text: string) => text.replace(/[\u30a1-\u30f6]/g, (c) => String.fr
 const wide = (text: string) => text.replace(/[!-~]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xfee0)).replaceAll(" ", "\u3000");
 const words = (text = "") => text.split(",").map((word) => word.trim()).filter(Boolean);
 const every: string[] = [];
+const isJapanese = (text: string) => /[\u3041-\u30ff\u3400-\u9fff]/.test(text);
 for (const entry of LINES) {
   for (const word of [...[entry.name.en, entry.name.ja, entry.short.en, entry.short.ja].map((name) => name.replaceAll("|", "")), ...words(entry.words), ...words(entry.maybe), ...words(entry.attrs)]) {
     every.push(word);
+    // In Japanese what may be on a line shows no card, and neither does a word for what they come in: japanese.ts has both.
+    if (isJapanese(word) && (words(entry.maybe).includes(word) || /^(?:パック|骨抜き|粉末|液体)$/.test(word))) continue;
     check("generated searches", `"${word}" finds ${entry.id}`, String(ids(word).split(" ").includes(entry.id)), "true");
     for (const other of new Set([swap(word), back(word), wide(word), word.toUpperCase(), ` ${word}？`])) check("generated searches", `"${other}" like "${word}"`, ids(other), ids(word));
   }
@@ -98,7 +103,8 @@ for (const entry of LINES) {
       if (/^[a-z' ]+$/i.test(word) !== /^[a-z{} ]+$/.test(frame)) continue;
       const query = frame.replace("{x}", word);
       const { found, diet, other } = search(query);
-      check("foods to leave out", `"${query}"`, `${found.length} ${diet} ${"text" in other && other.text}`, `0 true ${query}`);
+      // Japanese has no list of foods to avoid: any of these leaves no card, and the words go along.
+      check("foods to leave out", `"${query}"`, `${found.length} ${isJapanese(word) || diet} ${"text" in other && other.text}`, `0 true ${query}`);
     }
   }
 }
@@ -134,6 +140,13 @@ for (const a of LINES) {
       if (!first || !second) continue;
       const query = frame.replace("{a}", first).replace("{b}", second);
       const { also = [], exact } = search(query);
+      // In Japanese a thing we don't know leaves no card, and the same order without it shows both.
+      if (isJapanese(stranger)) {
+        check("whole orders", JSON.stringify(query), ids(query), "");
+        const known = query.replace(new RegExp(`[、\\s]*${stranger}$`), "");
+        check("whole orders", JSON.stringify(known), `${ids(known)} ${search(known).exact}`, `${[a.id, b.id].sort().join(" ")} true`);
+        continue;
+      }
       check("whole orders", JSON.stringify(query), `${ids(query)} ${exact} ${also.join("|")}`, `${[a.id, b.id].sort().join(" ")} true ${stranger}`);
     }
   }
@@ -176,6 +189,7 @@ for (const [frames, items, want] of [
   [PLAIN, ["うどん", "タオル", "豆腐", "箸"], true],
   [PLAIN_ENGLISH, ["udon", "towels", "soy sauce", "bento boxes"], true],
   [NOT_PLAIN_WHOLE, [""], false],
+  [TOLD, [""], false],
   [PLAIN_WHOLE, [""], true],
 ] as [string[], string[], boolean][]) {
   for (const item of items) {
@@ -197,6 +211,7 @@ const SWAP = ["actually I want the {b} instead", "not this one", "I changed my m
 const NO_SWAP = ["change it to 5 cases", "やっぱり5ケースにします", "do these come in 5 kg bags?", "for our {b} bowls", "and 2 cs {b}", "also {b} please", "{b} too", "no rush on the {b}", "2 cases a week", "{j}もお願いします", "週に2ケースです", "{j}と一緒に送ってください"];
 names(check);
 turned(check);
+lists(check);
 // "Udon, no soba, tofu and miso": asked once, and either answer settles it.
 for (const [typed, items, unasked, yes] of EITHER) {
   check("either way", `${typed}: asks`, search(typed).either ?? "", items);
@@ -204,13 +219,10 @@ for (const [typed, items, unasked, yes] of EITHER) {
   check("either way", `${typed}: yes`, search(typed, true).found.map(({ line: { id } }) => id).join(" "), yes);
   check("either way", `${typed}: no`, search(typed, false).found.map(({ line: { id } }) => id).join(" "), unasked);
 }
-for (const typed of ["冷凍うどんは不要です。常温のうどんはありますか", "常温のうどんは不要です。冷凍うどんはありますか", "冷凍うどんは不要、そば", "no frozen udon, shelf-stable only", "no shelf-stable udon, frozen only"])
+for (const typed of ["no frozen udon, shelf-stable only", "no shelf-stable udon, frozen only"])
   check("no word of how it is kept", JSON.stringify(typed), search(typed).found.map(({ subject }) => ("brief" in subject && subject.brief ? "brief" : "says both")).join(" "), "brief");
 for (const [typed, want] of LEFT_OFF) check("left off", JSON.stringify(typed), search(typed).off?.join(" | ") ?? "", want);
-for (const typed of ALL_ALONG) {
-  const { found, short } = search(typed);
-  check("all of it goes along", JSON.stringify(typed), String(found.length > 0 && short), "true");
-}
+japanese(check, mine);
 for (const [list, want] of [[CANT_TELL, "can't tell"], [NOT_SURE, "not sure"]] as const)
   for (const typed of list) {
     const { found, about } = search(typed);
@@ -226,6 +238,8 @@ for (const { id, short } of LINES)
 // Letter by letter, every listed name is on the page from its first letter to its last, and no message says otherwise.
 const listedNames = new Set(LINES.flatMap(({ name, short, detail, words, maybe = "" }) => [...[name, short, detail].flatMap((pair) => (pair ? [pair.en, pair.ja] : [])).map((text) => text.replaceAll("|", "")), ...`${words},${maybe}`.split(",").map((word) => word.trim())]).filter(Boolean));
 for (const name of listedNames) {
+  // In Japanese what may be on a line shows no card, half typed or whole. 業務用・小売用 is a description.
+  if (isJapanese(name) && (!search(name).found.length || name.startsWith("業務用・"))) continue;
   const letters = [...name];
   const steps = letters.map((_, i) => soFar(letters.slice(0, i + 1).join("")));
   check("letter by letter", JSON.stringify(name), steps.map(({ found, exact, also, no }, i) => (found.length && exact && !also && !no ? "" : letters.slice(0, i + 1).join(""))).filter(Boolean).join(" | "), "");
@@ -251,7 +265,9 @@ for (const query of HOW_ONLY) {
 }
 for (const query of ["udon but not frozen tuna", "udon, not frozen tuna", "edamame or green onion but not frozen tuna"]) check("not frozen", `"${query}" says so`, (search(query).off ?? []).join(" "), "frozen tuna");
 for (const [query, lines] of ON_TAP) check("on the tap", `"${query}"`, (search(query).held ?? [{ line: { id: "no held state" } }]).map(({ line: { id } }) => id).join(" "), lines);
-for (const [openings, orders] of [[OPENINGS, ORDERS], [OPENINGS_ENGLISH, ORDERS_ENGLISH]] as const) for (const opening of openings) for (const order of orders) check("who is writing", `"${opening}${order}"`, outcome(opening + order), outcome(order));
+for (const opening of OPENINGS_ENGLISH) for (const order of ORDERS_ENGLISH) check("who is writing", `"${opening}${order}"`, outcome(opening + order), outcome(order));
+// In Japanese the same lines, or none when the opening isn't understood.
+for (const opening of OPENINGS) for (const order of ORDERS) check("who is writing", `"${opening}${order}"`, ids(opening + order) || ids(order), ids(order));
 // Said before a "no", it never brings back a line.
 for (const [query] of [...ANY_NO, ...NOT_THIS])
   for (const opening of [OPENINGS[0]!, OPENINGS[17]!, OPENINGS_ENGLISH[0]!, OPENINGS_ENGLISH[4]!]) {
@@ -285,7 +301,7 @@ for (const latin of [true, false]) {
     const [a, b, c] = trio.map(({ word }) => word) as [string, string, string];
     for (const frame of NO_TRIO.filter((text) => /[a-z]{2}/.test(text) === latin)) {
       const query = fill(frame, { a, b, c });
-      check("three ruled out", `"${query}"`, `${ids(query)} ${search(query).diet}`, " true");
+      check("three ruled out", `"${query}"`, `${ids(query)} ${latin ? search(query).diet : search(query).no}`, " true");
     }
     const wanted = pool[(i + 131) % pool.length]!;
     if (trio.some(({ id }) => id === wanted.id)) return;

@@ -1,6 +1,7 @@
 import { LISTED as LINES } from "../listed";
 import type { GoodsId } from "../art/Goods";
 import { search } from "../find";
+import { noCards } from "./japanese";
 import { shows } from "./refused";
 
 /** Two words for every line, in each way a buyer types them: English, our letters, Japanese. */
@@ -27,6 +28,7 @@ const WORDS: Record<GoodsId, [string, string, string][]> = {
 /** Buying a and not b. */
 const EN = ["{a} no {b}", "{a}, no {b}", "{a} + {c} - {b}", "{a} and {b}, {b} not needed", "{a} and {b}, buying {b} elsewhere", "{a} and {b}, {b} next week", "{a} and {b}, delete {b}", "{a} and {b}, please remove the {b} from the order", "{a} and {b}, cancel the {b}", "2 cases {a} no {b}", "{a} y / {b} n"];
 const ROMAJI = ["{a} no {b}", "{a}, no {b}", "{a} + {c} - {b}", "{a} to {b}, {b} wa fuyou", "{a} to {b}, {b} wa betsu de kau", "{a} to {b}, {b} wa raishu", "{a} to {b}, {b} wa sakujo", "{b} wa sakujo shite kudasai. {a} dake"];
+/** In Japanese all of these leave no card. */
 const JA = ["{a}と{b}、{b}は不要", "{a}と{b}、{b}は別で買う", "{a}と{b}、{b}は来週", "{a}と{b}、{b}は来週に回して", "{a}と{b}、{b}は削除", "{b}は注文から削除してください。{a}だけ", "{a}だけ。{b}は注文から削除してください", "{a}と{b}、{b}は取り消し", "{a}と{b}、{b}は外してください", "{a}と{b}、{b}はキャンセルで", "{a}と{b}、{b}は抜いてください", "{a}と{b}、{b}はなしで", "{a}＋{c}－{b}", "{a}、{b}は別途手配します"];
 
 /** Names that are Japanese with "no" in them, so the second word is what they want. */
@@ -50,6 +52,10 @@ export function pairs(check: (group: string, what: string, got: string, want: st
           if (a === b || (script === 1 && REAL.test(`${a} no ${b}`))) continue;
           if (!takes((at += 1))) continue;
           const query = frame.replaceAll("{a}", a).replaceAll("{b}", b).replaceAll("{c}", c);
+          if (script === 2) {
+            noCards(check, "one of two ruled out", query);
+            continue;
+          }
           const wanted = new Set([...lines(a), ...(frame.includes("{c}") ? lines(c) : [])]);
           const shared = lines(b).filter((id) => !wanted.has(id));
           check("one of two ruled out", JSON.stringify(query), lines(query).filter((id) => shared.includes(id)).join(" "), "");
@@ -123,37 +129,10 @@ const NAMED_FIRST: [frame: string, shown: string, never: string][] = [
   ...["why is there no {a}", "how come no {a}", "you have no {a}?", "you don't have any {a}?", "{a} please, don't be late"].map((frame) => [frame, "a=", ""] as [string, string, string]),
   ["need sum {a} n {b} 4 da weekend", "ab=", ""],
 ];
-const NAMED_FIRST_JA: [frame: string, shown: string, never: string][] = [
-  ["{a}は要りません。{b}をお願いします", "b", "a"],
-  ["{a}と{b}は不要です。{c}をください", "c", "ab"],
-  ["{a}と{b}は売れませんでした。{c}をお願いします", "c", "ab"],
-  ["{a}（不要）、{b}、{c}", "bc", "a"],
-  ["{a}と{b}は別で買います", "", "ab"],
-  ["{a}、{b}、{c}は不要です", "", "abc"],
-  ["{a}・{b}は対象外", "", "ab"],
-  ["{a}か{b}、でも{b}はなし", "a", "b"],
-  ["{a}と{b}、やっぱり{b}はやめます", "a", "b"],
-  ["{b}は不要。{a}と{b}", "a", "b"],
-  ["{a}は結構です、{b}をお願いします", "b", "a"],
-  ["{a}は余っているので、{b}だけ", "b", "a"],
-  ["{a}と{b}、2番目だけ", "", "ab"],
-  ["{a}と{b}、後の方だけお願いします", "", "ab"],
-  ["モサズ - {a}4ケース、{b}2ケース", "ab=", ""],
-  ["注文番号4471 - {a}12箱、{b}6箱", "ab=", ""],
-  ["{a}が残っていないので4ケース送ってください", "a", ""],
-  ["店頭に{a}がないので、3ケースお願いします", "a", ""],
-  ["{a}4ケース、{b}2ケース　田中より", "ab=", ""],
-  ["{a}4ケース、{b}2ケース（田中＠プロア）", "ab=", ""],
-  ["{a}はキャンセル、{b}はそのままで", "b", "a"],
-  ["{a}をキャンセルして{b}は残してください", "b", "a"],
-  ["{a}は保留、{b}は2倍で", "b", "a"],
-  ["{a}×3 {b}×2", "ab=", ""],
-  ["{a}のほかに、{b}も必要です", "ab=", ""],
-  ["{a}があれば{a}、なければ{b}", "ab=", ""],
-  ["{a}がなければ{b}をお願いします", "ab=", ""],
-  ["{a}2ケース、{b}1ケース、ポテトはいりません", "ab", ""],
-  ...["なぜ{a}がないの？", "{a}はないんですか？", "{a}はありませんか？", "どうして{a}がないんですか"].map((frame) => [frame, "a=", ""] as [string, string, string]),
-];
+/** The same in Japanese: no card, whatever they ask for beside it. */
+const NOT_IN_JAPANESE = ["{a}は要りません。{b}をお願いします", "{a}と{b}は不要です。{c}をください", "{a}と{b}は売れませんでした。{c}をお願いします", "{a}（不要）、{b}、{c}", "{a}と{b}は別で買います", "{a}、{b}、{c}は不要です", "{a}・{b}は対象外", "{a}か{b}、でも{b}はなし", "{a}と{b}、やっぱり{b}はやめます", "{b}は不要。{a}と{b}", "{a}は結構です、{b}をお願いします", "{a}は余っているので、{b}だけ", "{a}と{b}、2番目だけ", "{a}と{b}、後の方だけお願いします", "{a}はキャンセル、{b}はそのままで", "{a}をキャンセルして{b}は残してください", "{a}は保留、{b}は2倍で", "{a}があれば{a}、なければ{b}", "{a}がなければ{b}をお願いします", "{a}2ケース、{b}1ケース、ポテトはいりません"];
+/** And orders that read plainly from end to end. */
+const WHOLE_JAPANESE = ["{a}×3 {b}×2", "{a}のほかに、{b}も必要です", "{a}4ケース、{b}2ケース", "{a}と{b}はありませんか？", "{a}と{b}を探しています", "{a}\n{b}", "{a} 5箱\n{b} 3箱", "{a}や{b}はありますか", "{a}を5箱と{b}を2箱お願いします"];
 
 /** The no comes after the name, or one thing in an order is marked off: every two lines, in each wording. */
 export function afterTheName(check: (group: string, what: string, got: string, want: string) => void, takes: (at: number) => boolean = () => true) {
@@ -166,7 +145,15 @@ export function afterTheName(check: (group: string, what: string, got: string, w
     for (const [j, two] of LINES.entries()) {
       if (one === two) continue;
       const third = LINES.find((_, k) => k !== i && k !== j && k >= (i + j) % (LINES.length - 2))!;
-      for (const [script, frames] of [NAMED_FIRST, NAMED_FIRST, NAMED_FIRST_JA].entries())
+      for (const [f, frame] of [...NOT_IN_JAPANESE, ...WHOLE_JAPANESE].entries()) {
+        if (!takes((at += 1))) continue;
+        const [a, b, c] = [WORDS[one.id][(f + i) % 2]![2], WORDS[two.id][(f + j) % 2]![2], WORDS[third.id][f % 2]![2]];
+        if (new Set([a, b, c]).size < 3) continue;
+        const query = frame.replaceAll("{a}", a).replaceAll("{b}", b).replaceAll("{c}", c);
+        if (f < NOT_IN_JAPANESE.length) noCards(check, "no after the name", query);
+        else check("whole orders", JSON.stringify(query), `${[...new Set(lines(query).shown)].sort().join(" ")} ${search(query).exact}`, `${[...new Set([...lines(a).shown, ...lines(b).shown])].sort().join(" ")} true`);
+      }
+      for (const [script, frames] of [NAMED_FIRST, NAMED_FIRST].entries())
         for (const [f, [frame, shown, never]] of frames.entries()) {
           // Our letters take every third wording. One thing alone doesn't need every partner.
           if ((script === 1 && (i + j + f) % 3) || (!frame.includes("{b}") && (j - i + LINES.length) % LINES.length > 2)) continue;
@@ -199,8 +186,8 @@ export function afterTheName(check: (group: string, what: string, got: string, w
 /** One thing wanted and one turned down, with nothing else to read. {a} is wanted, {b} isn't. A = marks one that can't be about what is in it. */
 const CLEAR = ["{a} 5 cs, no {b}", "no {b}, 5 cs {a}", "no {b} please, just {a}", "{a} 3 cs, skip the {b}", "swap the {b} for {a}=", "{a} instead of {b}=", "last order had {b}, this time {a} only=", "{a} this time not {b}=", "{a} this week, {b} next week=", "cancel the {b} and send 2 cs {a}", "{a} 2 cs - no {b} needed", "Hyatt Regency Guam, 10 cases of {a}, no {b}", "2 cs {a}. no {b}", "I need {a}. Please leave out {b}", "last week 2 cs {b}, this week 3 cs {a}=", "{b} last time, {a} this time=", "the customers dont like {b}, send {a}=", "nobody buys {b}, send {a}=", "got {b}, wanted {a}=", "yes to {a}, no to {b}", "{b} no longer needed, 5 cs {a}", "no problem if out of {b}, 2 cs {a} is fine", "cancel {b}. keep {a}",
   "{b} is a no this week, 3 cs {a}=", "{b} is a no, 3 cs {a}", "already have {b}. looking for {a}=", "we still have {b}, need 2 cs {a}=", "{b} can wait, {a} 5 cs friday=", "returning 2 cs {b}, need {a}=", "not {b} but {a}=", "swap {a} in for the {b}=", "swap in {a} for {b}=", "please swap in 2 cs {a} for the {b}=", "sub in {a} for {b}=", "switch {a} in for {b}=", "substitute {b} with {a}=", "sub {b} with {a}=", "replace {b} with {a}=", "2 cs {b}, scratch the {b}, get {a} instead", "2 cs {a}, skip the fries, no {b}", "{a} yes, {b} no", "{b} no {a} yes"];
-const CLEAR_JA = ["{a}5箱、{b}なし", "{a}5箱、{b}は不要です", "{b}は要りません、{a}だけ", "今回は{b}不要、{a}を4ケース=", "{b}を{a}に変更してください=", "{b}の代わりに{a}を3箱=", "{b}じゃなくて{a}をお願いします=", "前回は{b}でした、今回は{a}だけ=", "{a}は今週、{b}は来週で=", "{a}5箱 {b}なし", "{a}2ケース、{b}は抜きで", "居酒屋さくら、{a}3箱、{b}なし", "{a}を2ケース。{b}はなし。", "先週は{b}2ケース、今週は{a}3ケース=", "{b}は前回、今回は{a}=",
-  "今週は{b}なし、{a}3ケース=", "{b}ではなく{a}=", "{b}ではなくて{a}を2ケース=", "{b}はまだあります。{a}をください=", "{b}はもうあります。{a}をお願いします=", "{b}は来週でいいです、{a}5ケース金曜日=", "{b}2ケース返品します。{a}をください=", "{b}をやめて{a}にしてください="];
+const CLEAR_JA = ["{a}5箱、{b}なし", "{a}5箱、{b}は不要です", "{b}は要りません、{a}だけ", "今回は{b}不要、{a}を4ケース", "{b}を{a}に変更してください", "{b}の代わりに{a}を3箱", "{b}じゃなくて{a}をお願いします", "前回は{b}でした、今回は{a}だけ", "{a}は今週、{b}は来週で", "{a}5箱 {b}なし", "{a}2ケース、{b}は抜きで", "居酒屋さくら、{a}3箱、{b}なし", "{a}を2ケース。{b}はなし。", "先週は{b}2ケース、今週は{a}3ケース", "{b}は前回、今回は{a}",
+  "今週は{b}なし、{a}3ケース", "{b}ではなく{a}", "{b}ではなくて{a}を2ケース", "{b}はまだあります。{a}をください", "{b}はもうあります。{a}をお願いします", "{b}は来週でいいです、{a}5ケース金曜日", "{b}2ケース返品します。{a}をください", "{b}をやめて{a}にしてください"];
 /** Nobody puts chopsticks in rice, and nothing of ours goes into a cabbage: beside these the no is a line of the order. */
 const NOT_A_RECIPE = new Set<GoodsId>(["fish", "produce", "rice", "kitchen", "foodpack", "daily", "hotel", "seasonal"]);
 /** But these may well have the second in them: shrimp gyoza, rice crackers, tea with brown rice. */
@@ -217,6 +204,10 @@ export function clearNo(check: (group: string, what: string, got: string, want: 
           if (a === b || a.includes(b) || b.includes(a) || (one === two && /^(?:容器|お菓子|seaweed)$/.test(b))) continue;
           const frame = said.replace("=", "");
           const query = frame.replaceAll("{a}", a).replaceAll("{b}", b);
+          if (script === 2) {
+            noCards(check, "a clear no", query);
+            continue;
+          }
           const { found, held = [], off = [] } = search(query);
           const wanted = new Set(search(a).found.map(({ line }) => line.id));
           const all = [...found, ...held];
