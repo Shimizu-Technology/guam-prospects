@@ -1,10 +1,19 @@
+import { EMAIL, PHONE, PHONE_HREF, SITE_URL } from "./contact";
+import type { Piece } from "./pieces";
 import { WaveMark } from "./WaveMark";
 
-const SITE_URL = "https://shimizu-technology.com/?utm_source=poc-root&utm_medium=referral&utm_campaign=concept-studio";
-const EMAIL = "hello@shimizu-technology.com";
+const list = new Intl.ListFormat("en-GB");
+const named = (pieces: readonly Piece[]) => list.format(pieces.map((p) => p.label).sort((a, b) => a.localeCompare(b)));
 
 /** Who made these, whether they're official, and how to reach a person. */
-export function Who() {
+export function Who({ pieces }: { pieces: readonly Piece[] }) {
+  const away = pieces.filter((p) => p.external && !p.mark);
+  const family = pieces.filter((p) => p.mark === "Family business");
+  const clients = pieces.filter((p) => p.mark === "Client");
+  const others = [
+    family.length > 0 && `${named(family)} ${family.length > 1 ? "are our family’s businesses" : "is our family’s business"}`,
+    clients.length > 0 && `${named(clients)} ${clients.length > 1 ? "are clients" : "is a client"}`,
+  ].filter(Boolean);
   return (
     <section className="cs-who" id="who" aria-labelledby="cs-who-title">
       <svg className="cs-shore" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -25,7 +34,7 @@ export function Who() {
               <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
             </li>
             <li>
-              <a href="tel:+16714830219">(671) 483-0219</a>
+              <a href={PHONE_HREF}>{PHONE}</a>
             </li>
             <li>
               <a href={SITE_URL} target="_blank" rel="noopener">
@@ -37,13 +46,15 @@ export function Who() {
         <div className="cs-who-facts">
           <h3>Is one of these yours?</h3>
           <p>
-            Every site at poc.shimizu-technology.com is a concept we made on our own, as an example of our work. It isn’t
-            your official site, your business didn’t commission it, and you don’t owe us anything. If you’d like
+            Every site at poc.shimizu-technology.com is a concept we made on our own, as an example of our work.{" "}
+            {away.length > 0 && `So ${away.length > 1 ? "are" : "is"} ${named(away)}, which ${away.length > 1 ? "have their own addresses" : "has its own address"}. `}
+            A concept isn’t your official site, you didn’t commission it, and you don’t owe us anything. If you’d like
             something changed, or you’d rather it wasn’t here, email us and we’ll change it or take it down.
           </p>
+          {others.length > 0 && <p>The labeled ones aren’t concepts: {others.join(", and ")}.</p>}
           <h3>What’s in them?</h3>
           <p>
-            Those same concepts are made from what each business already shows the public, and their forms are demos that
+            The concepts are made from what each business already shows the public, and their forms are demos that
             send nothing. Search engines are asked not to list any of the sites on this page.
           </p>
           <h3>Is yours not here?</h3>

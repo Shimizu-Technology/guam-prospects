@@ -6,7 +6,8 @@
   "ink": "#FFFFFF",
   "order": 1,
   "sink": 0.05,
-  "hint": "Drag the loaf to slice it",
-  "words": "bread loaf slice toast buns rolls crumbs croutons wholesale food",
-  "idea": "A bakery sells one loaf many ways. So its site is a loaf you pull apart: whole, toast, sliced, croutons, crumbs."
+  "hint": "slice the loaf",
+  "idea": "A bakery sells one loaf many ways. So its site is a loaf you pull apart: whole, toast, sliced, croutons, crumbs.",
+  "is": "wholesale orders from stores and restaurants (supplier); our bread is used by restaurants, schools and hotels",
+  "words": "bread; loaves; sliced white bread; Pullman; Japanese Pullman; wheat bread; Sungrain Whole Wheat (whole wheat bread); Sourdough Loaf; Roman Meal; Texas Toast; Butter Toast; Wheat Raisin Loaf (raisin bread); buns; hamburger buns (burger buns); hot dog buns; Brioche Buns; rolls; dinner rolls; Butter Roll; Pan de Sal (pandesal); Pan de Leche; Spanish Roll; Taro Rolls; Raisin Roll; Cinnamon Rolls; sweet rolls; pastries; Apple Turnover; Cream Cheese Roll; cupcakes; pies; Pumpkin Pie; Custard Pie; Pie Crust; Pita Bread; focaccia; English Muffin; croutons; Bread Crumbs"
 }

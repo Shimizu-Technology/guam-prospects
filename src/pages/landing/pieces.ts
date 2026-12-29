@@ -14,17 +14,17 @@ export interface Card {
   order: number;
   /** How much of the drawing is under the water, as a share of its height. Below zero, it flies. */
   sink: number;
-  /** The first thing to try on that site. */
+  /** The first thing to try on that site, to follow "Open and". */
   hint: string;
-  /** Other words that should find it. */
-  words: string;
   /** Why the site is built the way it is, for the few shown further down the page. */
   idea?: string;
+  /** What we are to the business, on the few that aren't concepts. */
+  mark?: "Family business" | "Client";
   art?: string;
   ratio?: number;
 }
 
-export interface Piece extends Omit<Card, "art" | "ratio" | "words"> {
+export interface Piece extends Omit<Card, "art" | "ratio"> {
   key: string;
   id: string;
   name: string;
@@ -34,7 +34,10 @@ export interface Piece extends Omit<Card, "art" | "ratio" | "words"> {
   /** The picture is the site's phone screenshot, so it gets a phone around it. */
   phone: boolean;
   shot: boolean;
-  find: string;
+  /** On its own address, not a page of this one. */
+  external: boolean;
+  /** While searching: what matched, when the caption doesn't say. */
+  note?: string;
 }
 
 /** For a concept with no card yet: our own colors, and its phone screenshot or a paper boat. */
@@ -54,7 +57,7 @@ export function toPieces(entries: readonly ShowcaseEntry[]): Piece[] {
         ...SPARE[i % SPARE.length]!,
         order: 100 + i,
         sink: drawn ? 0.05 : entry.phone ? 0.16 : 0.1,
-        hint: "Open the site",
+        hint: "look around",
         label: entry.name,
         ...card,
         kind: kind || "Website",
@@ -66,7 +69,7 @@ export function toPieces(entries: readonly ShowcaseEntry[]): Piece[] {
         ratio: card?.ratio ?? (entry.phone ? 0.52 : 1.667),
         phone: !drawn && entry.phone,
         shot: entry.phone,
-        find: [entry.name, card?.label, card?.kind ?? entry.kind, card?.words].filter(Boolean).join(" "),
+        external: entry.external,
       };
     })
     .sort((a, b) => a.order - b.order);

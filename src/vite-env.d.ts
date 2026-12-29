@@ -16,3 +16,7 @@ declare module "virtual:sites" {
 declare module "virtual:cards" {
   export const cards: Record<string, import("./pages/landing/pieces").Card>;
 }
+
+declare module "virtual:card-words" {
+  export const cardWords: Record<string, import("./pages/landing/find").Words>;
+}

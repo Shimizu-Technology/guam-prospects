@@ -6,6 +6,7 @@
   "ink": "#FFFFFF",
   "order": 17,
   "sink": 0.08,
-  "hint": "Say what ran out",
-  "words": "groceries cans shelf store delivery saipan chuuk kosrae pohnpei distributor food wholesaler wholesale"
+  "hint": "say what ran out",
+  "is": "wholesale food and supplies for stores, restaurants, and hotels (wholesaler, food distributor, supplier); we export by air cargo and by sea (exporter, Saipan, Chuuk, Kosrae, Pohnpei, Micronesia); free local delivery",
+  "words": "Armour; Treet; luncheon meat (spam, lunch meat, canned meat); potted meat (canned meat); Vienna sausage; beef stew (canned food); AriZona (drinks); fruit punch; fruit juice cocktail (juice); lemonade; Clorox (cleaning products); bleach; toilet bowl cleaner"
 }
