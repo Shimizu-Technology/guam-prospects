@@ -1615,8 +1615,3 @@
     transition-delay: 0s !important;
   }
 }
-
-/* Carry the footer color below the content on a short page. */
-body:has(.cz-footer) {
-  background-color: #141c52;
-}

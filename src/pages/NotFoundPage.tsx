@@ -2,7 +2,7 @@ import { Link } from "react-router";
 
 export function NotFoundPage() {
   return (
-    <div className="preview-missing flex min-h-[var(--screen-h)] flex-col items-center justify-center bg-[#f6f8fb] px-5 text-center text-slate-900">
+    <div className="flex min-h-[var(--screen-h)] flex-col items-center justify-center bg-[#f6f8fb] px-5 text-center text-slate-900">
       <p className="text-xs font-bold uppercase tracking-wider text-slate-500">404</p>
       <h1 className="mt-2 text-2xl font-extrabold text-slate-950">Preview not found</h1>
       <p className="mt-2 max-w-sm text-sm text-slate-600">

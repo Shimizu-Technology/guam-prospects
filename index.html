@@ -12,11 +12,14 @@
       (() => {
         const root = document.documentElement;
         const touch = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches;
-        let width;
+        let lastWidth;
         function measure() {
-          if (touch && width === innerWidth) return;
-          width = innerWidth;
+          // Pinch zoom can change innerWidth without changing the CSS layout.
+          const width = touch ? root.clientWidth : innerWidth;
           const height = innerHeight;
+          // A background tab may have no usable viewport until it is shown.
+          if (width <= 0 || height < 200 || (touch && width === lastWidth)) return;
+          lastWidth = width;
           root.style.setProperty("--screen-h", height + "px");
 
           // Space-separated matches for :where([data-max-h~="740"]) etc.
@@ -31,6 +34,8 @@
         }
         measure();
         addEventListener("resize", measure);
+        addEventListener("pageshow", measure);
+        document.addEventListener("visibilitychange", measure);
       })();
     </script>
     <meta name="robots" content="noindex, nofollow" />

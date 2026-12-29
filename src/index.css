@@ -88,20 +88,6 @@
     overflow-x: clip;
   }
 
-  /* scrollHeight is never smaller than the visible viewport. On short
-     phone pages reserve up to two toolbar rows below the content, capped
-     at a 2:1 portrait display. Keep this out of the flex layouts so neither
-     the footer nor centered text moves. Longer pages already cover it. */
-  @media (pointer: coarse) {
-    html[data-shape="portrait"] {
-      min-height: min(200vw, var(--screen-h) + 96px);
-    }
-  }
-
-  body:has(.preview-missing) {
-    background-color: #f6f8fb;
-  }
-
   /* Prevent iOS Safari zoom on focus without disabling pinch zoom */
   input,
   textarea,

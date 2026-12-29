@@ -102,7 +102,7 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
       const round = c.measureText("to crumb.").actualBoundingBoxDescent;
       const range = document.createRange();
       range.selectNodeContents(h1);
-      const sideways = window.innerWidth >= 640 && screenHeight() <= 500;
+      const sideways = window.matchMedia("(min-width: 640px)").matches && screenHeight() <= 500;
       const wide = o.width >= 900 || sideways, h1Right = Math.max(...[...range.getClientRects()].map((r) => r.right)) - o.left;
       const lip = o.height - (o.width >= 700 && o.height > 340 ? 48 : 28);
       const gutter = sideways ? 20 : wide ? 40 : 14;

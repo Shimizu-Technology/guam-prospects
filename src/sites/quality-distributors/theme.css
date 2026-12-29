@@ -1727,8 +1727,3 @@ html:not([data-qd]) body::after {
     }
   }
 }
-
-/* Carry the footer color below the content on a short page. */
-body:has(.qd-foot) {
-  background-color: #0a2342;
-}

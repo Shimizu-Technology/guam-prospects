@@ -317,7 +317,7 @@ export function Drink() {
     if (!drink) return;
     const fit = () => {
       drink.style.marginBottom = "";
-      const list = open && window.innerWidth >= 768 && screenHeight() <= 480 ? drink.querySelector(`#tbs-detail-${open} .tbs-detail-inner`) : null;
+      const list = open && window.matchMedia("(min-width: 768px)").matches && screenHeight() <= 480 ? drink.querySelector(`#tbs-detail-${open} .tbs-detail-inner`) : null;
       const over = list ? list.getBoundingClientRect().bottom - drink.getBoundingClientRect().bottom : 0;
       if (over > 0) drink.style.marginBottom = `${Math.ceil(over) + 44}px`;
     };

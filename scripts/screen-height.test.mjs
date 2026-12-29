@@ -62,10 +62,18 @@ test("page layout uses the opening screen height", () => {
 });
 
 function screen(touch, width, height) {
-  const root = { dataset: {}, style: { setProperty(name, value) { this[name] = value; } }, toggleAttribute(name, value) { this[name] = value; } };
+  const root = {
+    clientWidth: width,
+    dataset: {},
+    style: { setProperty(name, value) { this[name] = value; } },
+    toggleAttribute(name, value) { this[name] = value; },
+  };
   const context = {
     navigator: { maxTouchPoints: 0 },
-    document: { documentElement: root },
+    document: {
+      documentElement: root,
+      addEventListener(event, fn) { this[event] = fn; },
+    },
     innerWidth: width,
     innerHeight: height,
     matchMedia: (query) => ({ matches: query === "(pointer: coarse)" ? touch : context.innerHeight <= 31 * 16 }),
@@ -75,10 +83,12 @@ function screen(touch, width, height) {
   vm.runInNewContext(script[1], context);
   return {
     root,
-    resize(w, h) {
-      context.innerWidth = w;
+    resize(w, h, event = "resize", visibleWidth = w) {
+      root.clientWidth = w;
+      context.innerWidth = visibleWidth;
       context.innerHeight = h;
-      context.resize();
+      if (event === "visibilitychange") context.document.visibilitychange();
+      else context[event]();
     },
   };
 }
@@ -95,6 +105,36 @@ test("touch keeps the opening layout in either direction until rotation", () => 
     assert.equal(root.dataset.shape, "landscape");
     resize(440, lo);
     assert.equal(JSON.stringify(root), before);
+  }
+});
+
+test("pinch zoom keeps the layout width and its breakpoints", () => {
+  const { root, resize } = screen(true, 440, 768);
+  const before = JSON.stringify(root);
+  resize(440, 385, "resize", 220);
+  resize(440, 430, "resize", 220);
+  assert.equal(JSON.stringify(root), before);
+  resize(956, 440, "resize", 478);
+  assert.ok(root.dataset.minW.split(" ").includes("900"));
+  assert.equal(root.style["--screen-h"], "440px");
+});
+
+test("a hidden page waits for a usable viewport and remeasures on Back after rotation", () => {
+  for (const event of ["resize", "pageshow", "visibilitychange"]) {
+    for (const [w, h] of [[0, 768], [440, 0], [440, 199]]) {
+      const { root, resize } = screen(true, w, h);
+      assert.equal(root.style["--screen-h"], undefined);
+      assert.deepEqual(root.dataset, {});
+      resize(440, 768, event);
+      assert.equal(root.style["--screen-h"], "768px");
+      resize(956, 0, "visibilitychange");
+      assert.equal(root.style["--screen-h"], "768px");
+      resize(956, 440, "pageshow");
+      assert.equal(root.dataset.shape, "landscape");
+      assert.equal(root.style["--screen-h"], "440px");
+      resize(956, 380, "pageshow");
+      assert.equal(root.style["--screen-h"], "440px");
+    }
   }
 });
 
