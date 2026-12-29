@@ -278,7 +278,7 @@ const LATER =
 
 /** A case with no number to it. "24 per case" and "just in case" are something else. */
 const CASE =
-  /(?<!\b(?:\d+|cans|bottles|ct|count|packs?) )(?:\b(?:by|per)(?: the| a| each)? (?:full |whole )?|\/ ?)case\b(?: (?:of|price|prices|pricing|cost|rate)\b)?|(?<!\b(?:\d+|a|an|the|one|two|three|four|five|six|seven|eight|nine|ten|dozen|few|couple|some|more|half|each|every|any|that|in|this|of|many|extra|per|by) )\bcases?\b(?: (?:of|price|prices|pricing|cost|costs|rate|rates|quote)\b)?(?! (?:is|it|we|you|i|closed)\b)/;
+  /(?<!\b(?:\d+|cans|bottles|ct|count|packs?) )(?:\b(?:by|per)(?: the| a| each)? (?:full |whole )?|\/ ?)case\b(?: (?:of|price|prices|pricing|cost|rate)\b)?|(?<!\b(?:\d+|a|an|the|zero|one|two|three|four|five|six|seven|eight|nine|ten|dozen|few|couple|some|more|half|each|every|any|that|in|this|of|many|extra|per|by) )\bcases?\b(?: (?:of|price|prices|pricing|cost|costs|rate|rates|quote)\b)?(?! (?:is|it|we|you|i|closed)\b)/;
 
 /** Said after a drink or a pack: "Pepsi is out of the question", "cans won't work". */
 const NOT_IT =
