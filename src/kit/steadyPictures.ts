@@ -1,3 +1,5 @@
+import { savingData } from "./warmPhotos";
+
 /**
  * Two things every concept needs on a weak signal, for every picture on the page however it's drawn:
  * - Pictures below the first screen are fetched as soon as the page has opened, not when they're
@@ -11,7 +13,7 @@ const isShown = (img: HTMLImageElement) => img.getClientRects().length > 0;
 
 export function steadyPictures(): () => void {
   const tries = new WeakMap<HTMLImageElement, number>();
-  const failed = new Set<HTMLImageElement>();
+  const failed = new WeakSet<HTMLImageElement>();
   const timers = new Set<number>();
   const later = (run: () => void, ms: number) => {
     const timer = window.setTimeout(() => {
@@ -38,10 +40,13 @@ export function steadyPictures(): () => void {
     later(() => askAgain(img), wait);
   };
   const onLoad = (e: Event) => {
-    if (e.target instanceof HTMLImageElement) tries.delete(e.target);
+    if (!(e.target instanceof HTMLImageElement)) return;
+    tries.delete(e.target);
+    failed.delete(e.target);
   };
   const onOnline = () => {
-    for (const img of [...failed]) {
+    for (const img of document.images) {
+      if (!failed.has(img)) continue;
       tries.delete(img);
       askAgain(img);
     }
@@ -66,9 +71,8 @@ export function steadyPictures(): () => void {
       opened = true;
       soon();
     }, 600);
-  const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
   const changes = new MutationObserver(soon);
-  if (!saving) {
+  if (!savingData()) {
     changes.observe(document.body, { childList: true, subtree: true });
     if (document.readyState === "complete") onOpened();
     else window.addEventListener("load", onOpened, { once: true });

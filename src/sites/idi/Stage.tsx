@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as Press } from "react";
 import { useGuamNow } from "../../kit/guam-clock";
-import { warmPhotos } from "../../kit/warmPhotos";
+import { savingData, warmPhotos } from "../../kit/warmPhotos";
 import { useAsk } from "./ask";
 import { askSheet } from "./asks";
 import { AS_OF, dateLine, SHEETS, shorter, TALL, type Sheet } from "./data";
@@ -347,7 +347,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   // The big stickers and their light are ready before anyone chooses one, but after everything the page opens with.
   useEffect(() => {
     let wait = 0;
-    const fetchAll = () => (wait = window.setTimeout(() => SHEETS.flatMap((s) => [STICKERS[s.id], lightFor(s.art) ?? []].flat()).forEach((src) => (new Image().src = src)), 600));
+    const fetchAll = () => (wait = window.setTimeout(() => SHEETS.flatMap((s) => [STICKERS[s.id], savingData() ? null : lightFor(s.art)]).forEach((src) => src && (new Image().src = src)), 600));
     if (document.readyState === "complete") fetchAll();
     else window.addEventListener("load", fetchAll);
     return () => {
