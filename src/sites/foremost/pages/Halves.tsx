@@ -109,7 +109,7 @@ export function Halves({ pictures }: { pictures: boolean }) {
           <figure className="coke-photo">
             <SpotCrop shape="shoulder" turn={180}>
               {pictures && (
-                <SitePhoto slug={SLUG} name="trucks" alt="Two red Coca-Cola trucks parked under a large Enjoy Coca-Cola sign on a pale warehouse wall" sizes="(max-width: 640px) 108vw, 640px" fallback={<span className="crop-blank" />} />
+                <SitePhoto slug={SLUG} name="trucks" alt="Two red Coca-Cola trucks parked under a large Enjoy Coca-Cola sign on a pale warehouse wall" sizes="(max-width: 640px) 108vw, 700px" fallback={<span className="crop-blank" />} />
               )}
             </SpotCrop>
             <figcaption>Coca-Cola trucks in an earlier photo</figcaption>
