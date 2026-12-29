@@ -7,7 +7,7 @@ import { dietRequest } from "../../kit/diet";
 import { refusals, turnsAway } from "../../kit/guard";
 import { requestFor, inTheirWords } from "./ask";
 import { PRODUCTS, type Product } from "./data";
-import { kept, turnedDown } from "./kept";
+import { kept, noneOf, turnedDown } from "./kept";
 import { brandsIn, COLORED, lookUp as search, saysDrink, saysPack, type Found } from "./lookup";
 import { WORDS } from "./names";
 
