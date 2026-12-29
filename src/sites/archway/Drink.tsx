@@ -49,18 +49,56 @@ function useWide() {
   return wide;
 }
 
+/** Beside the drink there's only so much height, and a few products come with long notes. How many of them fit whole. */
+function useRoom(wide: boolean, all: number) {
+  const list = useRef<HTMLUListElement>(null);
+  const [fits, setFits] = useState(all);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const ul = list.current;
+      const inner = ul?.parentElement;
+      const hero = ul?.closest("section");
+      const drink = ul?.closest(".tbs-drink");
+      const more = hero?.querySelector(".tbs-hero-more");
+      if (!ul || !inner || !hero || !drink || !more) return;
+      if (!wide || screenHeight() <= 480) return setFits(all);
+      const rows = [...ul.children] as HTMLElement[];
+      const were = rows.map((li) => li.hidden);
+      rows.forEach((li) => (li.hidden = false));
+      const under = more.getBoundingClientRect().top;
+      const floor = under >= drink.getBoundingClientRect().bottom ? under : hero.getBoundingClientRect().bottom;
+      let over = inner.getBoundingClientRect().bottom + 12 - floor;
+      const tall = rows.map((li) => li.offsetHeight);
+      rows.forEach((li, i) => (li.hidden = were[i]!));
+      let n = all;
+      while (over > 0 && n > 1) over -= tall[--n]!;
+      setFits(n);
+    };
+    measure();
+    let here = true;
+    void document.fonts.ready.then(() => here && measure());
+    window.addEventListener("resize", measure);
+    return () => {
+      here = false;
+      window.removeEventListener("resize", measure);
+    };
+  }, [wide, all]);
+  return { list, fits };
+}
+
 function LayerDetail({ layer, wide }: { layer: Layer; wide: boolean }) {
   const ask = useAsk();
+  const { list, fits } = useRoom(wide, layer.first.length);
   const total = countIn(layer.id);
   const brands = [...new Set(PRODUCTS.filter((p) => p.layer === layer.id).map((p) => p.brand))];
   return (
     <>
       {wide && <p className="tbs-detail-line">{layer.line}</p>}
-      <ul className="tbs-picks">
+      <ul className="tbs-picks" ref={list}>
         {layer.first.map((id, i) => {
           const p = product(id);
           return (
-            <li key={id} style={{ "--i": i } as CSSProperties}>
+            <li key={id} hidden={i >= fits} style={{ "--i": i } as CSSProperties}>
               <button type="button" onClick={() => ask(askProduct(p))}>
                 <span className="tbs-pick-name">{p.name}</span>
                 <span className="tbs-pick-meta">
@@ -81,8 +119,8 @@ function LayerDetail({ layer, wide }: { layer: Layer; wide: boolean }) {
       </ul>
       {/* On a phone the items come first, so one is on the screen as soon as the layer opens. */}
       {!wide && <p className="tbs-detail-line">{layer.line}</p>}
-      {brands.length > 3 && <p className="tbs-detail-brands">{brands.join(", ")}</p>}
-      {total > layer.first.length ? (
+      {!wide && brands.length > 3 && <p className="tbs-detail-brands">{brands.join(", ")}</p>}
+      {total > fits ? (
         <Link className="tbs-go" to={`/archway/range?layer=${layer.id}`}>
           See all {total} {layer.noun}
         </Link>
@@ -183,12 +221,21 @@ function step(e: KeyboardEvent<HTMLDivElement>) {
   buttons[to]?.focus();
 }
 
+/** Everything on a phone that has to slide when a layer opens or shuts: the layers, and what's on either side of the drink. */
+function movers(drink: HTMLElement | null): HTMLElement[] {
+  const hero = drink?.closest("section");
+  if (!drink || !hero) return [];
+  return [...drink.querySelectorAll<HTMLElement>(".tbs-band"), ...hero.querySelectorAll<HTMLElement>(".tbs-hero-copy, .tbs-hero-more"), hero.nextElementSibling].filter((el) => el instanceof HTMLElement);
+}
+
 /** The opening: a drink that comes apart. Phones open the gap in place; wide screens pull the layer out. */
 export function Drink() {
   const wide = useWide();
   const [params, setParams] = useSearchParams();
   const root = useRef<HTMLDivElement>(null);
   const tapped = useRef<{ band: HTMLElement; top: number; places: Places } | null>(null);
+  // Whether they've moved the page themselves since the last tap.
+  const scrolled = useRef(false);
   // The open layer lives in the address, so Back puts the last one back.
   const open = ORDER.find((id) => id === params.get("layer")) ?? null;
   const at = open ? ORDER.indexOf(open) : -1;
@@ -196,18 +243,11 @@ export function Drink() {
   const [stand, setStand] = useState({ at, y: 0 });
   if (stand.at !== at) setStand({ at, y: at < 0 ? stand.y : place(at, stand.at, stand.y) });
 
-  /** Everything on a phone that has to slide when a layer opens or shuts: the layers, and what's on either side of the drink. */
-  function movers(): HTMLElement[] {
-    const drink = root.current;
-    const hero = drink?.closest("section");
-    if (!drink || !hero) return [];
-    return [...drink.querySelectorAll<HTMLElement>(".tbs-band"), ...hero.querySelectorAll<HTMLElement>(".tbs-hero-copy, .tbs-hero-more"), hero.nextElementSibling].filter((el) => el instanceof HTMLElement);
-  }
-
   function pick(id: BandId, button: HTMLElement) {
     const band = button.parentElement!;
-    const places = placesOf(wide ? [band] : movers());
+    const places = placesOf(wide ? [band] : movers(root.current));
     tapped.current = { band, top: places.get(band)!, places };
+    scrolled.current = false;
     // Tell the shell where this entry is scrolled to before leaving it; a busy phone may not have said yet.
     window.dispatchEvent(new Event("scroll"));
     setParams(id === open ? {} : { layer: id }, { preventScrollReset: true });
@@ -326,24 +366,53 @@ export function Drink() {
     return () => window.removeEventListener("resize", fit);
   }, [open, wide]);
 
-  // Once they've scrolled past it, trade that space for scroll. Nothing on screen moves.
+  // Once they've scrolled past that space, trade it for scroll: nothing on screen moves.
+  // If they scroll up and stop where it shows, the drink slides home under its heading instead.
   useEffect(() => {
     let idle = 0;
+    let touching = false;
     const settle = () => {
-      const space = parseFloat(root.current?.style.paddingTop || "0");
-      if (!root.current || space === 0 || window.scrollY < space) return;
-      root.current.style.paddingTop = "";
+      const drink = root.current;
+      const space = parseFloat(drink?.style.paddingTop || "0");
+      if (!drink || space === 0) return;
+      const home = window.scrollY < space;
+      if (home && (touching || !scrolled.current)) return;
+      const places = placesOf(home ? movers(drink) : []);
+      const y = Math.max(0, window.scrollY - space);
+      drink.style.paddingTop = "";
       spaces.delete(window.history.state?.key ?? "default");
-      window.scrollBy({ top: -space, behavior: "instant" });
+      window.scrollTo({ top: y, behavior: "instant" });
+      const hero = drink.closest<HTMLElement>("section");
+      if (!home || !hero) return;
+      stopSliding();
+      hero.dataset.moving = "";
+      slideFrom(places, () => delete hero.dataset.moving);
     };
     const later = () => {
       window.clearTimeout(idle);
       idle = window.setTimeout(settle, 180);
     };
-    window.addEventListener("scroll", later, { passive: true });
+    const theirs = () => void (scrolled.current = true);
+    const down = () => void (touching = true);
+    const up = () => {
+      touching = false;
+      later();
+    };
+    const quiet = { passive: true };
+    window.addEventListener("scroll", later, quiet);
+    window.addEventListener("wheel", theirs, quiet);
+    window.addEventListener("touchmove", theirs, quiet);
+    window.addEventListener("touchstart", down, quiet);
+    window.addEventListener("touchend", up, quiet);
+    window.addEventListener("touchcancel", up, quiet);
     return () => {
       window.clearTimeout(idle);
       window.removeEventListener("scroll", later);
+      window.removeEventListener("wheel", theirs);
+      window.removeEventListener("touchmove", theirs);
+      window.removeEventListener("touchstart", down);
+      window.removeEventListener("touchend", up);
+      window.removeEventListener("touchcancel", up);
     };
   }, []);
 

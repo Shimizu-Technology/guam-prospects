@@ -16,6 +16,8 @@ html:has([data-site="archway"] .tbs-drink) {
   --cream: #f7f2e2;
   --tan: #cbbf9e;
   --raspberry: #a3173a;
+  /* The same, on mango. */
+  --raspberry-deep: #981434;
   --mango: #f6bc45;
   --tea: #d07a24;
   --matcha: #a9b55c;
@@ -349,10 +351,10 @@ html:has([data-site="archway"] .tbs-drink) {
   }
   /* On a phone the whole menu is on the first screen: the cup, its straw and the machine under it are 1.385 times as tall as the cup is wide. The narrowest still gives every layer 44px. */
   .tbs-drink {
-    --cup: clamp(264px, (var(--screen-h) - 28.8vw - 167px) / 1.385, min(100%, 400px));
+    --cup: clamp(264px, (var(--screen-h) - 28.8vw - 177px) / 1.385, min(100%, 400px));
     position: relative;
     width: var(--cup);
-    margin: calc(var(--cup) * 0.096) auto 0;
+    margin: calc(var(--cup) * 0.096 + 10px) auto 0;
   }
   .tbs-band {
     position: relative;
@@ -423,6 +425,8 @@ html:has([data-site="archway"] .tbs-drink) {
     top: 100%;
     right: 0;
     left: 0;
+    /* As wide as the page's own text, not the cup. */
+    margin-inline: calc((var(--cup) + 2 * var(--side) - 100vw) / 2);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -563,7 +567,7 @@ html:has([data-site="archway"] .tbs-drink) {
     }
     textarea {
       display: block;
-      max-height: 34vh;
+      max-height: calc(var(--screen-h) * 0.34);
       line-height: 1.4;
       resize: none;
       flex: 1 1 140px;
@@ -679,7 +683,7 @@ html:has([data-site="archway"] .tbs-drink) {
     scroll-padding-inline: var(--side);
     opacity: 0;
     visibility: hidden;
-    transition: opacity 120ms ease, visibility 0s 120ms;
+    transition: opacity 80ms ease, visibility 0s 80ms;
     &::-webkit-scrollbar {
       display: none;
     }
@@ -720,6 +724,9 @@ html:has([data-site="archway"] .tbs-drink) {
   .tbs-rack[data-on][data-moved] .tbs-bottle {
     animation: tbs-stand 440ms var(--swift) both;
     animation-delay: calc(var(--i) * 32ms);
+  }
+  .tbs-rack[data-on][data-moved] .tbs-flavor {
+    animation: tbs-show 200ms ease 90ms both;
   }
   .tbs-bottle {
     position: relative;
@@ -795,9 +802,10 @@ html:has([data-site="archway"] .tbs-drink) {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0 20px;
+    gap: 0 12px;
     margin-top: 14px;
     padding-inline: var(--side);
+    font-size: clamp(0.875rem, 3.9vw, 1em);
     p {
       font-weight: 600;
     }
@@ -894,7 +902,7 @@ html:has([data-site="archway"] .tbs-drink) {
     }
     strong {
       font-weight: 800;
-      color: var(--raspberry);
+      color: var(--raspberry-deep);
     }
     .tbs-button {
       margin-right: 20px;
@@ -1041,7 +1049,7 @@ html:has([data-site="archway"] .tbs-drink) {
     position: relative;
     textarea {
       display: block;
-      max-height: 34vh;
+      max-height: calc(var(--screen-h) * 0.34);
       line-height: 1.4;
       resize: none;
       width: 100%;
@@ -1690,7 +1698,7 @@ html:has([data-site="archway"] .tbs-drink) {
     margin-top: 20px;
     font: 800 clamp(2.2rem, 1.1rem + 5vw, 5.5rem) / 1.1 var(--d-font-display);
     letter-spacing: -0.05em;
-    color: var(--raspberry);
+    color: var(--raspberry-deep);
     text-decoration: none;
     white-space: nowrap;
   }
@@ -2097,6 +2105,7 @@ html:has([data-site="archway"] .tbs-drink) {
       left: calc(100% + var(--between));
       right: auto;
       width: var(--panel);
+      margin-inline: 0;
     }
     .tbs-detail[data-open] {
       position: absolute;
@@ -2355,8 +2364,9 @@ html:has([data-site="archway"] .tbs-drink) {
         width: var(--slot);
       }
       .tbs-flavor {
-        padding-inline: 0;
+        padding-inline: 2px;
         font-size: 0.875rem;
+        letter-spacing: -0.025em;
       }
       /* Fewer of them stand further apart. */
       &:not(:has(li:nth-child(7))) li {
@@ -2542,6 +2552,11 @@ html:has([data-site="archway"] .tbs-drink) {
   from {
     opacity: 0;
     transform: translateY(-18px);
+  }
+}
+@keyframes tbs-show {
+  from {
+    opacity: 0;
   }
 }
 @keyframes tbs-stand {
