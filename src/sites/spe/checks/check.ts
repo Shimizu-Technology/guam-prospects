@@ -6,6 +6,7 @@ import type { Route } from "../message";
 import { CANT_TELL, NOT_SURE, EITHER, LEFT_OFF, ANY_NO, HOW_ONLY, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, ON_TAP, OPENINGS, OPENINGS_ENGLISH, ORDERS, ORDERS_ENGLISH, SAME, SEARCHES } from "./cases";
 import { NOT_PLAIN, NOT_PLAIN_ENGLISH, NOT_PLAIN_WHOLE, PLAIN, PLAIN_ENGLISH, PLAIN_WHOLE, TOLD } from "./plain";
 import { japanese } from "./japanese";
+import { lists } from "./lists";
 import { names } from "./names";
 import { turned } from "./turned";
 import { afterTheName, clearNo, pairs, polite } from "./pairs";
@@ -210,6 +211,7 @@ const SWAP = ["actually I want the {b} instead", "not this one", "I changed my m
 const NO_SWAP = ["change it to 5 cases", "やっぱり5ケースにします", "do these come in 5 kg bags?", "for our {b} bowls", "and 2 cs {b}", "also {b} please", "{b} too", "no rush on the {b}", "2 cases a week", "{j}もお願いします", "週に2ケースです", "{j}と一緒に送ってください"];
 names(check);
 turned(check);
+lists(check);
 // "Udon, no soba, tofu and miso": asked once, and either answer settles it.
 for (const [typed, items, unasked, yes] of EITHER) {
   check("either way", `${typed}: asks`, search(typed).either ?? "", items);

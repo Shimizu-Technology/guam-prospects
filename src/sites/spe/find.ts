@@ -1509,6 +1509,39 @@ function contents(typed: string): boolean {
 const TICKED = /(?:^|[/,;、\n|])\s*[^/,;、\n|]*?[^/,;、\n|\s:=-][\s:=-]+(?:n|no)\s*(?=$|[/,;、\n|.])/i;
 const TICK = /[\s:=-]+(?:y|yes)\s*(?=$|[/,;、\n|.])/gi;
 
+/** Where a no may stop: at the end, or before when, why and where. Before any other word it is a no to that: "I don't need pizza". */
+const ENDS = "(?=\\s*(?:$|[.,;:!()\\n–—-]|(?:any ?more|any(?=\\s*(?:$|[.,;!]|of them|right|now|this|at))|(?:it|them|these|those)(?=\\s*(?:$|[.,;!\\n]|(?:any|now|right|this|today|at|for|please|thanks?)\\b))|this (?:time|week|month|year|round|order|season)|now|right now|today|tonight|at|for|until|till|yet|either|really|please|pls|thanks?|thank|after|in|on|here|from|because|cause|coz|since|as|so|but|again|ever|all|much|well|good|lately|though|tbh|sorry|anyway|next|either)\\b))";
+const NOT_VERB = "(?:do(?:es)?|did|will|would|can|could|have|has|are|is|was|were|am)(?: not|n['’]?t)|won['’]?t|cannot|can['’]?t|never|no longer|not|ain['’]?t";
+/** A no with nothing after it that it could be about. */
+const LAST_NO = new RegExp(
+  `\\b(?:(?:${NOT_VERB})\\s+(?:(?:really|even|gonna|going to|actually|gotta|be|been|get|getting)\\s+)*(?:need(?:ed)?|want(?:ed)?|requir(?:e|ed)|necessary|sell(?:ing)?|sold|mov(?:e|ed|ing)|us(?:e|ed|ing)|order(?:ed|ing)?|buy(?:ing)?|carry(?:ing)?|serv(?:e|ed|ing)|eat(?:ing)?|take|taking|lik(?:e|ed)|interested|popular|wanted|work(?:ing|ed)?|send|do(?:ing)?)|not(?=\\s+(?:any ?more|this (?:time|week|month|year|round|order)|today|now|right now|for (?:me|us|now|this)|yet)\\b)|no(?: (?:thanks?|thank you|thx|good|go|way|need|more|longer))?|nope|nah|(?:nobody|no one|none of (?:us|them|our \\w+))(?: \\w+){0,2}|(?:can|could|will|should|must|has to|have to|gotta) (?:wait|go)|(?:do|live|manage|get by) without(?: (?:it|them|these|those))?|skip(?:ped|ping)?(?: (?:it|them|these|those|both|all))?|cancel(?:l?ed)?(?: (?:it|them|these|those|both|all))?|remov(?:e|ed)(?: (?:it|them|these|those|both|all))?|drop(?:ped)?(?: (?:it|them|these|those|both|all))?|delet(?:e|ed)|scratch(?:ed)?|left out|leave (?:(?:it|them|these|those|both) )?out|off (?:the |my |our )?(?:menu|list|order|cart)|(?:on|put on) hold|hold off(?: on (?:it|them|these|those|both))?|(?:(?:get|got|buy|bought|order|ordered) (?:(?:it|them|these|those|both) )?)?elsewhere|(?:(?:get|got|buy|bought|order|ordered) (?:(?:it|them|these|those|both) )?)?from (?:someone|somebody|somewhere|another \\w+|other \\w+|a different \\w+)(?: else)?|covered|taken care of|bomb(?:ed)?|flop(?:ped)?|tank(?:ed)?|unwanted|unneeded|overstocked|(?<!not )too (?:expensive|much|many|pricey|pricy|slow)|(?:went|gone|going|go) (?:bad|off|stale|to waste)|(?:have|got|has|['’]ve|still have) (?:enough|plenty|lots|too (?:much|many)|a lot|loads|tons)(?: of (?:it|them|those|these|both))?|already (?:have|got|bought|ordered|stocked)(?: (?:it|them|those|these|both))?|(?:are|is|were|was) (?:all |both )?(?:done|out|over|finished|sorted|no)|next time|maybe later|another time|hat(?:e|ed|es)|disliked?|stopped (?:selling|using|serving|buying|ordering|carrying))${ENDS}`,
+  "i",
+);
+/** "Are good" may be a yes. It is a no when the reading below has already taken one of them off. */
+const FINE = /\b(?:are|is|were|was) (?:all |both )?(?:fine|good|ok|okay)(?=\s*(?:$|[.,;!\n]|(?:for|now|this|today|please|thanks?|thank)\b))/i;
+/** Asking for something, once the no is out of it. */
+const ASKS_FOR = /\d|\?|\b(?:need|want|send|order|bring|get|ship|give|add|deliver|restock|refill|swap|replace|instead|keep|looking|like|have|buy|two|three|cases?|box(?:es)?|bags?|more)\b/i;
+/**
+ * "Cabbage and brown rice I don't need": a plain list, and one no at the end of the message. It is about all of the list, so a person reads it.
+ * Not with an amount, anything asked for, or another thing named after the list: "udon and tofu, I don't need rice".
+ */
+function listTurnedDown(typed: string, shown: readonly GoodsId[]): boolean {
+  const text = typed.normalize("NFKC").toLowerCase();
+  const no = LAST_NO.test(text) ? LAST_NO : goodsIn(text).some((word) => !linesOf(word).some((id) => shown.includes(id))) ? FINE : undefined;
+  if (!no) return false;
+  const pieces = cover(mend(tokenize(text)));
+  let [end, count] = [0, 0];
+  for (const { kind, tokens } of pieces) {
+    if (kind !== "product" && kind !== "attr" && kind !== "alcohol") continue;
+    const between = text.slice(end, tokens[0]!.from);
+    if (!(count ? JOINS : /^\W*(?:(?:hi|hello|hey|hafa adai|ok|okay|so|sorry|actually|please|pls|thanks|the|our|my|all|both|these|those|also|and|for now)\b\W*)*$/).test(between)) return false;
+    end = tokens.at(-1)!.to;
+    if (kind !== "attr") count += 1;
+  }
+  const said = text.slice(end);
+  return count > 1 && no.test(said) && !RUN_OUT.test(said) && !ASKS_FOR.test(said.replace(new RegExp(no.source, "gi"), " "));
+}
+
 /** What they said when the page asked whether the things after a no are wanted: "tofu and miso", yes or no. */
 let answerGiven: boolean | undefined;
 export function search(query: string, wanted?: boolean): Result {
@@ -1517,6 +1550,7 @@ export function search(query: string, wanted?: boolean): Result {
   if (read.browse || !query.trim()) return read;
   const about = !read.found.length && (LESS.test(query) || CONTENTS.test(query) || ((read.diet || read.no || read.left) && contents(query)) || asWanted(query).without.some(({ thing }) => IN_FOOD.test(thing)));
   const shown = (read.found.length ? read.found : (read.held ?? [])).map(({ line: { id } }) => id);
+  if (shown.length && listTurnedDown(query, shown)) return { found: [], other: { topic: "general", text: query.trim() }, left: true, no: true };
   const short = shown.length > 0 && Boolean(read.no || read.off || read.rest || refuses(query) || goodsIn(query).some((word) => !linesOf(word).some((id) => shown.includes(id))));
   return about || short ? { ...read, ...(about && { about }), ...(short && { short }) } : read;
 }
