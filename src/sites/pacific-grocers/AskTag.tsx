@@ -4,6 +4,7 @@ import { follow, messageFor, withoutItem, withoutOurs, type AskDraft } from "./a
 import { BRANCHES, CONTACT, telHref, type BranchInfo } from "./data";
 import { useSettled } from "./useSettled";
 import { officeFor } from "./places";
+import { hasPhoto, Thumb } from "./Pack";
 import { useReading } from "./reading";
 import { kept as unbroken } from "./Tag";
 
@@ -223,7 +224,19 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const rows = ask.about.map(([label, value]) => (
     <div key={label} data-remove={label === picked?.[0] || undefined} data-asking={(unsure && label === picked?.[0]) || undefined}>
       {/* In the label's place, so nothing below moves while they write. */}
-      <dt>{unsure && label === picked?.[0] ? "Still asking about this?" : label}</dt>
+      <dt>
+        {/* The one they picked, seen. A closest one keeps its label instead, so it isn't taken for theirs. */}
+        {!unsure && label === "Item" && opened.item && hasPhoto(opened.item) ? (
+          <>
+            <span className="pg-sr">{label}</span>
+            <Thumb id={opened.item} />
+          </>
+        ) : unsure && label === picked?.[0] ? (
+          "Still asking about this?"
+        ) : (
+          label
+        )}
+      </dt>
       <dd>{unbroken(value)}</dd>
       {label === picked?.[0] && (
         <dd>
