@@ -2,7 +2,7 @@ import type { ComponentType } from "react";
 import type { Good } from "../data";
 import { Butter, Cheese, Eggs, Milk, Produce } from "./Chilled";
 import { Candy, CannedGoods, Cereal, EnergyDrinks, Pasta } from "./Dry";
-import { Bacon, BeefLoin, BeefRib, BeefRibeye, BeefTopRound, Chicken, Cod, CrabLegs, Lobster, Pastries, Shrimp, Waffles } from "./Frozen";
+import { Bacon, BeefLoin, BeefRib, BeefRibeye, BeefTopRound, Chicken, Cod, CrabLegs, LobsterTails, Pastries, Shrimp, Waffles } from "./Frozen";
 import { PaperGoods } from "./Paper";
 
 const ART: Record<string, ComponentType> = {
@@ -15,7 +15,7 @@ const ART: Record<string, ComponentType> = {
   shrimp: Shrimp,
   pastries: Pastries,
   waffles: Waffles,
-  lobster: Lobster,
+  lobster: LobsterTails,
   "crab-legs": CrabLegs,
   cod: Cod,
   milk: Milk,

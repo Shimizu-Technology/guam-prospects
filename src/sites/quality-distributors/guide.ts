@@ -570,7 +570,7 @@ export const NOT_THE_SAME = new Set("non free vegan vegetarian meatless plant ba
 /** Cuts and shapes at the end: "halibut fillet" is still halibut. */
 export const SHAPES = new Set("fillet filet steak piece strip stick square slice cube portion chunk nugget meat loin dip".split(" "));
 /** How it's cut, kept or raised. The orders say something else, or nothing, so the food is close and no more. */
-export const ASIDE = new Set("bone bonein boneless skin skinless on off fresh raw cooked dried smoked sliced diced shredded chopped whole breaded unbreaded peeled deveined marinated seasoned frozen chilled fully pre precooked local salted grade a deli tail head shell butterfly butterflied".split(" "));
+export const ASIDE = new Set("bone bonein boneless skin skinless on off fresh raw cooked dried smoked sliced diced shredded chopped whole breaded unbreaded peeled deveined marinated seasoned frozen chilled fully partially partly pre precooked parcooked local salted grade a deli tail head shell butterfly butterflied".split(" "));
 /** On an order line, but too plain a word to mean it by itself. */
 export const TOO_PLAIN = new Set("bone full low off light dark whole fat cap".split(" "));
 /** Packs named at the end: "ketchup packets" is ketchup. */

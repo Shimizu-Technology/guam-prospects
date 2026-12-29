@@ -301,6 +301,23 @@ html:not([data-qd]) body::after {
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     cursor: grab;
+    /* The sea carries on past the bow and the stern when the ship is pulled beyond its end */
+    background: linear-gradient(var(--ink), var(--ink)) 0 calc(var(--u) * 518) / 100% 100% no-repeat #fff;
+  }
+  /* A finger's push ends at one of the marks laid along the ship, in the same movement */
+  @media (pointer: coarse) {
+    .qd-view:not([data-dragging], [data-free]) {
+      scroll-snap-type: x mandatory;
+    }
+  }
+  .qd-stops i {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    scroll-snap-align: start;
+    pointer-events: none;
   }
   .qd-view::-webkit-scrollbar {
     display: none;
@@ -314,6 +331,34 @@ html:not([data-qd]) body::after {
     width: calc(var(--u) * 4670);
     height: calc(var(--u) * 588);
     overflow: clip;
+    will-change: transform;
+  }
+  .qd-plates,
+  .qd-food {
+    display: block;
+    pointer-events: none;
+  }
+  .qd-plates canvas,
+  .qd-food canvas {
+    position: absolute;
+    max-width: none;
+    will-change: transform;
+  }
+  .qd-hull[data-drawn] :is(.qd-plates, .qd-food) > svg {
+    display: none;
+  }
+  .qd-water {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .qd-water canvas {
+    display: block;
+    height: calc(var(--u) * 40);
+    max-width: none;
+    will-change: transform;
   }
   .qd-ship-art {
     display: block;
@@ -350,35 +395,40 @@ html:not([data-qd]) body::after {
     overflow: visible;
     pointer-events: none;
   }
-  .qd-good .qd-art {
+  .qd-food {
+    position: relative;
+    width: 100%;
     height: calc(var(--u) * var(--h));
     transition: transform 220ms var(--ease-out);
   }
-  .qd-good span {
+  .qd-food .qd-art {
+    height: 100%;
+  }
+  .qd-good .qd-called {
     padding: 1px clamp(3px, calc(var(--u) * 13 - 4px), 7px);
     font-size: clamp(12.5px, calc(4px + var(--u) * 15.4), 20px);
     font-weight: 700;
     line-height: 1.3;
     white-space: nowrap;
   }
-  .qd-good[data-id="paper-products"] span {
+  .qd-good[data-id="paper-products"] .qd-called {
     align-self: flex-end;
   }
   /* In the first picture, a name the far edge would cut waits until the ship moves */
-  .qd-good > span {
+  .qd-good > .qd-called {
     transition: opacity 160ms;
   }
-  .qd-view[data-bow] .qd-good[data-over]:not([aria-current]) > span {
+  .qd-view[data-bow] .qd-good[data-over]:not([aria-current]) > .qd-called {
     opacity: 0;
   }
-  .qd-good[data-on="dark"] span {
+  .qd-good[data-on="dark"] .qd-called {
     color: #fff;
   }
-  .qd-good[aria-current] span {
+  .qd-good[aria-current] .qd-called {
     background: var(--red);
     color: #fff;
   }
-  .qd-good[aria-current] .qd-art {
+  .qd-good[aria-current] .qd-food {
     transform: translateY(calc(var(--u) * -7)) scale(1.05);
   }
   /* A stores tag, hung from the corner of whatever was asked about */
@@ -434,6 +484,31 @@ html:not([data-qd]) body::after {
     opacity: 1;
     box-shadow: inset 0 -5px var(--red);
   }
+  /* On the ship the bar slides from word to word as the holds go by */
+  .qd-open .qd-tabs {
+    position: relative;
+  }
+  .qd-open .qd-tabs button {
+    box-shadow: none;
+    transition: opacity 160ms;
+  }
+  .qd-open .qd-tabs [data-here] {
+    opacity: 1;
+  }
+  .qd-open .qd-tabs button:not([data-here]) {
+    opacity: 0.72;
+  }
+  .qd-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100px;
+    height: 5px;
+    background: var(--red);
+    transform-origin: 0 0;
+    pointer-events: none;
+    will-change: transform;
+  }
   .qd-sea :focus-visible {
     outline-color: #fff;
   }
@@ -449,6 +524,10 @@ html:not([data-qd]) body::after {
     order: 1;
     font-size: 0.875rem;
     line-height: 1.4;
+  }
+  /* As tall as its longest line in every hold, so the page below stays where it is */
+  .qd-sea .qd-from-line {
+    min-height: 2.8em;
   }
   .qd-from-line .qd-long {
     display: none;
@@ -470,15 +549,10 @@ html:not([data-qd]) body::after {
     overflow: hidden;
   }
   .qd-isles .qd-wrap {
-    padding-block: 52px 56px;
+    padding-block: 48px 36px;
   }
-  .qd-isles p {
-    max-width: 34rem;
-    margin-top: 14px;
-  }
-  .qd-isles .qd-btn {
-    margin-top: 22px;
-    text-decoration: none;
+  .qd-isles .qd-h2 {
+    max-width: 15em;
   }
   .qd-chart {
     display: block;
@@ -503,40 +577,69 @@ html:not([data-qd]) body::after {
     font-size: 22px;
   }
 
-  /* Draft marks */
-  .qd-marks-dry,
-  .qd-marks-wet {
-    position: relative;
-  }
-  .qd-marks-dry {
+  /* Today: two dates on a ruled sheet */
+  .qd-listed {
     background: #fff;
-    padding-block: 60px 34px;
-    border-bottom: 12px solid var(--ink);
   }
-  .qd-marks-dry p {
-    max-width: 36rem;
-    margin-top: 16px;
+  .qd-listed .qd-wrap {
+    padding-block: 48px 52px;
   }
-  .qd-marks-wet {
+  .qd-listed dl {
+    margin: 18px 0 0;
+    border-top: 3px solid var(--ink);
+  }
+  .qd-listed dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 16px;
+    padding-block: 13px;
+    border-bottom: 1.5px solid var(--k-line);
+  }
+  .qd-listed dt {
+    font-weight: 700;
+  }
+  .qd-listed dd {
+    margin: 0;
+  }
+  .qd-listed p {
+    margin-top: 14px;
+    color: var(--slate);
+    font-size: 0.9375rem;
+  }
+
+  /* Draft marks, on the red below the waterline */
+  .qd-marks {
+    position: relative;
     background: var(--red);
     color: #fff;
-    padding-block: 34px 116px;
+    border-top: 12px solid var(--ink);
   }
-  .qd-marks ol {
-    margin-block: 0;
-    padding-block: 0;
-    list-style: none;
-    display: grid;
-    gap: 38px;
+  .qd-marks .qd-wrap {
     position: relative;
+    z-index: 1;
+    padding-block: 44px 76px;
+  }
+  .qd-marks .qd-h2 {
+    max-width: 11em;
+  }
+  .qd-marks p {
+    max-width: 19rem;
+    margin-top: 12px;
   }
   .qd-marks ol {
-    padding-left: calc(var(--gut) + 38px);
+    position: relative;
+    display: grid;
+    gap: 30px;
+    margin: 34px 0 0;
+    padding: 0 0 0 38px;
+    list-style: none;
   }
   .qd-marks ol::before {
     content: "";
     position: absolute;
-    inset: 0 auto 0 var(--gut);
+    inset: 0 auto 0 0;
     width: 22px;
     background:
       repeating-linear-gradient(#fff 0 3px, transparent 3px 48px) 0 0 / 100% 100%,
@@ -545,33 +648,32 @@ html:not([data-qd]) body::after {
   }
   .qd-marks li {
     display: grid;
-    gap: 6px;
+    gap: 8px;
   }
   .qd-marks li b {
     font: 900 clamp(3.6rem, 2.4rem + 5vw, 6.6rem) / 0.84 var(--d-font-display);
     font-variant-numeric: lining-nums tabular-nums;
     letter-spacing: 0.01em;
   }
-  .qd-marks li p {
-    max-width: 32rem;
-    margin-top: 4px;
+  .qd-marks .qd-h3 {
+    max-width: 13em;
   }
 
   /* 21 tins */
   .qd-tins {
-    padding-top: 60px;
+    padding-top: 48px;
     background: #fff;
     border-bottom: 14px solid var(--red);
   }
   .qd-tins p {
     max-width: 38rem;
-    margin-top: 16px;
+    margin-top: 12px;
   }
   .qd-tin-row {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 10px 0;
-    margin-top: 30px;
+    margin-top: 26px;
   }
   .qd-tin-row svg {
     display: block;
@@ -596,18 +698,18 @@ html:not([data-qd]) body::after {
     width: 100%;
     height: 100%;
   }
-  .qd-pitch circle {
+  .qd-pitch :is(circle, .qd-halfway) {
     display: none;
   }
   .qd-club .qd-wrap {
     position: relative;
     display: grid;
-    gap: 32px;
-    padding-block: 60px;
+    gap: 26px;
+    padding-block: 48px;
   }
   .qd-club p {
     max-width: 30rem;
-    margin-top: 16px;
+    margin-top: 12px;
   }
   .qd-kit {
     display: grid;
@@ -801,7 +903,7 @@ html:not([data-qd]) body::after {
 
   .qd-hold:is([data-hold="frozen"], [data-hold="paper"]) :focus-visible,
   .qd-club :focus-visible,
-  .qd-marks-wet :focus-visible {
+  .qd-marks :focus-visible {
     outline-color: #fff;
   }
   .qd-from {
@@ -820,6 +922,9 @@ html:not([data-qd]) body::after {
   }
   .qd-foods > .qd-names:first-child {
     margin-top: 0;
+  }
+  .qd-names + .qd-shelves {
+    margin-top: 26px;
   }
   .qd-names ul {
     display: grid;
@@ -1007,7 +1112,7 @@ html:not([data-qd]) body::after {
   .qd-contact .qd-wrap {
     display: grid;
     gap: 28px;
-    padding-block: 10px 36px;
+    padding-block: 10px 60px;
   }
   .qd-contact .qd-wrap > div {
     display: grid;
@@ -1058,9 +1163,8 @@ html:not([data-qd]) body::after {
   .qd-lost p {
     margin-top: 16px;
   }
-  .qd-lost a {
-    display: inline-block;
-    padding-block: 10px;
+  .qd-lost p {
+    line-height: 2;
   }
 
   /* Footer */
@@ -1142,10 +1246,10 @@ html:not([data-qd]) body::after {
     .qd-btn:hover {
       background: #a5182a;
     }
-    .qd-good:hover .qd-art {
+    .qd-good:hover .qd-food {
       transform: translateY(calc(var(--u) * -5));
     }
-    .qd-good:hover span,
+    .qd-good:hover .qd-called,
     .qd-shelves button:hover span,
     .qd-rows button:hover,
     .qd-names button:hover {
@@ -1166,7 +1270,7 @@ html:not([data-qd]) body::after {
       font-size: 1.5rem;
       text-wrap: wrap;
     }
-    .qd-good span {
+    .qd-good .qd-called {
       padding-block: 0;
       font-size: 12px;
       line-height: 1.2;
@@ -1225,14 +1329,14 @@ html:not([data-qd]) body::after {
     .qd-do {
       min-height: 2.8em;
     }
-    .qd-good span {
+    .qd-good .qd-called {
       padding-block: 0;
       line-height: 1.2;
     }
     .qd-ledge {
       transform: scaleY(1.42);
     }
-    .qd-good[data-deck] > span {
+    .qd-good[data-deck] > .qd-called {
       margin-top: -1px;
     }
     .qd-says {
@@ -1298,6 +1402,9 @@ html:not([data-qd]) body::after {
     .qd-from-line {
       grid-column: 1 / -1;
     }
+    .qd-sea .qd-from-line {
+      min-height: 0;
+    }
     /* "Show 53 more" is on the same screen here. */
     .qd-count {
       display: none;
@@ -1311,10 +1418,7 @@ html:not([data-qd]) body::after {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
       gap: clamp(32px, 6vw, 104px);
       align-items: center;
-      padding-block: 72px 64px;
-    }
-    .qd-isles p {
-      max-width: 30rem;
+      padding-block: 64px 56px;
     }
     .qd-isles .qd-chart {
       width: 100%;
@@ -1328,31 +1432,51 @@ html:not([data-qd]) body::after {
       font-size: 28px;
     }
 
-    .qd-marks li {
-      grid-template-columns: clamp(200px, 24vw, 330px) minmax(0, 1fr);
-      gap: 32px;
-      align-items: center;
+    /* The heading keeps the left, the dates the right */
+    .qd-listed .qd-wrap {
+      display: grid;
+      grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1.4fr);
+      gap: 0 clamp(32px, 6vw, 96px);
+      padding-block: 64px;
     }
-    .qd-tins,
-    .qd-marks-dry {
-      padding-top: 84px;
+    .qd-listed dl {
+      margin: 0;
+      grid-area: 1 / 2 / 3 / 3;
     }
-    .qd-marks-wet {
-      padding-block: 56px 100px;
+    .qd-listed dl > div {
+      padding-block: 18px;
+      font-size: 1.15em;
+    }
+    .qd-tins {
+      padding-top: 72px;
+    }
+    .qd-marks .qd-wrap {
+      padding-block: 68px 84px;
+    }
+    .qd-marks p {
+      max-width: 27rem;
     }
     .qd-stem[data-phone] {
-      width: 36%;
+      width: 30%;
     }
     .qd-marks ol {
-      gap: 64px;
-      padding-left: calc(var(--gut) + 62px);
+      grid-template-columns: auto auto;
+      justify-content: start;
+      gap: 40px clamp(48px, 6vw, 96px);
+      margin-top: 44px;
+      padding-left: 62px;
     }
     .qd-marks ol::before {
       width: 34px;
       background-size: 100% 100%, 17px 100%;
     }
-    .qd-marks li p {
-      max-width: 27rem;
+    /* Two lines each, well clear of the hull's edge */
+    .qd-marks .qd-h3 {
+      max-width: 10.5em;
+    }
+    .qd-marks li {
+      gap: 14px;
+      align-content: start;
     }
     /* The words beside three full shelves */
     .qd-tins .qd-wrap {
@@ -1368,7 +1492,7 @@ html:not([data-qd]) body::after {
     .qd-tin-row svg:nth-child(-n + 14) {
       border-bottom-width: 5px;
     }
-    .qd-pitch circle {
+    .qd-pitch :is(circle, .qd-halfway) {
       display: inline;
     }
     .qd-club .qd-wrap {
@@ -1451,6 +1575,10 @@ html:not([data-qd]) body::after {
     .qd-ship-art {
       height: calc(var(--u) * 588);
     }
+    /* The keel is under already */
+    .qd-water {
+      display: none;
+    }
     /* One row under the ship: an arrow at each end, the words, and Ask */
     .qd-along {
       bottom: -51px;
@@ -1501,14 +1629,14 @@ html:not([data-qd]) body::after {
       min-height: 44px;
       font-size: clamp(1rem, 2.1vw, 1.2rem);
     }
-    .qd-good span {
+    .qd-good .qd-called {
       padding-block: 0;
       line-height: 1.2;
     }
     .qd-ledge {
       transform: scaleY(1.42);
     }
-    .qd-good[data-deck] > span {
+    .qd-good[data-deck] > .qd-called {
       margin-top: -1px;
     }
     .qd-open .qd-tabs :focus-visible {
@@ -1519,11 +1647,11 @@ html:not([data-qd]) body::after {
 /* The shortest phones, on their side: the names stay clear of the deck and the lobster */
 @screen-layout (min-width: 640px) and (max-width: 999px) and (max-height: 380px) {
   [data-site="quality-distributors"] {
-    .qd-good span {
+    .qd-good .qd-called {
       font-size: 0.75rem;
       letter-spacing: -0.02em;
     }
-    .qd-good[data-deck] > span {
+    .qd-good[data-deck] > .qd-called {
       margin-top: -2px;
     }
   }
@@ -1577,20 +1705,12 @@ html:not([data-qd]) body::after {
       grid-area: auto;
     }
     /* Shell plating, showing only clear of the words */
-    .qd-marks-wet::before,
-    .qd-marks-dry::before {
+    .qd-marks::before {
       content: "";
       position: absolute;
       inset: 0;
       mask: linear-gradient(90deg, transparent 67%, #000 78%);
       background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='150'%3E%3Cpath d='M0 1H300M60 0V75M210 75V150M0 76H300' stroke='%23861124' stroke-width='2'/%3E%3Cpath d='M8 9H300M8 84H300M68 14V72M218 89V147' stroke='%23861124' stroke-width='3.4' stroke-linecap='round' stroke-dasharray='.1 15'/%3E%3C/svg%3E");
-    }
-    .qd-marks-dry::before {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='150'%3E%3Cpath d='M0 1H300M60 0V75M210 75V150M0 76H300' stroke='%230a2342' stroke-opacity='.4' stroke-width='1.4'/%3E%3Cpath d='M8 9H300M8 84H300M68 14V72M218 89V147' stroke='%230a2342' stroke-opacity='.45' stroke-width='3' stroke-linecap='round' stroke-dasharray='.1 15'/%3E%3C/svg%3E");
-    }
-    .qd-marks .qd-wrap {
-      position: relative;
-      z-index: 1;
     }
     .qd-tools .qd-wrap {
       display: grid;
@@ -1619,12 +1739,20 @@ html:not([data-qd]) body::after {
     .qd-stem[data-phone] {
       display: none;
     }
-    .qd-marks-dry .qd-stem path:first-child {
-      fill: var(--sea);
+  }
+}
+/* The water in front of the keel is nearer than the ship, so it goes by a little faster. The browser does it; without this it keeps the ship's pace. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-site="quality-distributors"] .qd-water canvas {
+      animation: qd-water linear both;
+      animation-timeline: scroll(nearest inline);
     }
-    .qd-marks-dry .qd-stem path:last-child {
-      stroke: var(--ink);
-    }
+  }
+}
+@keyframes qd-water {
+  to {
+    transform: translate3d(var(--run, 0), 0, 0);
   }
 }
 @media (prefers-reduced-motion: reduce) {
