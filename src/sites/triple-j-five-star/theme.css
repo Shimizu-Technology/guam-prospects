@@ -551,7 +551,7 @@
     /* The words may pass over the line, but never take the star from a finger. */
     pointer-events: none;
   }
-  .fs-text button {
+  .fs-text :is(a, button) {
     pointer-events: auto;
   }
   /* Both wordings share one cell, so the text block never changes height. */
@@ -656,10 +656,6 @@
     font-size: clamp(2.125rem, 11.2vw, 3.25rem);
     line-height: 0.92;
   }
-  .fs-show h2 {
-    font-size: 2.25rem;
-    line-height: 0.96;
-  }
   /* The cut's name takes the headline's place, larger. */
   .fs-opening h2 {
     font-size: clamp(3.5rem, 20.5vw, 5.5rem);
@@ -679,141 +675,141 @@
     text-decoration: underline 2px var(--gold);
     text-underline-offset: 4px;
   }
-  .fs-dish:has(> .fs-drawn, > .fs-spread) {
-    background: var(--cream);
+  /* The video beside a dish keeps its own line, with room for a thumb. */
+  .fs-opening .fs-dish-name {
+    font-size: clamp(2.125rem, 11.2vw, 3.25rem);
+    line-height: 0.92;
   }
-
-  .fs-jump {
-    display: flex;
-    align-items: center;
-    min-height: 52px;
-    padding-inline: var(--pad);
-    background: var(--deep);
-    color: var(--cream);
-    font-weight: 600;
-    text-decoration: underline 2px var(--gold);
-    text-underline-offset: 5px;
-  }
-  /* It runs edge to edge, so its ring goes inside. */
-  .fs-jump:focus-visible {
-    outline-offset: -5px;
-  }
-  .fs-names h2 {
-    scroll-margin-top: 28px;
-  }
-
-  /* -------------------------------------------------- dish and cut, in pairs
-     Both sides are frames from the same series. None is ever shown wider or taller than it is. */
-  .fs-show .fs-stage {
-    max-width: 545px;
-    height: var(--tall);
-  }
-  .fs-show .fs-dish .fs-photo {
-    object-position: var(--dish);
-  }
-  .fs-show .fs-under .fs-photo {
-    object-position: var(--raw, 50% 50%);
-  }
-  .fs-show-text {
-    display: grid;
-    gap: 16px;
-    padding: 24px var(--pad) 40px;
-  }
-  .fs-show .fs-face {
-    align-self: start;
-  }
-  /* On its own line under all three, so the buttons below stay level. */
-  .fs-show .fs-face a {
+  .fs-dish-text a {
     display: block;
     width: fit-content;
     padding-block: 11px;
-    margin-block: -6px -11px;
+    margin-block: -4px -11px;
     color: inherit;
     text-decoration: underline 2px var(--gold);
     text-underline-offset: 4px;
   }
-  .fs-tomahawk {
-    --ring: var(--royal);
-    border-top: 7px solid var(--gold);
+
+  /* One cut over another. The old picture stays until the new one can be drawn. */
+  .fs-dish,
+  .fs-under {
+    isolation: isolate;
+  }
+  .fs-layer {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+  .fs-layer[data-before] {
+    opacity: 1;
+  }
+  .fs-layer[data-on] {
+    z-index: 1;
+    opacity: 1;
+    transition: opacity 240ms ease;
+  }
+  .fs-dish:has(.fs-plate, .fs-spread) .fs-layer {
     background: var(--cream);
-    color: var(--navy);
   }
-  .fs-tomahawk .fs-stage {
-    --tall: min(92.3vw, 545px);
-    --dish: 0 50%;
-    --close: 0.28;
-    --a: 34deg;
-    /* Clear of the chef's face, with room to go left. */
-    --sx: (50cqw - 104px);
-    --sy: (50cqh - 84px);
+  /* In a build without the photos, our drawing of the same dish. */
+  .fs-plate {
+    position: absolute;
+    right: 4%;
+    top: 34px;
+    width: min(86%, 640px);
+    height: auto;
   }
-  .fs-two {
-    border-top: 7px solid var(--gold);
+  /* Every photo after the first is framed in its middle, with the food above the line. */
+  .fs-opening .fs-layer:not([data-cut="tenderloin"]) .fs-photo {
+    object-position: 50% 50%;
   }
-  .fs-brisket .fs-stage {
-    /* Low enough that both pieces fit beside the star. */
-    --tall: min(79vw, 400px);
-    --dish: 34% 100%;
-    --a: 42deg;
-    --sx: (50cqw - 92px);
-    --sy: (50cqh - 72px);
+
+  /* ------------------------------------------------------------------ picks
+     The four cuts, right under the picture. Each takes the same place in the same frame. */
+  .fs-picks {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
+    justify-content: space-between;
+    height: 52px;
+    padding-inline: var(--pad);
+    background: var(--deep);
   }
-  /* At rest the end of the cut shows behind the star. Then it moves to the middle. */
-  .fs-brisket .fs-under .fs-drawn {
-    transform: translate(calc((1 - var(--shown)) * 5cqw), calc((1 - var(--shown)) * 28cqh)) scale(calc(1.22 - 0.22 * var(--shown)));
+  .fs-picks button {
+    position: relative;
+    min-width: 44px;
+    color: var(--soft);
+    font: 600 1.0625rem/1 var(--d-font-sans);
+    white-space: nowrap;
+    transition: color 140ms ease;
   }
-  .fs-tomahawk .fs-under .fs-drawn {
-    transform: translate(calc((1 - var(--shown)) * 60cqw), calc((1 - var(--shown)) * 42cqh));
+  .fs-picks button::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 5px;
+    background: var(--gold);
+    transform: scaleX(0);
+    transition: transform 200ms cubic-bezier(0.2, 0.86, 0.24, 1);
   }
-  /* At rest a closer look at the raw cut fills the corner, then the whole of it comes in. */
-  .fs-tomahawk .fs-under .fs-photo {
-    transform: scale(calc(1 + var(--close) * (1 - var(--shown))));
-    transform-origin: 0 0;
+  .fs-picks button[aria-pressed="true"] {
+    color: var(--cream);
+    font-weight: 700;
   }
-  .fs-strip .fs-stage {
-    --tall: min(64vw, 400px);
-    --dish: 50% 50%;
-    --a: 66deg;
-    --sx: (72px - 50cqw);
-    --sy: (62px - 50cqh);
+  .fs-picks button[aria-pressed="true"]::after {
+    transform: none;
   }
-  .fs-strip {
-    --ring: var(--royal);
-    border-top: 7px solid var(--gold);
-    background: var(--cream);
-    color: var(--navy);
+  .fs-picks button:focus-visible {
+    outline-offset: -4px;
   }
-  .fs-strip .fs-credit {
-    left: auto;
-    right: 0;
-    padding-inline: 12px;
+  @media (hover: hover) {
+    .fs-picks button:hover {
+      color: var(--cream);
+    }
   }
+
   /* ------------------------------------------------------------------ names */
   .fs-names {
     --ring: var(--navy);
-    padding-block: 56px 48px;
+    padding-block: 48px 44px;
     background: var(--gold);
     color: var(--navy);
   }
   .fs-names h2 {
-    max-width: 22ch;
-    font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
-    line-height: 1.07;
+    max-width: 16ch;
+    font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+    line-height: 1;
   }
+  .fs-names ul {
+    margin-top: 24px;
+    border-bottom: 2px solid var(--navy);
+    font-size: clamp(1.625rem, 1.05rem + 2.6vw, 2.25rem);
+  }
+  .fs-names li {
+    border-top: 2px solid var(--navy);
+  }
+
+
   /* A name to a cell, on a thin rule, with an arrow to say it opens. The rule thickens under the one they're on.
      It belongs to the cell and not to the letters, so it never touches a name, however many lines that takes. */
-  .fs-grid li button {
+  .fs-grid li :is(a, button) {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     width: 100%;
+    color: inherit;
     font: 800 1em/1.08 var(--d-font-display);
     letter-spacing: -0.015em;
     text-align: left;
+    text-decoration: none;
   }
-  .fs-grid li button::after {
+  .fs-names li a {
+    min-height: 64px;
+    padding-block: 8px 11px;
+  }
+  .fs-grid li :is(a, button)::after {
     content: "";
     position: absolute;
     inset: auto 0 0;
@@ -823,41 +819,23 @@
     transform-origin: 0 50%;
     transition: transform 180ms cubic-bezier(0.2, 0.86, 0.24, 1);
   }
-  .fs-grid li button:focus-visible::after {
+  .fs-grid li :is(a, button):focus-visible::after {
     transform: none;
   }
   .fs-arrow {
     flex: none;
     width: clamp(20px, 0.62em, 32px);
   }
-  .fs-names ul {
-    margin: 20px 0 26px;
-    font-size: clamp(1.75rem, 1.05rem + 3.6vw, 2.25rem);
-    border-bottom: 2px solid var(--navy);
-  }
-  .fs-names li {
-    border-top: 2px solid var(--navy);
-  }
-  .fs-names li button {
-    min-height: 58px;
-    padding-block: 6px 9px;
-  }
   .fs-r {
     font-size: 0.5em;
     vertical-align: 0.62em;
     line-height: 0;
   }
-  .fs-names .fs-link {
-    margin-top: 10px;
-    font-size: 1.125rem;
-    font-weight: 700;
-    text-decoration-color: var(--navy);
-  }
   @media (hover: hover) {
-    .fs-grid li button:hover::after {
+    .fs-grid li :is(a, button):hover::after {
       transform: none;
     }
-    .fs-grid li button:hover .fs-arrow {
+    .fs-grid li :is(a, button):hover .fs-arrow {
       transform: translateX(4px);
     }
   }
@@ -974,6 +952,8 @@
     scroll-margin-top: 128px;
   }
   .fs-list h2 {
+    /* A link straight to the brands stops with their heading under the search. */
+    scroll-margin-top: 136px;
     margin-bottom: 14px;
     font-size: 1.75rem;
     line-height: 1.04;
@@ -1651,15 +1631,14 @@
   /* Small phones: the roast, the headline and the button still share the first screen. */
   @screen-layout (max-width: 699px) and (max-height: 760px) {
     .fs-opening .fs-stage {
-      /* No room for the brands link as well without cutting off a chef's head. It's the next thing down. */
-      height: calc(var(--screen-h) - 46px - var(--hd));
-      --words: 224px;
+      --words: 190px;
+    }
+    /* The button right under it says the same. */
+    .fs-lead-in {
+      display: none;
     }
     .fs-opening h1 {
       font-size: 2.125rem;
-    }
-    .fs-show h2 {
-      font-size: 2rem;
     }
   }
   @media (max-width: 699px) {
@@ -1741,10 +1720,6 @@
     .fs-cut .fs-ask {
       min-width: 58px;
     }
-    /* The longest name fits its line. */
-    .fs-names ul {
-      font-size: 1.5rem;
-    }
     .fs-quick button {
       font-size: 1.3125rem;
     }
@@ -1775,35 +1750,15 @@
   }
   /* Wider than the pictures are, so each one goes beside its words and none is stretched. */
   @media (min-width: 560px) {
-    .fs-show {
-      display: grid;
-      grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
-      align-items: center;
-    }
-    .fs-show-text {
-      padding-block: 18px;
-    }
-    /* Beside the picture, the words stay with their button. */
-    .fs-show .fs-face {
-      align-self: end;
-    }
-    /* The raw frame is a thousand pixels across, and at rest it's drawn close up. Any larger and it goes soft. */
-    .fs-tomahawk .fs-stage {
-      --tall: min(58vw, 580px);
-      --close: 0.42;
-      max-width: 580px;
-    }
-    .fs-brisket .fs-stage {
-      --tall: min(47vw, 440px);
-    }
-    .fs-strip .fs-stage {
-      --tall: min(38vw, 400px);
-    }
   }
 
   @media (min-width: 700px) {
     --pad: 32px;
     --hd: 70px;
+    .fs-picks {
+      justify-content: start;
+      gap: 40px;
+    }
     .fs-missing-art {
       width: min(100% - 2 * var(--pad), 720px);
       margin-left: var(--pad);
@@ -1835,25 +1790,8 @@
     .fs-brandlist button {
       min-height: 76px;
     }
-    /* The beef brand on a line of its own, and the other twelve in pairs under it. */
-    .fs-names ul {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      column-gap: 36px;
-      font-size: clamp(1.75rem, 0.6rem + 2.7vw, 3rem);
-    }
-    .fs-names li:first-child {
-      grid-column: 1 / -1;
-      font-size: 1.4em;
-    }
-    .fs-names li button {
-      min-height: 72px;
-    }
     .fs-opening h1 {
       font-size: 3.5rem;
-    }
-    .fs-show h2 {
-      font-size: 2.75rem;
     }
     .fs-opening .fs-stage {
       min-height: 640px;
@@ -1872,9 +1810,6 @@
       left: auto;
       right: 0;
       padding-inline: 12px;
-    }
-    .fs-names h2 {
-      max-width: 40ch;
     }
     .fs-footer nav {
       display: flex;
@@ -1898,7 +1833,7 @@
     font-size: 1.125rem;
 
     .fs-opening .fs-stage {
-      height: calc(var(--screen-h) - var(--hd) - 30px - 52px);
+      height: calc(var(--screen-h) - var(--hd) - 30px - 60px);
       min-height: 540px;
       max-height: 720px;
       --a: 66deg;
@@ -1931,6 +1866,15 @@
       width: auto;
       height: 125%;
     }
+    /* The other cuts are framed closer, so each photo is only as large as it takes to reach the line. */
+    .fs-opening .fs-dish .fs-layer:not([data-cut="tenderloin"]) .fs-photo {
+      left: calc(var(--cross) - 245px);
+      height: max(100cqh, (100cqw - var(--cross) + 245px) / 1.457);
+    }
+    .fs-opening .fs-under .fs-layer:not([data-cut="tenderloin"]) .fs-photo {
+      top: 0;
+      height: max(108cqh, (100cqw - var(--cross) + 190px) / 1.457);
+    }
     .fs-opening .fs-spread {
       right: max(0px, calc(50cqw - 700px));
       top: 24px;
@@ -1947,6 +1891,27 @@
     }
     .fs-br {
       display: inline;
+    }
+    .fs-opening .fs-dish-name {
+      font-size: clamp(3.75rem, 6vw, 5rem);
+    }
+    .fs-picks {
+      justify-content: start;
+      gap: 44px;
+      height: 60px;
+      padding-inline: max(var(--pad), 50vw - 640px);
+    }
+    .fs-picks button {
+      font-size: 1.1875rem;
+    }
+    .fs-names .fs-wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      align-items: center;
+      gap: 64px;
+    }
+    .fs-names ul {
+      margin: 0;
     }
     .fs-text {
       gap: 22px;
@@ -1966,10 +1931,6 @@
       font-size: clamp(4.75rem, 7vw, 6rem);
       line-height: 0.88;
     }
-    .fs-show h2 {
-      font-size: 3.5rem;
-      line-height: 0.92;
-    }
     .fs-opening .fs-stage .fs-hint {
       left: auto;
       right: calc(50cqw - var(--sx) + 44px);
@@ -1980,6 +1941,10 @@
     }
     .fs-opening h2 {
       font-size: clamp(5.5rem, 12.6vw - 18px, 9.5rem);
+    }
+    /* Tomahawk is the widest name, and its photo is white where the line crosses it. */
+    .fs-opening[data-cut="tomahawk"] .fs-face + .fs-face h2 {
+      font-size: clamp(4.75rem, 11vw - 18px, 8.25rem);
     }
     /* A line each, so what follows the cut's name fills the room the headline had. */
     .fs-watch {
@@ -1996,83 +1961,6 @@
       font-size: 1.5rem;
     }
 
-    .fs-jump {
-      padding-inline: max(var(--pad), 50vw - 640px);
-    }
-    /* From here up, each picture stays under its own size. */
-    .fs-tomahawk {
-      grid-template-columns: min(55vw, 700px) minmax(0, 1fr);
-      padding: 64px max(var(--pad), 50vw - 640px);
-    }
-    /* Never taller than the screen has room for, so the star stays in reach. */
-    .fs-tomahawk .fs-stage {
-      --tall: clamp(480px, var(--screen-h) - var(--hd) - 40px, min(55vw, 700px));
-      max-width: none;
-      --sx: (50cqw - 140px);
-      --sy: (50cqh - 124px);
-    }
-    .fs-tomahawk h2 {
-      font-size: clamp(3.75rem, 6.2vw, 5rem);
-    }
-    .fs-two p {
-      max-width: none;
-    }
-    .fs-tomahawk .fs-show-text {
-      gap: 24px;
-      padding-left: 56px;
-    }
-    /* Two photos the same height, which is as tall as the grilled one is. */
-    .fs-two {
-      display: grid;
-      grid-template-columns: 8fr 7fr;
-      align-items: start;
-      gap: 0 min(72px, 5vw);
-      padding: 64px max(var(--pad), 50vw - 640px) 72px;
-    }
-    .fs-two .fs-show {
-      display: block;
-      border: 0;
-    }
-    /* The two share one band here. */
-    .fs-two .fs-strip {
-      --ring: var(--gold);
-      background: none;
-      color: inherit;
-    }
-    .fs-two .fs-face {
-      align-self: start;
-    }
-    .fs-two .fs-stage {
-      max-width: none;
-    }
-    .fs-two .fs-show-text {
-      padding: 26px 0 0;
-    }
-    .fs-two:not(:has(.fs-strip)) {
-      grid-template-columns: 1fr;
-    }
-    .fs-two:not(:has(.fs-strip)) .fs-show {
-      display: grid;
-      grid-template-columns: 620px 1fr;
-      align-items: center;
-      gap: 0 50px;
-    }
-    .fs-tomahawk .fs-credit,
-    .fs-two .fs-credit {
-      padding-inline: 12px;
-    }
-    .fs-brisket .fs-stage {
-      --tall: 400px;
-      --dish: 50% 18%;
-      --a: 60deg;
-      --sx: (50cqw - 104px);
-      --sy: (50cqh - 76px);
-    }
-    .fs-strip .fs-stage {
-      --tall: 400px;
-      --a: 60deg;
-      --sx: (26cqw - 50cqw);
-    }
     .fs-find-head {
       padding-block: 44px 34px;
     }
@@ -2269,9 +2157,6 @@
     .fs-who .fs-wrap > div {
       padding-top: 10px;
     }
-    .fs-names {
-      padding-block: 88px 72px;
-    }
   }
   /* On a laptop the whole form is there without scrolling, down to its button. */
   @screen-layout (min-width: 1000px) and (max-height: 900px) {
@@ -2368,9 +2253,6 @@
     }
     .fs-opening .fs-go > .fs-quiet {
       padding: 0;
-    }
-    .fs-show .fs-stage {
-      --tall: calc(var(--screen-h) - 24px);
     }
   }
   /* The phone's own photo is nearly square, so it starts past the star, with both chefs in it. */
