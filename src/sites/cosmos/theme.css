@@ -192,14 +192,14 @@
   & .cz-sizer {
     position: absolute;
     width: 0;
-    height: 100svh;
+    height: var(--screen-h);
     visibility: hidden;
     pointer-events: none;
   }
   /* The counter clears a phone's own toolbar, and the next aisle shows under it. */
-  @media (max-width: 759px) and (min-height: 500px) {
+  @screen-layout (max-width: 759px) and (min-height: 500px) {
     & .cz-sizer {
-      height: calc(100svh - 56px);
+      height: calc(var(--screen-h) - 56px);
     }
   }
   & .cz-wall {
@@ -460,9 +460,14 @@
     bottom: 0;
     order: 1;
     z-index: 5;
-    padding: 12px var(--pad) max(12px, env(safe-area-inset-bottom));
+    padding: 12px var(--pad);
     background: var(--yellow);
     box-shadow: 0 -10px 18px rgb(9 14 48 / 0.35);
+    /* Clears an iPhone's home bar. env(safe-area-inset-bottom) comes and goes
+       with Chrome's own bars, and would move the whole page each time. */
+    @media (pointer: coarse) {
+      padding-bottom: 20px;
+    }
   }
   & .cz-counter p {
     overflow: hidden;
@@ -805,7 +810,7 @@
   & .cz-list {
     /* The list changes under the reader on purpose, so the browser shouldn't chase it. */
     overflow-anchor: none;
-    min-height: 70vh;
+    min-height: calc(var(--screen-h) * 0.7);
   }
   & .cz-found {
     display: flex;
@@ -1225,7 +1230,7 @@
       font-size: 1.3125rem;
     }
     /* Not on a phone held sideways, which has no height to spare. */
-    @media (max-width: 999px) and (min-height: 600px) {
+    @screen-layout (max-width: 999px) and (min-height: 600px) {
       & .cz-counter {
         grid-template-columns: minmax(0, 1fr);
         gap: 6px;
@@ -1354,7 +1359,7 @@
       gap: 10px;
     }
     & .cz-list {
-      min-height: calc(100svh - 60px);
+      min-height: calc(var(--screen-h) - 60px);
     }
     & .cz-band {
       padding-top: 32px;
@@ -1398,7 +1403,7 @@
       gap: 64px;
       padding-block: 40px;
       & :is(.cz-endcap, .cz-detergent) {
-        max-height: clamp(400px, calc(100svh - 270px), 760px);
+        max-height: clamp(400px, calc(var(--screen-h) - 270px), 760px);
       }
     }
     & .cz-floor[data-floor="pale"] {
@@ -1546,7 +1551,7 @@
   }
 }
 /* A phone held sideways: a shorter header and yellow bar, so the packs and a product row stand clear above it. */
-@media (min-width: 560px) and (max-height: 460px) {
+@screen-layout (min-width: 560px) and (max-height: 460px) {
   [data-site="cosmos"] {
     & .cz-header {
       height: 52px;

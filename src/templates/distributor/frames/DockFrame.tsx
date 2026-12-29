@@ -53,7 +53,7 @@ export function DockFrame({ children, isAdminRoute = false }: { children: ReactN
 
   return (
     <DockSearchContext.Provider value={setInlineSearchVisible}>
-    <div className="flex min-h-[100dvh] flex-col">
+    <div className="flex min-h-[var(--screen-h)] flex-col">
       <SkipLink />
       <ConceptRibbon businessName={site.businessName} />
       <AnnouncementBar isAdminRoute={isAdminRoute} />

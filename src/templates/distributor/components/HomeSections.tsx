@@ -67,7 +67,7 @@ export function PhotoHero() {
         />
       </div>
 
-      <div className="wrap relative -mt-16 pb-9 md:mt-0 md:flex md:min-h-[min(88svh,820px)] md:flex-col md:justify-between md:pb-8 md:pt-16 lg:pt-20">
+      <div className="wrap relative -mt-16 pb-9 md:mt-0 md:flex md:min-h-[min(calc(var(--screen-h)*0.88),820px)] md:flex-col md:justify-between md:pb-8 md:pt-16 lg:pt-20">
         <div className="max-w-[40rem]">
           <p className="eyebrow text-white/80">{site.copy.heroEyebrow}</p>
           <h1 id="hero-heading" className="display display-xl mt-4 lg:text-[clamp(4rem,6.2vw,5.6rem)]">

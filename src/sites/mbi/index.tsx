@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal, preload } from "react-dom";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
@@ -15,6 +15,7 @@ import type { Ask } from "./message";
 import { AboutPage } from "./pages/About";
 import { ContactPage } from "./pages/Contact";
 import { HomePage } from "./pages/Home";
+import { RangePage } from "./pages/Range";
 import { MissingPage } from "./pages/Missing";
 import type { Place } from "./places";
 import site from "./site.json";
@@ -28,11 +29,6 @@ if (/^\/mbi\/?$/.test(window.location.pathname)) {
   const best = srcSets[0];
   preload(src, { as: "image", fetchPriority: "high", ...(best && { imageSrcSet: best.srcSet, imageSizes: "100vw", type: best.type }) });
 }
-
-// Only the list page needs its own code, so Home doesn't wait for it.
-const loadRange = () => import("./pages/Range");
-const RangePage = lazy(() => loadRange().then(({ RangePage: Page }) => ({ default: Page })));
-if (window.location.pathname.startsWith("/mbi/range")) void loadRange().catch(() => {});
 
 const NAV = [
   { to: "/mbi/range", label: "What we carry" },
@@ -410,7 +406,7 @@ export default function MbiSite() {
   }, []);
   // Fetched once this page is up, so the list opens at once.
   useEffect(() => {
-    const later = window.setTimeout(() => void Promise.all([loadReader(), loadRange(), loadSearch()]).catch(() => {}), 3000);
+    const later = window.setTimeout(() => void Promise.all([loadReader(), loadSearch()]).catch(() => {}), 3000);
     return () => window.clearTimeout(later);
   }, []);
   const path = pathname.replace(/\/+$/, "");
@@ -430,14 +426,7 @@ export default function MbiSite() {
       >
         <Routes>
           <Route index element={<HomePage hour={hour} now={clock} onHour={setPicked} scene={scene} onScene={setScene} />} />
-          <Route
-            path="range"
-            element={
-              <Suspense fallback={<div className="mbi-wait" />}>
-                <RangePage />
-              </Suspense>
-            }
-          />
+          <Route path="range" element={<RangePage />} />
           <Route path="since-1974" element={<AboutPage />} />
           <Route path="contact" element={<ContactPage />} />
           <Route path="*" element={<MissingPage />} />

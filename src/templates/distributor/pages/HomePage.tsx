@@ -104,7 +104,7 @@ function ClassicHome() {
   return (
     <div>
       {/* Hero: the warehouse floor, full bleed */}
-      <section className="on-dark relative isolate flex min-h-[min(86svh,780px)] items-end overflow-hidden text-white">
+      <section className="on-dark relative isolate flex min-h-[min(calc(var(--screen-h)*0.86),780px)] items-end overflow-hidden text-white">
         <Photo photo={site.imagery.hero} priority sizes="100vw" className="absolute inset-0 -z-20 block h-full w-full" />
         <div
           aria-hidden="true"
@@ -218,7 +218,7 @@ function ClassicHome() {
       {site.imagery.delivery ? (
         <section className="on-dark relative isolate overflow-hidden bg-ink text-white" aria-labelledby="delivery-heading">
           <div className="grain pointer-events-none absolute inset-0 -z-10 opacity-60" aria-hidden="true" />
-          <div className="relative aspect-square max-h-[58svh] w-full sm:aspect-[16/10] lg:absolute lg:inset-y-0 lg:left-[38%] lg:right-0 lg:aspect-auto lg:max-h-none lg:w-auto">
+          <div className="relative aspect-square max-h-[calc(var(--screen-h)*0.58)] w-full sm:aspect-[16/10] lg:absolute lg:inset-y-0 lg:left-[38%] lg:right-0 lg:aspect-auto lg:max-h-none lg:w-auto">
             <Photo photo={site.imagery.delivery} sizes="(min-width: 1024px) 62vw, 100vw" className="absolute inset-0 block h-full w-full" />
             <div
               aria-hidden="true"

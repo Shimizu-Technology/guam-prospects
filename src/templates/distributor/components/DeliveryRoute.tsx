@@ -1,3 +1,4 @@
+import { screenHeight } from "../../../screenHeight";
 import { useId, useLayoutEffect, useMemo, useRef } from "react";
 import { ISLANDS, smoothPath } from "../geo/guam";
 import type { DeliveryRouteConfig } from "../types";
@@ -12,7 +13,7 @@ const TRUCK_H = 26;
 function motionAllowed(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-  return window.innerHeight >= 560 && typeof IntersectionObserver !== "undefined";
+  return screenHeight() >= 560 && typeof IntersectionObserver !== "undefined";
 }
 
 /** Side view of the delivery truck: white box, brand stripes, accent flame. Faces right. */
@@ -148,7 +149,7 @@ export function DeliveryRoute({ config }: { config: DeliveryRouteConfig }) {
 
     function progressFromScroll(): number {
       const rect = figure!.getBoundingClientRect();
-      const vh = window.innerHeight;
+      const vh = screenHeight();
       const distance = rect.height + vh * 0.3;
       return Math.min(1, Math.max(0, (vh * 0.85 - rect.top) / distance));
     }

@@ -312,7 +312,7 @@
   }
   & .ab-picture {
     position: relative;
-    height: clamp(440px, 100svh - 351px, 620px);
+    height: clamp(440px, var(--screen-h) - 351px, 620px);
     overflow: hidden;
   }
   & .ab-hero-words {
@@ -1239,7 +1239,7 @@
     }
     & .ab-picture {
       --under: 280px;
-      height: clamp(286px, 100svh - 400px, 620px);
+      height: clamp(286px, var(--screen-h) - 400px, 620px);
     }
     & .ab-hero-words p {
       margin-top: 17px;
@@ -1266,7 +1266,7 @@
 
   /* On short phones the button comes before the note, so it's on the first screen. The picture is as tall as it can be, so
      the note starts under the fold and none of its lines is cut. */
-  @media (max-width: 374px) and (max-height: 700px), (min-width: 375px) and (max-width: 430px) and (max-height: 779px) {
+  @screen-layout (max-width: 374px) and (max-height: 700px), (min-width: 375px) and (max-width: 430px) and (max-height: 779px) {
     & .ab-header-row {
       min-height: 56px;
     }
@@ -1277,7 +1277,7 @@
       padding-top: 2px;
     }
     & .ab-picture {
-      height: clamp(290px, 100svh - var(--under, 266px), 520px);
+      height: clamp(290px, var(--screen-h) - var(--under, 266px), 520px);
     }
     & .ab-slide {
       bottom: 22px;
@@ -1487,7 +1487,7 @@
       font-variant-numeric: tabular-nums;
     }
   }
-  @media (min-width: 600px) and (max-width: 899px) and (min-height: 501px) {
+  @screen-layout (min-width: 600px) and (max-width: 899px) and (min-height: 501px) {
     & .ab-cut-panel .ab-button {
       justify-self: start;
       min-width: 320px;
@@ -1510,7 +1510,7 @@
       height: 60px;
     }
     & .ab-picture {
-      height: clamp(470px, 100svh - 238px, 760px);
+      height: clamp(470px, var(--screen-h) - 238px, 760px);
     }
     & .ab-hero-words {
       padding-top: 8px;
@@ -1870,7 +1870,7 @@
 
   @media (min-width: 900px) and (max-width: 1199px) {
     & .ab-picture {
-      height: clamp(430px, 100svh - 300px, 700px);
+      height: clamp(430px, var(--screen-h) - 300px, 700px);
     }
     & .ab-cut {
       grid-template-columns: 1fr;
@@ -1889,7 +1889,7 @@
   }
 
   /* A phone held sideways: the words and the loaf side by side, and the choices still on the first screen. */
-  @media (min-width: 640px) and (max-height: 500px) {
+  @screen-layout (min-width: 640px) and (max-height: 500px) {
     & .ab-header-row {
       min-height: 56px;
     }
@@ -1898,7 +1898,7 @@
       height: 44px;
     }
     & .ab-picture {
-      height: clamp(210px, 100svh - 138px, 330px);
+      height: clamp(210px, var(--screen-h) - 138px, 330px);
     }
     & .ab-hero-words {
       padding-top: 0;

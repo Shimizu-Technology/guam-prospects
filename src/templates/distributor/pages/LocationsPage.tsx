@@ -85,7 +85,7 @@ export function LocationsPage() {
         /* Their building on the right (on top on phones), the title on a navy ground, never over the photo */
         <header className="on-dark relative isolate overflow-hidden bg-brand-deep text-white">
           <div className="grain pointer-events-none absolute inset-0 -z-10 opacity-60" aria-hidden="true" />
-          <div className="relative aspect-[16/9] max-h-[52svh] w-full lg:absolute lg:inset-y-0 lg:left-[43%] lg:right-0 lg:aspect-auto lg:max-h-none lg:w-auto">
+          <div className="relative aspect-[16/9] max-h-[calc(var(--screen-h)*0.52)] w-full lg:absolute lg:inset-y-0 lg:left-[43%] lg:right-0 lg:aspect-auto lg:max-h-none lg:w-auto">
             <Photo photo={photo} priority sizes="(min-width: 1024px) 56vw, 100vw" className="absolute inset-0 block h-full w-full" />
             <div
               aria-hidden="true"

@@ -792,12 +792,12 @@
   & .results {
     padding: 28px var(--side) 72px;
     scroll-margin-top: var(--finder, 96px);
-    min-height: 70vh;
+    min-height: calc(var(--screen-h) * 0.7);
   }
   /* A search with no rows ends soon after what it says. What's left is still tall enough that the page never moves under the box while they type. */
   @media (max-width: 759px) {
     &.is-searching .results:has(> .none) {
-      min-height: 40svh;
+      min-height: calc(var(--screen-h) * 0.4);
       padding-bottom: 32px;
     }
   }
@@ -1490,7 +1490,7 @@
     & .service {
       max-width: none;
       /* As big as the window allows, and never so tall that the food drops off the screen. */
-      width: min(100%, max(976px, calc((100svh - 150px) * 1.8203)));
+      width: min(100%, max(976px, calc((var(--screen-h) - 150px) * 1.8203)));
     }
     & :is(.tray-text, .well, .pick, .slot) {
       left: var(--dx);
@@ -1645,7 +1645,7 @@
 
     /* The heading and its sentence share a line, and the containers stay short enough to leave the trays on the first screen. */
     & .origins-top {
-      --half: min(100% / 2 - 1.6vw, max(39vw, calc((100svh - 318px) * 1.1325)));
+      --half: min(100% / 2 - 1.6vw, max(39vw, calc((var(--screen-h) - 318px) * 1.1325)));
       display: grid;
       grid-template-columns: minmax(0, 1fr) var(--half);
       align-items: center;
@@ -1692,7 +1692,7 @@
 
     & .contact-tray {
       /* The same edges as the tray on Home. */
-      width: min(100%, max(976px, min(calc((100svh - 150px) * 1.8203), calc((100svh - 190px) * 3.3404))));
+      width: min(100%, max(976px, min(calc((var(--screen-h) - 150px) * 1.8203), calc((var(--screen-h) - 190px) * 3.3404))));
     }
     & .slot {
       padding: 1cqw 3.4cqw;
@@ -1954,7 +1954,7 @@
   }
 }
 /* On a phone held sideways the card stands beside the tray, between the two rows, so it's on the screen with whichever food they tap. */
-@media (orientation: landscape) and (max-height: 500px) and (min-width: 640px) and (max-width: 899px) {
+@screen-layout (orientation: landscape) and (max-height: 500px) and (min-width: 640px) and (max-width: 899px) {
   [data-site="pacific-produce"].page-home .service {
     --tray: min(440px, 60vw);
     --card: min(280px, calc(100vw - var(--tray) - 32px));

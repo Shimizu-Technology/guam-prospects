@@ -1,3 +1,4 @@
+import { screenHeight } from "../../../screenHeight";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { kept } from "../kept";
 import { counter, draw, LAST, SHADE, viewAt, type Box } from "./loaf";
@@ -38,8 +39,6 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
     const box = host.current, el = canvas.current, c = el?.getContext("2d");
     if (!box || !el || !c) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    // A phone on its side, as in theme.css: the words and the loaf stand side by side.
-    const sideways = window.matchMedia("(min-width: 640px) and (max-height: 500px)");
     // On the first visit the loaf comes apart once, by itself.
     const fresh = kept.get("opened") !== "yes" && !still.matches;
     kept.set("opened", "yes");
@@ -103,9 +102,10 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
       const round = c.measureText("to crumb.").actualBoundingBoxDescent;
       const range = document.createRange();
       range.selectNodeContents(h1);
-      const wide = o.width >= 900 || sideways.matches, h1Right = Math.max(...[...range.getClientRects()].map((r) => r.right)) - o.left;
+      const sideways = window.matchMedia("(min-width: 640px)").matches && screenHeight() <= 500;
+      const wide = o.width >= 900 || sideways, h1Right = Math.max(...[...range.getClientRects()].map((r) => r.right)) - o.left;
       const lip = o.height - (o.width >= 700 && o.height > 340 ? 48 : 28);
-      const gutter = sideways.matches ? 20 : wide ? 40 : 14;
+      const gutter = sideways ? 20 : wide ? 40 : 14;
       const middle = o.width / 2, side = Math.min(o.width / 2, 720) - gutter;
       size = {
         w: o.width,
@@ -113,7 +113,7 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
         back: Math.ceil(foot.bottom - o.top + round) + (wide ? 0 : 10),
         // A line at the bottom of the counter is kept for the word about dragging.
         room: wide
-          ? { left: h1Right + 24, right: middle + side, top: 8, bottom: lip - (sideways.matches ? 20 : 34) }
+          ? { left: h1Right + 24, right: middle + side, top: 8, bottom: lip - (sideways ? 20 : 34) }
           : { left: middle - Math.min(side, 330), right: middle + Math.min(side, 330), top: says.bottom - o.top + (o.height < 330 ? 2 : 8), bottom: lip - (o.height < 330 ? 14 : 20) },
       };
       box.style.setProperty("--loaf", `${Math.round((size.room.left + size.room.right) / 2)}px`);

@@ -30,7 +30,7 @@
   --cs-muted: #465665;
   --cs-ease: cubic-bezier(0.23, 1, 0.32, 1);
 
-  min-height: 100dvh;
+  min-height: var(--screen-h);
   background: var(--cs-paper);
   color: var(--cs-ink);
   font-family: "Manrope", "Manrope Fallback", system-ui, sans-serif;
@@ -158,7 +158,7 @@
 }
 
 /* On a very short window, like a phone's at 200% zoom, it would cover too much of what it finds. */
-@media (max-height: 31em) {
+@screen-layout (max-height: 31em) {
   .cs-find-bar {
     position: static;
   }
@@ -287,7 +287,7 @@
 
 /* Opened on a search, before there's an answer: as tall as a screen, so the page can be put back where it was. */
 .cs-wait {
-  min-height: 300vh;
+  min-height: calc(var(--screen-h) * 3);
 }
 
 /* ---------- The swell ---------- */

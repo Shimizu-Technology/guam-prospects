@@ -1,3 +1,4 @@
+import { screenHeight } from "../../screenHeight";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { Band } from "./art/Cup";
@@ -33,8 +34,6 @@ const spaces = new Map<string, number>();
 
 const SHUT = "none";
 const WIDE = "(min-width: 768px)";
-/** A phone on its side: wide enough for the list beside the drink, and too short to see both ends of it. */
-const SIDEWAYS = "(min-width: 768px) and (max-height: 480px)";
 
 function useWide() {
   const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
@@ -316,10 +315,9 @@ export function Drink() {
   useLayoutEffect(() => {
     const drink = root.current;
     if (!drink) return;
-    const short = window.matchMedia(SIDEWAYS);
     const fit = () => {
       drink.style.marginBottom = "";
-      const list = open && short.matches ? drink.querySelector(`#tbs-detail-${open} .tbs-detail-inner`) : null;
+      const list = open && window.matchMedia("(min-width: 768px)").matches && screenHeight() <= 480 ? drink.querySelector(`#tbs-detail-${open} .tbs-detail-inner`) : null;
       const over = list ? list.getBoundingClientRect().bottom - drink.getBoundingClientRect().bottom : 0;
       if (over > 0) drink.style.marginBottom = `${Math.ceil(over) + 44}px`;
     };

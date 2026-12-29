@@ -941,7 +941,7 @@
   &:has(.pg-unit) {
     display: flex;
     flex-direction: column;
-    min-height: 100dvh;
+    min-height: var(--screen-h);
     & main,
     & main > :has(> .pg-unit),
     & .pg-unit {
@@ -1996,7 +1996,7 @@
     }
     /* On a tall screen the shelf grows, so the page still ends at the bottom. */
     & .pg-missing {
-      --u: max(100vw / 120, (100dvh - var(--around)) / (var(--deck) + var(--rest)));
+      --u: max(100vw / 120, (var(--screen-h) - var(--around)) / (var(--deck) + var(--rest)));
       --top: 54;
       --rest: 43.5;
       padding-bottom: 48px;
@@ -2294,11 +2294,11 @@
       --u: calc(100vw / 168);
     }
     & .pg-missing {
-      --u: max(100vw / 168, (100dvh - var(--around)) / (var(--deck) + var(--rest)));
+      --u: max(100vw / 168, (var(--screen-h) - var(--around)) / (var(--deck) + var(--rest)));
     }
   }
   /* A short phone: the shelf moves up so both ways to reach them fit on the first screen. */
-  @media (max-width: 699px) and (max-height: 640px) {
+  @screen-layout (max-width: 699px) and (max-height: 640px) {
     & .pg-header > .pg-wrap {
       min-height: 52px;
     }
@@ -2321,7 +2321,7 @@
     }
   }
   /* A phone on its side: the question and its box come up into view, over the foot of the gap. */
-  @media (min-width: 560px) and (max-height: 480px) {
+  @screen-layout (min-width: 560px) and (max-height: 480px) {
     & .pg-find {
       display: flex;
       align-items: center;
@@ -2348,7 +2348,7 @@
       }
     }
   }
-  @media (max-width: 359px) and (max-height: 640px) {
+  @screen-layout (max-width: 359px) and (max-height: 640px) {
     & .pg-shelf {
       --above: -7.7;
     }

@@ -22,7 +22,7 @@ const SpecialsPage = lazy(loadSpecials);
 const UpdatesPage = lazy(loadUpdates);
 
 function PageFallback() {
-  return <div className="min-h-[70vh]" role="status" aria-label="Loading page" />;
+  return <div className="min-h-[calc(var(--screen-h)*0.7)]" role="status" aria-label="Loading page" />;
 }
 
 export function DistributorApp({

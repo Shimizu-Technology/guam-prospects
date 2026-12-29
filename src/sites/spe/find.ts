@@ -315,9 +315,23 @@ function addReading(key: string, hit: Hit) {
   DICTIONARY.get(key)!.read = true;
 }
 
-/** Fills the dictionary, once. It takes a phone a moment, so it waits for the search box to be tapped, not for the page to open. */
+// Share one iterator. A synchronous lookup can finish the same dictionary
+// if it arrives before the background preparation has finished.
+const dictionary = buildDictionary();
 export function prepare() {
-  if (DICTIONARY.size) return;
+  while (!dictionary.next().done) { /* finish before reading */ }
+}
+
+export async function prepareAhead() {
+  let stop = performance.now() + 6;
+  while (!dictionary.next().done) {
+    if (performance.now() < stop) continue;
+    await new Promise((next) => setTimeout(next));
+    stop = performance.now() + 6;
+  }
+}
+
+function* buildDictionary() {
   for (const [kind, words] of [
     ["light", [...LIGHT, ...UNIT]],
     ["filler", FILLER],
@@ -332,9 +346,13 @@ export function prepare() {
     ["claim", CLAIM],
     ["other", OTHER],
   ] as [Kind, string[]][]) {
-    for (const word of words) DICTIONARY.set(squeeze(word), { kind, hits: [], attrs: [], alcohol: kind === "alcohol" });
+    for (const word of words) {
+      DICTIONARY.set(squeeze(word), { kind, hits: [], attrs: [], alcohol: kind === "alcohol" });
+      yield;
+    }
   }
   for (const { id, name, short, words, maybe = "", attrs = "" } of LINES) {
+    yield;
     const names = [name.en, name.ja, short.en, short.ja].map(printed);
     for (const text of names) addProduct(squeeze(text), { id, maybe: false, tail: false });
     for (const [texts, unsure] of [
@@ -357,19 +375,23 @@ export function prepare() {
     }
   // お刺身, お豆腐.
   for (const [key, { kind, hits }] of [...DICTIONARY]) {
+    yield;
     if (kind === "product" && isJapanese(key) && !/^[おご]/.test(key) && !MAKERS.has(key) && (isKana(key) ? key.length > 2 : key.length > 1) && !DICTIONARY.has(`お${key}`)) for (const hit of hits) addReading(`お${key}`, hit);
   }
   // 冷凍エビフライ is エビフライ, frozen. Read as 冷凍エビ and フライ it would be two things.
   for (const [key, { kind, hits }] of [...DICTIONARY]) {
+    yield;
     if (kind !== "product" || !isJapanese(key) || key.startsWith("冷凍")) continue;
     for (const hit of hits) if (LINES.find(({ id }) => id === hit.id)!.attrs?.includes("冷凍")) addProduct(`冷凍${key}`, hit);
   }
   // The same words in kana and in letters. Anything short enough to be another word in English or Japanese is left out.
   for (const [written, kana] of readings) {
+    yield;
     const known = DICTIONARY.get(squeeze(written));
     if (known?.kind === "product" && kana.length > 2) for (const hit of known.hits) addReading(squeeze(kana), hit);
   }
   for (const [key, { kind, hits }] of [...DICTIONARY]) {
+    yield;
     if (kind !== "product" || !isKana(key)) continue;
     for (const word of romaji(key)) {
       if (word.length > 4 && word !== "shake") for (const hit of hits) addReading(squeeze(word), hit);
@@ -378,6 +400,7 @@ export function prepare() {
   }
   for (const word of ROMAJI.keys()) for (const hit of DICTIONARY.get(squeeze(word))?.hits ?? []) if (!ROMAJI.get(word)!.includes(hit.id)) ROMAJI.get(word)!.push(hit.id);
   for (const { id, words, maybe = "" } of LINES) {
+    yield;
     for (const text of list(`${words}, ${maybe}`)) {
       const parts = tokenize(text);
       for (const token of parts) if (token.type === "word") WORDS.add(token.text);
@@ -390,7 +413,10 @@ export function prepare() {
   for (const { id, name } of LINES) for (const text of [name.en, name.ja]) NAMES.set(squeeze(printed(text)).replace("and", ""), id);
   LONGEST = Math.max(...[...DICTIONARY.keys()].filter(isJapanese).map((key) => key.length));
   for (const [key, { kind }] of DICTIONARY) if (kind === "product" && isKana(key) && loose(key).length > 2 && !LOOSE.has(loose(key))) LOOSE.set(loose(key), key);
-  PHRASES.push(...LINES.flatMap(({ words, maybe = "" }) => list(`${words}, ${maybe}`).map((text) => tokenize(text))).filter((parts) => parts.length > 1 && parts.every(({ type }) => type === "word")));
+  for (const { words, maybe = "" } of LINES) {
+    PHRASES.push(...list(`${words}, ${maybe}`).map(tokenize).filter((parts) => parts.length > 1 && parts.every(({ type }) => type === "word")));
+    yield;
+  }
 }
 
 /* ---------- Reading ---------- */

@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { askItem, askSource } from "./asks";
-import { ABOUT_TOTAL, BASE, countRoom, fullName, itemsNow, loadItems, NAME, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
+import { ABOUT_TOTAL, BASE, countRoom, countShelf, fullName, itemsNow, loadItems, NAME, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
 import type { Found, Line, Why } from "./find";
 import type { CutTo } from "./cutting";
 import { useAsk, useMenu, useScrolledPast, type Ask } from "./hooks";
@@ -302,9 +302,17 @@ export function ItemsPage() {
     const byLine = found.lines?.map((line) => ({ ...line, list: here(line.list), near: close(line.near) })).filter(({ list, near }) => list.length + near.length > 0) ?? [];
     return [here(found.list), close(found.near), byLine.length > 1 ? byLine : []] as const;
   }, [found, shelves]);
+  // On a phone the closed shelves only need the counts we already have.
+  // Keep the same rows in place while the catalog and search code arrive.
+  const preview = !items && !failed && !wide && !query && !shelfId && !roomId;
   const byShelf = useMemo(
-    () => (query ? [] : shelves.map((shelf) => ({ shelf, items: ranked.filter((item) => item.category === shelf.id) })).filter((group) => group.items.length > 0)),
-    [query, shelves, ranked],
+    () => {
+      if (query) return [];
+      return shelves
+        .map((shelf) => ({ shelf, items: ranked.filter((item) => item.category === shelf.id) }))
+        .filter(({ shelf, items }) => (preview ? countShelf(shelf.id) : items.length) > 0);
+    },
+    [query, shelves, ranked, preview],
   );
   const count = ranked.length;
   const everywhere = query && count === 0 ? matches.length : 0;
@@ -339,8 +347,9 @@ export function ItemsPage() {
   // One line, until they paste or type more. Then whole lines, so none is ever cut through the middle.
   useLayoutEffect(() => {
     const box = input.current;
-    if (!box) return;
-    const fit = () => {
+    const bar = finder.current;
+    if (!box || !bar) return;
+    const fitText = () => {
       box.style.height = "";
       if (!box.value) return;
       const { lineHeight, paddingTop, paddingBottom } = getComputedStyle(box);
@@ -348,6 +357,12 @@ export function ItemsPage() {
       const most = past && !inBox ? 2 : Math.max(2, Math.min(6, Math.floor((window.innerHeight * 0.3) / line)));
       const lines = Math.round((box.scrollHeight - around) / line);
       if (box.scrollHeight > one + 1) box.style.height = `${around + line * Math.min(lines, most)}px`;
+    };
+    const fit = () => {
+      fitText();
+      // Keep the expanded bar's place in the document. Only the controls
+      // stick, so the space they give back scrolls away with the list.
+      bar.style.setProperty(past ? "--compact" : "--expanded", `${bar.offsetHeight}px`);
     };
     fit();
     window.addEventListener("resize", fit);
@@ -662,7 +677,7 @@ export function ItemsPage() {
             ))}
           {query && !none && !rest && <Source pick={source} unsure={unsure} />}
           {byShelf.map(({ shelf, items: list }) => {
-            const shut = folds && !opened.includes(`shelf:${shelf.id}`);
+            const shut = folds && (preview || !opened.includes(`shelf:${shelf.id}`));
             const first = many && wide ? FIRST_OPEN : FIRST;
             const all = Boolean(shelfId) || opened.includes(shelf.id) || list.length <= first + (first === FIRST ? 2 : 1);
             return (
@@ -677,7 +692,7 @@ export function ItemsPage() {
                     >
                       {shelf.label}
                       <span className="num">
-                        {list.length}
+                        {preview ? countShelf(shelf.id) : list.length}
                         <span className="sr"> items</span>
                       </span>
                     </button>

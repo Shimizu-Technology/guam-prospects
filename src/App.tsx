@@ -12,7 +12,7 @@ function SiteLoadingFallback() {
     <div
       role="status"
       aria-label="Loading concept preview"
-      className="flex min-h-[100dvh] items-center justify-center bg-[#f6f8fb] px-4 text-sm font-medium text-slate-600"
+      className="flex min-h-[var(--screen-h)] items-center justify-center bg-[#f6f8fb] px-4 text-sm font-medium text-slate-600"
     >
       Loading concept preview…
     </div>

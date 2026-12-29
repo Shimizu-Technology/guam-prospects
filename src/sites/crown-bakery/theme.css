@@ -46,7 +46,7 @@
   font: 400 1.125rem/1.5 var(--d-font-sans);
 }
 /* A small phone still gets the call button on its first screen: less cloth, a shorter photo. */
-@media (max-width: 699px) and (max-height: 620px) {
+@screen-layout (max-width: 699px) and (max-height: 620px) {
   [data-site="crown-bakery"] {
     --cb-canopy: 40px;
     --cb-bread-h: 30px;
@@ -446,9 +446,9 @@
   @media (max-width: 699px) {
     .cb-hero {
       --top: calc(var(--cb-notice) + 62px + var(--cb-canopy) + var(--cb-w) * 1.12);
-      --peek: calc(14px + clamp(0px, (100svh - 820px) * 99, 50px) + clamp(0px, (100svh - 900px) * 99, 90px));
+      --peek: calc(14px + clamp(0px, (var(--screen-h) - 820px) * 99, 50px) + clamp(0px, (var(--screen-h) - 900px) * 99, 90px));
       display: grid;
-      min-height: min(100svh - var(--top) - var(--peek), 600px);
+      min-height: min(var(--screen-h) - var(--top) - var(--peek), 600px);
     }
     .cb-hero-grid {
       width: 100%;
@@ -1084,7 +1084,7 @@
       --top: calc(var(--cb-notice) + 62px + var(--cb-canopy) + var(--cb-w) * 1.12);
       grid-template-rows: 1fr auto;
       gap: 16px;
-      min-height: min(100svh - var(--top) - 158px, 560px);
+      min-height: min(var(--screen-h) - var(--top) - 158px, 560px);
       padding-bottom: 14px;
     }
     .cb-intro-cakes > div:first-child {
@@ -1301,7 +1301,7 @@
     }
     /* Room to bring the first results to the top of the screen. */
     .cb-finder[data-searching] {
-      min-height: 100dvh;
+      min-height: var(--screen-h);
     }
   }
   .cb-group + .cb-group {
@@ -2529,7 +2529,7 @@
     }
     .cb-sizes {
       /* The largest cake fills what the first screen has left. */
-      --cb-inch: clamp(9.6px, calc((100vh - 460px - 15vw) / 19.4), calc((min(100vw, 1240px + var(--cb-gutter) * 2) - var(--cb-gutter) * 2 - 96px) / 65.8));
+      --cb-inch: clamp(9.6px, calc((var(--screen-h) - 460px - 15vw) / 19.4), calc((min(100vw, 1240px + var(--cb-gutter) * 2) - var(--cb-gutter) * 2 - 96px) / 65.8));
       padding: 26px 0 12px;
     }
     .cb-sizes-head {
