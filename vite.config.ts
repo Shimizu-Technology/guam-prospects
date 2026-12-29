@@ -399,6 +399,8 @@ export default defineConfig({
   build: {
     outDir: BUILD_DIR,
     target: "es2022",
+    // Safari before 17.2 can't read all of our nested CSS, so it's written out flat.
+    cssTarget: "safari16.4",
     chunkSizeWarningLimit: 650,
     rollupOptions: {
       output: {

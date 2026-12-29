@@ -1772,22 +1772,6 @@
         mbi-hint-in 400ms ease-out,
         mbi-hint 2.4s ease-in-out 1s 3;
     }
-    @keyframes mbi-hint-in {
-      from {
-        opacity: 0;
-      }
-    }
-    @keyframes mbi-name {
-      from {
-        opacity: 0;
-        transform: translateY(8px);
-      }
-    }
-    @keyframes mbi-hint {
-      50% {
-        opacity: 0.35;
-      }
-    }
   }
 }
 
@@ -1798,4 +1782,23 @@ html:has(.mbi-find) {
 }
 html:has(.mbi-find) :is(a, button, input, select, textarea, summary, .mbi-stretch, [tabindex]):not(.mbi-find *, dialog *, [role="dialog"] *) {
   scroll-margin-top: var(--mbi-bar, 108px);
+}
+
+@keyframes mbi-hint-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes mbi-name {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes mbi-hint {
+  50% {
+    opacity: 0.35;
+  }
 }

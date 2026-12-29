@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { useSiteIcon } from "../../kit/useSiteIcon";
@@ -174,7 +174,16 @@ function backTo(from: Opener | null, tries = 40) {
 
 /** The truck's roll-up door, half open. */
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#124f80"/><rect x="5" y="5" width="22" height="22" fill="#1b2541"/><path d="M5 5h22v4H5zM5 10h22v4H5zM5 15h22v4H5z" fill="#fff"/><path d="M13 20h6v2.5h-6z" fill="#c4242f"/></svg>';
-export default function LuenFungSite() {
+/** The first concept's addresses, which may still be in someone's messages. */
+const OLD: Record<string, string> = { catalog: "list", specials: "list", locations: "contact", account: "", admin: "" };
+
+export default function LuenFung() {
+  const { pathname, search } = useLocation();
+  const old = pathname.replace(/^\/luen-fung\/?/, "").replace(/\/+$/, "");
+  return old in OLD ? <Navigate replace to={`/luen-fung/${OLD[old]}${old === "catalog" ? search : ""}`} /> : <Site />;
+}
+
+function Site() {
   useSiteIcon(ICON);
   const [ask, setAsk] = useState<Ask | null>(null);
   const opener = useRef<Opener | null>(null);
