@@ -123,12 +123,38 @@ export interface Walls {
   aside: Map<string, Spot>;
 }
 
-/** The whole wall, on the first screen when there's room for it at a size worth looking at. */
+/** What the shelves can't be shorter than at this scale, worked out without filling them. */
+function atLeast(size: SizeOf, ids: string[], scale: number, width: number): number {
+  let sum = 0;
+  for (const group of [ids.filter((id) => size(id).h >= TALL), ids.filter((id) => size(id).h < TALL)]) {
+    if (group.length === 0) continue;
+    const heights = group.map((id) => size(id).h);
+    const rows = Math.max(1, Math.ceil(across(size, group, scale) / width));
+    sum += (Math.max(...heights) + (rows - 1) * Math.min(...heights)) * scale + rows * (AIR + LIP);
+  }
+  return sum;
+}
+
+/** The counter grows and shrinks a line as answers come and go, and the shelves behind it go back to the same places. */
+const built = new Map<string, Walls>();
 export function buildWalls(ids: string[], full: number, height: number, size: SizeOf): Walls {
+  const key = `${full}|${height}`;
+  let walls = built.get(key);
+  if (!walls) {
+    walls = build(ids, full, height, size);
+    if (built.size > 40) built.clear();
+    built.set(key, walls);
+  }
+  return walls;
+}
+
+/** The whole wall, on the first screen when there's room for it at a size worth looking at. */
+function build(ids: string[], full: number, height: number, size: SizeOf): Walls {
   const say = roomToSay(height) ? SAY : 4;
   const width = full - side(full) * 2;
   const least = full < 760 ? 0.6 : 0.54;
   for (let scale = 1.7; scale >= least; scale -= 0.01) {
+    if (atLeast(size, ids, scale, width) > height - say) continue;
     const rows = shelve(size, ids, scale, width);
     const left = height - say - heightOf(size, rows, scale);
     if (left < 0) continue;
@@ -138,9 +164,11 @@ export function buildWalls(ids: string[], full: number, height: number, size: Si
 
   // Close up: the first shelves, as large as the screen lets them stand.
   const space = height - STRIP - say;
+  // A build without the photos stands name tags on the shelves, and more of those fit.
+  const tags = ids.every((id) => size(id).h < TALL);
   const near = (count: number) => {
     // Step back a little and there's more of each shelf, and more shelves.
-    const guess = (space / count - AIR - LIP) / 165;
+    const guess = (space / count - AIR - LIP) / (tags ? 90 : 165);
     const far = Math.min(full < 760 ? 0.68 : 0.95, Math.max(0.58, guess * 0.8));
     const rows = shelve(size, ids, far, width);
     const first = (scale: number) =>
@@ -153,7 +181,7 @@ export function buildWalls(ids: string[], full: number, height: number, size: Si
     while (scale > 0.4 && heightOf(size, first(scale), scale) > space) scale -= 0.01;
     return { rows, far, scale, first: first(scale) };
   };
-  const most = Math.max(1, Math.round(space / 150));
+  const most = Math.max(1, Math.round(space / (tags ? 84 : 150)));
   let count = most;
   let close = near(count);
   while (count > 1 && close.scale < 0.6) close = near((count -= 1));

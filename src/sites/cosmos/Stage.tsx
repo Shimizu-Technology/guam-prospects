@@ -87,6 +87,12 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   /** The words they asked to see the matches for. New words start over. */
   const [showing, setShowing] = useState("");
   const { find, done } = useFind(text);
+  // The first search of a visit takes longest, so it's run once while nobody is waiting for it.
+  useEffect(() => {
+    if (text) return;
+    const idle = window.setTimeout(() => void find("Cheerios"), 1500);
+    return () => window.clearTimeout(idle);
+  }, [find, text]);
   const written = useRef(address(urlName, urlPick));
   const timer = useRef(0);
 
@@ -255,7 +261,8 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   }, []);
 
   const wide = room.width >= 760 && room.height >= 320;
-  const tight = !wide && room.seen < 460;
+  // Side by side, the pack stands twice as large as it would under the answer.
+  const tight = !wide && room.seen < 530;
 
   /* The answer gives things up, least needed first, until it and the button fit above the counter. */
   const some = tight ? 2 : wide ? 6 : 3;
@@ -268,7 +275,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   const level = fit.for === fitting ? fit.level : 0;
   const gone = drops.slice(0, level);
   const rows = most - gone.filter((drop) => drop === "item").length;
-  const space = wide ? room.height - 40 : tight ? room.seen - 14 : room.height - 200;
+  const space = wide ? room.height - 44 : tight ? room.seen - 30 : room.height - 200;
 
   useLayoutEffect(() => {
     if (!answer.current) return;
@@ -300,7 +307,11 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
       const inner = Math.min(width, 1440);
       return alone(id, { x: (width - inner) / 2 + inner * 0.06, width: inner * 0.4, floor: height - SHELF, height: Math.min(height - SHELF - 30, 420) }, height, size, most);
     }
-    if (tight) return alone(id, { x: 16, width: width * 0.36, floor: height - SHELF, height: seen - SHELF - 26 }, height, size, most);
+    if (tight) {
+      // A tag is low, so the wall comes down to it.
+      const low = only ? height : Math.min(height, Math.max(190, answerHeight + 60));
+      return alone(id, { x: 16, width: width * 0.36, floor: low - 13, height: Math.min(low, seen) - 13 - 26 }, low, size, most);
+    }
     // On a shelf of its own, clear of the button above and the counter below.
     const tall = Math.max(height, answerHeight + 210);
     return alone(id, { x: 28, width: width - 56, floor: tall - SHELF, height: Math.min(tall - answerHeight - SHELF - 30, 330) }, tall, size, most);
@@ -414,12 +425,13 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
     const shift = from - counter.current.getBoundingClientRect().top;
     if (Math.abs(shift) < 1 || Math.abs(shift) > 400) return;
     const bar = counter.current;
-    if (full) {
-      // What it leaves room for is the counter too, not the shelves behind it.
-      bar.dataset.reach = "";
-      window.setTimeout(() => delete bar.dataset.reach, 660);
-    }
-    for (const el of [bar, toggle.current]) el?.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], GLIDE);
+    const slide = [{ transform: `translateY(${shift}px)` }, { transform: "none" }];
+    toggle.current?.animate(slide, GLIDE);
+    const sliding = bar.animate(slide, GLIDE);
+    if (!full) return;
+    // Until it's down, what's under it is the counter too, not the shelves behind it.
+    bar.dataset.reach = "";
+    sliding.onfinish = sliding.oncancel = () => delete bar.dataset.reach;
   }, [full]);
   const wasFull = useRef(full);
   useEffect(() => {
@@ -562,7 +574,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
         )}
 
         {answered && (
-          <div ref={answer} className="cz-answer" data-tight={tight || undefined} key={only?.id ?? kind}>
+          <div ref={answer} className="cz-answer" data-tight={tight || undefined} data-free={(missing && !word) || undefined} key={only?.id ?? kind}>
             {only && packed ? (
               <>
                 {answerText ? <h2 data-long="">{answerText.title}</h2> : <h2 className="cz-sr">{only.name}</h2>}

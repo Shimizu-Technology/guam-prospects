@@ -15,7 +15,7 @@ import { ItemButton } from "./ItemButton";
 import { only, refused, shownIf, useEntered, useFind, type Found } from "./found";
 import { BRANDS, AISLES, byId, CONTACT, type AisleId, type Brand, type Posted } from "./names";
 import { NumberShelf, Pack } from "./Packs";
-import { packSize, wallPhotos } from "./photos";
+import { packSize, photoOf, wallPhotos } from "./photos";
 import { drawingOf } from "./sizes";
 import { Stage } from "./Stage";
 import { useFocusClear } from "./useFocusClear";
@@ -522,7 +522,7 @@ function Brands() {
         </div>
       </div>
       </div>
-      <div id="cz-list" className="cz-list" ref={answers}>
+      <div id="cz-list" className="cz-list" data-bare={!photoOf("lysol") || undefined} ref={answers}>
         <p className="cz-sr" role="status">
           {status(found)}
         </p>
