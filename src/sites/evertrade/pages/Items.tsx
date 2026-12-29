@@ -235,7 +235,7 @@ export function Items() {
             </Link>
           )}
           {!query && group && (
-            <section className="items-group">
+            <section className="items-group" data-group={group.id}>
               <div className="group-head">
                 <h2>{group.name}</h2>
                 <GroupArt group={group.id} />

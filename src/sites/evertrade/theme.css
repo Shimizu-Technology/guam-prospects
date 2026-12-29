@@ -1336,6 +1336,14 @@
   & .noon-short {
     padding-block: 40px;
   }
+  & :is(.noon-short, .finder, .glasses-say) p {
+    text-wrap: pretty;
+  }
+  /* "By the dozen, 4 dozen per case" needs the room. */
+  & .items-group[data-group="glass"] {
+    --size-col: 124px;
+    --pack-col: 128px;
+  }
   & .noon-links {
     display: flex;
     flex-wrap: wrap;
