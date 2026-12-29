@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { metaPathFor, summarizeCatalog } from "./catalog-meta.mjs";
+import { fontNamesFrom, slugInPath, slugInText } from "./held-names.mjs";
 
 const ROOT = process.cwd();
 
@@ -186,7 +187,11 @@ if (fs.existsSync(distDir)) {
   }));
   const heldSlugs = siteFiles.filter((site) => site.held).map((site) => site.slug);
   const released = new Set(siteFiles.filter((site) => !site.held).map((site) => site.slug));
-  const privateStrings = [...heldSlugs];
+  const knownNames = [
+    ...fontNamesFrom(JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"))),
+    ...all.filter((rel) => rel.startsWith("src/sites/") && released.has(rel.split("/")[2])).map((rel) => path.basename(rel, path.extname(rel))),
+  ];
+  const privateStrings = [];
   if (localStudio) {
     for (const c of localStudio.concepts ?? []) {
       if (typeof c?.statusNote === "string" && c.statusNote.length > 12) privateStrings.push(c.statusNote);
@@ -203,10 +208,21 @@ if (fs.existsSync(distDir)) {
       if (d.isDirectory()) return localIndexPath && full === path.join(distDir, localIndexPath) ? [] : walk(full);
       return [full];
     });
+  // The private index may name what's private, but it's deployed too, so nothing held.
+  const heldNames = (localStudio?.concepts ?? []).filter((c) => heldSlugs.includes(c?.slug) && typeof c.name === "string").map((c) => c.name);
+  const indexDir = localIndexPath && path.join(distDir, localIndexPath);
+  if (indexDir && fs.existsSync(indexDir)) {
+    for (const rel of fs.readdirSync(indexDir, { recursive: true }).map(String)) {
+      const text = rel.endsWith(".html") ? fs.readFileSync(path.join(indexDir, rel), "utf8") : "";
+      if (heldSlugs.some((slug) => slugInPath(slug, rel, knownNames) || slugInText(slug, text)) || heldNames.some((name) => text.includes(name))) {
+        errors.push(`Held concept in the private index: ${rel}`);
+      }
+    }
+  }
   for (const file of walk(distDir)) {
     const rel = path.relative(ROOT, file);
     // Names of files and folders count too: a photo folder, a gallery thumbnail, a generated chunk.
-    for (const slug of heldSlugs) if (rel.includes(slug)) errors.push(`Held concept's file in the public build: ${rel}`);
+    for (const slug of heldSlugs) if (slugInPath(slug, rel, knownNames)) errors.push(`Held concept's file in the public build: ${rel}`);
     if (INDEX_PATH_RE.test(rel) || (localIndexPath && rel.includes(localIndexPath))) errors.push(`Private index path in a file name: ${rel}`);
     if (rel.startsWith("dist/showcase/") && !/^dist\/showcase\/[a-z0-9-]+-(phone|desktop)-\d+\.webp$/.test(rel)) {
       errors.push(`Unexpected file in the public gallery: ${rel}`);
@@ -216,6 +232,9 @@ if (fs.existsSync(distDir)) {
     const content = fs.readFileSync(file, "utf8");
     if (/studio-/i.test(content) || INDEX_PATH_RE.test(content) || (localIndexPath && content.includes(localIndexPath))) {
       errors.push(`Built file exposes the private index (studio- string or path): ${rel}`);
+    }
+    for (const slug of heldSlugs) {
+      if (slugInText(slug, content)) errors.push(`Built file names a held concept (${JSON.stringify(slug)}): ${rel}`);
     }
     for (const str of privateStrings) {
       if (content.includes(str)) errors.push(`Built file contains private index data (${JSON.stringify(str.slice(0, 40))}): ${rel}`);

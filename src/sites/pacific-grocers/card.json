@@ -1,0 +1,12 @@
+{
+  "label": "Pacific Grocers",
+  "kind": "Groceries",
+  "sky": "#FFD21F",
+  "sea": "#0A3E87",
+  "ink": "#FFFFFF",
+  "order": 17,
+  "sink": 0.08,
+  "hint": "say what ran out",
+  "is": "wholesale food and supplies for stores, restaurants, and hotels (wholesaler, food distributor, supplier); we export by air cargo and by sea to Saipan (exporter, Chuuk, Kosrae, Pohnpei, Micronesia); free local delivery",
+  "words": "Armour; Treet; luncheon meat (spam, lunch meat, canned meat); potted meat (canned meat); Vienna sausage; beef stew (canned food); AriZona (drinks); fruit punch; fruit juice cocktail (juice); lemonade; Clorox (cleaning products); bleach; toilet bowl cleaner"
+}

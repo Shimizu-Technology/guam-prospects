@@ -5,8 +5,10 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import type { OutputBundle } from "rollup";
 import { readStudioData, renderStudioIndex, STUDIO_DIR, STUDIO_FONTS } from "./scripts/concept-index.ts";
+import { cardModule, cardWordsModule } from "./scripts/cards.ts";
 import { assertPublicSafe, readShowcase, SHOWCASE_DIR, showcaseFiles } from "./scripts/showcase.ts";
-import { BUILD_DIR, includedSites, isExcluded } from "./scripts/sites.ts";
+import { frontPage, shareName, sharePicture } from "./scripts/share.ts";
+import { BUILD_DIR, includedSites, isExcluded, includeHeld, readSites } from "./scripts/sites.ts";
 
 const PRIVATE_ASSETS_DIR = path.resolve(__dirname, "assets-private");
 const VIRTUAL_ID = "virtual:private-assets";
@@ -293,7 +295,15 @@ function studioIndexPlugin(): Plugin {
       fs.writeFileSync(path.join(outDir, "index.html"), renderStudioIndex(data, `/${data.path}/`));
       for (const file of Object.keys(STUDIO_FONTS)) fs.copyFileSync(fontPath(file), path.join(outDir, "f", file));
       const thumbs = path.join(STUDIO_DIR, "t");
-      if (fs.existsSync(thumbs)) fs.cpSync(thumbs, path.join(outDir, "t"), { recursive: true });
+      // Only the pictures the page uses, so a held concept leaves none behind.
+      for (const { slug } of data.concepts) {
+        for (const kind of ["phone", "desktop"]) {
+          const file = `${slug}-${kind}.webp`;
+          if (!fs.existsSync(path.join(thumbs, file))) continue;
+          fs.mkdirSync(path.join(outDir, "t"), { recursive: true });
+          fs.copyFileSync(path.join(thumbs, file), path.join(outDir, "t", file));
+        }
+      }
       this.info(`private concept index: ${data.concepts.length} concepts`);
     },
   };
@@ -342,6 +352,50 @@ function showcasePlugin(): Plugin {
   };
 }
 
+/**
+ * `virtual:cards`: the drawing, colors and short name each gallery entry has on `/`. Only entries
+ * that are in `virtual:showcase` are imported, so a held concept's drawing never reaches a build.
+ * `virtual:card-words` has the words search looks in, in a file of its own.
+ */
+const CARDS: Record<string, typeof cardModule> = { "virtual:cards": cardModule, "virtual:card-words": cardWordsModule };
+
+function cardsPlugin(): Plugin {
+  return {
+    name: "cards-plugin",
+    resolveId(id) {
+      return CARDS[id] ? `\0${id}` : null;
+    },
+    load(id) {
+      const make = id.startsWith("\0") ? CARDS[id.slice(1)] : undefined;
+      if (!make) return null;
+      const code = make(readShowcase());
+      assertPublicSafe(code);
+      return code;
+    },
+  };
+}
+
+/**
+ * `/` has its own title, description and share picture. Every other address starts from
+ * `concept.html`, the page as it is in index.html, so a concept's link never shows ours.
+ */
+function frontPagePlugin(): Plugin {
+  return {
+    name: "front-page-plugin",
+    apply: "build",
+    async writeBundle(options) {
+      const outDir = options.dir ? path.resolve(options.dir) : path.resolve(__dirname, "dist");
+      const index = path.join(outDir, "index.html");
+      const html = fs.readFileSync(index, "utf8");
+      const picture = await sharePicture(readShowcase());
+      const name = picture && shareName(picture);
+      if (picture && name) fs.writeFileSync(path.join(outDir, name), picture);
+      fs.writeFileSync(path.join(outDir, "concept.html"), html);
+      fs.writeFileSync(index, frontPage(html, name));
+    },
+  };
+}
+
 function fontLicenses(): Plugin {
   return {
     name: "font-licenses",
@@ -356,7 +410,10 @@ function fontLicenses(): Plugin {
         });
       }
       const sites = path.resolve(__dirname, "src/sites");
+      // A held site's fonts don't ship, and its name shouldn't either.
+      const held = new Set(includeHeld ? [] : readSites().filter((site) => site.held).map((site) => site.slug));
       for (const site of fs.readdirSync(sites)) {
+        if (held.has(site)) continue;
         const dir = path.join(sites, site, "fonts");
         if (!fs.existsSync(dir)) continue;
         for (const name of fs.readdirSync(dir)) {
@@ -370,10 +427,12 @@ function fontLicenses(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [sitesPlugin(), fontLicenses(), react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin(), showcasePlugin()],
+  plugins: [sitesPlugin(), fontLicenses(), react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin(), showcasePlugin(), cardsPlugin(), frontPagePlugin()],
   build: {
     outDir: BUILD_DIR,
     target: "es2022",
+    // Safari before 17.2 can't read all of our nested CSS, so it's written out flat.
+    cssTarget: "safari16.4",
     chunkSizeWarningLimit: 650,
     rollupOptions: {
       output: {

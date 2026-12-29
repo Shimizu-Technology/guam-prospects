@@ -18,9 +18,11 @@ import "./kit.css";
 function useBackCloses(onClose: () => void, step: boolean, onStepBack?: () => void): () => void {
   const close = useRef(onClose);
   const stepBack = useRef(onStepBack);
+  const inStep = useRef(step);
   useEffect(() => {
     close.current = onClose;
     stepBack.current = onStepBack;
+    inStep.current = step;
   });
   const key = useRef("");
   const leave = useRef(onClose);
@@ -45,6 +47,8 @@ function useBackCloses(onClose: () => void, step: boolean, onStepBack?: () => vo
       if (!pushed) return;
       if (window.history.state?.kitSheet === key.current) {
         if (!window.history.state.kitStep) stepBack.current?.();
+        // Forward to a preview that Back already closed: step off that entry, so the next Back still closes the sheet.
+        else if (!inStep.current) window.history.back();
         return;
       }
       pushed = false;

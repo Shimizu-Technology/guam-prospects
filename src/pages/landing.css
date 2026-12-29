@@ -1,7 +1,7 @@
 /*
- * Concept studio (`/`): Shimizu Technology's own look, from shimizu-technology.com.
- * Manrope + DM Mono, navy/ink/teal/mint on paper, the island wave mark.
- * Self-hosted latin subsets; the @font-face rules cost nothing on concept routes.
+ * The front page (`/`): Shimizu Technology's own look, from shimizu-technology.com. Manrope, navy,
+ * teal and pale mint, and the wave mark, which here carries everything we've made. The page around
+ * the opening stays quiet; the color is in the pieces, and comes from each one's own site.
  */
 @font-face {
   font-family: "Manrope";
@@ -9,14 +9,6 @@
   font-display: swap;
   font-weight: 200 800;
   src: url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2") format("woff2-variations");
-}
-
-@font-face {
-  font-family: "DM Mono";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 500;
-  src: url("@fontsource/dm-mono/files/dm-mono-latin-500-normal.woff2") format("woff2");
 }
 
 /* Metric-matched fallback so lines don't rewrap when Manrope swaps in. */
@@ -31,209 +23,37 @@
 
 .cs {
   --cs-navy: #101b29;
-  --cs-navy-2: #182a38;
   --cs-ink: #142331;
   --cs-teal: #285b65;
   --cs-mint: #a4e7df;
-  --cs-mint-2: #c7f2ed;
   --cs-paper: #f5f8f7;
-  --cs-line: #d7e2e1;
   --cs-muted: #465665;
-  --cs-muted-dark: #c3d3db;
-  --cs-line-dark: #52717c;
   --cs-ease: cubic-bezier(0.23, 1, 0.32, 1);
 
   min-height: 100dvh;
-  background: #ffffff;
+  background: var(--cs-paper);
   color: var(--cs-ink);
   font-family: "Manrope", "Manrope Fallback", system-ui, sans-serif;
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: 1.0625rem;
+  line-height: 1.55;
 }
 
 .cs :focus-visible {
-  outline: 2px solid var(--cs-teal);
+  outline: 3px solid var(--cs-teal);
   outline-offset: 3px;
+  border-radius: 2px;
 }
 
-.cs .on-dark :focus-visible {
-  outline-color: var(--cs-mint);
-}
-
-.cs-wrap {
-  width: 100%;
-  max-width: calc(1160px + 2 * var(--gutter));
-  margin-inline: auto;
-  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
-}
-
-.cs-label {
-  font-family: "DM Mono", ui-monospace, monospace;
-  font-weight: 500;
-  font-size: 12px;
-  line-height: 1.5;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.cs-arrow {
-  width: 1em;
-  height: 1em;
-  flex: none;
-}
-
-/* ---------- Bar ---------- */
-.cs-bar {
-  position: relative;
-  z-index: 2;
-  border-bottom: 1px solid var(--cs-line);
-  background: var(--cs-paper);
-  padding-top: env(safe-area-inset-top);
-}
-
-.cs-bar-in {
-  display: flex;
-  min-height: 60px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.cs-wordmark {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 800;
-  font-size: 17px;
-  letter-spacing: -0.035em;
-}
-
-.cs-wave {
-  width: 28px;
-  height: 18px;
-  color: var(--cs-teal);
-}
-
-.cs-bar .cs-label {
-  color: var(--cs-muted);
-  white-space: nowrap;
-}
-
-.cs-wordmark span {
-  white-space: nowrap;
-}
-
-.cs-wide {
-  display: none;
-}
-
-/* Below 360px the wordmark needs the whole bar. */
-@media (max-width: 359px) {
-  .cs-bar .cs-label {
-    display: none;
-  }
-}
-
-@media (min-width: 420px) {
-  .cs-wide {
-    display: inline;
-  }
-}
-
-/* ---------- Hero ---------- */
-.cs-hero {
-  background-color: var(--cs-paper);
-  background-image:
-    linear-gradient(rgba(70, 86, 101, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(70, 86, 101, 0.07) 1px, transparent 1px);
-  background-size: 48px 48px;
-  background-position: -1px -1px;
-}
-
-.cs-hero-grid {
-  display: grid;
-  gap: 18px;
-  padding-block: 32px 40px;
-}
-
-.cs-kicker {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--cs-teal);
-}
-
-.cs-kicker::before {
-  content: "";
-  width: 24px;
-  height: 2px;
-  background: currentColor;
-}
-
-.cs-hero h1 {
-  margin-top: 14px;
-  max-width: 15ch;
-  font-size: clamp(2.45rem, 1.6rem + 3.6vw, 4.6rem);
-  font-weight: 800;
-  line-height: 1.02;
-  letter-spacing: -0.062em;
-  text-wrap: balance;
-}
-
-.cs-hero h1 em {
+.cs em {
   font-style: normal;
   color: var(--cs-teal);
 }
 
-.cs-lede {
-  max-width: 42ch;
-  color: var(--cs-muted);
-  font-size: clamp(1.03rem, 0.98rem + 0.3vw, 1.2rem);
-  line-height: 1.6;
-  text-wrap: pretty;
-}
-
-.cs-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
-  margin-top: 22px;
-}
-
-.cs-btn {
-  display: inline-flex;
-  min-height: 48px;
-  align-items: center;
-  gap: 8px;
-  padding: 0 20px;
-  border-radius: 6px;
-  background: var(--cs-navy);
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 15px;
-  text-decoration: none;
-  transition:
-    transform 140ms var(--cs-ease),
-    background-color 150ms ease;
-}
-
-.cs-btn:active {
-  transform: scale(0.97);
-}
-
-.cs-link {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 6px;
-  color: var(--cs-teal);
-  font-weight: 800;
-  font-size: 15px;
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 0.25em;
-  overflow-wrap: anywhere;
+.cs-wrap {
+  width: 100%;
+  max-width: calc(1360px + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
 }
 
 .cs-sr {
@@ -245,819 +65,733 @@
   white-space: nowrap;
 }
 
-/* ---------- The work: concept gallery ---------- */
-.cs-work {
-  background: var(--cs-navy);
-  color: #ffffff;
-  padding-block: 44px 48px;
-}
-
-.cs-work .cs-kicker {
-  color: var(--cs-mint);
-}
-
-.cs-work h2 {
-  margin-top: 12px;
-  font-size: clamp(2.2rem, 1.5rem + 3vw, 4.2rem);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.06em;
-}
-
-.cs-work-note {
-  margin-top: 14px;
-  max-width: 44ch;
-  color: var(--cs-muted-dark);
-  font-size: 15px;
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-
-.cs-work-count {
-  margin-top: 18px;
-  color: var(--cs-mint);
-}
-
-/* Phones: a rail that bleeds to the screen edges, one concept per swipe with the next peeking in. */
-.cs-reel {
-  display: flex;
-  align-items: flex-start;
-  gap: 18px;
-  margin: 18px 0 0;
-  padding: 4px max(var(--gutter), env(safe-area-inset-right)) 8px max(var(--gutter), env(safe-area-inset-left));
-  list-style: none;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: max(var(--gutter), env(safe-area-inset-left));
-  scrollbar-width: none;
-}
-
-.cs-reel::-webkit-scrollbar {
-  display: none;
-}
-
-.cs-entry {
-  position: relative;
-  flex: 0 0 min(80vw, 340px);
-  min-width: 0;
-  scroll-snap-align: start;
-}
-
-/* The pairing: the desktop home screen, with the phone home screen standing in front of it. */
-.cs-shots {
-  position: relative;
-  aspect-ratio: 100 / 82;
-}
-
-.cs-desk {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 80%;
-  overflow: hidden;
-  border: 1px solid var(--cs-line-dark);
-  border-radius: 6px;
-  background: var(--cs-navy-2);
-}
-
-/* A thin window bar, so the screenshot reads as a computer screen. */
-.cs-desk::before {
-  content: "";
-  display: block;
-  height: 9px;
-  border-bottom: 1px solid var(--cs-line-dark);
-  background: radial-gradient(circle, var(--cs-line-dark) 0 1.5px, transparent 2px) 3px 50% / 7px 7px repeat-x;
-  background-clip: content-box;
-  padding-right: calc(100% - 28px);
-}
-
-.cs-shots img {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: var(--cs-navy-2);
-}
-
-.cs-mobile {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 33%;
-  overflow: hidden;
-  border: 4px solid #05090f;
-  border-radius: 16px;
-  background: #05090f;
-  box-shadow:
-    0 0 0 1px rgba(199, 242, 237, 0.2),
-    0 24px 40px -18px rgba(0, 0, 0, 0.8);
-}
-
-.cs-mobile img {
-  border-radius: 11px;
-}
-
-/* No screenshot yet: the name, set on the studio's grid paper. */
-.cs-placard {
-  display: flex;
-  aspect-ratio: 16 / 10.4;
-  align-items: flex-end;
-  padding: 14px;
-  background-color: var(--cs-teal);
-  background-image:
-    linear-gradient(rgba(199, 242, 237, 0.14) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(199, 242, 237, 0.14) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-.cs-placard::before {
-  display: none;
-}
-
-.cs-placard span {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  color: var(--cs-mint-2);
-  font-weight: 800;
-  font-size: clamp(1.2rem, 0.8rem + 1.6vw, 2.2rem);
-  line-height: 1.05;
-  letter-spacing: -0.05em;
-  overflow-wrap: anywhere;
-}
-
-/* A missing screenshot keeps the same box on phones, so names line up across the rail. */
-.cs-entry[data-layout="desk"] .cs-desk,
-.cs-entry[data-layout="none"] .cs-desk {
-  width: 100%;
-}
-
-.cs-entry[data-layout="phone"] .cs-desk {
-  display: none;
-}
-
-.cs-entry[data-layout="phone"] .cs-mobile {
-  width: 36%;
-}
-
-.cs-entry-text {
-  display: grid;
-  justify-items: start;
-  margin-top: 16px;
-}
-
-.cs-entry-n {
-  font-family: "DM Mono", ui-monospace, monospace;
-  font-weight: 500;
-  font-size: 12px;
-  letter-spacing: 0.09em;
-  color: var(--cs-mint);
-}
-
-.cs-entry h3 {
-  margin-top: 6px;
-  max-width: 100%;
-  font-size: clamp(1.55rem, 1.1rem + 1.8vw, 3rem);
-  font-weight: 800;
-  line-height: 1.04;
-  letter-spacing: -0.05em;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
-
-.cs-entry-kind {
-  margin-top: 8px;
-  max-width: 100%;
-  color: var(--cs-muted-dark);
-  overflow-wrap: anywhere;
-}
-
-.cs-entry-kind:empty {
-  display: none;
-}
-
-.cs-open {
+.cs-link {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-  color: var(--cs-mint);
-  font-weight: 800;
-  font-size: 15px;
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 0.3em;
-}
-
-/* The whole entry, pictures included, is the link's tap target. */
-.cs-open::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-
-/* ---------- How it comes together ---------- */
-.cs-how {
-  background: #ffffff;
-  padding-block: var(--space);
-}
-
-.cs-how-grid {
-  display: grid;
-  gap: 40px;
-}
-
-.cs-steps {
-  display: grid;
-  margin-top: 24px;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--cs-line);
-}
-
-.cs-steps li {
-  display: grid;
-  grid-template-columns: 3.2rem minmax(0, 1fr);
-  column-gap: 8px;
-  padding-block: 22px 24px;
-  border-bottom: 1px solid var(--cs-line);
-}
-
-.cs-step-n {
-  grid-row: span 2;
-  font-family: "DM Mono", ui-monospace, monospace;
-  font-weight: 500;
-  font-size: 13px;
-  line-height: 2.1;
   color: var(--cs-teal);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
 }
 
-.cs-steps h3 {
-  font-size: clamp(1.3rem, 1.1rem + 0.9vw, 1.8rem);
-  font-weight: 800;
-  line-height: 1.12;
-  letter-spacing: -0.045em;
-  text-wrap: balance;
-}
-
-.cs-steps p {
-  margin-top: 8px;
-  max-width: 44ch;
-  color: var(--cs-muted);
-  line-height: 1.6;
-}
-
-/* ---------- Signature: the assembly ---------- */
-.cs-figure {
-  min-width: 0;
-  overflow: clip;
-  padding: 20px 20px 4px;
-  border: 1px solid var(--cs-line);
-  background-color: var(--cs-paper);
-  background-image:
-    linear-gradient(rgba(70, 86, 101, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(70, 86, 101, 0.07) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-.cs-stage {
-  container-type: inline-size;
-  width: 100%;
-  max-width: 380px;
-  margin-inline: auto;
-}
-
-/*
- * The phone sits in normal flow and its ratio box has no padding, so its height is the same in
- * every engine and the caption always starts below it. (WebKit added padding on top of the
- * aspect-ratio height of the old absolutely placed phone, which pushed it into the caption.)
- */
-.cs-phone {
-  position: relative;
-  width: 50%;
-  aspect-ratio: 9 / 17.5;
-  margin: 4% auto 12%;
-  border-radius: 7cqw;
-  background: var(--cs-navy);
-  box-shadow: 0 26px 50px -30px rgba(16, 27, 41, 0.55);
-}
-
-.cs-screen {
-  position: absolute;
-  inset: 2.4cqw 2cqw;
-  border-radius: 5cqw;
-  background: #ffffff;
-}
-
-.cs-chrome {
-  position: absolute;
-  top: 2.4%;
-  left: 6%;
-  right: 6%;
+/* ---------- Bar and headline ---------- */
+.cs-bar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.cs-chrome i {
-  width: 22%;
-  height: 1.6cqw;
-  border-radius: 1cqw;
-  background: var(--cs-ink);
-}
-
-.cs-chrome b {
-  width: 7%;
-  aspect-ratio: 1;
-  border-top: 2px solid var(--cs-ink);
-  border-bottom: 2px solid var(--cs-ink);
-}
-
-.cs-piece {
-  position: absolute;
-  isolation: isolate;
-  transform: none;
-  transition: transform 900ms var(--cs-ease);
-  transition-delay: calc(var(--i) * 110ms);
-}
-
-/* The paper slip each piece arrives on. It fades once the piece has landed. */
-.cs-piece::before {
-  content: "";
-  position: absolute;
-  inset: -1.3cqw;
-  z-index: -1;
-  border: 1px solid var(--cs-line);
-  border-radius: 1.2cqw;
-  background: #ffffff;
-  box-shadow: 0 1.6cqw 3.2cqw -1.8cqw rgba(16, 27, 41, 0.45);
-  opacity: 0;
-  transition: opacity 260ms ease;
-  transition-delay: calc(var(--i) * 110ms + 620ms);
-}
-
-.cs-stage[data-built="false"] .cs-piece {
-  transform: translate(calc(var(--x) * 1cqw), calc(var(--y) * 1cqw)) rotate(var(--r)) scale(1.06);
-  transition-duration: 420ms;
-  transition-delay: calc(var(--i) * 30ms);
-}
-
-.cs-stage[data-built="false"] .cs-piece::before {
-  opacity: 1;
-  transition-delay: 0ms;
-}
-
-.cs-face {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: flex-end;
-  border-radius: 1.4cqw;
-}
-
-.cs-tag {
-  margin: 0 0 0.8cqw 1.2cqw;
-  font-family: "DM Mono", ui-monospace, monospace;
-  font-weight: 500;
-  font-size: max(9px, 2.1cqw);
-  line-height: 1;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--cs-muted);
-  white-space: nowrap;
-}
-
-.cs-photos {
-  background-color: var(--cs-teal);
-  background-image: repeating-linear-gradient(135deg, rgba(164, 231, 223, 0.22) 0 1.2cqw, transparent 1.2cqw 3cqw);
-}
-
-.cs-photos .cs-tag {
-  padding: 0.6cqw 1cqw;
-  border-radius: 0.6cqw;
-  background: var(--cs-mint);
-  color: var(--cs-navy);
-}
-
-.cs-name {
-  background:
-    linear-gradient(var(--cs-ink), var(--cs-ink)) 0 0 / 100% 36% no-repeat,
-    linear-gradient(var(--cs-ink), var(--cs-ink)) 0 54% / 62% 30% no-repeat;
-  border-radius: 0;
-}
-
-.cs-name .cs-tag {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  margin: 0;
-}
-
-.cs-story {
-  background:
-    linear-gradient(var(--cs-line), var(--cs-line)) 0 0 / 100% 14% no-repeat,
-    linear-gradient(var(--cs-line), var(--cs-line)) 0 32% / 94% 14% no-repeat,
-    linear-gradient(var(--cs-line), var(--cs-line)) 0 64% / 70% 14% no-repeat;
-  border-radius: 0;
-}
-
-.cs-story .cs-tag,
-.cs-products .cs-tag {
-  margin-left: 0;
-}
-
-.cs-products {
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-end;
-  border-top: 1.5px solid var(--cs-ink);
-  border-radius: 0;
-  background:
-    linear-gradient(var(--cs-mint), var(--cs-mint)) 0 12% / 9% 18% no-repeat,
-    linear-gradient(var(--cs-line), var(--cs-line)) 14% 16% / 60% 8% no-repeat,
-    linear-gradient(var(--cs-line), var(--cs-line)) 0 33% / 100% 1px no-repeat,
-    linear-gradient(var(--cs-mint), var(--cs-mint)) 0 43% / 9% 18% no-repeat,
-    linear-gradient(var(--cs-line), var(--cs-line)) 14% 47% / 48% 8% no-repeat,
-    linear-gradient(var(--cs-line), var(--cs-line)) 0 66% / 100% 1px no-repeat;
-}
-
-.cs-hours,
-.cs-map {
-  border: 1.5px solid var(--cs-line);
-  background: var(--cs-paper);
-}
-
-.cs-map {
-  background-image:
-    radial-gradient(circle at 64% 38%, var(--cs-teal) 0 1.1cqw, transparent 1.2cqw),
-    linear-gradient(rgba(70, 86, 101, 0.16) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(70, 86, 101, 0.16) 1px, transparent 1px);
-  background-size:
-    auto,
-    3cqw 3cqw,
-    3cqw 3cqw;
-}
-
-.cs-call {
-  align-items: center;
-  justify-content: center;
-  background: var(--cs-mint);
-}
-
-.cs-call .cs-tag {
-  margin: 0;
-  color: var(--cs-navy);
-}
-
-.cs-caption {
-  display: flex;
+  min-height: 56px;
+  padding-top: env(safe-area-inset-top);
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 16px;
-  max-width: 380px;
-  margin-inline: auto;
-  padding-top: 10px;
-  border-top: 1px solid var(--cs-line);
-  color: var(--cs-muted);
-  font-size: 13px;
-  line-height: 1.5;
+  column-gap: 12px;
 }
 
-.cs-caption span {
-  min-width: 0;
-  flex: 1 1 14rem;
-}
-
-.cs-replay {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--cs-teal);
-  cursor: pointer;
-  font-family: "DM Mono", ui-monospace, monospace;
-  font-weight: 500;
-  font-size: 12px;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
-}
-
-/* ---------- Contact ---------- */
-.cs-contact {
-  position: relative;
-  overflow: clip;
-  padding-block: var(--space);
-  border-top: 1px solid var(--cs-line);
-  background: var(--cs-paper);
-}
-
-.cs-contact .cs-wrap {
-  position: relative;
-}
-
-/* The wave mark, opened out into a swell behind the contact line. */
-.cs-swell {
-  position: absolute;
-  right: -14%;
-  bottom: -22%;
-  width: min(62%, 640px);
-  color: var(--cs-mint);
-  pointer-events: none;
-}
-
-.cs-contact h2 {
-  margin-top: 14px;
-  max-width: 22ch;
-  font-size: clamp(1.7rem, 1.3rem + 1.8vw, 2.75rem);
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.05em;
-  text-wrap: balance;
-}
-
-.cs-email {
-  display: inline-block;
-  margin-top: 22px;
-  max-width: 100%;
-  color: var(--cs-teal);
-  font-weight: 800;
-  font-size: clamp(1.3rem, 0.75rem + 3.3vw, 3.1rem);
-  line-height: 1.15;
-  letter-spacing: -0.045em;
-  text-decoration: underline;
-  text-decoration-thickness: 0.06em;
-  text-underline-offset: 0.16em;
-  overflow-wrap: anywhere;
-}
-
-.cs-contact-note {
-  margin-top: 22px;
-  color: var(--cs-muted);
-}
-
-.cs-contact-note .cs-link {
-  min-height: 0;
-}
-
-/* ---------- Footer ---------- */
-.cs-footer {
-  background: var(--cs-navy);
-  color: var(--cs-muted-dark);
-  padding-block: 36px calc(36px + env(safe-area-inset-bottom));
-}
-
-.cs-footer-in {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 12px 16px;
-}
-
-.cs-footer .cs-wave {
-  color: var(--cs-mint);
-}
-
-.cs-footer p:first-of-type {
+.cs-bar p {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
-  font-size: 15px;
-}
-
-.cs-footer strong {
-  color: #ffffff;
+  align-items: center;
+  gap: 9px;
   font-weight: 800;
+  line-height: 1.2;
   letter-spacing: -0.03em;
 }
 
-.cs-footer .cs-label {
-  grid-column: 1 / -1;
+@media (max-width: 359px) {
+  .cs-bar :is(p, a) {
+    font-size: 0.9375rem;
+  }
+
+  .cs-bar p {
+    gap: 6px;
+  }
 }
 
-/* Dev-only break-ui data switcher. */
-.cs-breakui {
-  position: fixed;
-  bottom: 12px;
-  left: 50%;
-  z-index: 40;
+.cs-bar svg {
+  flex: none;
+  color: var(--cs-teal);
+}
+
+.cs-bar a {
   display: flex;
-  gap: 2px;
-  padding: 3px;
-  transform: translateX(-50%);
-  border: 1px solid #cbd5e1;
-  border-radius: 999px;
-  background: rgba(241, 245, 249, 0.95);
-  font: 12px/1 system-ui, sans-serif;
+  min-height: 44px;
+  align-items: center;
+  font-weight: 700;
+  font-size: 1rem;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--cs-teal) 40%, transparent);
+  text-underline-offset: 0.3em;
 }
 
-.cs-breakui button {
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: #475569;
+.cs-head {
+  display: grid;
+  gap: 10px;
+  padding-block: 6px 12px;
 }
 
-.cs-breakui button[aria-pressed="true"] {
+.cs-head h1 {
+  font-size: clamp(2rem, 10.1vw, 4rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+}
+
+.cs-head h1 em {
+  display: block;
+}
+
+.cs-head p {
+  max-width: 46ch;
+  color: var(--cs-muted);
+  font-size: 1rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* ---------- Finder ---------- */
+.cs-find-bar {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  padding: 4px max(var(--gutter), env(safe-area-inset-right)) 10px max(var(--gutter), env(safe-area-inset-left));
+  background: var(--cs-paper);
+}
+
+/* On a very short window, like a phone's at 200% zoom, it would cover too much of what it finds. */
+@media (max-height: 31em) {
+  .cs-find-bar {
+    position: static;
+  }
+}
+
+.cs-find {
+  display: flex;
+  min-height: 48px;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+  padding-left: 13px;
+  border: 2px solid var(--cs-ink);
+  border-radius: 6px;
   background: #ffffff;
-  color: #0f172a;
 }
 
-/* ---------- Wider screens ---------- */
-@media (min-width: 900px) {
-  .cs-hero-grid {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    align-items: end;
-    column-gap: 64px;
-    padding-block: 72px 64px;
+.cs-find:focus-within {
+  outline: 3px solid var(--cs-teal);
+  outline-offset: 2px;
+}
+
+.cs-find svg {
+  flex: none;
+}
+
+.cs-find input {
+  flex: 1 1 min(9em, calc(100% - 3em));
+  min-width: 0;
+  min-height: 44px;
+  background: none;
+  font-size: 1rem;
+  font-weight: 600;
+  outline: none;
+  appearance: none;
+}
+
+/* The ring is on the whole field. */
+.cs .cs-find input:focus-visible {
+  outline: none;
+}
+
+.cs-find input::placeholder {
+  color: var(--cs-muted);
+  font-weight: 500;
+  opacity: 1;
+}
+
+.cs-find input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* Room for Clear on the narrowest phones, so typing never moves the page. */
+.cs-find:has(button) input {
+  flex-basis: 5.5em;
+}
+
+.cs-find button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.cs-find-count {
+  flex: none;
+  padding: 0 13px 0 4px;
+  color: var(--cs-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-none {
+  display: grid;
+  min-height: 352px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px var(--gutter);
+  background: #c7f2ed;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cs-none > p {
+  width: 100%;
+  word-break: break-word;
+}
+
+.cs-none button {
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 6px;
+  background: var(--cs-navy);
+  color: #ffffff;
+  font-size: 1rem;
+}
+
+.cs-none-ask {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 20px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.cs-none-ask p {
+  flex: 1 0 100%;
+}
+
+.cs-none-ask a {
+  padding-block: 10px;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+/* Opened on a search, before there's an answer: as tall as a screen, so the page can be put back where it was. */
+.cs-wait {
+  min-height: 300vh;
+}
+
+/* ---------- The swell ---------- */
+.swl-box {
+  position: relative;
+  overflow: hidden;
+}
+
+/* One or two on a wide screen keep their size and line up with the page. */
+.swl-box[data-few] > .swl {
+  margin-left: max(var(--gutter), (100% - 1360px) / 2);
+}
+
+/* How wide a letter comes out, whatever size text is shown at. */
+.swl .swl-under,
+.swl-sample {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.22;
+}
+
+.swl-sample {
+  position: absolute;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.swl {
+  position: relative;
+  overflow: hidden;
+  list-style: none;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.swl li {
+  position: absolute;
+  overflow: hidden;
+}
+
+.swl a {
+  position: absolute;
+  inset: 0;
+  color: inherit;
+  -webkit-touch-callout: none;
+}
+
+.swl a:focus-visible {
+  outline: none;
+}
+
+.swl a:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--cs-navy);
+  box-shadow: inset 0 0 0 3px #ffffff;
+}
+
+.swl-art {
+  position: absolute;
+  top: 0;
+  transform-origin: 50% 100%;
+}
+
+.swl-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.swl-art[data-phone] {
+  overflow: hidden;
+  border: 4px solid var(--cs-navy);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: var(--cs-navy);
+}
+
+.swl-art[data-phone] img {
+  border-radius: 9px 9px 0 0;
+  object-fit: cover;
+  object-position: top;
+}
+
+.swl-water {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.swl-water [data-foam] {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 3;
+}
+
+.swl-words {
+  position: absolute;
+  inset-inline: 0;
+}
+
+.swl-words > span {
+  display: block;
+}
+
+.swl-words b {
+  display: block;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.swl-under {
+  display: grid;
+}
+
+.swl .swl-under {
+  margin-top: 2px;
+}
+
+.swl-under > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+/* On the few that aren't concepts. */
+.swl-mark {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+.swl-mark::before {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.45em;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  vertical-align: 0.04em;
+}
+
+.swl-note {
+  display: block;
+  margin-top: 5px;
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+.swl-hint {
+  display: none;
+}
+
+/* ---------- Three of them ---------- */
+.cs-ideas {
+  padding-top: 52px;
+}
+
+.cs h2 {
+  max-width: 17ch;
+  font-size: clamp(1.9rem, 1.35rem + 2.4vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+
+.cs-ideas ul {
+  display: grid;
+  gap: 34px;
+  margin-top: 28px;
+  padding-bottom: 40px;
+  list-style: none;
+}
+
+/* Large text takes the whole width, and its phone goes under it. */
+.cs-ideas li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: start;
+}
+
+.cs-ideas li > div {
+  flex: 1 1 8em;
+  min-width: 0;
+}
+
+.cs-ideas li > :last-child {
+  flex: none;
+  width: 108px;
+}
+
+.cs h3 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.cs-ideas li p {
+  margin-top: 6px;
+  color: var(--cs-muted);
+  text-wrap: pretty;
+}
+
+.cs-phone {
+  display: block;
+  overflow: hidden;
+  border: 4px solid var(--cs-navy);
+  border-radius: 10px;
+  background: var(--cs-navy);
+}
+
+.cs-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.cs-phone img:not([src]) {
+  visibility: hidden;
+}
+
+.cs-idea-art {
+  display: grid;
+  aspect-ratio: 3 / 4;
+  place-items: center;
+  padding: 10px;
+}
+
+.cs-idea-art img {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+}
+
+/* ---------- Who we are ---------- */
+.cs-who {
+  position: relative;
+  background: var(--cs-navy);
+  color: #ffffff;
+}
+
+/* Straight after the pieces, or after the headline when there are none: room for the shore. */
+.cs-who:not(.cs-ideas + *) {
+  margin-top: 80px;
+}
+
+.cs-shore {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 0;
+  width: 100%;
+  height: 34px;
+}
+
+.cs-shore-water {
+  fill: var(--cs-navy);
+}
+
+.cs-shore-foam {
+  fill: none;
+  stroke: var(--cs-mint);
+  stroke-width: 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.cs-who :focus-visible {
+  outline-color: var(--cs-mint);
+}
+
+.cs-who em {
+  color: var(--cs-mint);
+}
+
+.cs-who-grid {
+  display: grid;
+  gap: 40px;
+  padding-block: 40px 48px;
+}
+
+.cs-who p {
+  color: #d3dfe4;
+  text-wrap: pretty;
+}
+
+.cs-who-us > p {
+  max-width: 40ch;
+  margin-top: 16px;
+}
+
+.cs-reach {
+  margin-top: 18px;
+  list-style: none;
+}
+
+.cs-reach a {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  font-size: clamp(1.2rem, 1rem + 0.9vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-decoration: underline;
+  text-decoration-color: var(--cs-mint);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+  overflow-wrap: anywhere;
+}
+
+.cs-who-facts p {
+  max-width: 54ch;
+  margin-top: 6px;
+}
+
+.cs-who-facts p + p {
+  margin-top: 12px;
+}
+
+.cs-who-facts p + h3 {
+  margin-top: 26px;
+}
+
+.cs-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 4px max(28px, env(safe-area-inset-bottom));
+  color: #d3dfe4;
+  font-size: 0.9375rem;
+}
+
+.cs-foot svg {
+  color: var(--cs-mint);
+}
+
+@media (hover: hover) {
+  .cs-bar a:hover,
+  .cs-link:hover,
+  .cs-reach a:hover {
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 3px;
+  }
+}
+
+@media (min-width: 37.5em) {
+  .swl-words b {
+    font-size: 1.0625rem;
   }
 
-  .cs-work {
-    padding-block: var(--space);
+  .swl .swl-under,
+  .swl-sample,
+  .swl-note {
+    font-size: 0.9375rem;
   }
+}
 
-  .cs-work-head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    column-gap: 48px;
-  }
-
-  .cs-work-head .cs-kicker,
-  .cs-work h2 {
-    grid-column: 1 / -1;
-  }
-
-  .cs-swipe {
-    display: none;
-  }
-
-  /* Wide screens: one concept per row, alternating sides. */
-  .cs-reel {
-    display: block;
-    max-width: calc(1160px + 2 * var(--gutter));
-    margin: 40px auto 0;
-    padding-block: 0;
-    overflow: visible;
-  }
-
-  .cs-entry {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    align-items: center;
-    gap: 64px;
-    padding-block: 56px;
-    border-top: 1px solid var(--cs-line-dark);
-  }
-
-  .cs-entry:last-child {
+@media (min-width: 37.5em) {
+  .cs-ideas ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(22px, 3.6vw, 48px);
+    margin-top: 36px;
     padding-bottom: 0;
   }
 
-  .cs-entry:nth-child(even) .cs-shots {
-    order: 2;
+  .cs-ideas li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    gap: 26px;
   }
 
-  /* Rows can take their own height, so a lone screenshot needs no empty box. */
-  .cs-entry[data-layout="desk"] .cs-shots,
-  .cs-entry[data-layout="none"] .cs-shots {
-    aspect-ratio: auto;
+  .cs-ideas li > :last-child {
+    width: min(100%, 330px);
   }
 
-  .cs-entry[data-layout="desk"] .cs-desk,
-  .cs-entry[data-layout="none"] .cs-desk {
-    position: relative;
-  }
-
-  .cs-entry[data-layout="phone"] .cs-shots {
-    aspect-ratio: auto;
-  }
-
-  .cs-entry[data-layout="phone"] .cs-mobile {
-    position: relative;
-    width: 34%;
-  }
-
-  .cs-entry:nth-child(even)[data-layout="phone"] .cs-mobile {
-    margin-left: auto;
-  }
-
-  .cs-entry:nth-child(even) .cs-desk {
-    right: auto;
-    left: 0;
-  }
-
-  .cs-entry:nth-child(even) .cs-mobile {
-    left: auto;
-    right: 0;
-  }
-
-  .cs-mobile {
+  .cs-phone {
+    /* The shore crosses all three pictures below a line of their text, not through one. */
+    aspect-ratio: 330 / 446;
     border-width: 6px;
-    border-radius: 26px;
+    border-bottom: 0;
+    border-radius: 26px 26px 0 0;
   }
 
-  .cs-mobile img {
-    border-radius: 19px;
-  }
-
-  .cs-desk::before {
-    height: 14px;
-    background-size: 10px 10px;
-    padding-right: calc(100% - 40px);
-  }
-
-  .cs-entry-text {
-    margin-top: 0;
-  }
-
-  .cs-entry-n {
-    font-size: 13px;
-  }
-
-  .cs-open {
-    margin-top: 14px;
-    font-size: 16px;
-  }
-
-  .cs-how-grid {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-    align-items: center;
-    gap: 72px;
-  }
-
-  .cs-figure {
-    padding: 32px 32px 8px;
-  }
-
-  .cs-swell {
-    right: -3%;
-    bottom: 50%;
-    transform: translateY(50%);
-    width: min(34%, 460px);
-  }
-
-  .cs-footer-in {
-    grid-template-columns: auto 1fr auto;
-  }
-
-  .cs-footer .cs-label {
-    grid-column: auto;
+  .cs-phone img {
+    border-radius: 20px 20px 0 0;
   }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .cs-btn:hover {
-    background: var(--cs-navy-2);
+@media (min-width: 50em) {
+  .cs-bar {
+    min-height: 68px;
   }
 
-  .cs-link:hover,
-  .cs-email:hover,
-  .cs-replay:hover {
-    text-decoration-color: var(--cs-ink);
+  .cs-bar p {
+    font-size: 1.1875rem;
   }
 
-  .cs-open:hover {
-    text-decoration-color: #ffffff;
+  .cs-head {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 40vw, 400px);
+    align-items: end;
+    gap: 40px;
+    padding-block: 0 28px;
   }
 
-  .cs-desk,
-  .cs-mobile {
-    transition: transform 300ms var(--cs-ease);
+  .cs-head h1 {
+    font-size: clamp(3rem, 5.3vw, 5.2rem);
   }
 
-  .cs-entry:hover .cs-desk {
-    transform: translateY(-4px);
+  .cs-head p {
+    padding-bottom: 64px;
   }
 
-  .cs-entry:hover .cs-mobile {
-    transform: translateY(-8px);
+  /* The field moves up beside the headline, under the words. */
+  .cs-find-bar {
+    position: relative;
+    width: 100%;
+    max-width: calc(1360px + 2 * var(--gutter));
+    margin: -76px auto 28px;
+    padding-block: 0;
+    background: none;
+    pointer-events: none;
   }
+
+  .cs-find {
+    width: clamp(300px, 40vw, 400px);
+    margin-left: auto;
+    pointer-events: auto;
+  }
+
+  .cs-ideas {
+    padding-top: 88px;
+  }
+
+  .cs-who-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 72px;
+    padding-block: 64px 72px;
+  }
+
+  .cs-shore {
+    height: 56px;
+  }
+}
+
+/* With a pointer there's room to say what to try there, in place of the kind. */
+@media (min-width: 62.5em) and (hover: hover) {
+  .swl-hint {
+    display: block;
+    opacity: 0;
+  }
+
+  .swl-under > * {
+    transition: opacity 140ms ease;
+  }
+
+  .swl a:is(:hover, :focus-visible) .swl-hint {
+    opacity: 1;
+  }
+
+  .swl a:is(:hover, :focus-visible) .swl-hint ~ *,
+  .swl a:is(:hover, :focus-visible) .swl-under > :first-child {
+    opacity: 0;
+  }
+}
+
+.cs-breakui {
+  position: fixed;
+  z-index: 9;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  background: #ffffff;
+  border: 1px solid;
+  font-size: 13px;
+}
+
+.cs-breakui button {
+  padding: 6px 9px;
+}
+
+.cs-breakui button[aria-pressed="true"] {
+  background: var(--cs-navy);
+  color: #ffffff;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cs-replay {
-    display: none;
-  }
-
-  .cs-piece,
-  .cs-piece::before,
-  .cs-btn,
-  .cs-desk,
-  .cs-mobile {
-    transition: none;
-  }
-
-  .cs-btn:active,
-  .cs-entry:hover .cs-desk,
-  .cs-entry:hover .cs-mobile {
-    transform: none;
+  .cs *,
+  .cs *::before,
+  .cs *::after {
+    transition: none !important;
+    animation: none !important;
   }
 }

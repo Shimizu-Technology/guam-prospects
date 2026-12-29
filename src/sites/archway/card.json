@@ -1,0 +1,14 @@
+{
+  "label": "Beverage Source",
+  "kind": "Café supplies",
+  "sky": "#DDB15F",
+  "sea": "#2A150B",
+  "ink": "#F7F2E2",
+  "order": 2,
+  "sink": 0.06,
+  "hint": "see a drink layer by layer",
+  "names": "The Beverage Source; Archway, Inc.",
+  "find": "TBS",
+  "is": "for cafés, restaurants and hotels (café supplier); distributor of specialty drinks and equipment (supplier, drinks distributor); we also distribute to the CNMI, Palau and the Federated States of Micronesia (Saipan, FSM)",
+  "words": "coffee; espresso; espresso beans; whole bean (coffee beans); decaf; tea; iced tea; green tea; matcha; chai; Thai Tea; tea bags; syrups; sugar free syrups; Torani; Caramel Sauce; Chocolate Sauce; smoothie; frappe powder (frappuccino); hot chocolate; hot cocoa; Taro; Lotus Energy (energy drink); whey protein (protein powder); powdered peanut butter; Lavazza; Mountanos; Mighty Leaf Tea; Harney & Sons; Shangri-La; Big Train; MoCafe; Dr. Smoothie; David Rio; Tea Zone; Karat; coffee machines (espresso machines, coffee machine repair, repairs); blenders; rapid ovens; disposable cups; custom printing (printed cups, cup printing); java jackets (cup sleeves); tumblers; napkins"
+}

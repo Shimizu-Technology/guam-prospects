@@ -1,0 +1,2489 @@
+/*
+ * S.P.E. (Guam) Inc.: one horizon through every page. Sky above it, sea below it.
+ * Blues come from the parent company's logo; yellow, red and pink from the Tokyo Mart front.
+ */
+@font-face {
+  font-family: "Zen Kaku Gothic New";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/zen-kaku-latin-500.woff2") format("woff2");
+  unicode-range: U+0-2FFF;
+}
+@font-face {
+  font-family: "Zen Kaku Gothic New";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/zen-kaku-latin-700.woff2") format("woff2");
+  unicode-range: U+0-2FFF;
+}
+@font-face {
+  font-family: "Zen Kaku Gothic New";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/zen-kaku-ja-500.woff2") format("woff2");
+  unicode-range: U+3000-9FFF, U+F900-FFFF;
+}
+@font-face {
+  font-family: "Zen Kaku Gothic New";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/zen-kaku-ja-700.woff2") format("woff2");
+  unicode-range: U+3000-9FFF, U+F900-FFFF;
+}
+@font-face {
+  font-family: "Zen Kaku Headline";
+  font-weight: 900;
+  font-display: swap;
+  src: url("./fonts/zen-kaku-headline-900.woff2") format("woff2");
+}
+
+/* Holds Jost's place at Jost's width until it arrives, so nothing is pushed off a phone. */
+@font-face {
+  font-family: "Jost Stand-in";
+  src: local("Arial"), local("Helvetica Neue"), local("Roboto");
+  size-adjust: 90%;
+}
+
+[data-site="spe"] {
+  --sky: #f1d3c8;
+  --sky-pale: #f9ebe5;
+  --sea: #2b639c;
+  --pale: #a8c3dd;
+  --sign: #f7db2e;
+  --ink: #16304a;
+  --soft: #45596e;
+  --wall: #ffffff;
+  --rule: 6px;
+
+  --zen: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+  --d-font-display: "Jost Variable", "Jost Stand-in", var(--zen);
+  --d-font-sans: var(--zen);
+
+  --k-font: var(--zen);
+  --k-font-display: var(--d-font-display);
+  --k-bg: var(--wall);
+  --k-ink: var(--ink);
+  --k-muted: var(--soft);
+  --k-line: rgb(22 48 74 / 0.2);
+  --k-accent: var(--sign);
+  --k-on-accent: var(--ink);
+  --k-focus: var(--sea);
+  --k-radius: 3px;
+  --k-notice-bg: var(--ink);
+  --k-notice-ink: #ffffff;
+
+  --pad: max(20px, env(safe-area-inset-left));
+
+  color: var(--ink);
+  font: 500 1.0625rem/1.6 var(--zen);
+}
+/* A short page in a tall window: the footer's color runs on to the bottom. */
+[data-site="spe"].kit-root {
+  min-height: 100svh;
+  background: var(--ink);
+
+  & > .kit-main {
+    background: var(--wall);
+  }
+  & .kit-notice {
+    padding-inline: 8px;
+    font-family: "Zen Kaku Gothic New", "Jost Stand-in", sans-serif;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+}
+@media (min-width: 900px) {
+  [data-site="spe"] {
+    --pad: max(44px, calc((100vw - 1320px) / 2));
+  }
+}
+:lang(ja)[data-site="spe"],
+:lang(ja) [data-site="spe"] {
+  --d-font-display: var(--zen);
+  line-height: 1.8;
+  line-break: strict;
+  /* Lines break only where copy.ts marks them, the same in every browser. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+/* It lands half on the dark notice and half on the sky, so it needs a ring that shows on both. */
+[data-site="spe"] .kit-skip:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 0;
+  box-shadow: 0 0 0 6px var(--ink);
+}
+/* The page's shared scroll padding makes a sticky header button scroll the page when it gets
+   focus. The offset goes on what sits below the header instead. */
+html:has([data-site="spe"]) {
+  scroll-padding-top: 0;
+}
+[data-site="spe"] main :is(a, button, input, textarea) {
+  scroll-margin-top: 88px;
+}
+:where([data-site="spe"]) {
+  & h1,
+  & h2 {
+    margin: 0;
+    font-family: var(--d-font-display);
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  & p,
+  & ul,
+  & dl,
+  & dd,
+  & figure {
+    margin: 0;
+  }
+  & ul {
+    padding: 0;
+    list-style: none;
+  }
+  & :focus-visible {
+    outline: 3px solid var(--sea);
+    outline-offset: 3px;
+  }
+}
+:where(:lang(ja) [data-site="spe"]) {
+  & h1,
+  & h2 {
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    text-wrap: wrap;
+  }
+}
+
+/* ---------- Shared pieces ---------- */
+.spe-button,
+.spe-sheet .kit-button {
+  font: 700 1.0625rem/1.2 var(--zen);
+}
+.spe-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 12px 26px;
+  border-radius: 3px;
+  background: var(--sign);
+  color: var(--ink);
+  cursor: pointer;
+}
+.spe-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--sea);
+  cursor: pointer;
+}
+.spe-line {
+  display: block;
+}
+.spe-nowrap {
+  white-space: nowrap;
+}
+.spe-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.spe-prose {
+  max-width: 34rem;
+
+  & h2 {
+    font-size: clamp(2.125rem, 1.6rem + 2.2vw, 3.5rem);
+  }
+  & h2 + * {
+    margin-top: 20px;
+  }
+  & p + .spe-button {
+    margin-top: 24px;
+  }
+  & p + p {
+    margin-top: 10px;
+  }
+}
+:lang(ja) .spe-prose h2 {
+  font-size: min(8vw, clamp(1.75rem, 1.35rem + 1.7vw, 2.75rem));
+}
+.spe-lettering {
+  font: 600 31px "Jost Variable", "Jost Stand-in", sans-serif;
+  letter-spacing: 1.5px;
+}
+.spe-sign {
+  font: 800 35px "Jost Variable", "Jost Stand-in", sans-serif;
+  letter-spacing: 0.5px;
+}
+
+/* ---------- Header ---------- */
+.spe-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding-inline: var(--pad);
+  background: var(--sky);
+}
+.spe-name {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 0;
+  margin-right: auto;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  font: 600 1.25rem/1 "Jost Variable", "Jost Stand-in", sans-serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.spe-lang {
+  display: flex;
+  white-space: nowrap;
+
+  & button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 7px;
+    font: 500 0.9375rem/1 var(--zen);
+    cursor: pointer;
+  }
+  & button[aria-pressed="true"] {
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 7px;
+    text-decoration-color: var(--sea);
+  }
+}
+.spe-menu-button {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  cursor: pointer;
+}
+.spe-menu-lines {
+  position: absolute;
+  inset: 50% 10px auto;
+  height: 3px;
+  background: var(--ink);
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    height: 3px;
+    background: inherit;
+    transition: transform 160ms var(--ease-out);
+  }
+  &::before {
+    transform: translateY(-7px);
+  }
+  &::after {
+    transform: translateY(7px);
+  }
+}
+.spe-header[data-open] .spe-menu-lines {
+  background: transparent;
+
+  &::before,
+  &::after {
+    background: var(--ink);
+  }
+  &::before {
+    transform: rotate(45deg);
+  }
+  &::after {
+    transform: rotate(-45deg);
+  }
+}
+@media (max-width: 759px) {
+  .spe-header nav {
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+    display: none;
+    padding: 4px var(--pad) 16px;
+    background: var(--sky);
+    border-bottom: var(--rule) solid var(--ink);
+    box-shadow: 0 16px 20px -6px rgb(22 48 74 / 0.3);
+  }
+  .spe-header[data-open] nav {
+    display: grid;
+  }
+  .spe-header nav a {
+    display: flex;
+    align-items: center;
+    min-height: 54px;
+    font: 600 1.625rem/1 var(--d-font-display);
+  }
+}
+@media (max-width: 379px) {
+  .spe-name {
+    font-size: 1.0625rem;
+  }
+}
+@media (max-width: 359px) {
+  .spe-header {
+    gap: 2px;
+  }
+  .spe-header {
+    padding-inline: 14px;
+  }
+  .spe-lang button {
+    padding: 0 2px;
+    font-size: 0.875rem;
+  }
+}
+@media (min-width: 760px) {
+  .spe-header {
+    min-height: 60px;
+    gap: 14px;
+  }
+  .spe-name {
+    font-size: 1.125rem;
+  }
+  .spe-header nav {
+    display: flex;
+    gap: 16px;
+    white-space: nowrap;
+  }
+  .spe-header nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.9375rem;
+    text-decoration: underline transparent 3px;
+    text-underline-offset: 8px;
+  }
+  .spe-menu-button {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .spe-header {
+    min-height: 68px;
+    gap: clamp(12px, 2vw, 28px);
+  }
+  .spe-name {
+    font-size: 1.5rem;
+  }
+  .spe-header nav {
+    gap: clamp(14px, 2vw, 26px);
+  }
+  .spe-header nav a {
+    font-size: 1.0625rem;
+  }
+}
+.spe-header nav a[aria-current="page"] {
+  font-weight: 700;
+  text-decoration: underline var(--sea) 3px;
+  text-underline-offset: 8px;
+}
+
+/* ---------- The opening scene ---------- */
+/* --u is one drawing unit: 390 of them across a phone, 1280 across a desktop. */
+.spe-scene {
+  /* The drawing gives way to the shelf, so its last line is on a phone's first screen. */
+  --u: min(100vw / 390, 1.5px, max(0.68px, (100svh - 484px) / 428));
+  --spare: max(0px, 100vw - 390 * var(--u));
+  --sky-h: calc(226 * var(--u));
+  background: linear-gradient(var(--sky) var(--sky-h), var(--sea) var(--sky-h));
+}
+/* On a short phone the drawing is small from the start, so the plane, the ship and the shelf are all in view and a tap moves nothing. */
+@media (max-width: 899px) and (max-height: 743px) {
+  .spe-scene {
+    --rest: 426px;
+    --u: min(100vw / 390, 0.68px, max(0.42px, (100svh - var(--rest)) / 428));
+  }
+}
+.spe-view {
+  position: relative;
+  height: calc(428 * var(--u));
+  overflow: hidden;
+}
+/* The words and the button always sit above the vehicles. */
+.spe-h1 {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  padding-inline: var(--pad);
+  pointer-events: none;
+
+  & > span {
+    position: absolute;
+    left: var(--pad);
+    font: 600 calc(62 * var(--u)) / 1 "Jost Variable", "Jost Stand-in", sans-serif;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+  }
+  & > span:first-child {
+    top: calc(-8 * var(--u));
+  }
+  & > span:last-child {
+    top: calc(227 * var(--u));
+    color: #fff;
+  }
+}
+.spe-picture {
+  position: absolute;
+  inset: 0;
+}
+.spe-tokyo,
+.spe-harmon,
+.spe-cloud,
+.spe-plane,
+.spe-ship,
+.spe-glint {
+  position: absolute;
+  display: block;
+}
+.spe-plane,
+.spe-ship {
+  z-index: 2;
+  pointer-events: none;
+}
+.spe-plane svg,
+.spe-ship svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* Over the hold, exactly as wide as it is drawn. Bays of 44px or more are a place to tap each. Smaller ones share a single place, which leads to the shelf. */
+.spe-holds {
+  position: absolute;
+  container-type: inline-size;
+  left: 27.56%;
+  top: 46.9%;
+  width: 44.23%;
+  height: max(44px, 29.5%);
+  transform: translateY(-50%);
+
+  &[data-bays="4"] {
+    left: 7.12%;
+    top: 63.3%;
+    width: 68.6%;
+  }
+  & > div {
+    display: none;
+    height: 100%;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  /* The last bay of the ship is drawn a little wider. */
+  &[data-bays="4"] > div {
+    grid-template-columns: 104fr 104fr 104fr 112fr;
+  }
+  & button {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  & > button {
+    position: absolute;
+    inset: 0;
+  }
+}
+@container (min-width: 132px) {
+  .spe-holds[data-bays="3"] > div {
+    display: grid;
+  }
+  .spe-holds[data-bays="3"] > button {
+    display: none;
+  }
+}
+/* The ship's bays are wide enough sooner, at 179px, but it waits for the plane so that both holds work alike. */
+@media (max-width: 899px) {
+  @container (min-width: 234.9px) {
+    :lang(en) .spe-holds[data-bays="4"] > div {
+      display: grid;
+    }
+    :lang(en) .spe-holds[data-bays="4"] > button {
+      display: none;
+    }
+  }
+  @container (min-width: 217.8px) {
+    :lang(ja) .spe-holds[data-bays="4"] > div {
+      display: grid;
+    }
+    :lang(ja) .spe-holds[data-bays="4"] > button {
+      display: none;
+    }
+  }
+}
+@media (min-width: 900px) {
+  @container (min-width: 220.5px) {
+    .spe-holds[data-bays="4"] > div {
+      display: grid;
+    }
+    .spe-holds[data-bays="4"] > button {
+      display: none;
+    }
+  }
+}
+.spe-tokyo {
+  left: calc(6 * var(--u));
+  bottom: calc(100% - var(--sky-h));
+  width: calc(136 * var(--u));
+}
+.spe-harmon {
+  right: calc(2 * var(--u));
+  bottom: calc(100% - var(--sky-h));
+  width: calc(166 * var(--u));
+}
+.spe-plane {
+  /* Its tail keeps clear of the comma above, and its engine of the roof below. */
+  left: calc(119 * var(--u) + var(--spare) * 0.6);
+  top: calc(65 * var(--u));
+  width: calc(244 * var(--u));
+}
+/* Clear of "by sea." all the way in, so a little smaller and lower than the plane would suggest. */
+.spe-ship {
+  left: calc(104 * var(--u) + var(--spare) * 0.6);
+  top: calc(301 * var(--u) + 2px);
+  width: calc(280 * var(--u));
+}
+.spe-cloud-a {
+  right: calc(14 * var(--u));
+  top: calc(12 * var(--u));
+  width: calc(84 * var(--u));
+}
+.spe-cloud-b {
+  left: calc(-22 * var(--u));
+  top: calc(100 * var(--u));
+  width: calc(66 * var(--u));
+}
+/* Light on the water: flat bars, longer toward the viewer. */
+.spe-glint {
+  inset: var(--sky-h) 0 0;
+  --bar: linear-gradient(#5c8fc2 0 0);
+  background:
+    /* The first two start under the place name, whatever size the drawing is. */
+    var(--bar) 97% calc(6 * var(--u) + 30px) / calc(58 * var(--u)) 3px no-repeat,
+    var(--bar) 84% calc(6 * var(--u) + 40px) / calc(40 * var(--u)) 3px no-repeat,
+    var(--bar) 100% 40% / calc(44 * var(--u)) 3px no-repeat;
+}
+.spe-place {
+  position: absolute;
+  z-index: 1;
+  right: var(--pad);
+  top: calc(var(--sky-h) + 6 * var(--u));
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.spe-place-tokyo {
+  right: auto;
+  left: calc(146 * var(--u));
+  top: auto;
+  bottom: calc(100% - var(--sky-h) + 3px);
+  color: var(--ink);
+}
+.spe-say {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 2px 20px;
+  /* A heading, and three lines beside a button, so picking never moves the shelf below. */
+  min-height: 125px;
+  /* A name keeps clear of the waves above it. */
+  padding: 14px var(--pad) 12px;
+  background: var(--sea);
+  color: #fff;
+
+  & h2 {
+    font-size: 1.5rem;
+  }
+  & p {
+    max-width: 36rem;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  & > :is(h2, .spe-lead, .spe-lead + p) {
+    grid-column: 1 / -1;
+  }
+  & .spe-button {
+    align-self: start;
+    min-height: 48px;
+    margin-top: 6px;
+    padding: 8px 20px;
+  }
+}
+.spe-scene :focus-visible {
+  outline-color: var(--ink);
+}
+.spe-say :focus-visible {
+  outline-color: #fff;
+}
+.spe-say .spe-lead {
+  max-width: 30rem;
+  font: 600 clamp(1.25rem, 6vw, 1.75rem) / 1.2 var(--d-font-display);
+  text-wrap: balance;
+}
+.spe-pick {
+  background: var(--sky-pale);
+}
+.spe-pick-head {
+  padding: 10px var(--pad) 0;
+
+  & p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 28px;
+  }
+
+  & h2 {
+    font-size: 1.3125rem;
+    line-height: 1.12;
+  }
+  & .spe-link {
+    white-space: nowrap;
+  }
+}
+.spe-pick-head .spe-pick-how {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.spe-pick-note {
+  padding: 0 var(--pad) 16px;
+  color: var(--soft);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.spe-pick ul {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--pad);
+  padding-inline: calc(var(--pad) - 6px);
+  scrollbar-width: none;
+}
+.spe-pick li {
+  flex: none;
+  width: 112px;
+  scroll-snap-align: start;
+}
+.spe-pick .spe-pick-all {
+  width: auto;
+}
+.spe-pick li button {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  align-content: start;
+  justify-items: center;
+  padding: 6px 6px 12px;
+  cursor: pointer;
+
+  & svg {
+    display: block;
+    width: 72px;
+  }
+  & > span {
+    width: 100%;
+    padding-top: 6px;
+    border-top: var(--rule) solid var(--sea);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+}
+.spe-pick :is(li button, a):focus-visible {
+  outline-offset: -4px;
+}
+.spe-pick li button[aria-pressed="true"] {
+  background: var(--sign);
+}
+@media (max-width: 899px) and (max-height: 743px) {
+  .spe-pick li button svg {
+    width: 60px;
+  }
+  /* The small letters keep clear of the horizon. */
+  :lang(en) .spe-h1 > span:last-child {
+    top: calc(227 * var(--u) + 3px);
+  }
+}
+/* The line a tap on the hold was for. */
+.spe-pick li button[data-pointed]:not([aria-pressed="true"]) {
+  outline: 3px solid var(--ink);
+  outline-offset: -4px;
+  background: #fff;
+}
+.spe-pick-all a {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 12px;
+  font-weight: 700;
+  line-height: 1.75;
+  white-space: nowrap;
+  text-decoration: underline var(--sea) 2px;
+  text-underline-offset: 4px;
+}
+
+/* Japanese headline: one vertical line that crosses the horizon. */
+:lang(ja) .spe-h1 > span {
+  font: 900 calc(47 * var(--u)) / 1.2 "Zen Kaku Headline", var(--zen);
+  letter-spacing: 0;
+  writing-mode: vertical-rl;
+  font-feature-settings: "vert", "vpal";
+}
+:lang(ja) .spe-h1 > span:first-child {
+  top: calc(14 * var(--u));
+}
+:lang(ja) .spe-h1 > span:last-child {
+  top: calc(238 * var(--u));
+}
+:lang(ja) .spe-plane {
+  left: calc(94 * var(--u) + var(--spare) * 0.6);
+  top: calc(12 * var(--u));
+  width: calc(282 * var(--u));
+}
+:lang(ja) .spe-ship {
+  left: calc(84 * var(--u) + var(--spare) * 0.6);
+  top: calc(266 * var(--u));
+  width: calc(300 * var(--u));
+}
+:lang(ja) .spe-tokyo {
+  left: calc(80 * var(--u));
+  width: calc(98 * var(--u));
+}
+:lang(ja) .spe-harmon {
+  width: calc(166 * var(--u));
+}
+:lang(ja) .spe-place-tokyo {
+  left: calc(180 * var(--u));
+}
+:lang(ja) .spe-cloud-b {
+  display: none;
+}
+:lang(ja) .spe-say .spe-lead {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+:lang(ja) .spe-say p {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+:lang(ja) .spe-say h2 {
+  font-size: 1.3125rem;
+}
+/* One line, down to 320. */
+:lang(ja) .spe-pick-head h2 {
+  font-size: min(1.3125rem, 5.05vw);
+}
+
+@media (max-width: 899px) {
+  /* Short names leave room for the button beside them, and two lines under both. */
+  :lang(ja) .spe-say[data-picked] {
+    & h2 {
+      grid-column: 1;
+      align-self: center;
+    }
+    & .spe-button {
+      grid-area: 1 / 2;
+      margin: 0;
+    }
+    & p {
+      grid-column: 1 / -1;
+      line-height: 1.5;
+    }
+  }
+}
+@media (max-width: 359px) {
+  /* The comma keeps clear of the tail. */
+  :lang(en) .spe-h1 > span {
+    font-size: calc(54 * var(--u));
+  }
+  :lang(en) .spe-h1 > span:first-child {
+    top: calc(2 * var(--u));
+  }
+  .spe-say {
+    min-height: 150px;
+  }
+  .spe-scene {
+    --rest: 460px;
+  }
+  .spe-pick-head p {
+    column-gap: 14px;
+  }
+  .spe-pick-head h2 {
+    font-size: 1.125rem;
+  }
+}
+
+/* A phone held sideways: the drawing on the left, and everything to read and tap beside it. */
+@media (max-width: 899px) and (max-height: 480px) and (orientation: landscape) {
+  .spe-scene {
+    --u: min(50vw / 390, (100svh - 85px) / 428);
+    --spare: calc(50vw - 390 * var(--u));
+    display: grid;
+    grid-template: auto 1fr / 50% 50%;
+  }
+  .spe-view {
+    grid-row: 1 / 3;
+  }
+  .spe-say,
+  .spe-pick-head,
+  .spe-pick-note {
+    padding-inline: 16px;
+  }
+  .spe-say {
+    column-gap: 12px;
+    padding-top: 16px;
+
+    & .spe-button {
+      padding-inline: 14px;
+    }
+  }
+  .spe-pick ul {
+    padding-inline: 10px;
+  }
+  :lang(ja) .spe-pick-head h2 {
+    font-size: 1.125rem;
+  }
+}
+@media (min-width: 900px) {
+  .spe-scene {
+    /* Stops growing where the page column does, so the words keep clear of the plane. */
+    /* The whole opening, shelf included, is on the screen, so a pick never moves the page. */
+    --u: max(0.7px, min(100vw / 1280, (100svh - 264px) / 558, (100svh - 410px) / 424, 1.12px));
+    --sky-h: calc(296 * var(--u));
+    position: relative;
+  }
+  /* Room under the headline for a heading, its button and three lines, however small the drawing gets. */
+  .spe-view {
+    height: max(558 * var(--u), 424 * var(--u) + 146px);
+  }
+  .spe-h1 > span {
+    font-size: calc(112 * var(--u));
+  }
+  .spe-h1 > span:first-child {
+    top: calc(2 * var(--u));
+  }
+  .spe-h1 > span:last-child {
+    top: calc(304 * var(--u));
+  }
+  .spe-tokyo {
+    left: calc(var(--pad) - 4px);
+    width: calc(322 * var(--u));
+  }
+  .spe-harmon {
+    right: max(4px, calc(var(--pad) - 40px));
+    width: calc(372 * var(--u));
+  }
+  .spe-plane,
+  :lang(ja) .spe-plane {
+    left: calc(50% - 246 * var(--u));
+    top: calc(12 * var(--u));
+    width: calc(520 * var(--u));
+  }
+  .spe-ship,
+  :lang(ja) .spe-ship {
+    left: calc(50% - 34 * var(--u));
+    top: calc(304 * var(--u));
+    width: calc(560 * var(--u));
+  }
+  .spe-cloud-a {
+    right: calc(56 * var(--u));
+    top: calc(34 * var(--u));
+    width: calc(190 * var(--u));
+  }
+  .spe-cloud-b {
+    left: calc(50% - 250 * var(--u));
+    top: calc(206 * var(--u));
+    width: calc(124 * var(--u));
+  }
+  .spe-place {
+    right: calc(var(--pad) + 60 * var(--u));
+    font-size: 1.0625rem;
+  }
+  .spe-place-tokyo {
+    right: auto;
+    left: calc(var(--pad) + 332 * var(--u));
+  }
+  .spe-say {
+    position: absolute;
+    z-index: 3;
+    left: var(--pad);
+    top: calc(424 * var(--u));
+    width: calc(462 * var(--u));
+    grid-template-columns: none;
+    justify-items: start;
+    min-height: 0;
+    padding: 0;
+    background: none;
+
+    & .spe-button {
+      min-height: 44px;
+    }
+  }
+  /* The name of a picked line keeps clear of the "y" above it. */
+  :lang(en) .spe-say[data-picked] {
+    top: calc(424 * var(--u) + 10px);
+  }
+  .spe-say .spe-lead {
+    font-size: max(1.375rem, 32 * var(--u));
+    line-height: 1.15;
+  }
+  .spe-pick {
+    display: grid;
+    /* Wide enough for both links in one row, so the note stays above the fold. */
+    grid-template: "head shelf" auto "note shelf" 1fr / minmax(286px, 1.9fr) 9fr;
+    padding-inline: var(--pad);
+  }
+  .spe-pick-head {
+    grid-area: head;
+    padding: 14px 16px 0 0;
+
+    & p {
+      flex-wrap: nowrap;
+      gap: 0 18px;
+    }
+  }
+  .spe-pick-note {
+    grid-area: note;
+    padding: 0 16px 18px 0;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+  .spe-pick ul {
+    grid-area: shelf;
+    padding: 0;
+    overflow: visible;
+  }
+  .spe-pick li {
+    flex: 1 1 0;
+    width: auto;
+  }
+  .spe-pick li button {
+    padding-top: 20px;
+
+    & svg {
+      width: min(76px, 82%);
+    }
+  }
+  .spe-pick .spe-pick-all {
+    flex: none;
+
+    & a {
+      padding-inline: 20px 0;
+    }
+  }
+  :lang(ja) .spe-pick-head h2 {
+    font-size: 1.1875rem;
+  }
+  :lang(ja) .spe-pick-note {
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+  :lang(ja) .spe-h1 > span {
+    font-size: calc(66 * var(--u));
+  }
+  :lang(ja) .spe-h1 > span:first-child {
+    top: calc(14 * var(--u));
+  }
+  :lang(ja) .spe-h1 > span:last-child {
+    top: calc(312 * var(--u));
+  }
+  :lang(ja) .spe-tokyo {
+    left: calc(var(--pad) + 104 * var(--u));
+    width: calc(300 * var(--u));
+  }
+  :lang(ja) .spe-say {
+    left: calc(var(--pad) + 112 * var(--u));
+    top: calc(338 * var(--u));
+    width: calc(376 * var(--u));
+  }
+  :lang(ja) .spe-place-tokyo {
+    left: calc(var(--pad) + 412 * var(--u));
+  }
+  :lang(ja) .spe-cloud-b {
+    display: block;
+    left: calc(var(--pad) + 124 * var(--u));
+    top: calc(56 * var(--u));
+  }
+  :lang(ja) .spe-harmon {
+    width: calc(372 * var(--u));
+  }
+  :lang(ja) .spe-say .spe-lead {
+    font-size: max(1.25rem, 28 * var(--u));
+    line-height: 1.4;
+  }
+}
+
+/* Not yet wide enough for the heading beside eight lines and a link: the shelf gets a row of its own. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .spe-pick {
+    grid-template: "head note" auto "shelf shelf" auto / auto minmax(0, 1fr);
+  }
+  .spe-pick-head {
+    padding-bottom: 4px;
+  }
+  .spe-pick-note {
+    align-self: end;
+    padding: 0 0 18px 24px;
+    text-align: right;
+  }
+  /* All the same size, or a long name would lift its neighbors off the line. */
+  .spe-pick li button {
+    padding-top: 10px;
+
+    & svg {
+      width: 62px;
+    }
+  }
+}
+/* A wide phone held sideways: small enough that a pick and its button are on the screen. */
+@media (min-width: 900px) and (max-height: 520px) {
+  .spe-scene {
+    --u: max(0.45px, min(100vw / 1280, (100svh - 206px) / 424));
+  }
+  .spe-say,
+  :lang(ja) .spe-say {
+    width: calc(50vw - var(--pad) - 50 * var(--u));
+  }
+  :lang(ja) .spe-say {
+    width: calc(50vw - var(--pad) - 162 * var(--u));
+  }
+}
+
+/* The trip: small at the Tokyo waterfront, then larger as it comes, always clear of the words.
+   Only the ship on an English phone has no room beside them, so it sails in underneath. */
+.spe-scene {
+  --plane-from: translate(calc(-22 * var(--u)), calc(116 * var(--u))) scale(0.12);
+  --ship-from: translateX(-124%);
+}
+:lang(ja) .spe-scene {
+  --plane-from: translate(calc(50 * var(--u)), calc(170 * var(--u))) scale(0.12);
+  --ship-from: translate(calc(70 * var(--u)), calc(-28 * var(--u))) scale(0.12);
+}
+@media (min-width: 900px) {
+  .spe-scene {
+    --plane-from: translate(calc(-20 * var(--u)), calc(196 * var(--u))) scale(0.12);
+    --ship-from: translate(calc(-90 * var(--u)), calc(-2 * var(--u))) scale(0.12);
+  }
+  :lang(ja) .spe-scene {
+    --plane-from: translate(calc(50 * var(--u)), calc(196 * var(--u))) scale(0.12);
+    --ship-from: translate(calc(-30 * var(--u)), calc(-2 * var(--u))) scale(0.12);
+  }
+}
+.spe-plane,
+.spe-ship {
+  transform-origin: 0 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-trip] .spe-plane {
+    animation: spe-fly 1700ms cubic-bezier(0.3, 0.1, 0.2, 1) both;
+  }
+  [data-trip] .spe-ship {
+    animation: spe-sail 2300ms cubic-bezier(0.3, 0.1, 0.2, 1) both;
+  }
+  [data-trip] .spe-arrived {
+    animation: spe-land 300ms 1500ms var(--ease-out) both;
+  }
+  @keyframes spe-fly {
+    from {
+      transform: var(--plane-from);
+    }
+  }
+  @keyframes spe-sail {
+    from {
+      transform: var(--ship-from);
+    }
+  }
+  @keyframes spe-land {
+    from {
+      opacity: 0;
+    }
+  }
+  .spe-shelf-art svg,
+  .spe-pick li svg {
+    transition: transform 180ms var(--ease-out);
+    transform-origin: 50% 100%;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .spe-shelf button:hover .spe-shelf-art svg,
+    .spe-pick li button:hover svg {
+      transform: translateY(-6px);
+    }
+  }
+}
+
+/* ---------- Home, below the opening ---------- */
+.spe-photo {
+  & img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+  }
+  & figcaption {
+    padding-top: 8px;
+    color: var(--soft);
+    font-size: 0.9375rem;
+    text-wrap: balance;
+  }
+}
+.spe-photo-drawn {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  padding: 24px 24px 0;
+  background: var(--sky);
+  border-bottom: var(--rule) solid var(--sea);
+
+  & svg {
+    width: 100%;
+    max-width: 460px;
+  }
+}
+.spe-aisle .spe-prose {
+  padding: 28px var(--pad) 48px;
+}
+/* No photo is shown larger than its file. They stand on the line like everything else. */
+.spe-aisle-photo,
+.spe-walk-photos .spe-photo {
+  & img {
+    border-bottom: var(--rule) solid var(--sea);
+  }
+}
+/* The storefront is the one photo with 591 pixels to give. */
+.spe-aisle-photo {
+  max-width: 591px;
+  margin: 40px var(--pad) 0;
+
+  & img,
+  & .spe-photo-drawn {
+    aspect-ratio: 380 / 268;
+  }
+}
+/* The scan has a dark line down its right edge. */
+.spe-photo[data-photo="storefront"] img {
+  clip-path: inset(0 0.5% 0 0);
+}
+/* The smaller of the two store photos is 318 by 208, so that sets the size of the pair. */
+.spe-walk-photos {
+  display: grid;
+  gap: 28px;
+  justify-content: center;
+
+  & .spe-photo {
+    max-width: 318px;
+  }
+  & img,
+  & .spe-photo-drawn {
+    aspect-ratio: 318 / 208;
+    min-height: 0;
+  }
+}
+/* The early days, on their own horizon: the sentence and two jets above it, the ship and the story below. */
+.spe-past {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  background: var(--sea);
+  color: #fff;
+
+  &::before {
+    content: "";
+    grid-area: 1 / 1 / 3 / -1;
+    background: var(--sky);
+  }
+  & h2 {
+    z-index: 1;
+    grid-area: 1 / 1;
+    padding: 52px var(--pad) 0;
+    background: var(--sky);
+    color: var(--ink);
+    font-size: clamp(2.125rem, 1.5rem + 2.6vw, 3.5rem);
+  }
+}
+.spe-past-planes {
+  grid-area: 2 / 1;
+  position: relative;
+  height: 232px;
+
+  & svg {
+    position: absolute;
+    width: min(62vw, 330px);
+    height: auto;
+  }
+  & svg:first-child {
+    left: 8px;
+    top: 14px;
+  }
+  & svg:last-child {
+    right: 8px;
+    top: 92px;
+  }
+}
+.spe-past-ship {
+  grid-area: 3 / 1;
+  width: min(100% - 32px, 460px);
+  height: auto;
+  margin: 24px 0 0 16px;
+}
+.spe-past-body {
+  grid-area: 4 / 1;
+  max-width: calc(38rem + var(--pad));
+  padding: 16px var(--pad) 56px;
+
+  & p + p {
+    margin-top: 12px;
+    font-weight: 700;
+  }
+}
+:lang(ja) .spe-past h2 {
+  font-size: min(7.6vw, clamp(1.75rem, 1.35rem + 1.7vw, 2.75rem));
+}
+.spe-new {
+  padding: 56px 0 0;
+  background: var(--sky);
+  border-bottom: var(--rule) solid var(--sea);
+
+  & h2 {
+    font-size: clamp(2.125rem, 1.6rem + 2.2vw, 3.5rem);
+  }
+  & .spe-new-text {
+    padding-inline: var(--pad);
+    max-width: calc(36rem + var(--pad));
+  }
+  & .spe-new-text p {
+    text-wrap: pretty;
+    margin-top: 14px;
+  }
+  & .spe-new-art {
+    display: block;
+    width: 100%;
+    margin-top: 24px;
+    padding-inline: 8px;
+  }
+}
+:lang(ja) .spe-new h2 {
+  font-size: min(8vw, clamp(1.75rem, 1.35rem + 1.7vw, 2.75rem));
+}
+@media (min-width: 900px) {
+  .spe-aisle {
+    display: grid;
+    /* The photo gives way first, so the longest phrase of the heading fits beside it. */
+    grid-template-columns: minmax(0, 591px) minmax(22.5rem, 1fr);
+    align-items: center;
+    gap: clamp(40px, 6vw, 88px);
+    padding: 72px var(--pad);
+
+    & .spe-prose {
+      padding: 0;
+    }
+  }
+  .spe-aisle-photo {
+    margin: 0;
+  }
+  .spe-past {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+    &::before {
+      grid-row: 1;
+    }
+    & h2 {
+      display: grid;
+      align-content: center;
+      padding: 48px 0 48px var(--pad);
+    }
+  }
+  .spe-past-planes {
+    grid-area: 1 / 2;
+    height: 290px;
+
+    & svg {
+      width: clamp(270px, 27vw, 390px);
+    }
+    & svg:first-child {
+      left: 24px;
+      top: 118px;
+    }
+    & svg:last-child {
+      right: calc(var(--pad) - 30px);
+      top: 24px;
+    }
+  }
+  .spe-past-ship {
+    grid-area: 2 / 2;
+    width: calc(100% - 40px - var(--pad));
+    align-self: start;
+    margin: 20px 0 40px 40px;
+  }
+  .spe-past-body {
+    grid-area: 2 / 1;
+    align-self: center;
+    padding: 48px 0 64px var(--pad);
+  }
+  .spe-new {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 40px;
+    align-items: end;
+    padding: 72px var(--pad) 0;
+
+    & .spe-new-text {
+      padding: 0 0 72px;
+    }
+    & .spe-new-art {
+      padding: 0;
+      margin: 0;
+    }
+  }
+}
+
+/* ---------- Inner page tops ---------- */
+.spe-mast {
+  padding-top: 28px;
+  background: var(--sky);
+  border-bottom: 14px solid var(--sea);
+  overflow: hidden;
+
+  & h1 {
+    font-size: clamp(2.75rem, 1.9rem + 3.9vw, 5.5rem);
+  }
+}
+.spe-mast-text {
+  padding-inline: var(--pad);
+
+  & h1 + p {
+    max-width: 32rem;
+    text-wrap: balance;
+    margin-top: 14px;
+    font-size: 1.125rem;
+  }
+  & .spe-button {
+    margin-top: 20px;
+  }
+}
+.spe-mast-art {
+  margin-top: 28px;
+  padding-inline: var(--pad);
+
+  & > svg,
+  & > figure {
+    display: block;
+    width: 100%;
+  }
+}
+.spe-afloat {
+  display: block;
+  width: 100%;
+  margin-bottom: -7%;
+}
+.spe-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+  gap: 22px;
+
+  & > svg {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+  }
+}
+:lang(ja) .spe-mast h1 {
+  font-size: min(9.4vw, clamp(2.125rem, 1.5rem + 2.7vw, 4rem));
+}
+.spe-bigphone {
+  display: block;
+  margin-top: 16px;
+  font: 600 clamp(2.5rem, 1.4rem + 4.6vw, 4.75rem) / 1.1 "Jost Variable", "Jost Stand-in", sans-serif;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+@media (min-width: 900px) {
+  .spe-mast {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: end;
+    padding: 56px var(--pad) 0;
+
+    & .spe-mast-text {
+      padding: 0 0 56px;
+    }
+    & .spe-mast-art {
+      margin: 0;
+      padding: 0;
+    }
+  }
+  .spe-mast[data-wide] {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  }
+  .spe-mast[data-wide] h1 {
+    font-size: min(5.8vw, 5rem);
+  }
+  :lang(ja) .spe-mast[data-wide] h1 {
+    font-size: min(3.5vw, 3rem);
+  }
+  .spe-mast .spe-bigphone {
+    font-size: min(6vw, 4.75rem);
+  }
+  :lang(ja) .spe-new h2 {
+    font-size: min(3.7vw, 2.75rem);
+  }
+}
+
+/* The product page is for finding something, so its top stays low, and folds away for a search on a phone. */
+.spe-mast[data-low] {
+  padding-top: 16px;
+
+  & h1 {
+    font-size: clamp(2rem, 1.4rem + 2.6vw, 3.5rem);
+  }
+  & h1 + p {
+    margin-top: 6px;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  & .spe-mast-art {
+    margin-top: 12px;
+  }
+  & .spe-row {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+:lang(ja) .spe-mast[data-low] h1 {
+  font-size: clamp(1.625rem, 1.2rem + 2vw, 2.75rem);
+}
+@media (max-width: 899px) {
+  .spe-mast[data-low][data-folded] {
+    padding: 10px 0;
+    border-bottom-width: var(--rule);
+
+    & h1 {
+      font-size: 1.375rem;
+    }
+    & h1 + p,
+    & .spe-link,
+    & .spe-mast-art {
+      display: none;
+    }
+  }
+}
+@media (min-width: 900px) {
+  .spe-mast[data-low] {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    padding-top: 32px;
+
+    & .spe-mast-text {
+      padding-bottom: 32px;
+    }
+    & h1 + p {
+      margin-top: 12px;
+      font-size: 1.125rem;
+    }
+  }
+}
+
+/* ---------- Range ---------- */
+.spe-tools {
+  padding: 24px var(--pad) 20px;
+}
+.spe-held {
+  visibility: hidden;
+}
+@media (max-width: 599px) {
+  .spe-empty h2:has(+ .spe-held) {
+    min-height: 2lh;
+  }
+}
+.spe-search {
+  display: block;
+
+  & label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+  & > div {
+    position: relative;
+  }
+  /* One line tall until there is more in it. */
+  & textarea {
+    display: block;
+    width: 100%;
+    min-height: 54px;
+    max-height: 40vh;
+    padding: 12px 52px 12px 16px;
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+    background: #fff;
+    font: 500 1.125rem/1.45 var(--zen);
+    word-break: normal;
+    resize: none;
+  }
+  & textarea::placeholder {
+    color: #5b6d80;
+    opacity: 1;
+  }
+  & button {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+  }
+  & svg {
+    width: 15px;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.5px;
+  }
+}
+.spe-groups {
+  display: flex;
+  gap: 22px;
+  margin-top: 10px;
+
+  & button {
+    min-width: 44px;
+    min-height: 44px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  & button[aria-pressed="true"] {
+    font-weight: 700;
+    text-decoration: underline var(--sea) 3px;
+    text-underline-offset: 7px;
+  }
+}
+/* The focus goes here after Enter, so the next Tab goes on from the results. There is nothing to press, so no ring. */
+.spe-count:focus-visible,
+.spe-empty:focus-visible {
+  outline: none;
+}
+.spe-count {
+  & > strong,
+  & > span {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  & > strong {
+    text-wrap: balance;
+    margin-top: 10px;
+    font: 600 1.375rem/1.25 var(--d-font-display);
+  }
+  & > span {
+    margin-top: 4px;
+    color: var(--soft);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+}
+:lang(ja) .spe-count > strong {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+/* Every cell paints its own stretch of sky and line, and the ends run on to the edges of the page. */
+.spe-shelf {
+  --cols: 2;
+  --art: 128px;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  padding-inline: calc(var(--pad) - 10px);
+  overflow: clip;
+  isolation: isolate;
+
+  & li {
+    position: relative;
+  }
+  & li::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: -100vw;
+    right: -100vw;
+    height: calc(var(--art) + var(--rule));
+    background: var(--sky);
+    border-bottom: var(--rule) solid var(--sea);
+  }
+  & button {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    text-align: left;
+    cursor: pointer;
+  }
+}
+.spe-shelf-art {
+  display: flex;
+  align-items: flex-end;
+  height: var(--art);
+  padding-inline: 10px;
+
+  & svg {
+    display: block;
+    width: 100%;
+    max-width: 128px;
+  }
+}
+.spe-shelf-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: calc(var(--rule) + 12px) 10px 24px;
+  line-height: 1.35;
+
+  & strong {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+}
+.spe-shelf-name {
+  text-wrap: balance;
+
+  & svg {
+    display: inline-block;
+    width: 9px;
+    height: 14.4px;
+    margin-left: 8px;
+    vertical-align: -1px;
+    fill: none;
+    stroke: var(--sea);
+    stroke-width: 3px;
+  }
+}
+/* A phone keeps "hover" on whatever was tapped last. */
+@media (hover: hover) and (pointer: fine) {
+  .spe-shelf button:hover .spe-shelf-name {
+    text-decoration: underline var(--sea) 2px;
+    text-underline-offset: 4px;
+  }
+}
+.spe-shelf-other {
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.spe-shelf-detail {
+  margin-top: 8px;
+  font-size: 0.9375rem;
+}
+.spe-shelf-ask {
+  align-self: flex-start;
+  margin-top: auto;
+  padding-top: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-decoration: underline var(--sea) 2px;
+  text-underline-offset: 4px;
+}
+.spe-other-strip {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: end;
+  column-gap: 20px;
+  width: 100%;
+  padding: 20px var(--pad) 0;
+  background: var(--sky);
+  border-bottom: var(--rule) solid var(--sea);
+  text-align: left;
+  cursor: pointer;
+
+  & .spe-shelf-art {
+    height: auto;
+    padding: 0;
+  }
+  & .spe-shelf-text {
+    align-self: center;
+    padding: 0 0 12px;
+  }
+  & strong {
+    font: 600 1.375rem/1.2 var(--d-font-display);
+  }
+  & .spe-shelf-ask {
+    margin: 0;
+    padding: 4px 0 0;
+  }
+}
+:lang(ja) .spe-other-strip strong {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+/* What they named that no line lists, on a line of its own over the answer. */
+.spe-unlisted {
+  display: block;
+  overflow-wrap: anywhere;
+}
+/* A link stays in one piece, except in a narrow place on the shelf. */
+.spe-shelf-ask {
+  text-wrap: balance;
+}
+.spe-other-strip .spe-shelf-ask {
+  white-space: nowrap;
+}
+:lang(ja) .spe-shelf-ask {
+  font-size: 0.9375rem;
+}
+@media (max-width: 359px) {
+  :lang(ja) .spe-shelf-text strong {
+    font-size: 1rem;
+  }
+  .spe-shelf-ask,
+  :lang(ja) .spe-shelf-ask {
+    font-size: 0.875rem;
+  }
+}
+@media (min-width: 640px) {
+  .spe-shelf {
+    --cols: 3;
+    --art: 158px;
+  }
+  .spe-shelf-art svg {
+    max-width: 156px;
+  }
+}
+@media (min-width: 1100px) {
+  /* The first row and its names fit a laptop screen with the search above them. */
+  .spe-shelf {
+    --cols: 6;
+    --art: 124px;
+  }
+  .spe-shelf-art svg {
+    max-width: 126px;
+  }
+}
+.spe-saipan {
+  padding: 0 var(--pad) 20px;
+  font-weight: 700;
+}
+@media (min-width: 900px) {
+  .spe-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 26rem) auto minmax(0, 1fr);
+    gap: 0 36px;
+    align-items: end;
+    padding-block: 32px 28px;
+
+    & .spe-groups {
+      margin: 0;
+      min-height: 54px;
+      align-items: center;
+    }
+    & .spe-count {
+      grid-column: 1 / -1;
+    }
+    & .spe-count > strong {
+      margin-top: 22px;
+      font-size: 1.75rem;
+    }
+  }
+}
+/* Only if the search is slow to arrive. Most people never see it. */
+.spe-waiting {
+  min-height: 60vh;
+  padding: 24px var(--pad) 72px;
+  animation: spe-wait 0.01s 0.4s backwards;
+}
+@keyframes spe-wait {
+  from {
+    opacity: 0;
+  }
+}
+.spe-empty {
+  padding: 24px var(--pad) 72px;
+
+  & h2 {
+    font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+    overflow-wrap: anywhere;
+  }
+  & p {
+    max-width: 34rem;
+    margin-top: 12px;
+  }
+}
+:lang(ja) .spe-empty h2 {
+  font-size: clamp(1.375rem, 7.2vw, 2.25rem);
+}
+/* Both addresses and numbers, for anyone who asked where or when. */
+.spe-empty dl {
+  max-width: 40rem;
+  margin-top: 16px;
+
+  & > div {
+    padding: 12px 0;
+    border-top: 2px solid var(--sky);
+  }
+  & dt {
+    color: var(--soft);
+  }
+  & dd {
+    font-weight: 700;
+  }
+  & dd > a {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    min-height: 44px;
+    font-size: 1.25rem;
+    text-decoration: underline var(--sea) 2px;
+    text-underline-offset: 5px;
+  }
+  & dd > span {
+    font-weight: 500;
+  }
+}
+.spe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  align-items: center;
+  margin-top: 22px;
+
+  & .spe-button {
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+}
+/* Over the whole list, when that is what they asked to see. */
+.spe-browse {
+  margin: 0;
+  padding: 0 var(--pad) 20px;
+}
+
+/* ---------- Tokyo Mart ---------- */
+.spe-walk {
+  display: grid;
+  gap: 32px;
+  padding: 48px var(--pad) 56px;
+}
+.spe-sign-story {
+  padding: 56px var(--pad);
+  background: var(--sky-pale);
+
+  & .spe-prose {
+    margin-top: 28px;
+  }
+  /* 440 pixels wide is all there is of this print. */
+  & .spe-sign-photo {
+    max-width: 440px;
+  }
+}
+.spe-sign-type {
+  padding: 60px 0 40px;
+  color: var(--ink);
+  font: 700 clamp(1.75rem, 6vw, 3.25rem) / 1 "Jost Variable", "Jost Stand-in", sans-serif;
+  letter-spacing: 0.02em;
+}
+.spe-visit {
+  padding: 56px var(--pad) 64px;
+  background: var(--sea);
+  color: #fff;
+
+  & h2 {
+    font-size: clamp(1.5rem, 1.3rem + 1vw, 2rem);
+  }
+  & .spe-visit-address {
+    margin: 10px 0 14px;
+    font: 600 clamp(2.125rem, 1.4rem + 3.4vw, 4.25rem) / 1.08 "Jost Variable", "Jost Stand-in", sans-serif;
+    letter-spacing: -0.02em;
+  }
+  & .spe-button {
+    margin: 20px 20px 0 0;
+  }
+  & :focus-visible {
+    outline-color: #fff;
+  }
+}
+.spe-visit-phone {
+  display: inline-block;
+  margin-top: 16px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+@media (min-width: 640px) {
+  /* One shelf under both. */
+  .spe-walk-photos {
+    justify-content: start;
+    grid-template-columns: repeat(2, minmax(0, 318px));
+    gap: 16px;
+  }
+}
+@media (min-width: 900px) {
+  .spe-sign-story {
+    display: grid;
+    grid-template-columns: 440px minmax(0, 1fr);
+    gap: clamp(48px, 6vw, 88px);
+    align-items: center;
+    padding-block: 80px;
+
+    & .spe-prose {
+      margin: 0;
+    }
+  }
+}
+@media (min-width: 1100px) {
+  .spe-walk {
+    grid-template-columns: minmax(27.5rem, 1fr) minmax(0, 652px);
+    gap: 64px;
+    align-items: center;
+    padding-block: 72px;
+  }
+}
+
+/* ---------- New restaurants ---------- */
+.spe-equip .spe-prose {
+  padding: 48px var(--pad) 28px;
+  max-width: none;
+
+  & p {
+    max-width: 38rem;
+  }
+}
+.spe-tell {
+  padding: 56px var(--pad) 64px;
+  background: var(--sea);
+  color: #fff;
+
+  & h2 {
+    font-size: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+  }
+  & ul {
+    margin-top: 24px;
+    border-top: 2px solid var(--pale);
+  }
+  & li {
+    padding: 16px 0;
+    border-bottom: 2px solid rgb(168 195 221 / 0.5);
+    font-size: 1.25rem;
+    line-height: 1.4;
+  }
+  & .spe-bigphone {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+    margin-top: 12px;
+    font-size: clamp(2.25rem, 1.4rem + 3vw, 3.5rem);
+  }
+  & .spe-button {
+    margin-top: 12px;
+  }
+  & .spe-tell-more {
+    margin-top: 28px;
+    max-width: 36rem;
+  }
+  & .spe-link {
+    margin-top: 8px;
+    text-decoration-color: var(--sign);
+  }
+  & :focus-visible {
+    outline-color: #fff;
+  }
+}
+:lang(ja) .spe-tell h2 {
+  font-size: min(7.2vw, clamp(1.75rem, 1.35rem + 1.7vw, 2.5rem));
+}
+@media (min-width: 640px) {
+  .spe-equip .spe-shelf {
+    --cols: 3;
+    --art: 214px;
+
+    & .spe-shelf-art svg {
+      max-width: 220px;
+    }
+    & .spe-shelf-text strong {
+      font-size: 1.25rem;
+    }
+  }
+}
+/* Three things in two columns: the last one is a strip across the whole row, as on the product page. */
+@media (max-width: 639px) {
+  .spe-equip .spe-shelf li:last-child {
+    grid-column: 1 / -1;
+
+    &::before {
+      height: 100%;
+    }
+    & button {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      align-items: end;
+      column-gap: 20px;
+      padding: 20px 10px 0;
+    }
+    & .spe-shelf-art {
+      height: auto;
+      padding: 0 0 var(--rule);
+    }
+    & .spe-shelf-text {
+      align-self: center;
+      padding: 0 0 12px;
+    }
+    & .spe-shelf-ask {
+      margin: 0;
+      padding-top: 4px;
+    }
+  }
+}
+@media (min-width: 900px) {
+  .spe-tell {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 20px 64px;
+    padding-block: 88px;
+
+    & ul {
+      grid-row: span 2;
+      margin: 0;
+    }
+    & li {
+      font-size: 1.5rem;
+    }
+    & .spe-tell-more {
+      margin: 0;
+      align-self: end;
+    }
+    & .spe-bigphone {
+      margin-top: 24px;
+    }
+  }
+}
+
+/* ---------- Contact ---------- */
+.spe-doors {
+  display: grid;
+  gap: 56px;
+  padding: 48px var(--pad) 64px;
+
+  & h2 {
+    font-size: clamp(1.875rem, 1.5rem + 1.6vw, 2.75rem);
+  }
+  & h2 + p {
+    margin: 6px 0 20px;
+  }
+  & dl {
+    margin: 10px 0 14px;
+  }
+  & dl > div {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    gap: 12px;
+    align-items: baseline;
+    padding: 8px 0;
+    border-top: 1px solid var(--k-line);
+  }
+  & dt {
+    color: var(--soft);
+  }
+  & dd {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  & dd > a:only-child {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline var(--sea) 2px;
+    text-underline-offset: 5px;
+  }
+  & dd > .spe-link:last-child {
+    display: flex;
+    width: fit-content;
+  }
+}
+.spe-company {
+  margin-top: 18px;
+  font: 600 1.5rem/1.2 "Jost Variable", "Jost Stand-in", sans-serif;
+}
+.spe-door-photo {
+  /* The file is 380 pixels wide, so it stays small enough to look sharp. */
+  max-width: 300px;
+
+  & img,
+  & .spe-photo-drawn {
+    aspect-ratio: 19 / 10;
+    min-height: 0;
+  }
+}
+/* The two places side by side, with every row level across them. */
+@media (min-width: 720px) {
+  .spe-doors {
+    grid-template: repeat(6, auto) / repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(32px, 7vw, 112px);
+    padding-block: 72px 88px;
+
+    & > div {
+      display: grid;
+      grid-row: span 6;
+      grid-template-rows: subgrid;
+    }
+  }
+}
+/* One line each, so the two headings match. */
+@media (max-width: 719px) {
+  :lang(ja) .spe-doors h2 {
+    font-size: min(1.75rem, calc((100vw - 40px) / 13.5));
+  }
+}
+@media (min-width: 720px) {
+  :lang(ja) .spe-doors h2 {
+    font-size: 1.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  :lang(ja) .spe-doors h2 {
+    font-size: 2rem;
+  }
+}
+/* Each photo at its own size, with the address and the map beside it. */
+@media (min-width: 1280px) {
+  .spe-doors {
+    grid-template-rows: repeat(5, auto);
+    column-gap: clamp(56px, 5vw, 96px);
+
+    & > div {
+      grid-row: span 5;
+      grid-template-columns: 380px minmax(0, 1fr);
+      column-gap: 24px;
+    }
+    & > div > *:not(.spe-door-photo, .spe-door-visit) {
+      grid-column: 1 / -1;
+    }
+    & .spe-door-visit dl > div {
+      grid-template-columns: 1fr;
+      gap: 0;
+      padding-top: 0;
+      border: 0;
+    }
+    & .spe-door-visit dl {
+      margin-top: 0;
+    }
+    & .spe-door-visit + p {
+      margin-top: 16px;
+    }
+    & .spe-company {
+      margin: 0 0 8px;
+      font-size: 1.125rem;
+    }
+  }
+}
+
+/* ---------- Foot ---------- */
+.spe-notice-ja {
+  padding: 14px var(--pad);
+  background: var(--sky-pale);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+.spe-footer {
+  display: grid;
+  gap: 28px;
+  padding: 48px var(--pad) max(32px, env(safe-area-inset-bottom));
+  background: var(--ink);
+  color: #fff;
+
+  & nav {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-content: start;
+    gap: 0 36px;
+  }
+  & nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & a:hover {
+      text-decoration: underline;
+      text-underline-offset: 5px;
+    }
+  }
+  & :focus-visible {
+    outline-color: #fff;
+  }
+}
+.spe-footer-name {
+  font: 600 1.75rem/1.2 "Jost Variable", "Jost Stand-in", sans-serif;
+}
+.spe-footer-phone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.spe-credit {
+  font-size: 0.9375rem;
+
+  & a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+@media (min-width: 900px) {
+  .spe-footer {
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    padding-block: 64px 40px;
+
+    & nav {
+      grid-template-columns: repeat(2, auto);
+      gap: 0 56px;
+    }
+  }
+}
+
+/* ---------- The question sheet ---------- */
+.spe-sheet {
+  & .kit-panel-head {
+    background: var(--sky);
+    border-bottom: var(--rule) solid var(--sea);
+  }
+  & .kit-panel-head {
+    align-items: center;
+    padding-block: 7px;
+  }
+  & .kit-close {
+    margin-top: 0;
+  }
+  & .kit-panel-head h2 {
+    font-size: 1.75rem;
+  }
+  /* Labels, boxes and errors each share a line, whichever of the two has an error or a longer label. */
+  @media (min-width: 640px) {
+    & .kit-pair {
+      row-gap: 0;
+      align-items: start;
+    }
+    & .kit-pair > .kit-field {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+    }
+  }
+  & .kit-field textarea {
+    display: block;
+
+    &[rows="5"] {
+      min-height: 146px;
+    }
+  }
+  & .spe-hint {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  & .kit-field ::placeholder {
+    color: #5b6d80;
+    opacity: 1;
+  }
+  & .kit-button[data-quiet] {
+    border: 2px solid var(--ink);
+  }
+  & .kit-field :is(input, textarea) {
+    border-width: 2px;
+  }
+}
+:lang(ja) .spe-sheet .kit-panel-head h2 {
+  line-height: 1.3;
+}
+/* Free text has no marked breaks, so the browser's own Japanese rules apply. */
+:lang(ja) .spe-sheet :is(textarea, .kit-message) {
+  word-break: normal;
+  word-break: auto-phrase;
+  line-break: strict;
+}
+.spe-preview {
+  outline: none;
+
+  & > p:first-child {
+    margin-bottom: 14px;
+  }
+}
+.spe-about {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+:lang(ja) .spe-about {
+  font-size: 0.9375rem;
+}
+.spe-about-name {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+
+  & > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & .spe-remove {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    margin-left: auto;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: underline var(--sea) 2px;
+    text-underline-offset: 5px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  & small {
+    display: block;
+    color: var(--soft);
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  & svg {
+    flex: none;
+    width: 72px;
+    height: auto;
+  }
+}
+.spe-moved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 20px;
+  margin: 0 0 14px;
+  padding: 2px 0 0 14px;
+  border-left: 4px solid var(--sign);
+  background: #fff;
+
+  & p {
+    flex: 1 1 100%;
+    font-weight: 700;
+  }
+  & button {
+    min-width: 44px;
+    min-height: 44px;
+    text-decoration: underline var(--sea) 2px;
+    text-underline-offset: 5px;
+    cursor: pointer;
+  }
+  & button[aria-pressed="true"] {
+    font-weight: 700;
+    text-decoration-thickness: 4px;
+  }
+}
+.spe-tools + .spe-moved {
+  margin: 0 var(--pad) 20px;
+}
+.spe-sheet .spe-error {
+  display: block;
+  margin-top: 5px;
+  color: #a3271f;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.spe-sheet .kit-field [aria-invalid] {
+  border-color: #a3271f;
+}
+.spe-route {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+
+  & legend {
+    margin-bottom: 5px;
+    padding: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  & > div {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr;
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+  }
+  & label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 46px;
+    padding: 4px 6px;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+  }
+  & label + label {
+    border-left: 2px solid var(--ink);
+  }
+  & label:has(:checked) {
+    background: var(--sea);
+    color: #fff;
+    font-weight: 700;
+  }
+  & label:has(:focus-visible) {
+    outline: 3px solid var(--sea);
+    outline-offset: 3px;
+    z-index: 1;
+  }
+  & input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+@media (max-width: 359px) {
+  /* One character more, so a sentence keeps its full stop. */
+  :lang(ja) .kit-panel .kit-message {
+    padding-inline: 10px;
+    font-size: 0.9375rem;
+  }
+}
+@media (max-width: 479px) {
+  /* Paragraphs fill the column. Each phrase stays whole, so a balanced line would only be a shorter one. */
+  :lang(ja) .spe-mast-text h1 + p,
+  :lang(ja) .spe-walk p,
+  :lang(ja) .spe-pick-note {
+    max-width: none;
+    text-wrap: wrap;
+  }
+  :lang(ja) .spe-pick-note {
+    line-height: 1.45;
+  }
+  :lang(ja) .spe-say .spe-lead {
+    max-width: 18.5em;
+  }
+}

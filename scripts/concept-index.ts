@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { renderSVG } from "uqr";
+import { includeHeld, readSites } from "./sites.ts";
 
 export const STUDIO_DIR = path.resolve(__dirname, "../assets-private/_studio");
 const DEFAULT_ORIGIN = "https://poc.shimizu-technology.com";
@@ -50,8 +51,10 @@ export function readStudioData(): StudioData | null {
   if (typeof raw?.path !== "string" || !PATH_RE.test(raw.path)) {
     throw new Error("assets-private/_studio/studio.json: `path` must be 20-80 characters of a-z, 0-9 and dashes");
   }
+  // The index is deployed with the site, so a held concept can't be in it either.
+  const held = new Set(includeHeld ? [] : readSites().filter((site) => site.held).map((site) => site.slug));
   const concepts: Concept[] = (Array.isArray(raw.concepts) ? raw.concepts : []).filter(
-    (c: Concept) => typeof c?.slug === "string" && SLUG_RE.test(c.slug) && typeof c.name === "string",
+    (c: Concept) => typeof c?.slug === "string" && SLUG_RE.test(c.slug) && typeof c.name === "string" && !held.has(c.slug),
   );
   const pipeline: PipelineItem[] = (Array.isArray(raw.pipeline) ? raw.pipeline : []).filter(
     (p: PipelineItem) => typeof p?.name === "string",
