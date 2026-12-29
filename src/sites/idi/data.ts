@@ -96,7 +96,7 @@ export const dateLine = (s: Sheet, today: string) => (!isOver(s, today) ? `${s.d
 /** The same beside a question to Sales. */
 export const dateRow = (s: Sheet, today: string): [string, string] => [s.dated[0], !isOver(s, today) ? s.dated[1] : s.dated[0] === "Prices" ? `Ended ${lastDay(s)}` : `${lastDay(s)}, now past`];
 /** What to ask for once it's past. */
-const NEXT = { Prices: "Ask for this week’s.", "Orders due": "Ask about the next order.", Effective: "" };
+const NEXT = { Prices: "Ask for the current sheet.", "Orders due": "Ask about the next order.", Effective: "" };
 /** The sheet's own date. The day we read it is said once, above the seven, and again beside each question. */
 export const dated = (s: Sheet, today: string) => `${shorter(dateLine(s, today))}${isOver(s, today) ? "." : ""}`.replace(/(\bto|\b[A-Z][a-z]{2}|[Pp]rices|Effective|\bdue|ended|\d+(?= to)) /g, "$1\u00a0");
 export const askNext = (s: Sheet, today: string) => (isOver(s, today) ? NEXT[s.dated[0]] : "");
