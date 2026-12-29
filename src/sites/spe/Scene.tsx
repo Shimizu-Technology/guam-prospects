@@ -1,33 +1,39 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { useLocation } from "react-router";
 import { home as copy } from "./copy";
 import { line } from "./goods";
 import { useSite } from "./lang";
 import { Goods, type GoodsId } from "./art/Goods";
-import { Plane, Ship } from "./art/Vehicles";
+import { Plane, PLANE_HOLD, Ship, SHIP_HOLD } from "./art/Vehicles";
 import { Cloud, Harmon, Tokyo } from "./art/Places";
 import { SiteLink } from "./SiteLink";
 
 const PICKS: GoodsId[] = ["fish", "produce", "rice", "soy", "noodles", "tofu", "seaweed", "frozen-foods"];
+/** What each comes in with. A pick lights its bay, or takes the place of the one in the second bay. */
+const BY_AIR: GoodsId[] = ["fish", "produce", "tofu"];
+const BY_SEA: GoodsId[] = ["rice", "soy", "noodles", "seaweed"];
 
 /** What was picked and how far the shelf was moved, for each visit in the history, so Back finds it as it was. */
 const visits = new Map<string, { picked: GoodsId | null; moved: number }>();
 
+/** The plane and the ship come in once, when the page is first opened. After that they are there. */
+let arrived = false;
+
 /**
- * One view cut by the horizon. The still picture is the arrival: both vehicles at the Harmon end.
- * Picking an ingredient restarts the trip from Tokyo with that ingredient in the holds.
+ * One view cut by the horizon: the plane and the ship come in from Tokyo, and stay at the Harmon end.
+ * Picking an ingredient changes what is in their holds and the words over the shelf. Nothing else moves, and never the page.
  */
 export function Scene() {
   const { t, plain, ask } = useSite();
-  const scene = useRef<HTMLElement>(null);
   const shelf = useRef<HTMLUListElement>(null);
   const askButton = useRef<HTMLButtonElement>(null);
   const { key } = useLocation();
   const [picked, setPicked] = useState<GoodsId | null>(() => visits.get(key)?.picked ?? null);
-  const [trip, setTrip] = useState(0);
+  const [arriving, setArriving] = useState(() => !arrived);
+  useEffect(() => {
+    arrived = true;
+  }, []);
   const item = picked ? line(picked) : null;
-  /** The line on the shelf that a tap on a small hold was for. */
-  const [pointed, setPointed] = useState<GoodsId | null>(null);
 
   // Switching language gives the visit a new key, so it is written down under whichever one it has now.
   const visit = useRef({ picked, moved: visits.get(key)?.moved ?? 0 });
@@ -39,58 +45,17 @@ export function Scene() {
     visits.set(key, visit.current);
   }, [key, picked]);
 
-  /** Where the shelf stood when a line was tapped. On a short phone the drawing then gets smaller, and the shelf must not jump from under the finger. */
-  const stood = useRef<number>(undefined);
-  const [turn, setTurn] = useState(0);
-  function pick(id: GoodsId) {
-    setPointed(null);
-    stood.current = shelf.current?.getBoundingClientRect().top;
-    // The picked line again takes the pick back, and the page is as it was at first.
-    if (id === picked) setPicked(null);
-    else {
-      setPicked(id);
-      setTrip((n) => n + 1);
-    }
-    setTurn((n) => n + 1);
-  }
-  useLayoutEffect(() => {
-    if (!turn) return;
-    const now = shelf.current?.getBoundingClientRect().top;
-    if (now !== undefined && stood.current !== undefined && Math.abs(now - stood.current) > 1) window.scrollBy({ top: now - stood.current, behavior: "instant" });
-    show();
-  }, [turn]);
+  /** The picked line again takes the pick back. */
+  const pick = (id: GoodsId) => setPicked((was) => (was === id ? null : id));
 
-  /** Scrolled down to the shelf, the reader would miss the trip. Bring back as much of it as fits above the shelf. */
-  function show() {
-    const box = scene.current?.getBoundingClientRect();
-    if (!box) return;
-    const top = box.top + window.scrollY - (document.querySelector<HTMLElement>(".spe-header")?.offsetHeight ?? 0);
-    const target = Math.max(0, Math.min(top, box.bottom + window.scrollY - window.innerHeight));
-    if (window.scrollY <= target + 8) return;
+  /** Picked in a hold: its line on the shelf slides into view, sideways only. */
+  function pickInHold(id: GoodsId) {
+    pick(id);
+    const row = shelf.current;
+    const tile = row?.children[PICKS.indexOf(id)]?.getBoundingClientRect();
+    if (!row || !tile) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: target, behavior: still ? "auto" : "smooth" });
-  }
-
-  /**
-   * The hold was tapped where its bays are too small to choose from: bring that line on the shelf into view and mark it.
-   * The same place again loads it, and a loaded hold has one thing in it, so a tap takes that back.
-   */
-  const leading = useRef(false);
-  function point(id: GoodsId) {
-    if (id === picked || id === pointed) return pick(id);
-    const button = shelf.current?.children[PICKS.indexOf(id)]?.querySelector("button");
-    if (!button) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    leading.current = true;
-    button.focus({ preventScroll: true });
-    leading.current = false;
-    const behavior = still ? "auto" : "smooth";
-    const row = shelf.current!;
-    const box = button.getBoundingClientRect();
-    // With the picture already on the screen only the shelf moves, never the page.
-    if ((button.querySelector("svg")?.getBoundingClientRect().bottom ?? box.bottom) <= window.innerHeight) row.scrollBy({ left: box.left + box.width / 2 - row.getBoundingClientRect().left - row.clientWidth / 2, behavior });
-    else button.scrollIntoView({ block: "nearest", inline: "center", behavior });
-    setPointed(id);
+    row.scrollBy({ left: tile.left + tile.width / 2 - row.getBoundingClientRect().left - row.clientWidth / 2, behavior: still ? "auto" : "smooth" });
   }
 
   /** From the keyboard, the next stop after a pick is its own "Ask us", and the one after that is the next line. */
@@ -101,7 +66,7 @@ export function Scene() {
     if (e.key !== "Tab" || e.shiftKey || picked !== id) return;
     e.preventDefault();
     across.current = true;
-    askButton.current?.focus();
+    askButton.current?.focus({ preventScroll: true });
   };
   const pressAsk = (e: KeyboardEvent) => {
     if (e.key !== "Tab" || !across.current) return;
@@ -111,70 +76,72 @@ export function Scene() {
     stops[e.shiftKey ? at : at + 1]?.focus();
   };
 
-  const planeCargo: GoodsId[] = picked ? [picked, picked, picked] : ["fish", "produce", "tofu"];
-  const shipCargo: GoodsId[] = picked ? [picked, picked, picked, picked] : ["rice", "soy", "noodles", "seaweed"];
-
   return (
-    <section ref={scene} className="spe-scene" data-place="scene" data-trip={trip > 0 || undefined}>
+    <section className="spe-scene" data-place="scene" data-arriving={arriving || undefined}>
       <div className="spe-view">
         <h1 className="spe-h1">
           <span>{t(copy.air)} </span>
           <span>{t(copy.sea)}</span>
         </h1>
         <div className="spe-picture" role="img" aria-label={plain(copy.scene)}>
-          <Cloud className="spe-cloud spe-cloud-a" />
-          <Cloud className="spe-cloud spe-cloud-b" />
-          <Tokyo className="spe-tokyo" />
-          <Harmon key={`h${trip}`} className="spe-harmon" arrived={picked ?? undefined} />
-          <span className="spe-glint" />
-          <div key={`p${trip}`} className="spe-plane">
-            <Plane cargo={planeCargo} />
-            <Holds cargo={planeCargo} pick={pick} point={point} />
+          <Backdrop />
+          <div className="spe-plane">
+            <div>
+              <Plane />
+              <Load hold={PLANE_HOLD} base={BY_AIR} picked={picked} pick={pickInHold} />
+            </div>
           </div>
-          <div key={`s${trip}`} className="spe-ship">
-            <Ship cargo={shipCargo} />
-            <Holds cargo={shipCargo} pick={pick} point={point} />
+          <div className="spe-ship" onAnimationEnd={(e) => e.target === e.currentTarget && setArriving(false)}>
+            <div>
+              <Ship />
+              <Load hold={SHIP_HOLD} base={BY_SEA} picked={picked} pick={pickInHold} />
+            </div>
           </div>
         </div>
         <p className="spe-place spe-place-tokyo">{t(copy.tokyo)}</p>
         <p className="spe-place">{t(copy.harmon)}</p>
       </div>
 
-      <div className="spe-say" aria-live="polite" data-picked={picked ?? undefined}>
-        {item ? (
-          <>
-            <h2>{t(item.name)}</h2>
-            <p>{t(copy.picked)}</p>
-            <button ref={askButton} type="button" className="spe-button" onClick={() => ((asked.current = true), ask({ line: item.id }))} onKeyDown={pressAsk} onFocus={() => asked.current && ((across.current = true), (asked.current = false))} onBlur={() => (across.current = false)}>
-              {t(copy.ask)}
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="spe-lead">{t(pointed ? copy.outlined : copy.service)}</p>
-            {/* The hint is two lines in Japanese, and the shelf below mustn't move. */}
-            {!pointed && <p>{t(copy.buyers)}</p>}
-          </>
-        )}
+      <div className="spe-say">
+        <p className="spe-lead">{t(copy.service)}</p>
+        <p>{t(copy.buyers)}</p>
       </div>
 
       <div className="spe-pick">
-        <div className="spe-pick-head">
-          <h2 id="pick">{t(copy.pick)}</h2>
-          <p className="spe-pick-how">{t(copy.pickHow)}</p>
-          <p>
-            <SiteLink to="range" className="spe-link">
-              {t(copy.search)}
-            </SiteLink>
-            <button type="button" className="spe-link" onClick={() => ask({ topic: "general" })}>
-              {t(item ? copy.askOther : copy.ask)}
-            </button>
-          </p>
+        {/* The same height with and without a pick, so the shelf under it never moves. */}
+        <div className="spe-pick-head" aria-live="polite" data-picked={picked ?? undefined}>
+          {item ? (
+            <>
+              <h2>{t(item.name)}</h2>
+              <button ref={askButton} type="button" className="spe-button" onClick={() => ((asked.current = true), ask({ line: item.id }))} onKeyDown={pressAsk} onFocus={() => asked.current && ((across.current = true), (asked.current = false))} onBlur={() => (across.current = false)}>
+                {t(copy.ask)}
+              </button>
+              <p>{t(copy.picked)}</p>
+            </>
+          ) : (
+            <>
+              <h2>{t(copy.pick)}</h2>
+              <p className="spe-pick-how">{t(copy.pickHow)}</p>
+              <p className="spe-pick-links">
+                <SiteLink to="range" className="spe-link">
+                  {t(copy.search)}
+                </SiteLink>
+                <button type="button" className="spe-link" onClick={() => ask({ topic: "general" })}>
+                  {t(copy.ask)}
+                </button>
+              </p>
+            </>
+          )}
         </div>
-        <ul ref={shelf} aria-labelledby="pick" onScroll={(e) => (visit.current.moved = e.currentTarget.scrollLeft)} onFocus={(e) => !leading.current && e.target.matches(":focus-visible") && e.target.scrollIntoView({ block: "nearest", inline: "center" })}>
+        <ul
+          ref={shelf}
+          aria-label={plain(copy.pick)}
+          onScroll={(e) => (visit.current.moved = e.currentTarget.scrollLeft)}
+          onFocus={(e) => e.target.matches(":focus-visible") && e.target.scrollIntoView({ block: "nearest", inline: "center" })}
+        >
           {PICKS.map((id) => (
             <li key={id}>
-              <button type="button" aria-pressed={picked === id} data-pointed={pointed === id || undefined} onBlur={() => setPointed(null)} onClick={() => pick(id)} onKeyDown={(e) => press(e, id)}>
+              <button type="button" aria-pressed={picked === id} onClick={() => pick(id)} onKeyDown={(e) => press(e, id)}>
                 <Goods id={id} />
                 <span>{t(line(id).short)}</span>
               </button>
@@ -190,27 +157,47 @@ export function Scene() {
   );
 }
 
+/** Everything that never changes. Apart, so a pick doesn't draw it again. */
+const Backdrop = memo(function Backdrop() {
+  return (
+    <>
+      <Cloud className="spe-cloud spe-cloud-a" />
+      <Cloud className="spe-cloud spe-cloud-b" />
+      <Tokyo className="spe-tokyo" />
+      <Harmon className="spe-harmon" />
+      <span className="spe-glint" />
+    </>
+  );
+});
+
+const pc = (part: number, whole: number) => `${(part / whole) * 100}%`;
+
 /**
- * The goods in a hold can be tapped too. It is a shortcut to the shelf below, which has the same lines under
- * their names for the keyboard and for screen readers. Where a bay is drawn too small for a finger, the hold
- * is one target, and it leads to that line on the shelf.
+ * The goods in a hold, laid over its drawing so only the bay that changes is drawn again.
+ * They can be tapped too, as a shortcut to the shelf below, which has the same lines under
+ * their names for the keyboard and for screen readers.
  */
-function Holds({ cargo, pick, point }: { cargo: GoodsId[]; pick: (id: GoodsId) => void; point: (id: GoodsId) => void }) {
-  const whole = (e: MouseEvent<HTMLButtonElement>) => {
+function Load({ hold: { width, height, bays }, base, picked, pick }: { hold: typeof PLANE_HOLD; base: GoodsId[]; picked: GoodsId | null; pick: (id: GoodsId) => void }) {
+  const cargo = picked && !base.includes(picked) ? base.map((id, i) => (i === 1 ? picked : id)) : base;
+  const [first, last] = [bays[0]!, bays.at(-1)!];
+  const across = last[0] + last[2] - first[0];
+  const tap = (e: MouseEvent<HTMLButtonElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
-    // The ship's last bay is drawn a little wider than the other three.
-    const at = Math.floor(((e.clientX - box.left) / box.width) * (cargo.length === 4 ? 424 / 104 : cargo.length));
-    point(cargo[Math.max(0, Math.min(cargo.length - 1, at))]!);
+    const at = first[0] + ((e.clientX - box.left) / box.width) * across;
+    pick(cargo[Math.max(0, bays.filter(([x]) => at >= x).length - 1)]!);
   };
   return (
-    // The focus stays on the outlined line, so a second tap here still knows which one it was.
-    <div className="spe-holds" aria-hidden="true" data-bays={cargo.length} onMouseDown={(e) => e.preventDefault()}>
-      <div>
-        {cargo.map((id, i) => (
-          <button key={i} type="button" tabIndex={-1} onClick={() => pick(id)} />
-        ))}
-      </div>
-      <button type="button" tabIndex={-1} onClick={whole} />
+    <div className="spe-load" aria-hidden="true" data-picked={picked ? "" : undefined}>
+      {bays.map(([x, y, w, h], i) => {
+        const id = cargo[i]!;
+        const place: CSSProperties = { left: pc(x, width), top: pc(y, height), width: pc(w, width), height: pc(h, height) };
+        return (
+          <span key={i} style={place} data-lit={id === picked || undefined}>
+            <Goods key={id} id={id} className={id === base[i] ? undefined : "spe-loaded"} />
+          </span>
+        );
+      })}
+      <button type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={tap} style={{ left: pc(first[0], width), width: pc(across, width), top: pc(first[1] + first[3] / 2, height) }} />
     </div>
   );
 }
