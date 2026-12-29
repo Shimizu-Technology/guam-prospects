@@ -2,6 +2,7 @@ import { type FormEvent, useCallback, useEffect, useRef, useState, type ReactNod
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { useOneTap } from "../../kit/oneTap";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { AskContext, type Ask } from "./ask";
@@ -87,7 +88,8 @@ function Header() {
             {BUSINESS.phone}
           </a>
         </nav>
-        {open && <div className="ab-scrim" onClick={close} />}
+        {/* A button, so the second tap of a double tap on it doesn’t press what it covered. The Menu button closes it too. */}
+        {open && <button type="button" className="ab-scrim" onClick={close} tabIndex={-1} aria-hidden="true" />}
       </div>
     </header>
   );
@@ -142,6 +144,7 @@ function Footer() {
 }
 
 function Page({ title, children }: { title?: string; children: ReactNode }) {
+  useOneTap();
   return (
     <ConceptShell slug={site.slug} businessName={site.businessName} themeColor={site.theme.ringBlue} title={title} header={<Header />} footer={<Footer />}>
       {children}
