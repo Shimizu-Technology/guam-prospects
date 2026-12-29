@@ -102,22 +102,6 @@ export function plain(text: string): string[] {
   return out;
 }
 
-const names = new Map(BRANDS.map((brand) => [brand.id, [brand.name, ...brand.also.split(","), ...brand.slips.split(","), ...brand.posted.filter(({ own }) => own).map(({ name }) => name)].map((name) => plain(name).join(" ")).filter(Boolean)]));
-const has = (words: string[], name: string) => ` ${words.join(" ")} `.includes(` ${name} `);
-/** The part of an order that's about this brand: "Trix, family size" is, and the rest of "Trix, 2 giant Cheerios" isn't. */
-function about({ id }: Brand, typed: string): string[][] {
-  const parts = typed.replace(/m\s*&\s*m/gi, "mm").split(/[\n,;+&/()]|\b(?:and|plus)\b/i).map(plain);
-  const mine: string[][] = [];
-  let owner = "";
-  for (const part of parts) {
-    const named = [...names].filter(([, all]) => all.some((name) => has(part, name))).map(([brand]) => brand);
-    if (named.length > 0) owner = named.includes(id) ? id : named[0]!;
-    if (owner === id) mine.push(part);
-  }
-  // Asked for by its kind, "lemon dish soap", every word is about it.
-  return mine.length > 0 ? mine : parts;
-}
-
 /** Words that name no product, so they never need to be on a label. */
 const SMALL = new Set(
   plain(
@@ -131,26 +115,162 @@ const HOLDS = /^(?:size|sized|pack|box|bag|bottle|jar|can|bar|tube|pouch|tub|one
 const SIZED = /^\d+(?:\.\d+)?(?:oz|ml|l|g|kg|lb|gal|pieces)$/;
 const NOT = /^(?:no|not|without|except|minus|never|dont|isnt|nothing)$/;
 
+const names = BRANDS.flatMap(({ id, name, also, slips, posted }) => [name, ...also.split(","), ...slips.split(","), ...posted.filter(({ own }) => own).map((item) => item.name)].map((text) => ({ id, words: plain(text) }))).filter(({ words }) => words.length > 0);
+/** The goods a brand sells, "detergent" or "air freshener", and every scent, flavor and size it's known by. */
+const GOODS = new Set(plain(BRANDS.flatMap(({ is, posted }) => [is, ...posted.map((item) => item.is)]).join(" ")).filter((word) => !HOLDS.test(word)));
+const goods = new Map(BRANDS.map(({ id, is, posted }) => [id, new Set(plain([is, ...posted.flatMap((item) => [item.is, item.name])].join(" ")).filter((word) => GOODS.has(word)))]));
+const known = new Map(BRANDS.map(({ id, posted }) => [id, new Set(plain([...posted.flatMap((item) => [item.name, item.kinds, item.size]), ...photosOf(id).map(({ label }) => label)].join(" ")))]));
+
+/** Names with a comma or an "&" inside, "Mango & Hibiscus" and "Crackers, single pack", which are one thing and not two. */
+const JOINED = new RegExp(`\\b(?:${BRANDS.flatMap(({ posted }) => posted.flatMap((item) => [item.name, ...(item.kinds?.split(", ") ?? [])]))
+  .filter((name) => /[,&]/.test(name))
+  .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s*&\s*/g, "\\s*(?:&|\\band\\b)\\s*"))
+  .join("|")})(?!\\w)`, "gi");
+
+/** How many letters apart two words are. */
+function apart(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) row = row.reduce<number[]>((next, above, j) => [...next, j === 0 ? i : Math.min(above + 1, next[j - 1]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1))], []);
+  return row[b.length]!;
+}
+/** The search's corrections, put back where the slips were typed: "omo lavendar" is OMO's lavender and nobody else's. */
+function corrected(part: string[], readAs: string[]): string[] {
+  let out = part;
+  for (const said of readAs) {
+    const right = plain(said);
+    const whole = right.join("");
+    for (let i = 0; i < out.length; i += 1) {
+      const near = [right.length, right.length + 1, right.length - 1]
+        .filter((length) => length > 0 && i + length <= out.length)
+        .map((length) => ({ length, off: apart(out.slice(i, i + length).join(""), whole) }))
+        .sort((one, other) => one.off - other.off)[0];
+      if (near && near.off <= Math.max(1, Math.floor(whole.length / 4))) {
+        out = [...out.slice(0, i), ...right, ...out.slice(i + near.length)];
+        i += right.length - 1;
+      }
+    }
+  }
+  return out;
+}
+
+interface Piece {
+  /** Whose words these are. More than one when it could be either. */
+  of: string[];
+  words: string[];
+  /** Cut out of a part that names two brands with nothing between them. */
+  tight?: boolean;
+}
+/** Whether any of these words is a scent, flavor, size or product of this brand. */
+const has = (id: string, words: string[]) => words.some((word) => known.get(id)!.has(word) && !SMALL.has(word));
+/** One part of an order, cut where one brand's words end and the next one's begin: "Air Wick Fresh Waters OMO Lavender". */
+function cut(part: string[], shown: Set<string>): Piece[] {
+  const marks: { id: string; from: number; to: number }[] = [];
+  for (let i = 0; i < part.length; i += 1) {
+    const hit = names.filter(({ words }) => words.every((word, at) => part[i + at] === word)).sort((one, other) => other.words.length - one.words.length)[0];
+    if (!hit) continue;
+    // "Lipton no Trident 100 bags": what's turned down has no words of its own.
+    if (marks.length > 0 && !shown.has(hit.id) && NOT.test(part[i - 1] ?? "")) continue;
+    marks.push({ id: hit.id, from: i, to: i + hit.words.length });
+    i += hit.words.length - 1;
+  }
+  if (marks.length === 0) return [{ of: [], words: part }];
+  const first = marks[0]!;
+  const last = marks[marks.length - 1]!;
+  if (marks.every(({ id }) => id === first.id)) return [{ of: [first.id], words: part }];
+  const tells = (words: string[], id: string) => words.some((word) => SIZED.test(word) || BIG.test(word)) || has(id, words);
+  const before = tells(part.slice(0, first.from), first.id);
+  const after = tells(part.slice(last.to), last.id);
+  // "Fresh Waters Air Wick Lavender OMO" puts the scent first, and most people put it last. With one at each end, what's between two names could be either's.
+  const out: Piece[] = [{ of: [first.id], words: part.slice(0, first.from) }];
+  for (const [i, { id, from, to }] of marks.entries()) {
+    const next = marks[i + 1];
+    const between = part.slice(to, next?.from);
+    // Only one of the two has it: "OMO Fresh Waters Air Wick".
+    const [mine, theirs] = [has(id, between), next !== undefined && has(next.id, between)];
+    const of = !next ? [id] : mine !== theirs ? [mine ? id : next.id] : !before ? [id] : after ? [id, next.id] : [next.id];
+    out.push({ of: [id], words: part.slice(from, to) }, { of, words: between });
+  }
+  return out.filter(({ words }) => words.length > 0).map((piece) => ({ ...piece, tight: true }));
+}
+
+/**
+ * Which words are about this brand: "Trix, family size" is, and the rest of "Trix, 2 giant Cheerios" isn't.
+ * `ours` surely are. `maybe` could be, so they can turn a photo down but never speak for it.
+ */
+function about(brand: Brand, found: Found): { ours: string[][]; either: string[][]; tight: boolean; maybe: string[] } {
+  const { id } = brand;
+  const mine = goods.get(id)!;
+  const shown = new Set(found.brands.map((one) => one.id));
+  const pieces = found.typed
+    .replace(/m\s*&\s*m/gi, "mm")
+    .replace(JOINED, (name) => name.replace(/,|&|\band\b/gi, " "))
+    .split(/[\n,;+&/()]|\b(?:and|plus)\b/i)
+    .flatMap((part) => cut(corrected(plain(part), found.readAs ?? []), shown));
+  const kinds = new Set(plain(brand.posted.map((item) => item.kinds).join(" ")));
+  // With no name on it, "lavender detergent" is about whoever sells detergent.
+  const byGoods = ({ words }: Piece): string[] => {
+    if (words.some((word) => mine.has(word) && !kinds.has(word))) return [id];
+    return found.brands.filter((one) => one.id !== id && words.some((word) => goods.get(one.id)!.has(word) && !kinds.has(word))).map((one) => one.id);
+  };
+  const named = pieces.some(({ of }) => of.length > 0);
+  let owner: string[] = [];
+  const owned = pieces.map((piece) => {
+    const of = piece.of.length > 0 ? piece.of : byGoods(piece);
+    if (of.length > 0) owner = of;
+    return { ...piece, of: owner };
+  });
+  // "Mango and lavender air freshener": what comes before the first name goes with it.
+  const start = owned.find(({ of }) => of.length > 0)?.of ?? [];
+  for (const piece of owned) if (piece.of.length === 0) piece.of = start.filter((one) => has(one, piece.words));
+  // A thing Cosmos doesn't list has its own words: "Downy lavender".
+  const strange = found.also.map(plain).filter((words) => words.length > 1 && words.some((word) => !known.get(id)!.has(word) && !SMALL.has(word)) && words.some((word) => kinds.has(word)));
+  const ours: string[][] = [];
+  const either: string[][] = [];
+  const maybe: string[] = [];
+  for (const { of, words } of owned) {
+    if (of.includes(id) && of.length === 1) {
+      const at = strange.map((theirs) => ({ theirs, i: words.findIndex((_, from) => theirs.every((word, k) => words[from + k] === word)) })).find(({ i }) => i >= 0);
+      if (!at) ours.push(words);
+      else {
+        ours.push([...words.slice(0, at.i), ...words.slice(at.i + at.theirs.length)]);
+        maybe.push(...at.theirs);
+      }
+    } else if (of.includes(id)) either.push(words);
+    // Left over from someone else's part, and nothing they have: "Air Wick and OMO, Fresh Waters".
+    else maybe.push(...words.filter((word) => !of.some((one) => known.get(one)!.has(word))));
+  }
+  maybe.push(...either.flat());
+  // Asked for by its kind, "lemon dish soap", every word is about it.
+  if (ours.length + either.length === 0 && !named) return { ours: pieces.map(({ words }) => words), either: [], tight: false, maybe: [] };
+  return { ours, either, tight: owned.some(({ of, tight }) => tight && of.includes(id)), maybe };
+}
+
 /** Whether everything they typed about this brand agrees with what's printed on the pack. */
 export function agrees({ label, kind }: Labeled, brand: Brand, item: Posted, found: Found): boolean {
   // A row that lost this scent to a "no" isn't this pack any more.
   if (kind && !item.kinds?.split(", ").includes(kind)) return false;
   if (!found.typed) return true;
-  const parts = about(brand, found.typed);
+  const { ours, either, tight, maybe } = about(brand, found);
   const own = new Set(plain([brand.name, brand.also, brand.slips, item.name].join(" ")));
   const printed = new Set([...own, ...plain(label)]);
 
   if (kind && item.kinds) {
     // "Lavender" and "lav" are this one. A scent that isn't takes it down, unless both were asked for.
     const shared = new Set(plain(`${item.name} fresh`));
-    const asked = [...plain(found.typed), ...plain((found.readAs ?? []).join(" "))].filter((word) => word.length > 2 && !shared.has(word));
-    const named = item.kinds.split(", ").filter((one) => plain(one).some((word) => !shared.has(word) && asked.some((part) => word.startsWith(part))));
-    if (named.length > 0 && !named.includes(kind)) return false;
+    const asked = (words: string[]) => item.kinds!.split(", ").filter((one) => plain(one).some((word) => !shared.has(word) && words.some((part) => part.length > 2 && !shared.has(part) && word.startsWith(part))));
+    if (!asked(ours.flat()).includes(kind) && asked([...ours.flat(), ...maybe]).some((one) => one !== kind)) return false;
   }
 
   const strict = found.kind === "close" || found.kind === "diet" || Boolean(found.short?.includes(brand.id));
   const fine = new Set([...printed, ...SMALL, ...plain(`${brand.is} ${item.is}`)]);
-  for (const part of parts) {
+  // Their words fit another product on the list better than this one: "Mango gummies TropiGo", in full, or "Fresh Waters Air Wick Lavender OMO", run together.
+  const said = new Set([...ours, ...either].flat());
+  const telling = ({ name }: Posted) => [...new Set(plain(name))].filter((word) => !/\d/.test(word) && !SMALL.has(word));
+  const fits = (other: Posted) => telling(other).filter((word) => said.has(word));
+  const whole = (one: Posted) => telling(one).length > 0 && fits(one).length === telling(one).length;
+  const better = (other: Posted) => fits(other).length > fits(item).length && fits(other).some((word) => !fine.has(word)) && (tight || whole(other));
+  if (!whole(item) && ![...said].some((word) => NOT.test(word)) && (found.posted.get(brand.id) ?? []).slice(0, found.asked.get(brand.id)).some(better)) return false;
+  for (const part of [...ours, ...either]) {
     let no = 0;
     for (const [i, word] of part.entries()) {
       if (NOT.test(word)) {

@@ -34,6 +34,8 @@ const SHELF = 24;
 const AIR = 40;
 /** A second tap this near the first one is the same tap again. */
 const SAME = 40;
+/** Nobody has seen what changed this soon after a tap. A second one is still aimed at what stood there before. */
+const UNSEEN = 350;
 
 interface Room {
   width: number;
@@ -131,6 +133,8 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   /** Where the finger last went down, and until when a tap there still means what it did the first time. */
   const down = useRef({ x: 0, y: 0, at: -Infinity });
   const held = useRef({ x: 0, y: 0, until: 0 });
+  /** Where the packs stood when one was tapped, for a second tap that comes before the rest have moved away. */
+  const stoodAt = useRef<{ at: number; packs: { id: string; box: DOMRect }[]; counter?: DOMRect }>({ at: -Infinity, packs: [] });
   /** Something was pressed. Until then the page is still settling, and nothing slides. */
   const acted = useRef(false);
   /** What they pressed is about to move away, and something else will stand under the finger. */
@@ -146,9 +150,18 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
     const again = (e: MouseEvent) => {
       const { x, y, until } = held.current;
       // A keyboard's click has no count, and always goes through.
-      if (e.detail === 0 || performance.now() > until || Math.hypot(e.clientX - x, e.clientY - y) > SAME) return;
+      if (e.detail === 0) return;
+      const inside = (box?: DOMRect) => box !== undefined && e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+      const same = performance.now() <= until && Math.hypot(e.clientX - x, e.clientY - y) <= SAME;
+      // Another pack, tapped while it was still there: that one stands instead.
+      const { at, packs, counter: bar } = stoodAt.current;
+      const on = e.target as Element;
+      const soon = e.timeStamp - at < (on.closest("a, button:not(.cz-packs *), textarea") ? UNSEEN : GLIDE.duration);
+      const meant = !same && soon && !inside(bar) && !on.closest("header, [role='dialog']") ? packs.find(({ box }) => inside(box)) : undefined;
+      if (!same && !meant) return;
       e.preventDefault();
       e.stopPropagation();
+      if (meant && e.type === "click") switchTo.current(meant.id);
     };
     window.addEventListener("pointerdown", press, true);
     window.addEventListener("mousedown", again, true);
@@ -212,6 +225,14 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   /** One left standing. The words stay as they were typed, if there were any. */
   function pick(id: string) {
     hold();
+    stoodAt.current = {
+      at: performance.now(),
+      packs: order.flatMap((one, i) => {
+        const button = list.current?.children[i]?.querySelector("button");
+        return button && !button.closest("[inert]") ? [{ id: one, box: button.getBoundingClientRect() }] : [];
+      }),
+      counter: counter.current?.getBoundingClientRect(),
+    };
     // Back returns to what was typed, even if that was only a moment ago.
     const left = { pack: id, y: window.scrollY };
     if (query) write(typed, picked, false, left);
@@ -223,6 +244,20 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
     setTapped(!typed);
     write(typed, id, true);
   }
+
+  /** Two packs tapped one after the other. It's one step, so Back still goes to the wall. */
+  const switchTo = useRef((id: string) => void id);
+  useEffect(() => {
+    switchTo.current = (id) => {
+      if (id === picked) return;
+      hold();
+      stoodAt.current.at = performance.now();
+      if (!typed) setText(byId.get(id)!.name);
+      done(typed ? text : byId.get(id)!.name);
+      setPicked(id);
+      write(typed, id, false);
+    };
+  });
 
   function clear() {
     window.clearTimeout(timer.current);

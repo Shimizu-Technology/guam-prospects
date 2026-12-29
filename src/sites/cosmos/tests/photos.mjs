@@ -190,6 +190,32 @@ soap | lysol | lysol-pump
 soap | dove | dove
 family size cereal | golden-grahams | golden-grahams
 family size cereal | trix | sign
+Air Wick Fresh Waters and OMO Lavender | air-wick | sign
+Air Wick Fresh Waters and OMO Lavender | omo | sign
+OMO Lavender, Air Wick Fresh Waters | air-wick | sign
+Air Wick Fresh Waters OMO Lavender | air-wick | sign
+Fresh Waters Air Wick Lavender OMO | air-wick | sign
+Fresh Waters Air Wick Lavender OMO | omo | sign
+Lavender Air Wick Fresh Waters OMO | air-wick | air-wick
+Air Wick and OMO lavender | air-wick | air-wick
+Air Wick Lavender and OMO | air-wick | air-wick
+Air Wick Lavender and OMO | omo | omo
+Air Wick and OMO, Fresh Waters | air-wick | sign
+OMO Fresh Waters Air Wick | air-wick | sign
+airwik fresh watters and omo lavendar | air-wick | sign
+omo lavendar and airwik fresh watters | air-wick | sign
+airwik lavendar and omo | air-wick | air-wick
+airwik lavendar and omo | omo | omo
+Air Wick Fresh Waters and Downy lavender | air-wick | sign
+Downy lavender and Air Wick Fresh Waters | air-wick | sign
+Air Wick Fresh Waters Downy lavender | air-wick | sign
+Air Wick mango and lavender soap | air-wick | sign
+mango air freshener and lavender detergent | air-wick | sign
+lavender and mango air freshener | air-wick | air-wick
+Air Wick Mango & Hibiscus Dentyne Ice Arctic Chill | dentyne | dentyne
+Skittles Tropical and Starburst | starburst | starburst
+Skittles and Starburst Tropical | skittles | skittles
+Skittles and Starburst Tropical | starburst | sign
 `;
 for (const line of HAND.trim().split("\n")) {
   const [typed, id, right] = line.split(" | ");
