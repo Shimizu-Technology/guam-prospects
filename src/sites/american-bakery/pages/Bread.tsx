@@ -16,14 +16,14 @@ const DRAWN: Partial<Record<GroupId, { paint: typeof paintSliced; label: string 
   loaves: { paint: paintSliced, label: "A drawing of a square loaf cut into sandwich slices." },
   flat: { paint: paintFocaccia, label: "A drawing of a whole sheet of focaccia in its pan, with a round focaccia on the counter beside it." },
 };
-/** Croutons and crumbs share a frame, cropped so the two bags keep their real sizes beside each other. */
-const PHOTOS: Partial<Record<GroupId, { name: string; alt: string }[]>> = {
-  buns: [{ name: "hot-dog-buns-wide", alt: "Hot dog buns in their bag" }],
-  rolls: [{ name: "pan-de-sal-wide", alt: "Pan de sal in its bag" }],
-  sweet: [{ name: "cinnamon-rolls", alt: "Iced cinnamon rolls in a wrapped pack" }],
+/** Each photo carries the name of the bread in it. Croutons and crumbs share a frame, cropped so the two bags keep their real sizes beside each other. */
+const PHOTOS: Partial<Record<GroupId, { name: string; of: string; alt: string }[]>> = {
+  buns: [{ name: "hot-dog-buns-wide", of: "Hot Dog Buns", alt: "Hot dog buns in their bag" }],
+  rolls: [{ name: "pan-de-sal-wide", of: "Pan de Sal", alt: "Pan de sal in its bag" }],
+  sweet: [{ name: "cinnamon-rolls", of: "Cinnamon Rolls", alt: "Iced cinnamon rolls in a wrapped pack" }],
   crumbs: [
-    { name: "croutons-bag", alt: "Croutons in their clear bag" },
-    { name: "crumbs-bag", alt: "Bread crumbs in their clear bag" },
+    { name: "croutons-bag", of: "Croutons", alt: "Croutons in their clear bag" },
+    { name: "crumbs-bag", of: "Bread Crumbs", alt: "Bread crumbs in their clear bag" },
   ],
 };
 
@@ -36,6 +36,11 @@ function GroupPicture({ id }: { id: GroupId }) {
     <div className="ab-group-art" data-photo={id}>
       {photos.map((photo) => (
         <SitePhoto key={photo.name} slug={site.slug} name={photo.name} alt={photo.alt} sizes={photos.length > 1 ? "(max-width: 899px) 50vw, 16vw" : "(max-width: 899px) 100vw, 32vw"} />
+      ))}
+      {photos.map((photo, i) => (
+        <span key={photo.name} className="ab-group-of" style={{ left: `${(i * 100) / photos.length}%` }} aria-hidden="true">
+          {photo.of}
+        </span>
       ))}
     </div>
   );

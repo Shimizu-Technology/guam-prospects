@@ -2,6 +2,7 @@ import { type FormEvent, useCallback, useEffect, useRef, useState, type ReactNod
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { useOneTap } from "../../kit/oneTap";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { AskContext, type Ask } from "./ask";
@@ -142,6 +143,7 @@ function Footer() {
 }
 
 function Page({ title, children }: { title?: string; children: ReactNode }) {
+  useOneTap();
   return (
     <ConceptShell slug={site.slug} businessName={site.businessName} themeColor={site.theme.ringBlue} title={title} header={<Header />} footer={<Footer />}>
       {children}

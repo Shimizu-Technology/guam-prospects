@@ -799,6 +799,17 @@
   & .ab-group-art[data-photo="buns"] img {
     object-position: 50% 78%;
   }
+  /* Whose bag it is, since other breads are named right beside it. */
+  & .ab-group-of {
+    position: absolute;
+    bottom: 0;
+    z-index: 1;
+    padding: 7px 12px 2px 4px;
+    background: #fffaf0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
   /* Two bags, side by side, with the frame's own line between them. */
   & .ab-group-art[data-photo="crumbs"] {
     display: grid;
