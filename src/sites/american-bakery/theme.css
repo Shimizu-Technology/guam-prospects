@@ -799,6 +799,16 @@
   & .ab-group-art[data-photo="buns"] img {
     object-position: 50% 78%;
   }
+  /* Two bags, side by side, with the frame's own line between them. */
+  & .ab-group-art[data-photo="crumbs"] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  & .ab-group-art[data-photo="crumbs"] img {
+    position: static;
+    min-height: 0;
+  }
   & .ab-group-art[data-photo]:not(:has(img)) {
     display: none;
   }
@@ -1056,8 +1066,8 @@
   & .ab-missing-art {
     display: block;
     width: 100%;
-    aspect-ratio: 3 / 2;
-    max-width: 640px;
+    aspect-ratio: 2 / 1;
+    max-width: 560px;
     margin-inline: auto;
   }
 
