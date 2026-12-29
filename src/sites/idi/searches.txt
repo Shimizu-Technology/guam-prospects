@@ -15,7 +15,7 @@
 * scones = Chocolate scone; Blueberry scone
 
 can you deliver croissants to my hotel | *croissants | *croissant doughs |
-how do I order sourdough |  |  |
+how do I order sourdough |  |  | lechef sheet
 whats the price of the tiramisu | Tiramisu cake |  |
 hafa adai do you have cinnamon rolls | Large cinnamon roll |  |
 Can you deliver Wonder bread to Saipan? | Classic white round top loaf; Hot dog buns; Hamburger buns |  |
@@ -97,7 +97,7 @@ mufin | *muffins | *batters |
 cheescake | *cheesecakes |  |
 hamberger buns | Hamburger buns |  |
 bearclaw | Bear claw danish |  |
-sourdough bread |  | *breads |
+sourdough bread |  | *breads | lechef sheet
 delivery |  |  | show islands
 do you deliver to saipan |  |  | show islands
 how do I open an account |  |  | show join
@@ -199,7 +199,7 @@ pandesal |  |  |
 do you have naan? |  |  |
 naan bread |  | *breads |
 brioche |  | *buns |
-sourdough |  |  |
+sourdough |  |  | lechef sheet
 ensaymada |  |  |
 rye bread |  | *breads |
 garlic bread |  | *breads |
@@ -545,7 +545,7 @@ whats new this week |  |  |
 doritos |  |  |
 coca cola |  |  |
 paper plates |  |  | ask Sales about paper plates
-mini croissants |  | *croissants |
+mini croissants |  | *croissants | lechef sheet
 croissant sandwich |  | *croissants |
 2 cases of butter croissants and 1 case plain bagels | Butter croissant; Plain bagel |  |
 4 cs hot dog buns | Hot dog buns |  |
@@ -1362,7 +1362,7 @@ peanutbutter cookies | Peanut butter cookie |  |
 nature's own butterbread | Butterbread loaf |  |
 price sheet for tastykake |  |  | snack sheet
 loaves price list |  |  | snack sheet
-sourdough loaf |  | *loaves |
+sourdough loaf |  | *loaves | lechef sheet
 flour tortillas |  |  |
 danish x 3 cases |  | Apple danish; Bear claw danish; Swedish horns; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw |
 oreo cake | Oreo cookie cheesecake |  |
@@ -1734,7 +1734,7 @@ good evening, please add 2 cs chocolate chip cookies to our standing order |  | 
 we have a funeral friday, need 5 dozen assorted pastries |  | Almond filled croissant; Chocolate bar croissant … 17 |
 Hi! Do you sell to regular people or only businesses? I want cheesecake | *cheesecakes |  |
 the school wants honey wheat loaves, 24 a week through june | Honey wheat loaf |  |
-i'm looking at your list and don't see sourdough, can you get it |  |  |
+i'm looking at your list and don't see sourdough, can you get it |  |  | lechef sheet
 can someone call me back about tiramisu, 671 555 0134 | Tiramisu cake |  |
 whats cheaper the blueberry scone or the chocolate one | Blueberry scone; Chocolate scone |  |
 2 cs bagel plain 1 cs bagel everythng 3cs mufin choc pls n thx | Plain bagel; Everything bagel; Chocolate muffin | Double chocolate chip muffin batter |
@@ -2697,7 +2697,7 @@ swap the 3 oz croissants for 2 oz croissants |  | Almond filled croissant; Choco
 swap the brownies for cookies and add danish | Apple danish; Bear claw danish … 9 | Oreo cookie cheesecake |
 swap brownies for cookies and danish | Chocolate chip cookie; Peanut butter cookie … 9 | Oreo cookie cheesecake |
 swap the brownies for cookies. thanks! | *cookies | Oreo cookie cheesecake |
-swap the brownies for sourdough |  |  | can’t tell
+swap the brownies for sourdough |  |  | lechef sheet
 swap the bagels for pita |  |  | can’t tell
 swap the tortillas for croissants |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
 switch the delivery to friday |  |  |
@@ -2710,7 +2710,7 @@ swap the brownies out for cookies | *cookies | Oreo cookie cheesecake |
 replace brownies by cookies | *cookies | Oreo cookie cheesecake |
 sub muffins for the scones | *muffins | *batters |
 swap half the brownies for cookies | Fudge nut brownie; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie | Oreo cookie cheesecake |
-swap some of the bagels for croissants | Plain bagel; Everything bagel; Blueberry bagel; Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | *croissant doughs |
+swap some of the bagels for croissants | *croissants | *croissant doughs |
 swap the brownies for something without nuts |  |  | can’t tell
 swap brownies for cookies, nut allergy |  |  | can’t tell
 swap brownies for cookies, no peanut butter | Chocolate chip cookie; Cinnamon oat raisin cookie | Oreo cookie cheesecake |
@@ -2956,7 +2956,7 @@ instead of bagels, no scones |  |  | can’t tell
 don't swap the brownies for cookies. thank you! |  |  | can’t tell
 don't swap the brownies for cookies, ty :) |  |  | can’t tell
 don't you dare swap the brownies for cookies |  |  | can’t tell
-please don't ever swap the brownies for cookies | Fudge nut brownie |  |
+please don't ever swap the brownies for cookies |  |  | can’t tell
 why don't we swap the brownies for cookies | *cookies | Oreo cookie cheesecake |
 why not swap the brownies for cookies? |  |  | can’t tell
 you can't swap our brownies for cookies |  |  | can’t tell
@@ -3390,7 +3390,7 @@ I changed my mind, how do I open an account instead? |  |  | show join
 2 plain bagels 1 blueberry scone 3 flibbers |  | Plain bagel; Blueberry scone |
 2 bagels 1 blueberry 1 plain | Blueberry bagel; Plain bagel |  |
 2 cs butter croissants 1 case rice |  | Butter croissant |
-petite croissants |  | *croissants |
+petite croissants |  | *croissants | lechef sheet
 petite donuts | *donuts |  |
 donuts no petite |  |  | can’t tell
 bite size brownies |  | Fudge nut brownie |

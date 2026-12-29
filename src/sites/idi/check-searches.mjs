@@ -23,6 +23,7 @@
  * 21. What they got against what they wanted, a first and a second choice, every flavor against the others of its kind, every item with another brand on it, what only the Le Chef sheet prints, and a line nobody can read. `--trios` runs every pair.
  * 22. Swaps every way round, questions about something they want, a no on something not listed, and one kind out of a refused one. `--swaps` runs every pair.
  * 23. Every item, brand and group, one letter at a time.
+ * 25. Every sheet's date line before and after its last day, and the date printed on its sticker, against sheet-dates.json.
  * `IDI_SHEETS=<folder> … --sheets` reads IDI's seven sheets as text (produce.txt, air.txt and so on) and checks that every food word is printed on its sheet, and that the foods we send to Sales are on none.
  * `--part=2/6` does a sixth of it, so a busy Mac can run six at once.
  * `--write` only rewrites the expected results from the current ones; read the diff before keeping it.
@@ -33,13 +34,14 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 const here = dirname(fileURLToPath(import.meta.url));
+const sheetDates = JSON.parse(readFileSync(join(here, "sheet-dates.json"), "utf8"));
 const { outputFiles } = await build({
-  stdin: { contents: 'export * from "./find"; export * from "./asks"; export { askedDay, comingUp, POSTED } from "./time"; export { BREADS, SHEET_FOODS, SHEETS, sheetById } from "./data"; export { LOOKS, NO_SHEET, SHEET_SAME, TOPPINGS } from "./words";', resolveDir: here, loader: "ts" },
+  stdin: { contents: 'export * from "./find"; export * from "./asks"; export { askedDay, comingUp, POSTED } from "./time"; export { askNext, BREADS, dated, SHEET_FOODS, SHEETS, sheetById } from "./data"; export { LOOKS, NO_SHEET, SHEET_SAME, TOPPINGS } from "./words";', resolveDir: here, loader: "ts" },
   bundle: true,
   format: "esm",
   write: false,
 });
-const { find, midway, namesAnother, noPicture, askedDay, comingUp, POSTED, askBread, askSheet, askAnything, headline, BREADS, SHEET_FOODS, SHEETS, sheetById, LOOKS, NO_SHEET, SHEET_SAME, TOPPINGS } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { askNext, dated, find, midway, namesAnother, noPicture, askedDay, comingUp, POSTED, askBread, askSheet, askAnything, headline, BREADS, SHEET_FOODS, SHEETS, sheetById, LOOKS, NO_SHEET, SHEET_SAME, TOPPINGS } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 const failures = { "expected results": [], "printed text": [], "not their words": [], "needs": [], "ruled out": [], "no answer": [], "not a plain search": [] };
 
 /** "green-bean" is two words, printed "Beans, round green". These are typed as one here. */
@@ -141,7 +143,7 @@ const follow = (typed) => {
   const all = [
     ...f.matches.map((b) => [askBread(b, typed, !f.all && !f.clear), ["Item|Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.size ? `${b.size}, ${b.pack}` : b.pack]]),
     ...f.closest.map((b) => [askBread(b, typed, true), ["Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.size ? `${b.size}, ${b.pack}` : b.pack]]),
-    ...(f.sheets ?? (f.sheet ? [f.sheet] : [])).map(sheetById).map((s) => [askSheet(s, typed, "2026-12-28"), ["Price sheet", s.dated[0]], [s.name, s.dated[1]]]),
+    ...(f.sheets ?? (f.sheet ? [f.sheet] : [])).map(sheetById).map((s) => [askSheet(s, typed, sheetDates.checked), ["Price sheet", s.dated[0]], [s.name, s.dated[1]]]),
     [askAnything(typed), [], []],
   ];
   for (const [ask, labels, values] of all) {
@@ -1161,6 +1163,26 @@ let precheck = 0;
   for (const [typed, sheet, away] of [["no donuts, snack sheet", "snack", true], ["snack sheet", "snack", false], ["no oranges, produce sheet", "produce", true], ["produce sheet, no rush", "produce", false]]) if (noPicture(typed, sheet) !== away) failures["ruled out"].push(`“${typed}” and the ${sheet} picture`);
   // Words every list in the code answers to by accident.
   for (const typed of ["constructor", "no constructor", "muffins hasOwnProperty", "no toString, bagels", "__proto__"]) find(typed);
+}
+
+/* 25. One date for each sheet, the same everywhere it's said */
+{
+  const off = (id, why) => failures["expected results"].push(`The ${id} sheet: ${why}`);
+  const say = (date) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+  const later = (date) => new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  if (SHEETS.length !== 7) off("seven", `there are ${SHEETS.length}`);
+  for (const s of SHEETS) {
+    const { says, from, day } = sheetDates.sheets[s.id];
+    const until = from?.slice(0, 7) === day.slice(0, 7) ? String(Number(day.slice(8))) : say(day);
+    const now = `${says} ${from ? `${say(from)} to ${until}` : say(day)}`;
+    const then = { Prices: `Prices ended ${say(day)}. Ask for this week’s.`, "Orders due": `Orders were due ${say(day)}. Ask about the next order.`, Effective: now }[says];
+    for (const [today, want] of [[day, now], [later(day), then], ["2027-06-01", then]]) {
+      const got = `${dated(s, today)} ${askNext(s, today)}`.trim().replaceAll("\u00a0", " ");
+      if (got !== want) off(s.id, `on ${today} it says “${got}”, not “${want}”`);
+    }
+    const sticker = /data-printed="([^"]*)"/.exec(readFileSync(join(here, `stickers/${s.id}.svg`), "utf8"))?.[1];
+    if (sticker !== now.toUpperCase()) off(s.id, `its sticker is printed “${sticker}”, not “${now.toUpperCase()}”. Run make.py`);
+  }
 }
 
 for (const [what, list] of Object.entries(failures)) for (const f of list.slice(0, 40)) console.log(`✗ ${what}: ${f}`);

@@ -25,9 +25,10 @@ export const askSheet = (s: Sheet, typed = "", today = guamNow().date): Ask => (
   ...question(typed, `Please send me the current ${s.inline} price sheet.`),
 });
 
+/** "For orders to", because Majuro is an atoll. The shared sheet keeps a row on the message when its label starts with "For". */
 export const askIsland = (island: string): Ask => ({
   title: `Buying from ${island}`,
-  about: [["Island", island]],
+  about: [["For orders to", island]],
   question: `We’re on ${island}. How do we order from you, and how do orders get to us?`,
 });
 

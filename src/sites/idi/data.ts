@@ -1,5 +1,6 @@
 import catalog from "./catalog.json";
 import names from "./names.json";
+import printed from "./sheet-dates.json";
 
 export const SLUG = "idi";
 export const HOME = "/idi";
@@ -12,11 +13,17 @@ export const ADDRESS = ["151 Boman Street", "Barrigada, GU 96913-1426"] as const
 
 export const MAP = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("International Distributors, 151 Boman Street, Barrigada, Guam 96913")}`;
 
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** "Prices December 24 to 30" as "Prices Dec 24 to 30". */
-export const shorter = (line: string) => line.replace(/\b(January|February|December|November|October|September|August)\b/, (month) => month.slice(0, 3));
+export const shorter = (line: string) => line.replace(new RegExp(`\\b(?:${MONTH_NAMES.join("|")})\\b`, "g"), (month) => month.slice(0, 3));
+/** "2026-12-31" as "December 31". */
+const monthDay = (date: string) => `${MONTH_NAMES[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8))}`;
 
-/** The day the sheet dates and the food words below were read off IDI's own site. */
-export const AS_OF = "December 28";
+/**
+ * Every sheet's date, deadline and link is in sheet-dates.json and nowhere else. `says` is IDI's own word for it, and `day` is the only day, the last day of the prices, or the day orders are due.
+ * After changing it, print the stickers again (the command is at the top of make.py, with the private art files). check-searches.mjs fails while a sticker is behind.
+ */
+export const AS_OF = monthDay(printed.checked);
 
 export type SheetId = "produce" | "air" | "cheese" | "freeze" | "specialty" | "lechef" | "snack";
 
@@ -36,6 +43,8 @@ export const SHEET_FOODS: Partial<Record<SheetId, string>> = {
   specialty: "chocolate cocoa marmalade puree cranberry apricot pistachio almond pecan walnut nut macaroon gelatin granola mustard almond-flour chocolate-chip sundried-tomato",
 };
 
+type Says = "Prices" | "Effective" | "Orders due";
+
 export interface Sheet {
   id: SheetId;
   /** As IDI names the sheet. */
@@ -47,7 +56,7 @@ export interface Sheet {
   /** What the sheet is for, never what's in stock: "The Freeze sheet covers frozen meat and seafood." */
   covers: string;
   /** The date IDI prints on the sheet. Cheese and Air-flown print no price date, only the day orders are due. */
-  dated: [word: "Prices" | "Effective" | "Orders due", day: string];
+  dated: [word: Says, day: string];
   /** The last day those prices or orders run. The page says so by itself from the next day on, Guam time. */
   ends?: string;
   /** Private image stem: <art>-phone, <art>-wide, <art>-light. */
@@ -61,20 +70,27 @@ export interface Sheet {
   print: string;
 }
 
-export const SHEETS: Sheet[] = [
-  { id: "produce", name: "Produce", tag: "Produce", inline: "produce", covers: "fresh fruit, vegetables and eggs", dated: ["Prices", "December 24 to 30"], ends: "2026-12-30", art: "orange", picture: "An orange, close up, with its stem scar", ink: "#180600", ground: "#EFA451", print: "#17307C" },
-  { id: "air", name: "Air-flown produce", tag: "Air-flown", inline: "air-flown produce", covers: "berries, herbs and vegetables", dated: ["Orders due", "December 24"], ends: "2026-12-24", art: "grapes", picture: "Green grapes on the stem", ink: "#172200", ground: "#DFE6A0", print: "#1B4FD1" },
-  { id: "cheese", name: "Cheese", tag: "Cheese", inline: "cheese", covers: "cheese and sour cream", dated: ["Orders due", "December 4"], ends: "2026-12-04", art: "cheese", picture: "A block of cheese with round holes and its rind, close up", ink: "#2B1600", ground: "#F0E0C2", print: "#A50F1A" },
-  { id: "freeze", name: "Freeze", tag: "Freeze", inline: "freeze", covers: "frozen meat and seafood", dated: ["Effective", "December 28"], art: "ice", picture: "Clear ice cubes", ink: "#04193A", ground: "#B2DCEB", print: "#C22A05" },
-  { id: "specialty", name: "Specialty", tag: "Specialty", inline: "specialty", covers: "chocolate, nuts and fruit puree", dated: ["Effective", "November 23"], art: "chocolate", picture: "A broken slab of dark chocolate with almonds and pistachios", ink: "#140A00", ground: "#EFB241", print: "#3A1050" },
-  { id: "lechef", name: "Le Chef bakery", tag: "Le Chef", inline: "Le Chef bakery", covers: "breads, pastries and desserts", dated: ["Effective", "November 23"], art: "croissant", picture: "A whole croissant and a few flakes", ink: "#2A1002", ground: "#EDD1A9", print: "#12306E" },
-  { id: "snack", name: "Bread and snack", tag: "Snack", inline: "bread and snack", covers: "bread, buns, mini donuts and pastries", dated: ["Effective", "August 10"], art: "donuts", picture: "Mini donuts under powdered sugar", ink: "#1E1000", ground: "#E9AB1A", print: "#1A2BD8" },
+const SEVEN: Omit<Sheet, "dated" | "ends">[] = [
+  { id: "produce", name: "Produce", tag: "Produce", inline: "produce", covers: "fresh fruit, vegetables and eggs", art: "orange", picture: "An orange, close up, with its stem scar", ink: "#180600", ground: "#EFA451", print: "#17307C" },
+  { id: "air", name: "Air-flown produce", tag: "Air-flown", inline: "air-flown produce", covers: "berries, herbs and vegetables", art: "grapes", picture: "Green grapes on the stem", ink: "#172200", ground: "#DFE6A0", print: "#1B4FD1" },
+  { id: "cheese", name: "Cheese", tag: "Cheese", inline: "cheese", covers: "cheese and sour cream", art: "cheese", picture: "A block of cheese with round holes and its rind, close up", ink: "#2B1600", ground: "#F0E0C2", print: "#A50F1A" },
+  { id: "freeze", name: "Freeze", tag: "Freeze", inline: "freeze", covers: "frozen meat and seafood", art: "ice", picture: "Clear ice cubes", ink: "#04193A", ground: "#B2DCEB", print: "#C22A05" },
+  { id: "specialty", name: "Specialty", tag: "Specialty", inline: "specialty", covers: "chocolate, nuts and fruit puree", art: "chocolate", picture: "A broken slab of dark chocolate with almonds and pistachios", ink: "#140A00", ground: "#EFB241", print: "#3A1050" },
+  { id: "lechef", name: "Le Chef bakery", tag: "Le Chef", inline: "Le Chef bakery", covers: "breads, pastries and desserts", art: "croissant", picture: "A whole croissant and a few flakes", ink: "#2A1002", ground: "#EDD1A9", print: "#12306E" },
+  { id: "snack", name: "Bread and snack", tag: "Snack", inline: "bread and snack", covers: "bread, buns, mini donuts and pastries", art: "donuts", picture: "Mini donuts under powdered sugar", ink: "#1E1000", ground: "#E9AB1A", print: "#1A2BD8" },
 ];
+
+export const SHEETS: Sheet[] = SEVEN.map((s) => {
+  const { says, from, day }: { says: string; from?: string; day: string } = printed.sheets[s.id];
+  // "December 24 to 30", and "December 31 to January 6" when it runs into the next month.
+  const until = from?.slice(0, 7) === day.slice(0, 7) ? Number(day.slice(8)) : monthDay(day);
+  return { ...s, dated: [says as Says, from ? `${monthDay(from)} to ${until}` : monthDay(day)], ends: says === "Effective" ? undefined : day };
+});
 
 /** Whether its prices or its order day have gone by. `today` is the day on Guam, "2026-12-31". */
 export const isOver = (s: Sheet, today: string) => s.ends !== undefined && today > s.ends;
 /** The last day in it: "December 24 to 30" ends on "December 30". */
-const lastDay = (s: Sheet) => s.dated[1].replace(/\d+ to /, "");
+const lastDay = (s: Sheet) => (s.ends ? monthDay(s.ends) : s.dated[1]);
 /** "Prices December 24 to 30", and once that's past, "Prices ended December 30". */
 export const dateLine = (s: Sheet, today: string) => (!isOver(s, today) ? `${s.dated[0]} ${s.dated[1]}` : `${s.dated[0] === "Prices" ? "Prices ended" : "Orders were due"} ${lastDay(s)}`);
 /** The same beside a question to Sales. */
