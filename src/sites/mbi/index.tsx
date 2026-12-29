@@ -7,6 +7,7 @@ import { useSiteIcon } from "../../kit/useSiteIcon";
 import { useGuamNow } from "../../kit/guam-clock";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
+import { useArrived } from "./arrived";
 import { AskContext } from "./ask";
 import { rememberedIsland, rememberIsland, type Island } from "./island";
 import { currentTable, tableHour } from "./guamTime";
@@ -38,6 +39,17 @@ const NAV = [
   { to: "/mbi/contact", label: "Contact" },
 ];
 
+/** Their logo, or its letters in its color until it's here. */
+function Logo() {
+  const [box, here] = useArrived<HTMLSpanElement>();
+  return (
+    <span ref={box} className="mbi-logo" data-here={here || undefined} aria-hidden="true">
+      <SitePhoto slug={site.slug} name="logo" alt="" sizes="48px" priority />
+      {!here && <b>MBI</b>}
+    </span>
+  );
+}
+
 function Header({ onWall, dark }: { onWall: boolean; dark: boolean }) {
   const { pathname } = useLocation();
   const [openAt, setOpenAt] = useState<string | null>(null);
@@ -58,7 +70,7 @@ function Header({ onWall, dark }: { onWall: boolean; dark: boolean }) {
     <header className="mbi-header" data-wall={(onWall && !open) || undefined} data-dark={!onWall || open || dark || undefined}>
       <div className="mbi-wrap">
         <Link to="/mbi" className="mbi-brand" aria-label="MBI, Micronesian Brokers, home">
-          <SitePhoto slug={site.slug} name="logo" alt="" sizes="48px" priority fallback={<b aria-hidden="true">MBI</b>} />
+          <Logo />
           <span>Micronesian Brokers</span>
         </Link>
         <Link

@@ -13,6 +13,7 @@ export function Painting({
   priority,
   lazy = false,
   onReady,
+  onFail,
   narrow,
 }: {
   name: string;
@@ -24,6 +25,8 @@ export function Painting({
   lazy?: boolean;
   /** Runs once the picture can be shown without a blank frame. */
   onReady?: () => void;
+  /** Runs each time it fails to arrive. The kit asks again a few times. */
+  onFail?: () => void;
   /** The crop for phones and small tablets, where the wide one would cut things in half. */
   narrow?: string;
 }) {
@@ -53,10 +56,9 @@ export function Painting({
         decoding="async"
         draggable={false}
         style={missing ? hidden : undefined}
-        // One that fails to arrive must not hold the rest of the day back.
         onError={() => {
           setMissing(true);
-          onReady?.();
+          onFail?.();
         }}
         onLoad={(e) => {
           setMissing(false);

@@ -26,6 +26,8 @@ export interface Hour {
   dark: boolean;
   /** What's named for the hour: the product, what to call it, its real pack and how tall that stands beside the hour's others, in percent. `also` is asked about with it. When the pack is one flavor or type of several, `kind` is that one, and the label says so. */
   on: { id: string; label: string; pack: string; tall: number; by?: string; also?: string; kind?: string }[];
+  /** On a phone, when one pack is much wider than the others. */
+  columns?: string;
   picture: string;
   /** The painted wall's own color, under the picture while it loads. */
   wall: string;
@@ -67,9 +69,10 @@ export const HOURS: Hour[] = [
     dark: false,
     on: [
       { id: "digiorno-rising-crust-pizza-pepperoni", label: "Pepperoni pizza", pack: "digiorno", tall: 100 },
-      { id: "fiesta-spaghetti", label: "Spaghetti and sweet sauce", pack: "fiesta", tall: 92, also: "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese" },
-      { id: "heinz-tomato-ketchup", label: "Tomato ketchup", pack: "heinz", tall: 72 },
+      { id: "fiesta-spaghetti", label: "Spaghetti and sweet sauce", pack: "fiesta", tall: 76, also: "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese" },
+      { id: "heinz-tomato-ketchup", label: "Tomato ketchup", pack: "heinz", tall: 48 },
     ],
+    columns: "1.4fr 1.05fr 0.8fr",
     picture: "A pepperoni pizza, a plate of spaghetti with hot dog slices and cubes of white cheese, and a small dish of ketchup at noon",
     wall: "#f3cf14",
   },
@@ -79,9 +82,9 @@ export const HOURS: Hour[] = [
     time: "3 pm",
     dark: false,
     on: [
-      { id: "lays-potato-chips", label: "Potato chips", pack: "lays", tall: 100 },
-      { id: "t-grand-assam-black-tea", label: "Bottled Assam black tea", pack: "tea", tall: 88, kind: "Bottle" },
-      { id: "reeses-everyday-reeses", label: "Peanut butter cups", pack: "reese", tall: 30 },
+      { id: "lays-potato-chips", label: "Potato chips", pack: "lays", tall: 90 },
+      { id: "t-grand-assam-black-tea", label: "Bottled Assam black tea", pack: "tea", tall: 72, kind: "Bottle" },
+      { id: "reeses-everyday-reeses", label: "Peanut butter cups", pack: "reese", tall: 16.5 },
     ],
     picture: "A white bowl of potato chips, a glass of black tea and a plate with one whole peanut butter cup and one cut open, in late, orange sun",
     wall: "#ee9a10",
