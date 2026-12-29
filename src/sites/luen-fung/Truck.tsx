@@ -72,7 +72,8 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
     window.clearTimeout(later.current);
     later.current = 0;
     wrote.current = value;
-    void navigate(value || home ? `${pathname}?q=${encodeURIComponent(value)}` : pathname, {
+    // Cleared on the home page, the door is back and the address is the home page's own.
+    void navigate(value ? `${pathname}?q=${encodeURIComponent(value)}` : pathname, {
       replace: new URLSearchParams(window.location.search).has("q"),
       preventScrollReset: true,
     });
@@ -150,6 +151,7 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
   useLayoutEffect(() => {
     if (was.current === open) return;
     was.current = open;
+    if (!open && home && !cameBack) window.scrollTo({ top: 0, behavior: "instant" });
     if (!open || cameBack) return;
     const from = barWas.current;
     // With a phone's keyboard up, the results go to the top of what's left of the screen.
@@ -273,7 +275,9 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
                   aria-label="Clear the search"
                   onClick={() => {
                     type("");
-                    input.current?.focus({ preventScroll: true });
+                    // On a phone the keyboard would cover the door that's just come back.
+                    if (home && matchMedia("(pointer: coarse)").matches) input.current?.blur();
+                    else input.current?.focus({ preventScroll: true });
                   }}
                 >
                   <svg viewBox="0 0 20 20" aria-hidden="true">

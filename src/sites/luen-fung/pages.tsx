@@ -18,6 +18,7 @@ export function HomeBelow() {
               mobileName="truck-phone"
               alt="A white Luen Fung truck by a pink wall. Its side lists seafood, beef, poultry, pork, produce, dry food and ice cream, household, personal care and non-food, and says to call for free delivery."
               sizes={SIZES.truck}
+              priority
             />
           </div>
           <div className="lf-say">
@@ -48,11 +49,11 @@ export function HomeBelow() {
 
       <section className="lf-part-of lf-place" aria-labelledby="lf-place-title">
         <div className="lf-wrap lf-pair">
-          <div className="lf-photo lf-building">
+          <div className="lf-photo">
             <SitePhoto
               slug="luen-fung"
               name="building"
-              alt="The cab of a Luen Fung truck beside the company’s pink building, with its yellow stairway and blue metal upper floor."
+              alt="Luen Fung’s main office: pink walls below, a blue metal upper floor with the company sign, and a yellow stairway to the door."
               sizes="(min-width: 1000px) 480px, 100vw"
             />
           </div>

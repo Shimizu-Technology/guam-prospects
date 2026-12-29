@@ -105,7 +105,8 @@
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-  white-space: nowrap;
+  /* Keeps the space after "Sold" and "Item", which is read out with what follows. */
+  white-space: pre;
 }
 .lf .lf-whole {
   white-space: nowrap;
@@ -1307,10 +1308,6 @@
   .lf .lf-place .lf-photo img {
     aspect-ratio: 4 / 3;
     object-fit: cover;
-  }
-  /* The blue top is what to look for. */
-  .lf .lf-place .lf-building img {
-    object-position: 50% 0;
   }
   .lf .lf-say :is(p, address) {
     font-size: 1.1875rem;

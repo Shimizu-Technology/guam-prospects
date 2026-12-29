@@ -3059,7 +3059,7 @@ function findTheirs(all: Line[], asked: string, pages: Book): { found: Found; no
 }
 function findOnce(all: Line[], asked: string): Found {
   const pages = bookOf(all);
-  const look = (typed: string) => itemByItem(all, typed) ?? withoutPork(all, typed) ?? findAll(all, typed);
+  const look = (typed: string) => itemByItem(all, typed) ?? withoutPork(all, typed) ?? withoutBacon(all, typed) ?? findAll(all, typed);
   if (byName(all, pages, asked.trim().replace(/\s+/g, " "))) return look(asked);
   // "Fruit platter: melon, pineapple": what it's for is no paper platter.
   const ask = unpleased(withoutHeading(asked));
@@ -3576,6 +3576,22 @@ function withoutPork(all: Line[], typed: string): Found | null {
   const parts = found.parts.map((p) => { const raw = p.lines.filter(isRaw); return p.lines.length === 0 ? p : { ...p, missed: undefined, lines: raw, kind: raw.length > 0 ? ("closest" as const) : ("unsure" as const) }; });
   if (lines.length + parts.flatMap((p) => p.lines).length === 0) return null;
   return { ...found, kind: found.kind === "order" ? "order" : "closest", missed: undefined, lines, parts, close: [], leftOut: [], no: true, byName: true };
+}
+const NO_BACON = /^([a-z\d][a-z\d ]*?)(?:,? (?:but |and |with )?|, ?)(?:no|not|without|minus) (?:any )?bacon[\s.!]*$/i;
+const HOW_ASKED = /^(?:(?:(?:i|we) )?(?:need|want) |looking for )?(?:(?:some|\d{1,3} ?(?:cs|cases?|x)?) )?(?:of )?/i;
+/**
+ * "Pork belly, no bacon": they've asked for pork by name, so it's no diet and no allergy, only the one cut they don't want.
+ * It's read like this when that's the whole of it and every word is on the rows. Anything longer goes the careful way.
+ */
+function withoutBacon(all: Line[], typed: string): Found | null {
+  const rest = typed.trim().match(NO_BACON)?.[1]?.replace(HOW_ASKED, "").toLowerCase();
+  if (!rest || !/\bpork\b/.test(rest) || /\bbacon\b/.test(rest) || saysNo(rest)) return null;
+  const found = findAll(all, rest);
+  if (found.guess || found.kind !== "all" || found.parts.length > 0 || found.facts.length > 0) return null;
+  const lines = found.lines.filter((l) => /^PORK (?!&)/.test(l.description) && l.places.includes("pork") && !/BACON/.test(l.description));
+  const known = (w: string) => w.length > 2 && lines.some((l) => readLine(l).words.has(w) || readLine(l).words.has(single(w)));
+  if (lines.length === 0 || !rest.split(/ +/).every(known)) return null;
+  return { ...found, lines, close: [], missed: undefined, leftOut: ["bacon"], no: true };
 }
 function findAll(all: Line[], typed: string): Found {
   const { rest, noes, ...found } = search(all, typed);

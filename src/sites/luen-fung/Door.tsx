@@ -51,8 +51,8 @@ interface Pull {
  */
 export function Door({ sign, children }: { sign: ReactNode; children: ReactNode }) {
   const [shut, setShut] = useState(() => !rolled && !still());
-  /** They pulled it down themselves, so what's behind it is out of reach until it's up again. */
-  const [away, setAway] = useState(false);
+  /** Until it's up and has stopped, a tap meant for the door would land on whatever it had just uncovered. */
+  const [behind, setBehind] = useState(shut);
   const opening = useRef<HTMLDivElement>(null);
   const door = useRef<HTMLDivElement>(null);
   const name = useRef<HTMLDivElement>(null);
@@ -85,9 +85,9 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
       el.style.transform = "";
       el.dataset.shut = String(down);
       setShut(down);
-      setAway(down);
+      setBehind(down);
     };
-    if (!down) setAway(false);
+    setBehind(true);
     const to = down ? far : 0;
     if (still() || (Math.abs(from.y - to) < 1 && Math.abs(from.v) < 0.05)) return land();
     const next = swing(from.y, to, from.v);
@@ -161,7 +161,7 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
         else {
           rolled = true;
           hand.door = stop().y;
-          setAway(false);
+          setBehind(true);
         }
       }
       hand.trail = [...hand.trail.filter((p) => e.timeStamp - p.t < 90), { y: e.clientY, t: e.timeStamp }];
@@ -201,8 +201,7 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
 
   return (
     <div className="lf-opening" ref={opening}>
-      {/* The keyboard gets there before the door does. */}
-      <div className="lf-inside" id="lf-inside" inert={away} onFocus={() => shut && !run.current && send(false)}>
+      <div className="lf-inside" id="lf-inside" inert={behind}>
         {children}
       </div>
       {/* Shut, a tap anywhere on it will do. The handle is the button. */}
@@ -210,7 +209,7 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
         <div className="lf-door-name" ref={name}>
           {sign}
           <div className="lf-rail">
-            <button type="button" className="lf-handle" aria-expanded={!away} aria-controls="lf-inside" aria-label="The door" draggable={false} {...handle}>
+            <button type="button" className="lf-handle" aria-expanded={!behind} aria-controls="lf-inside" aria-label="The door" draggable={false} {...handle}>
               <i />
             </button>
           </div>

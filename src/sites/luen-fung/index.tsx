@@ -2,11 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Link, Navigate, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { useOneTap } from "../../kit/oneTap";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { warmPhotos } from "../../kit/warmPhotos";
 import { AskContext, type Ask } from "./ask";
 import { ADDRESS, BASE, COMPANY, EMAIL, HOURS, TEL } from "./facts";
-import { useOneTap } from "./oneTap";
 import { AboutPage, ContactPage, HomeBelow, MissingPage } from "./pages";
 import { SIZES } from "./photos";
 import { Truck, Wordmark } from "./Truck";
