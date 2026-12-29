@@ -45,8 +45,14 @@ export function Scene() {
     visits.set(key, visit.current);
   }, [key, picked]);
 
-  /** The picked line again takes the pick back. */
-  const pick = (id: GoodsId) => setPicked((was) => (was === id ? null : id));
+  /** The picked line again takes the pick back, but not as the second half of a double tap. */
+  const last = useRef(-Infinity);
+  const pick = (id: GoodsId) => {
+    const now = performance.now();
+    const soon = now - last.current < 600;
+    last.current = now;
+    setPicked((was) => (was === id && !soon ? null : id));
+  };
 
   /** Picked in a hold: its line on the shelf slides into view, sideways only. */
   function pickInHold(id: GoodsId) {
