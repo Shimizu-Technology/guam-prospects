@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigationType, useSearchParams } from "react-rou
 import { BreadArt, type BreadArtName } from "./BreadArt";
 import { BASE, Jump, Photo, SEARCH_ID } from "./Frame";
 import { bands, FILLINGS, FROSTINGS, noticeText, pages, type Group, type Item, type Page } from "./menu";
-import { artisan } from "./opening";
+import { artisanLine } from "./opening";
 import type { Found } from "./search";
 import { restrict } from "./restriction";
 import { aboutSize } from "./sizes";
@@ -81,8 +81,10 @@ function GroupList({ group, folded, onFold, picture }: { group: Group; /** On a 
   const [open, setOpen] = useState(false);
   const phone = useSyncExternalStore(onPhone.watch, onPhone.now);
   const list = useId();
-  const long = group.items.length > LONG && !open;
-  const { line } = artisan(now);
+  /** On a phone a long list shows its first few, then a button that stays where it is as the rest open under it. */
+  const long = phone && group.items.length > LONG;
+  const rows = (items: Item[]) => items.map((item) => <Row key={item.id} item={item} usual={group.usual} art={lead ? DRAWN[item.name] : undefined} />);
+  const line = artisanLine(now);
   const lead = group.items[0]?.lead === "artisan";
   // Beside a short list the photo stands on its right; with a long one it goes under the title, so the rows keep both columns.
   const tucked = group.items.length > SHORT;
@@ -151,15 +153,16 @@ function GroupList({ group, folded, onFold, picture }: { group: Group; /** On a 
       {picture}
       {tucked && photo}
       <div className={photo && !tucked ? "cb-group-pair" : "cb-group-list"}>
-        <ul className="cb-rows" data-short={long || undefined}>
-          {group.items.map((item) => (
-            <Row key={item.id} item={item} usual={group.usual} art={lead ? DRAWN[item.name] : undefined} />
-          ))}
-        </ul>
+        <ul className="cb-rows">{rows(long ? group.items.slice(0, SHORT) : group.items)}</ul>
         {long && (
-          <button type="button" className="cb-textlink cb-more" onClick={() => setOpen(true)}>
-            {group.items.length - SHORT} more {MORE[group.title] ?? group.title.toLowerCase()}
-          </button>
+          <>
+            <button type="button" className="cb-textlink cb-more" aria-expanded={open} aria-controls={list} onClick={() => setOpen(!open)}>
+              {open ? "Show fewer" : `${group.items.length - SHORT} more ${MORE[group.title] ?? group.title.toLowerCase()}`}
+            </button>
+            <ul id={list} className="cb-rows" hidden={!open}>
+              {rows(group.items.slice(SHORT))}
+            </ul>
+          </>
         )}
         {!tucked && photo}
       </div>
@@ -252,8 +255,14 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   // The pictures over the list and the menu over the door keep to the no as well.
   const pictures = search && words ? search.picturesOf(as(words), now) : null;
   const limits = pictures && { words, hidden: pictures, state: meant && state ? state : undefined };
-  useLayoutEffect(() => restrict(limits));
-  useLayoutEffect(() => () => restrict(null), []);
+  useLayoutEffect(() => {
+    const mark = top.current;
+    const was = mark?.getBoundingClientRect().top;
+    if (!restrict(limits) || !mark || was === undefined) return;
+    // The photo over the list comes and goes with the no. The box they're typing in stays where it is.
+    queueMicrotask(() => window.scrollBy({ top: mark.getBoundingClientRect().top - was, behavior: "instant" }));
+  });
+  useLayoutEffect(() => () => void restrict(null), []);
   const jumps: [string, string][] =
     bands[page].length > 1 ? bands[page].flatMap((b): [string, string][] => [...(b.label ? ([[b.id, b.label]] as [string, string][]) : []), ...(b.then && children ? ([["ordering", "Ordering"]] as [string, string][]) : [])]) : [];
 

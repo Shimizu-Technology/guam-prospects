@@ -13,11 +13,13 @@ export interface Restriction {
 const NONE: Restriction = { words: "", hidden: [] };
 let current = NONE;
 const watching = new Set<() => void>();
-export function restrict(next: Restriction | null): void {
+/** True when it changed something. */
+export function restrict(next: Restriction | null): boolean {
   const to = next ?? NONE;
-  if (to.words === current.words && to.state === current.state && to.hidden.join() === current.hidden.join()) return;
+  if (to.words === current.words && to.state === current.state && to.hidden.join() === current.hidden.join()) return false;
   current = to;
   watching.forEach((changed) => changed());
+  return true;
 }
 export const useRestriction = (): Restriction =>
   useSyncExternalStore(

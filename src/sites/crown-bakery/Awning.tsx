@@ -1,4 +1,4 @@
-import { barAt, type Cut } from "./cloth";
+import { barAt, barDown, type Cut } from "./cloth";
 
 const GREEN = "#1c7a58";
 const CREAM = "#fbf4dc";
@@ -17,10 +17,10 @@ function Scallop({ x, w, top, drop, green }: { x: number; w: number; top: number
   );
 }
 
-/** The awning all the way out, for a browser that can't hang the cloth. The same sizes, so nothing around it moves. */
+/** The awning at rest, for a browser that can't hang the cloth. The same sizes, so nothing around it moves. */
 export function AwningStill({ cut }: { cut: Cut }) {
   const wall = barAt(cut, 0);
-  const bar = barAt(cut, 1);
+  const bar = barDown(cut, 0);
   const half = Math.ceil(cut.width / wall.stripe / 2) + 1;
   const mid = cut.width / 2;
   return (

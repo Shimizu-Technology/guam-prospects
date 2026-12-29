@@ -1,12 +1,12 @@
 import { Link } from "react-router";
 import { ShopArt } from "./Awning";
 import { BreadArt } from "./BreadArt";
-import { CakeTop } from "./CakeTop";
+import { CakeArt } from "./CakeTop";
 import { WeekStrip } from "./DonutWeek";
 import { BASE, CALL, Photo } from "./Frame";
 import { artisanShelf, everydayShelf, kitchenBreads, pages } from "./menu";
 import { ShopWindow } from "./ShopWindow";
-import { breadHoliday, cakeHoliday, callDay, holidayNote, nextPickup, opening } from "./opening";
+import { breadHoliday, cakeHoliday, callDay, doorsNote, holidayNote, nextPickup, opening } from "./opening";
 import { CLOSES, doors, holidayOn, monthDay, nextShopDay, weekday } from "./order-clock";
 import site from "./site.json";
 import { useShop } from "./state";
@@ -22,7 +22,7 @@ function Pickup() {
   const days: [what: string, day: number | null][] = [
     ["Order by 2\u00a0pm", by],
     ["Most breads", day],
-    ["Artisan, from", artisan],
+    ["Artisan pickup", artisan],
   ];
   return (
     <section className="cb-pickup" aria-labelledby="cb-pickup">
@@ -30,10 +30,17 @@ function Pickup() {
         <div>
           <h2 id="cb-pickup">{says.rule}</h2>
           <p>{says.line}</p>
-          {says.action === "call" && (
+          {says.action === "call" ? (
             <a className="cb-button" href={`tel:${CALL.tel}`}>
               Call {CALL.label}
             </a>
+          ) : (
+            <p className="cb-shut">
+              {doorsNote(now)}.{" "}
+              <a className="cb-textlink" href={`tel:${CALL.tel}`}>
+                {CALL.label}
+              </a>
+            </p>
           )}
         </div>
         <div>
@@ -52,15 +59,15 @@ function Pickup() {
   );
 }
 
-function Shelf({ rows }: { rows: typeof everydayShelf }) {
+/** Four breads by name. Each opens its own slip. */
+function Names({ rows }: { rows: typeof everydayShelf }) {
   const { ask } = useShop();
   return (
-    <ul className="cb-shelf">
-      {rows.map(({ item, short, art }) => (
+    <ul className="cb-names">
+      {rows.map(({ item, short }) => (
         <li key={item.id}>
           <button type="button" onClick={() => ask({ kind: "item", item })}>
-            <BreadArt name={art} className="cb-bread" now />
-            <span className="cb-ledge">{short}</span>
+            {short}
           </button>
         </li>
       ))}
@@ -80,22 +87,19 @@ export function Home() {
 
       <Pickup />
 
-      <section className="cb-window on-dark" aria-labelledby="cb-loaves">
-        <div className="cb-wrap">
-          <div className="cb-shelf-row">
-            <div className="cb-shelf-head">
-              <h2 id="cb-loaves">Baked fresh daily</h2>
-              {/* On a big holiday, and the night before it, what's on the shelves isn't something to promise. */}
-              <p>{doorsDay === null ? "Most varieties are in the shop." : `${holidayNote(doorsDay, now.today)}, so call before you come.`}</p>
-            </div>
-            <Shelf rows={everydayShelf} />
+      <section className="cb-window cb-loaves on-dark" aria-labelledby="cb-loaves">
+        <Photo later name="slices" alt="Slices of dark pumpernickel and a lighter bread, fanned out on a wooden board" sizes="(max-width: 699px) 100vw, 50vw" fallback={<BreadArt name="rye" />} />
+        <div className="cb-loaves-text">
+          <div>
+            <h2 id="cb-loaves">Baked fresh daily</h2>
+            {/* On a big holiday, and the night before it, what's on the shelves isn't something to promise. */}
+            <p>{doorsDay === null ? "Most varieties are in the shop." : `${holidayNote(doorsDay, now.today)}, so call before you come.`}</p>
+            <Names rows={everydayShelf} />
           </div>
-          <div className="cb-shelf-row">
-            <div className="cb-shelf-head">
-              <h2>Artisan takes two days</h2>
-              <p>These four ferment and proof longer. The sourdough is naturally leavened with the bakery’s own starter.</p>
-            </div>
-            <Shelf rows={artisanShelf} />
+          <div>
+            <h2>Artisan takes two days</h2>
+            <p>These four ferment and proof longer. The sourdough is naturally leavened with the bakery’s own starter.</p>
+            <Names rows={artisanShelf} />
           </div>
           <Link className="cb-textlink" to={`${BASE}/breads`}>
             See all {pages.breads.items.length} breads and savory items
@@ -129,7 +133,7 @@ export function Home() {
               See the cakes
             </Link>
           </div>
-          <Photo later name="haupia" alt="Haupia Sunrise cake covered in coconut, with its name piped on top, surrounded by coconuts, mangoes and guava" sizes="(max-width: 699px) 100vw, 640px" fallback={<CakeTop w={9} h={9} round />} />
+          <Photo later name="haupia" alt="Haupia Sunrise cake covered in coconut, with its name piped on top, surrounded by coconuts, mangoes and guava" sizes="(max-width: 699px) 100vw, 640px" fallback={<CakeArt />} />
         </div>
       </section>
 

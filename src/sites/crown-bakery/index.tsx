@@ -3,6 +3,7 @@ import "@fontsource-variable/cabin/wght.css";
 import { useEffect, useMemo, useState } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { ConceptShell } from "../../kit/ConceptShell";
+import { useOneTap } from "../../kit/oneTap";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { warmPhotos } from "../../kit/warmPhotos";
 import { SiteFooter, Storefront } from "./Frame";
@@ -23,6 +24,7 @@ const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect 
 
 export default function CrownBakery() {
   useSiteIcon(ICON);
+  useOneTap();
   const now = useGuamClock();
   const [asking, setAsking] = useState<Asking | null>(null);
   const sheet = useAsk(asking !== null);

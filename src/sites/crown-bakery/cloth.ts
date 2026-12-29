@@ -1,8 +1,8 @@
 /**
  * The shop's awning as real cloth: a mesh in front of a camera across the street, lit from the upper
- * left. `out` is how far it's cranked, 0 rolled up under the sign and 1 all the way out. The front bar
- * is on a spring, the cloth behind it sags when the bar moves, and each scallop swings from the bar and
- * pulls on its neighbours. Nothing is drawn once it has settled.
+ * left. It rests rolled most of the way up. Let it down and it drops over the window under its own
+ * weight; let it up and it springs back. The cloth behind the bar sags when the bar moves, and each
+ * scallop swings from the bar and pulls on its neighbours. Nothing is drawn once it has settled.
  */
 const VERTEX = `#version 300 es
 precision highp float;
@@ -41,7 +41,7 @@ void main() {
 const FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 uv; in vec3 normal;
-uniform float out_;
+uniform float out_, drop;
 out vec4 color;
 float hash(vec2 n) { return fract(sin(dot(n, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 x) {
@@ -52,14 +52,15 @@ float noise(vec2 x) {
 float rumple(vec2 q) { return noise(vec2(q.x * 3., q.y * 2.5)) + .5 * noise(vec2(q.x * 9. + q.y * 4., q.y * 5.)); }
 void main() {
   float c = fract(uv.x), px = fwidth(uv.x), alpha = 1.;
+  float length_ = drop * out_ / 1.4;
   bool green = mod(floor(uv.x), 2.) < 1.;
   vec3 n = normalize(normalize(normal) + vec3((rumple(uv) - rumple(uv + vec2(.08, 0.))) * .55, 0., 0.));
   vec3 cloth = green ? vec3(.055, .36, .255) : vec3(.985, .955, .86), lit;
   if (uv.y <= 1.) {
     float sun = max(dot(n, normalize(vec3(-.42, .78, .62))), 0.);
     lit = cloth * (.5 + .62 * sun) + (green ? vec3(.05, .13, .09) : vec3(.04, .035, 0.)) * sun * sun;
-    lit *= mix(.5, 1., smoothstep(0., .34, uv.y * out_ + .02)); // the sign's shade
-    float bar = (1. - uv.y) * max(out_, .06);
+    lit *= mix(.5, 1., smoothstep(0., .34, uv.y * length_ + .02)); // the sign's shade
+    float bar = (1. - uv.y) * max(length_, .06);
     lit = lit * (1. - .22 * smoothstep(.13, .05, bar) * smoothstep(.01, .05, bar)) + .09 * smoothstep(.05, .01, bar);
   } else {
     float v = uv.y - 1., half_ = (c - .5) * 2.;
@@ -75,7 +76,7 @@ void main() {
   color = vec4(lit * alpha, alpha);
 }`;
 
-/** Sizes in CSS pixels. The canopy's height is the one it has when it's all the way out. */
+/** Sizes in CSS pixels. The canopy's height is the one it has when it's all the way down. */
 export interface Cut {
   width: number;
   height: number;
@@ -84,6 +85,8 @@ export interface Cut {
   canopy: number;
   /** How far the scallops hang, in stripes. */
   valance: number;
+  /** How far down the bar rests. */
+  rest: number;
 }
 
 /** The front bar on screen: how far down it is, and the size of one stripe there. */
@@ -107,20 +110,32 @@ export function barAt(cut: Cut, out: number): Bar {
   return { out, y: (focus * (EYE + dropOf(cut) * out)) / away - (focus * EYE) / FAR, stripe: focus / away };
 }
 
+/** How far out the bar is when it's this many pixels down: `barAt`, the other way round. */
+export function outAt(cut: Cut, y: number): number {
+  const focus = cut.stripe * FAR * PINCH;
+  return (y * FAR) / (focus * dropOf(cut) + (y + (focus * EYE) / FAR) * FAR * (1 - PINCH));
+}
+
+/** The bar at 0, where it rests, to 1, all the way down. */
+export function barDown(cut: Cut, down: number): Bar {
+  const rest = outAt(cut, cut.rest);
+  return barAt(cut, rest + (1 - rest) * down);
+}
+
 export interface Cloth {
   /** Sizes it and draws it where it is. */
   fit: (cut: Cut) => void;
-  /** Sets it down somewhere, settled. */
-  rest: (out: number) => void;
+  /** Puts it at 0, where it rests, or 1, all the way down. */
+  rest: (down: number) => void;
   /** Lets go: the bar finds its own way to 0 or 1. */
-  send: (out: number) => void;
+  send: (down: number) => void;
   /** Under a finger. */
-  hold: (out: number) => void;
+  hold: (down: number) => void;
   end: () => void;
 }
 
 /** Null where there's no WebGL 2. */
-export function hangCloth(canvas: HTMLCanvasElement, first: Cut, onMove: (bar: Bar) => void): Cloth | null {
+export function hangCloth(canvas: HTMLCanvasElement, first: Cut, onMove: (bar: Bar, down: number) => void): Cloth | null {
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true });
   if (!gl) return null;
   const program = gl.createProgram();
@@ -137,10 +152,10 @@ export function hangCloth(canvas: HTMLCanvasElement, first: Cut, onMove: (bar: B
 
   // Ten columns to a stripe. The bar has two rows of points in the same place: the canopy ends on one and the valance starts on the other.
   const across = 280;
-  const down = [...Array.from({ length: 17 }, (_, i) => i / 16), ...Array.from({ length: 13 }, (_, i) => 1.0001 + (i / 12) * 0.9999)];
-  const points = new Float32Array(down.flatMap((v) => Array.from({ length: across + 1 }, (_, i) => [i / 10 - 14, v]).flat()));
+  const rows = [...Array.from({ length: 17 }, (_, i) => i / 16), ...Array.from({ length: 13 }, (_, i) => 1.0001 + (i / 12) * 0.9999)];
+  const points = new Float32Array(rows.flatMap((v) => Array.from({ length: across + 1 }, (_, i) => [i / 10 - 14, v]).flat()));
   const faces: number[] = [];
-  down.slice(1).forEach((_, row) => {
+  rows.slice(1).forEach((_, row) => {
     if (row === 16) return;
     for (let i = 0; i < across; i++) {
       const a = row * (across + 1) + i;
@@ -160,7 +175,8 @@ export function hangCloth(canvas: HTMLCanvasElement, first: Cut, onMove: (bar: B
   const spot = Object.fromEntries(["size", "stripe", "pinch", "eye", "drop", "out_", "sag", "val", "swing"].map((name) => [name, gl.getUniformLocation(program, name)]));
 
   let cut = first;
-  let out = 0;
+  /** 0 at rest, 1 all the way down. */
+  let down = 0;
   let speed = 0;
   let sag = 0;
   let sagging = 0;
@@ -175,11 +191,12 @@ export function hangCloth(canvas: HTMLCanvasElement, first: Cut, onMove: (bar: B
     if (!gl) return;
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    const bar = barDown(cut, down);
     gl.uniform2f(spot.size!, cut.width, cut.height);
-    for (const [name, value] of [["stripe", cut.stripe], ["pinch", PINCH], ["eye", EYE], ["drop", dropOf(cut)], ["out_", out], ["sag", sag], ["val", cut.valance]] as const) gl.uniform1f(spot[name]!, value);
+    for (const [name, value] of [["stripe", cut.stripe], ["pinch", PINCH], ["eye", EYE], ["drop", dropOf(cut)], ["out_", bar.out], ["sag", sag], ["val", cut.valance]] as const) gl.uniform1f(spot[name]!, value);
     gl.uniform1fv(spot.swing!, swing);
     gl.drawElements(gl.TRIANGLES, faces.length, gl.UNSIGNED_SHORT, 0);
-    onMove(barAt(cut, out));
+    onMove(bar, down);
   }
 
   /** One small step of the springs, in seconds. */
@@ -187,15 +204,21 @@ export function hangCloth(canvas: HTMLCanvasElement, first: Cut, onMove: (bar: B
     const before = speed;
     if (held) {
       // The bar is in their hand. Its speed is still felt by the cloth.
-      const next = out + (to - out) * Math.min(1, dt * 60);
-      speed += ((next - out) / dt - speed) * Math.min(1, dt * 30);
-      out = next;
+      const next = down + (to - down) * Math.min(1, dt * 60);
+      speed += ((next - down) / dt - speed) * Math.min(1, dt * 30);
+      down = next;
+    } else if (to) {
+      // It drops, and lands with one small bounce.
+      speed += 24 * dt;
+      down += speed * dt;
+      if (down > 1) {
+        down = 1;
+        speed = speed > 1 ? speed * -0.16 : 0;
+      }
     } else {
-      speed += ((to - out) * (to ? 34 : 90) - speed * (to ? 7 : 17)) * dt;
-      // Someone is turning the crank: out it comes at one pace, and its own weight stops it.
-      if (to) speed = Math.min(speed, 1.75);
-      out += speed * dt;
-      if (to === 0 && out < 0) out = speed = 0;
+      // Up at one pace, a little past where it rests, and back.
+      speed = Math.max(speed + (-down * 46 - speed * 8) * dt, -2.5);
+      down += speed * dt;
     }
     const push = Math.max(-40, Math.min(40, (speed - before) / dt));
     sagging += (-sag * 60 - sagging * 7 + push * 0.35) * dt;
@@ -209,7 +232,7 @@ export function hangCloth(canvas: HTMLCanvasElement, first: Cut, onMove: (bar: B
     for (let i = 0; i < SCALLOPS; i++) swing[i] = Math.max(-1.1, Math.min(1.1, swing[i]! + swinging[i]! * dt));
   }
 
-  const quiet = () => !held && Math.abs(to - out) < 0.001 && Math.abs(speed) < 0.01 && Math.abs(sagging) < 0.02 && swinging.every((v) => Math.abs(v) < 0.02) && swing.every((v) => Math.abs(v) < 0.004);
+  const quiet = () => !held && Math.abs(to - down) < 0.001 && Math.abs(speed) < 0.01 && Math.abs(sagging) < 0.02 && swinging.every((v) => Math.abs(v) < 0.02) && swing.every((v) => Math.abs(v) < 0.004);
 
   function tick(now: number) {
     const dt = Math.min(0.04, last ? (now - last) / 1000 : 0.016);
@@ -227,7 +250,7 @@ export function hangCloth(canvas: HTMLCanvasElement, first: Cut, onMove: (bar: B
   function set(where: number) {
     cancelAnimationFrame(frame);
     frame = 0;
-    to = out = where;
+    to = down = where;
     speed = sag = sagging = 0;
     held = false;
     swing.fill(0);

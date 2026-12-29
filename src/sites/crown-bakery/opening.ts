@@ -88,9 +88,12 @@ export function opening(now: OrderClock): Opening {
   const holiday = holidayOn(today + 1) ? today + 1 : breadHoliday(now);
   const kicker = state === "open" ? `${time}. Open until${NB}8.` : phase === "before-open" ? `${time}. Opens at${NB}6.` : holiday === today + 1 ? `${time}. Closed now.` : `${time}. Closed until 6${NB}am.`;
   if (holiday !== null) {
+    // Two days before, the eve comes first, and a pickup that day is one to call about too.
+    const eve = theDayBefore(holiday);
+    const tomorrow = holiday === today + 2 && / Eve$/.test(eve) ? `Tomorrow is ${eve}, and ` : "";
     // The night before, the first question is whether the shop opens at all.
     const come = phase === "after-close" && holiday === today + 1;
-    return { kicker, headline, rule: `Call ${come ? "before you come" : "to check pickup days"}.`, line: `${holidayNote(holiday, today)}. ${HOLIDAYS}`, action };
+    return { kicker, headline, rule: `Call ${come ? "before you come" : "to check pickup days"}.`, line: `${tomorrow}${holidayNote(holiday, today)}. ${HOLIDAYS}`, action };
   }
   const left = CUTOFF - minutes;
   if (state === "open" && left >= 0 && left <= 30) {
@@ -172,6 +175,14 @@ export function artisan(now: OrderClock, shown: OrderClock = now): Artisan {
   if (isPast(now, shown)) return { day, holiday, line: `Two days ahead: ordered then, ${weekday(day)} at the earliest.`, ticket: [first, "if ordered then"] };
   const when = dayName(placed, now.today);
   return { day, holiday, line: `Two days ahead: order ${when} for ${weekday(day)}.`, ticket: [first, `if ordered ${when}`] };
+}
+
+/** The artisan line for a page. Near a big holiday it gives the first day that's clear of it, the same one Home does. */
+export function artisanLine(now: OrderClock): string {
+  const { holiday, line } = artisan(now);
+  if (holiday === null) return line;
+  const clear = nextPickup(now).artisan;
+  return `${holidayNote(holiday, now.today)}, so call first.${clear === null ? "" : ` After the holiday, the earliest is ${longDate(clear)}.`}`;
 }
 
 /** The day on the slider: today, or tomorrow once the shop has closed. When a big holiday gives every time that day the same answer, the first day clear of it. */

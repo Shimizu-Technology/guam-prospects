@@ -2,22 +2,23 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { ShopArt } from "./Awning";
 import { BreadArt } from "./BreadArt";
-import { CakeTop } from "./CakeTop";
+import { CakeArt, CakeTop } from "./CakeTop";
 import { WeekStrip } from "./DonutWeek";
 import { Finder } from "./Finder";
 import { BASE, CakeToday, CALL, FindLink, Photo } from "./Frame";
-import { artisan, BREAD, callDay, dayName, DONUT_DAYS, donutHeadline, doorsNote, holidayNote, promiseTerms } from "./opening";
+import { artisanLine, BREAD, callDay, dayName, DONUT_DAYS, donutHeadline, doorsNote, holidayNote, promiseTerms } from "./opening";
 import { rule } from "./rules";
 import site from "./site.json";
 import { useRestriction } from "./restriction";
 import { aboutSize, SIZES } from "./sizes";
 import { useShop } from "./state";
 
-/** The photo at the top of a page. It stays in its place and out of sight while their search says no to what it shows. */
+/** The photo at the top of a page. It's gone, and its place with it, while their search says no to what it shows. */
 function Lead({ photo, name, alt, hidden, fallback }: { photo: "bread" | "donuts" | "haupia" | "shop"; name: string; alt: string; hidden?: boolean; fallback: ReactNode }) {
+  if (hidden) return null;
   return (
     <div className="cb-lead" data-photo={photo}>
-      <Photo name={name} className={hidden ? "cb-unseen" : ""} alt={alt} sizes="(max-width: 699px) 100vw, 560px" priority fallback={fallback} />
+      <Photo name={name} alt={alt} sizes="(max-width: 699px) 100vw, 560px" priority fallback={fallback} />
     </div>
   );
 }
@@ -41,7 +42,7 @@ export function Breads() {
               ? `${holidayNote(shutDay, now.today)}, so check what’s on the shelves and which days you can pick up.`
               : holiday !== null
                 ? `${holidayNote(holiday, now.today)}, so call to check pickup days.`
-                : promiseTerms(now)}
+                : `${promiseTerms(now)} Artisan breads take two days.`}
           </p>
         </div>
       </section>
@@ -76,7 +77,7 @@ export function Cakes() {
   return (
     <>
       <section className="cb-wrap cb-intro">
-        <Lead photo="haupia" name="haupia" hidden={hidden.includes("haupia")} alt="Round Haupia Sunrise cake covered in coconut, with its name piped on top" fallback={<CakeTop w={9} h={9} round />} />
+        <Lead photo="haupia" name="haupia" hidden={hidden.includes("haupia")} alt="Round Haupia Sunrise cake covered in coconut, with its name piped on top" fallback={<CakeArt />} />
         <div className="cb-intro-text">
           <CakeToday />
         </div>
@@ -117,7 +118,7 @@ export function Cakes() {
               <p>Your name and number, the day and time you’ll pick it up, the size or how many people, the flavor, the words and their color, and any design you have in mind.</p>
             </div>
             <div className="cb-printed">
-              <Photo later name="guamcake" alt="Round cake with the Guam flag printed on top, edged in red piping" sizes="(max-width: 699px) 100vw, 400px" fallback={<CakeTop w={9} h={9} round />} />
+              <Photo later name="guamcake" alt="Round cake with the Guam flag printed on top, edged in red piping" sizes="(max-width: 699px) 100vw, 400px" fallback={<CakeArt red />} />
               <h3>A picture on top</h3>
               <p>Send the picture and place the order at least 24 hours ahead. Some flavors and sizes need longer. A same-day print may be possible for a rush fee, if there’s staff for it.</p>
             </div>
@@ -199,7 +200,7 @@ export function Visit() {
             {bread !== null ? `${holidayNote(bread, now.today)}, so call to check pickup days.` : promiseTerms(now)}
           </li>
           <li>
-            <strong>Artisan takes two days</strong> Baguettes, sourdough boules, ciabatta and plain bagels ferment and proof longer. {artisan(now).line}
+            <strong>Artisan takes two days</strong> Baguettes, sourdough boules, ciabatta and plain bagels ferment and proof longer. {artisanLine(now)}
           </li>
         </ol>
         <Link className="cb-textlink" to={`${BASE}/breads`}>

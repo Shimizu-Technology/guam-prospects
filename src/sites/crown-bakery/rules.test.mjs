@@ -319,7 +319,9 @@ test("the lines the graders caught", () => {
   assert.equal(say.artisan(eve).line, `Earliest ${longDate(day("2026-12-31"))}. Call first, it’s New Year’s Eve.`);
   assert.deepEqual(say.artisan(eve).ticket.map(plain), ["Call first", "for Thu 31"]);
   const near = guam("2026-12-30T10:00:00");
-  assert.deepEqual([say.opening(near).rule, say.opening(near).line], ["Call to check pickup days.", "Friday is New Year’s Day. The shop is open most holidays."]);
+  assert.deepEqual([say.opening(near).rule, say.opening(near).line], ["Call to check pickup days.", "Tomorrow is New Year’s Eve, and Friday is New Year’s Day. The shop is open most holidays."]);
+  // Breads and Visit give the same artisan day as Home.
+  assert.equal(say.artisanLine(near), `Friday is New Year’s Day, so call first. After the holiday, the earliest is ${longDate(day("2027-01-04"))}.`);
   assert.equal(say.sliderDay(near), day("2027-01-02"));
   assert.equal(plain(say.tryLine(near)), "Order by 2 pm Saturday, pick up Sunday. Before that, call first: Friday is New Year’s Day.");
   assert.match(plain(say.tryLine(guam("2026-12-31T10:00:00"))), /call first: tomorrow is New Year’s Day\.$/);
@@ -341,6 +343,7 @@ test("the three scallops on Home: the next order, and the days it's for", () => 
       const { holiday, promise } = rule({ item: PULLMAN, at });
       if (holiday === null) assert.deepEqual({ by, day: ready }, promise);
       assert.ok(by >= on && ready === by + 1 && !holidayOn(by) && !holidayOn(ready), `${longDate(on)} ${minutes}`);
+      assert.ok(artisan === null || say.breadHoliday(at) === null && say.artisan(at).holiday === null || say.artisanLine(at).endsWith(`the earliest is ${longDate(artisan)}.`), `${longDate(on)} ${minutes}: ${say.artisanLine(at)}`);
       if (artisan !== null) assert.ok(artisan >= by + 2 && !holidayOn(artisan), `${longDate(on)} ${minutes}`);
     }
   }

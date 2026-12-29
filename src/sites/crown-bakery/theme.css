@@ -308,6 +308,9 @@
     }
   }
   @media (min-width: 1100px) {
+    .cb-open h1 {
+      white-space: nowrap;
+    }
     .cb-logo {
       width: 320px;
     }
@@ -347,8 +350,8 @@
   .cb-open h1 {
     padding: 20px var(--cb-gutter) 18px;
     color: var(--crown);
-    font-size: clamp(2.9rem, 15.3vw, 4.25rem);
-    line-height: 0.92;
+    font-size: clamp(2.4rem, 12.6vw, 3.6rem);
+    line-height: 0.96;
     letter-spacing: -0.035em;
   }
   .cb-open h1 span {
@@ -357,7 +360,7 @@
   }
   .cb-stage {
     position: relative;
-    height: clamp(248px, var(--screen-h) - var(--cb-notice) - var(--cb-head) - 38px - min(28.2vw, 126px) - 132px, 430px);
+    height: clamp(248px, var(--screen-h) - var(--cb-notice) - var(--cb-head) - 38px - min(24.2vw, 111px) - 132px, 450px);
     overflow: hidden;
     user-select: none;
     -webkit-user-select: none;
@@ -382,43 +385,87 @@
   .cb-glass {
     position: absolute;
     inset: 0;
+    isolation: isolate;
     overflow: hidden;
     background: radial-gradient(120% 90% at 50% 100%, #2f7a5f, #17503d 62%, #0f3a2c);
     border-bottom: 8px solid var(--sign);
   }
   .cb-trays {
     position: absolute;
-    inset: var(--lip) 0 0;
+    inset: 0;
   }
   .cb-tray {
     position: absolute;
-    inset: 0 0 auto;
+    inset: auto 0 0;
     visibility: hidden;
   }
   .cb-tray[data-here] {
     visibility: visible;
   }
-  /* Each stands with its best part just below the scallops. */
+  /* In the strip of window under the lowered awning, one tray takes over from the other in its shade. */
+  @media (prefers-reduced-motion: no-preference) {
+    .cb-tray[data-new] {
+      animation: cb-tray-in 110ms linear;
+    }
+    .cb-tray[data-was] {
+      z-index: 1;
+      animation: cb-tray-out 120ms linear;
+    }
+  }
+  /* The bread fills the glass. The box stands on the sill, so some of it shows even under the lowered awning. The cake shows its top. */
   .cb-tray[data-tray="bread"] {
-    translate: 0 -43%;
+    top: 0;
+  }
+  .cb-tray[data-tray="bread"] :is(.cb-photo, picture, img) {
+    display: block;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
   }
   .cb-tray[data-tray="donuts"] {
-    translate: 0 -14%;
+    translate: 0 25%;
   }
   .cb-tray[data-tray="cakes"] {
-    width: 66%;
+    top: calc(var(--lip) - 6px);
+    bottom: auto;
+    width: 74%;
     margin-inline: auto;
-    translate: 0 -4%;
   }
-  /* Without its photo a tray holds a drawing, and the window is behind it. */
+  /* A tray holds a drawing until its photo is here, and keeps it if there's none. */
   .cb-tray .cb-photo-art {
-    padding-top: 22%;
+    display: grid;
+    height: auto;
+    aspect-ratio: auto;
+    padding: 0 9% 2%;
     background: none;
+    place-items: end center;
+  }
+  .cb-tray[data-tray="bread"] .cb-photo-art {
+    height: 100%;
+  }
+  .cb-tray[data-tray="donuts"] .cb-photo-art {
+    padding-bottom: 27%;
+  }
+  .cb-tray[data-tray="cakes"] .cb-photo-art {
+    padding: 14px 3% 0;
+  }
+  .cb-tray > .cb-stand {
+    position: absolute;
+    inset: auto 0 0;
+  }
+  .cb-tray[data-tray="cakes"] > .cb-stand {
+    inset: 0 0 auto;
+  }
+  .cb-tray[data-come] > .cb-stand,
+  .cb-tray:not(:has(picture)) > .cb-stand {
+    display: none;
+  }
+  .cb-tray:not([data-come]) picture img {
+    opacity: 0;
   }
   /* The awning's shade on what's nearest the glass, then the lamp over the counter. */
   .cb-lee,
-  .cb-lamp,
-  .cb-sky {
+  .cb-lamp {
     position: absolute;
     inset: 0;
     pointer-events: none;
@@ -429,14 +476,6 @@
   }
   .cb-lamp {
     background: radial-gradient(74% 70% at 50% 76%, rgb(255 224 150 / 0.42), rgb(255 224 150 / 0));
-  }
-  /* The sky in the glass, for as long as the sun is on it. Its top edge is the awning's shade coming down. */
-  .cb-sky {
-    top: -34px;
-    background:
-      linear-gradient(112deg, transparent 22%, rgb(255 255 255 / 0.65) 22.4% 34%, transparent 34.4% 39%, rgb(255 255 255 / 0.5) 39.4% 43%, transparent 43.4%),
-      linear-gradient(#b7d6ea, #dcebf1 60%, #eef2ea);
-    mask-image: linear-gradient(transparent, #000 34px);
   }
   .cb-pull {
     position: absolute;
@@ -460,17 +499,21 @@
     touch-action: none;
     -webkit-tap-highlight-color: transparent;
   }
-  /* The two cords it hangs by. */
+  .cb-reach {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--lip) + 14px);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cb-panes {
+    display: none;
+  }
+  /* Easier to catch while it's moving. */
   .cb-pull::before {
     content: "";
     position: absolute;
-    bottom: calc(100% - 1px);
-    left: 50%;
-    width: 92px;
-    height: var(--cord);
-    border-inline: 2px solid var(--sign);
-    filter: drop-shadow(1px 1px 1px rgb(4 26 17 / 0.5));
-    transform: translateX(-50%);
+    inset: -8px -24px -16px;
   }
   .cb-pull svg {
     flex: none;
@@ -478,7 +521,6 @@
   .cb-pull:active {
     cursor: grabbing;
   }
-  .cb-pull-all,
   .cb-open-all {
     display: none;
   }
@@ -498,35 +540,44 @@
       padding-bottom: 0;
     }
     .cb-open h1 {
-      padding: 30px 0 26px max(var(--cb-gutter), calc((100vw - 1240px) / 2));
-      font-size: clamp(3.4rem, 6.6vw, 5.4rem);
+      padding: 34px 0 32px max(var(--cb-gutter), calc((100vw - 1240px) / 2));
+      font-size: clamp(2.6rem, 4.2vw, 3.6rem);
     }
     .cb-open-foot {
       grid-area: 1 / 2;
       align-content: center;
       justify-items: end;
       padding: 0 max(var(--cb-gutter), calc((100vw - 1240px) / 2)) 0 32px;
+      text-align: right;
     }
     .cb-stage {
       grid-column: 1 / -1;
       /* No taller than what's in it: the box of donuts reaches the sill. */
-      height: clamp(330px, var(--screen-h) - 290px, clamp(330px, 88px + 36vw, max(580px, 30vw)));
+      height: clamp(330px, var(--screen-h) - 304px, clamp(330px, 62px + 36vw, max(560px, 29vw)));
     }
     .cb-tray[data-tray] {
-      left: calc(var(--i) * 33.334%);
+      inset: 0 auto 0 calc(var(--i) * 33.334%);
+      display: grid;
       width: 33.334%;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: end;
+      margin: 0;
+      overflow: hidden;
+      translate: none;
       visibility: visible;
     }
     .cb-tray[data-tray="bread"] {
-      translate: 0 -30%;
+      align-items: stretch;
     }
-    .cb-tray[data-tray="donuts"] {
-      translate: 0 -6%;
+    .cb-tray[data-tray="donuts"] .cb-photo {
+      translate: 0 3%;
     }
     .cb-tray[data-tray="cakes"] {
-      margin: 0;
       padding-inline: 34px;
-      translate: 0 -8%;
+    }
+    .cb-tray[data-tray] > .cb-stand {
+      inset: auto 0 0;
+      padding: 0 8% 16%;
     }
     /* The window's posts, one on each side of the middle tray. */
     .cb-glass::after {
@@ -539,18 +590,39 @@
       box-shadow: 0 0 10px rgb(4 26 17 / 0.4), inset 0 0 10px rgb(4 26 17 / 0.4);
       transform: translateX(-50%);
     }
-    .cb-pull-one,
+    /* Each pane is the way to its page, with its name on the sill. */
+    .cb-panes {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .cb-panes a {
+      display: grid;
+      place-items: end center;
+      padding-bottom: 16px;
+      font: 700 1.25rem/1 var(--d-font-display);
+    }
+    .cb-panes span {
+      display: grid;
+      min-width: 118px;
+      min-height: 44px;
+      place-items: center;
+      padding: 0 20px 1px;
+      border-radius: 3px;
+      background: var(--sign);
+      box-shadow: 0 3px 10px rgb(4 26 17 / 0.4);
+      color: var(--crown);
+    }
+    /* Everything is in the window already, so there's nothing to pull for. */
+    .cb-pull,
+    .cb-reach,
     .cb-open-one {
       display: none;
     }
-    .cb-pull-all {
-      display: inline;
-    }
     .cb-open-all {
       display: inline-flex;
-    }
-    .cb-stage[data-still] .cb-pull {
-      display: none;
     }
   }
 
@@ -626,7 +698,7 @@
   .cb-act-pair .cb-button {
     padding-inline: clamp(12px, 1.6vw, 26px);
   }
-  /* ---------- The window: breads on shelves ---------- */
+  /* ---------- The breads: their photo, and the names ---------- */
   .cb-window {
     background:
       radial-gradient(90% 420px at 50% 0, rgb(63 156 126 / 0.34), transparent),
@@ -634,62 +706,55 @@
     color: #f6eed0;
     padding: 56px 0 60px;
   }
-  .cb-shelf-row + .cb-shelf-row {
-    margin-top: 52px;
+  .cb-loaves {
+    padding: 0;
   }
-  .cb-shelf-head {
+  .cb-loaves .cb-photo img,
+  .cb-loaves .cb-photo-later {
+    aspect-ratio: 1.3;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+  .cb-loaves-text {
+    display: grid;
+    gap: 44px;
+    padding: 36px var(--cb-gutter) 44px;
+  }
+  .cb-loaves-text > div {
     display: grid;
     gap: 10px;
-    margin-bottom: 26px;
   }
-  .cb-shelf-head h2 {
+  .cb-loaves h2 {
     color: var(--crest);
   }
-  .cb-shelf {
+  .cb-names,
+  .cb-kitchen ul {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 30px;
-    margin-inline: calc(var(--cb-gutter) * -1);
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
   }
-  .cb-shelf li {
-    position: relative;
+  .cb-names {
+    margin-top: 12px;
   }
-  .cb-shelf button {
-    position: relative;
-    display: flex;
+  .cb-names li,
+  .cb-kitchen li {
+    border-top: 1px solid rgb(239 228 176 / 0.3);
+  }
+  .cb-names button,
+  .cb-kitchen li button {
     width: 100%;
-    height: 100%;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
+    min-height: 54px;
+    font: 600 1.25rem/1.1 var(--d-font-display);
+    text-align: left;
     cursor: pointer;
-  }
-  .cb-bread {
-    display: block;
-    width: min(94%, 252px);
-    height: auto;
-    margin: auto auto -2px;
-  }
-  /* The left ones stand inside the end of their shelf. */
-  @media (max-width: 699px) {
-    .cb-shelf li:nth-child(odd) .cb-bread {
-      width: min(88%, 252px);
-      margin-right: 4%;
-    }
-  }
-  /* The shelf edge, with the bread's name under it. */
-  .cb-ledge {
-    display: block;
-    width: calc(100% + 1px);
-    padding: 25px 6px 4px;
-    background: linear-gradient(#e9d9a6 0 3px, #a9874e 3px 11px, #6f522a 11px 13px, transparent 13px);
-    color: #fbf3d6;
-    font: 700 1.25rem/1.15 var(--d-font-display);
-    text-align: center;
   }
   .cb-window .cb-textlink {
     margin-top: 30px;
     color: var(--crest);
+  }
+  .cb-loaves .cb-textlink {
+    margin-top: -22px;
+    justify-self: start;
   }
 
   /* ---------- Photos at their own size ---------- */
@@ -886,21 +951,6 @@
     background: var(--crest);
     color: var(--crown);
   }
-  .cb-kitchen ul {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 24px;
-  }
-  .cb-kitchen li {
-    border-top: 1px solid rgb(239 228 176 / 0.3);
-  }
-  .cb-kitchen li button {
-    width: 100%;
-    min-height: 54px;
-    font: 600 1.25rem/1.1 var(--d-font-display);
-    text-align: left;
-    cursor: pointer;
-  }
   @media (min-width: 1000px) {
     .cb-kitchen-grid {
       grid-template-columns: 1fr 1fr;
@@ -936,8 +986,7 @@
     background: none;
   }
   .cb-lead[data-photo="bread"] img {
-    height: auto;
-    translate: 0 -38%;
+    object-position: 50% 14%;
   }
   .cb-lead[data-photo="donuts"] img {
     object-position: 50% 58%;
@@ -960,6 +1009,10 @@
     justify-items: start;
     gap: 12px;
     padding-block: 26px 10px;
+  }
+  /* With no photo over them, the words clear the rolled awning. */
+  .cb-intro-text:first-child {
+    padding-top: 76px;
   }
   .cb-intro h1 {
     max-width: 17ch;
@@ -1006,11 +1059,11 @@
       height: clamp(300px, 34vw, 400px);
       margin-inline: 0;
     }
-    .cb-lead[data-photo="bread"] img {
-      translate: 0 -20%;
-    }
     .cb-intro-text {
       padding-block: 66px 32px;
+    }
+    .cb-intro:not(:has(.cb-lead)) {
+      grid-template-columns: 1fr;
     }
   }
   .cb-nowrap {
@@ -1022,7 +1075,7 @@
     padding-top: 30px;
     scroll-margin-top: 0;
   }
-  /* One line. On a phone it slides under the finger. */
+  /* One line. On a phone it takes two, so every name is there. */
   .cb-jumps {
     display: flex;
     gap: 0 22px;
@@ -1045,7 +1098,8 @@
   }
   @media (max-width: 699px) {
     .cb-jumps {
-      gap: 0 13px;
+      flex-wrap: wrap;
+      gap: 0 20px;
     }
     .cb-jumps a {
       font-size: 1.1rem;
@@ -1217,9 +1271,6 @@
       aspect-ratio: 5 / 4;
       object-position: 50% 0;
     }
-    .cb-rows[data-short] li:nth-child(n + 7) {
-      display: none;
-    }
   }
   .cb-group li button,
   .cb-results li button {
@@ -1383,10 +1434,6 @@
   }
   .cb-band:has(> .cb-wrap > .cb-fold) {
     padding-block: 14px;
-  }
-  /* Art waits for the first paint. Until then the browser would draw an empty box. */
-  .cb-shelf img:not([src]) {
-    visibility: hidden;
   }
 
   /* ---------- The sheet ---------- */
@@ -1747,9 +1794,28 @@
     .cb-act .cb-textlink {
       margin: 0;
     }
-    .cb-shelf {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      margin-inline: 0;
+    /* The words keep the page's edge, and the photo runs to the other. */
+    .cb-loaves {
+      display: grid;
+      grid-template-columns: 1fr min(46vw, 640px);
+    }
+    .cb-loaves-text {
+      gap: 36px;
+      padding: 56px 48px 48px max(var(--cb-gutter), (100vw - 1240px) / 2);
+    }
+    .cb-loaves .cb-textlink {
+      margin-top: -14px;
+    }
+    .cb-loaves .cb-photo {
+      position: relative;
+      order: 1;
+      min-height: 480px;
+    }
+    .cb-loaves .cb-photo :is(img, .cb-photo-art) {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      aspect-ratio: auto;
     }
     .cb-box-grid,
     .cb-shop-grid {
@@ -1841,9 +1907,6 @@
     .cb-day-note,
     .cb-day-off {
       font-size: 1.125rem;
-    }
-    .cb-more {
-      display: none;
     }
     .cb-rule ol {
       grid-template-columns: repeat(3, 1fr);
@@ -2018,18 +2081,18 @@
   }
   /* Between a phone and a desktop the address and the headlines need more of the row. */
   @media (min-width: 700px) and (max-width: 999px) {
-    /* The whole sign, from end to end. */
+    /* The whole sign, from end to end, with the words under it. */
     .cb-shop-grid {
-      grid-template-columns: 1.2fr 1fr;
-      gap: 36px;
+      grid-template-columns: 1fr;
+      gap: 0;
     }
     .cb-shop .cb-shop-grid .cb-photo {
-      align-self: end;
+      margin-right: calc(var(--cb-gutter) * -1);
     }
     .cb-shop .cb-shop-grid .cb-photo img {
       height: auto;
-      aspect-ratio: 1.3;
-      object-position: 78% 100%;
+      aspect-ratio: 2;
+      object-position: 50% 80%;
     }
     .cb-numbers-grid {
       grid-template-columns: 1fr 1fr;
@@ -2088,21 +2151,6 @@
     .cb-pickup ol {
       margin-inline: 0;
     }
-    .cb-shelf-row {
-      display: grid;
-      grid-template-columns: 250px 1fr;
-      gap: 40px;
-    }
-    /* Shoulder to shoulder, the way loaves stand on a shelf. The first one stands inside its end. */
-    .cb-bread {
-      width: 108%;
-      max-width: 290px;
-      margin-inline: -4%;
-    }
-    .cb-shelf li:first-child .cb-bread {
-      width: 96%;
-      margin-inline: 4% 0;
-    }
     /* Three short columns, level with the words beside them. */
     .cb-kitchen {
       padding-block: 60px 52px;
@@ -2110,14 +2158,6 @@
     .cb-box-grid h2 {
       font-size: 3rem;
       line-height: 1;
-    }
-    .cb-shelf-head h2 {
-      font-size: clamp(2.3rem, 3.3vw, 2.7rem);
-    }
-    .cb-shelf-head {
-      align-content: end;
-      margin: 0;
-      padding-bottom: 6px;
     }
     .cb-group {
       display: grid;
@@ -2202,18 +2242,23 @@
     }
   }
   @media (min-width: 1000px) and (max-width: 1099px) {
-    .cb-shelf-row {
-      grid-template-columns: 230px 1fr;
-      gap: 32px;
-    }
     .cb-item-art {
       width: 92px;
     }
   }
 
   @media (hover: hover) and (pointer: fine) {
+    .cb-panes a:hover span {
+      background: var(--crest);
+    }
     .cb-button:hover {
       background: #0a3324;
+    }
+    :is(.cb-names, .cb-kitchen li) button:hover {
+      color: #fff;
+      text-decoration: underline;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 5px;
     }
     .cb-kitchen .cb-button:hover {
       background: #fff6d2;
@@ -2237,12 +2282,6 @@
     .cb-button:active {
       transform: scale(0.98);
     }
-    .cb-bread {
-      transition: transform 220ms var(--ease-out);
-    }
-    .cb-shelf button:hover .cb-bread {
-      transform: translateY(-6px);
-    }
   }
 }
 
@@ -2253,4 +2292,20 @@
   height: auto;
   aspect-ratio: auto;
   object-fit: contain;
+}
+
+@keyframes cb-tray-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cb-tray-out {
+  from {
+    opacity: 1;
+    visibility: visible;
+  }
+  to {
+    opacity: 0;
+    visibility: visible;
+  }
 }

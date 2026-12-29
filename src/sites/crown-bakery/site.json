@@ -17,12 +17,12 @@
   "imagery": {
     "hero": {
       "kind": "typographic",
-      "reason": "The bakery's own photos are 600 px wide, too small to fill a page, so its bread, donuts and cakes stand cut out in a drawn shop window, under the striped awning its shop is known by."
+      "reason": "The bakery's own photos are 600 px wide, too small to fill a page, so its bread, donuts and cakes stand in a drawn shop window, under the striped awning its shop is known by."
     }
   },
   "signatureMoment": {
-    "heading": "Under the green stripes",
-    "story": "The awning cranks out over the shop window. Its shade takes the glare off the glass, so you see what is inside. Pull its handle and it goes up under the sign, then comes back out: bread, then donuts, then cakes."
+    "heading": "The bakery under the green stripes",
+    "story": "The shop's striped awning goes up off its window, and there's the bread. On a phone, pull the handle and the awning drops over the window, then goes up off the next tray: bread, then donuts, then cakes. A wide window has all three, and each is the way to its page."
   },
   "system": {
     "name": "Bread days",
