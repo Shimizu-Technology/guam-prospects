@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router";
 import { Frame, type StillName } from "../Art";
 import { askAbout, askSearch, carry, Drafts, itemLine, pageNow, putBack, SIZES, suits, unwanted, type Ask, type Draft } from "../ask";
 import { Preview, QuestionForm, type Landing } from "../AskSales";
-import { BASE, cutById, HEAD_OFFICE, type Cut } from "../data";
+import { anotherDish, BASE, cutById, HEAD_OFFICE, type Cut } from "../data";
 import { loadSearch, readKept, ready } from "../search";
 
 /** The four on the home page. */
@@ -113,8 +113,8 @@ export function AskPage() {
   /** With no cut picked, a picture of one they haven't ruled out. None when we couldn't read what they wrote. */
   const asking = unwanted(draft);
   const picked = (asking ? undefined : QUICK.find((q) => q.ask.about === draft.about)?.cut) ?? (said === null ? [] : ["tomahawk", "tenderloin", "strip", "brisket"]).map(cutById).find((cut) => !said?.out.has(cut.id) && !said?.doubt.has(cut.id) && (!asking || suits(draft.text, cut)));
-  /** "Brisket, not smoked" and "brisket, no bacon" get the raw one. */
-  const picture = picked && ((said?.uncooked || said?.cooking || picked.dishes.some((d) => said?.undish.has(d.name)) ? `${picked.id}-raw` : `row-${picked.id}`) as StillName);
+  /** "Brisket, not smoked", "brisket, no bacon" and "muffuletta" get the raw one. */
+  const picture = picked && ((said?.uncooked || said?.cooking || picked.dishes.some((d) => said?.undish.has(d.name)) || anotherDish(picked, said?.pieces) ? `${picked.id}-raw` : `row-${picked.id}`) as StillName);
   /** Something outside the form was pressed, so the form comes back if the message was showing. */
   const leavePreview = () => {
     if (!preview.on) return;

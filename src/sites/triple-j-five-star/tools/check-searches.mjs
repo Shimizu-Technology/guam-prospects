@@ -30,6 +30,7 @@ const revealed = { tries: 0, leaks: 0 };
 const ITEMS = [...CUTS, ...BRANDS];
 const ABOUT = new Map([...ITEMS, ...EPISODES].map((i) => [i.id, i.name]));
 
+const listed = (a) => a.rows.map((row) => row.id);
 const plainly = (text) => text.toLowerCase().replace(/[’‘`´]/g, "'").replace(/[^\p{L}\p{N}']+/gu, " ").trim();
 /** Their words on every way in. */
 function ask(test, query) {
@@ -244,7 +245,6 @@ for (const name of names) {
 }
 
 /* ---------------------------------------------------------------- a sentence that turns on one thing never brings it back, and still gives them the other */
-const listed = (a) => a.rows.map((row) => row.id);
 /** Ribeye is off and they name another ribeye. The page says it's one too and lists nothing. */
 const bothRibeye = (out, want) => out?.id === "ribeye" && ["tomahawk", "rib-roast"].includes(want?.id);
 const saysSo = (test, a, want) => (a.rows.length > 0 || a.clash !== want.id) && fail(test, a.query, `that ${want.id} is a ribeye too, and nothing listed`, shows(a));
