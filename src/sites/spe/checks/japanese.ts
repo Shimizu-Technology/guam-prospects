@@ -183,6 +183,12 @@ export const ASKED: [query: string, lines: string][] = [
   ["サーモンの切り身を10枚お願いします", "frozen-fish"],
   ["寿司屋です。海苔と酢とわさびをお願いします", "seasonings seaweed"],
   ["コーヒーの粉", "drinks"],
+  ["プラスチック容器", "foodpack"],
+  ["使い捨ての弁当箱", "foodpack"],
+  ["発泡スチロールの容器", "foodpack"],
+  ["木の箸", "kitchen"],
+  ["竹の割り箸", "kitchen"],
+  ["醤油のメーカーを教えてください", "soy"],
   ["コーヒーの粉と砂糖", "drinks seasonings"],
 ];
 /** Something turned down, preferred, compared or put off, or a condition: no card at all, and the page says their words go along. */
@@ -246,6 +252,12 @@ export const REFUSED: string[] = [
   "スリッパより歯ブラシのほうが優先です",
   "うどんは冷凍じゃないほうがいい",
 ];
+/** One of our words in the name of something else: a machine, or a container that isn't plastic. No card. */
+const NOT_OURS: string[] = [
+  ...["コーヒーメーカー", "ジュースメーカー", "お茶メーカー", "豆腐メーカー", "コーヒーミル", "コーヒーのメーカー"].flatMap((machine) => [machine, `${machine}はありますか`, `業務用${machine}`, `業務用の${machine}`, `${machine}を2台お願いします`]),
+  ...["紙", "紙の", "紙製", "紙製の", "木", "木の", "木製", "木製の", "竹の", "竹製の"].flatMap((made) => ["容器", "弁当箱", "弁当容器", "トレー", "持ち帰り容器", "皿", "カップ"].map((thing) => made + thing)),
+  "紙製の容器はありますか", "業務用の紙容器", "紙の弁当箱を100個お願いします", "容器、紙製", "弁当箱（木製）", "容器は紙で", "バガス容器",
+];
 
 const isJapanese = (text: string) => /[\u3041-\u30ff\u3400-\u9fff]/.test(text);
 const words = (text = "") => text.split(",").map((word) => word.trim()).filter((word) => isJapanese(word));
@@ -273,6 +285,7 @@ export function japanese(check: Check, mine: (at: number) => boolean) {
     noCards(check, "refused in Japanese", query);
     check("refused in Japanese", `${JSON.stringify(query)}: what the page says`, String(search(query).no), "true");
   }
+  for (const query of NOT_OURS) noCards(check, "something else by one of our words", query);
   // Every word on the list, alone and with how it comes, goes to its own line or to a person. It never goes to another line.
   const own = new Map<string, Set<string>>();
   for (const { id, name, short, words: listed } of LISTED)

@@ -1574,6 +1574,8 @@ const [POWDER, TINNED, PACKED] = [/^(?:粉|粉末|ぱうだー)$/, /^缶/, /^(?:
 function linesFor(word: string, how: readonly string[]): GoodsId[] {
   const known = DICTIONARY.get(squeeze(word));
   let ids = (known?.hits ?? []).filter(({ maybe }) => !maybe).map(({ id }) => id);
+  // The containers on the list are plastic.
+  if (how.some((said) => /^(?:紙|木|竹)製?$/.test(said))) ids = ids.filter((id) => id !== "foodpack");
   for (const said of how.map(squeeze)) {
     const saying = ids.filter((id) => DICTIONARY.get(said)?.attrs.includes(id));
     if (saying.length) ids = saying;
