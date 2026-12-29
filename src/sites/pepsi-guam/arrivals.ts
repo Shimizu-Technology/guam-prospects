@@ -27,18 +27,24 @@ const LATE = 4000;
 
 /**
  * How this glass can be shown full: poured when every part of the pour is here, or as the plain photograph when one of
- * them failed or never came. It waits for the photograph itself for as long as that takes.
+ * them failed or never came. It waits for the photograph itself for as long as that takes. With `by`, a time on the
+ * page's clock, the parts have until then.
  */
-export async function howToFill(glass: HTMLElement): Promise<"pour" | "still"> {
+export async function howToFill(glass: HTMLElement, by?: number): Promise<"pour" | "still"> {
   const parts = Promise.all([...glass.querySelectorAll("img")].map(settled)).then((here) => here.every(Boolean));
   await arrived(glass.querySelector<HTMLImageElement>(".pg-rise img")!);
-  return (await Promise.race([parts, within(LATE)])) ? "pour" : "still";
+  return (await Promise.race([parts, within(by === undefined ? LATE : by - performance.now())])) ? "pour" : "still";
 }
 
 /** Settles when a station has something to stand there with: its glass, of ice or full, and the logo or name on it. */
-export async function canStand(station: HTMLElement): Promise<void> {
+async function ready(station: HTMLElement): Promise<void> {
   const [ice, ...rest] = [...station.querySelectorAll<HTMLImageElement>(".pg-glass > picture > img")];
   const full = station.querySelector<HTMLImageElement>(".pg-rise img");
   if (!ice || !full) return;
   await Promise.all([Promise.race([arrived(ice), arrived(full)]), ...rest.map(settled)]);
+}
+
+/** Settles when a station can take the last drink's place: once it's ready, or when time is up, with whatever it has. */
+export async function canStand(station: HTMLElement, by: number): Promise<void> {
+  await Promise.race([ready(station), within(by - performance.now())]);
 }

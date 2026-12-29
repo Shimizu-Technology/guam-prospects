@@ -35,20 +35,20 @@ export function Nozzle({ drink, priority }: { drink: Drink; priority?: boolean }
 /**
  * A glass of ice under its nozzle. While `on`, it fills: the full glass is uncovered from the foot up, behind the logo
  * printed on it, with the head riding on top. It ends as the plain photograph of the full glass.
- * Until every part has arrived it stays a glass of ice, so nothing ever pours into a blank. If a part never comes, the
- * full glass simply stands there.
+ * Until every part has arrived it stays a glass of ice, so nothing ever pours into a blank. If a part never comes, or
+ * not by the time `by`, the full glass simply stands there.
  */
-export function PourGlass({ drink, on, wait = 0, priority = false }: { drink: Drink; on: boolean; wait?: number; priority?: boolean }) {
+export function PourGlass({ drink, on, by, wait = 0, priority = false }: { drink: Drink; on: boolean; by?: number; wait?: number; priority?: boolean }) {
   const box = useRef<HTMLSpanElement>(null);
   const [filled, setFilled] = useState<"pour" | "still">();
   useEffect(() => {
     if (!on || !PICTURES) return setFilled(undefined);
     let here = true;
-    void howToFill(box.current!).then((how) => here && setFilled(how));
+    void howToFill(box.current!, by).then((how) => here && setFilled(how));
     return () => {
       here = false;
     };
-  }, [on]);
+  }, [on, by]);
   if (!PICTURES) return <span className="pg-glass-drawn">{on && <Glass liquid={LIQUIDS[drink.liquid]} pour from={52} />}</span>;
   const { full, empty, printed, kind, top, foot, wide } = pourOf(drink);
   const part = (name: string, className?: string) => <SitePhoto slug={SLUG} name={name} alt="" sizes={GLASS_SIZES} priority={priority} className={className} />;

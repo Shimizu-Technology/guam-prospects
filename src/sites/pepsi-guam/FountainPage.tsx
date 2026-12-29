@@ -4,7 +4,7 @@ import { warmPhotos } from "../../kit/warmPhotos";
 import { canStand } from "./arrivals";
 import { AskButton, type Ask } from "./AskButton";
 import { Machine } from "./Counter";
-import { DRINKS, EQUIPMENT, product } from "./data";
+import { DRINKS, EQUIPMENT, product, type Drink } from "./data";
 import { requestFor } from "./ask";
 import type { AskRequest } from "./index";
 import { ALL_POURS, PICTURES, shotsOf, SLUG } from "./pictures";
@@ -15,6 +15,9 @@ import { useCounter } from "./useCounter";
 
 /** No order says 7UP came for a fountain, so that is the question. */
 const SEVEN_UP = "Do you supply 7UP for a fountain? If so, what pack sizes and prices do you offer?";
+
+/** How long the last drink may stay in the picture once another is picked. After that the picture is of the one picked. */
+const STAYS = 1500;
 
 /** The glass out front beside the box, pump and CO2 that feed it. */
 export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: AskRequest) => void }) {
@@ -38,16 +41,20 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
     pick(slot + to - here);
   });
   useEffect(() => warmPhotos(SLUG, ALL_POURS), []);
-  // The drink that stands there stays until the next one can take its place.
+  // The drink that stands there stays until the next one can take its place, and never past its time. However many are
+  // picked meanwhile, that time runs from the first.
   const front = useRef<HTMLDivElement>(null);
-  const [standing, setStanding] = useState(drink);
+  const [{ standing, by }, setStanding] = useState<{ standing: Drink; by?: number }>({ standing: drink });
+  const due = useRef<number>(undefined);
   useEffect(() => {
+    if (drink === standing) return void (due.current = undefined);
     let current = true;
-    void canStand(front.current!.querySelector<HTMLElement>(`[data-station="${drink.id}"]`)!).then(() => current && setStanding(drink));
+    const until = (due.current ??= performance.now() + STAYS);
+    void canStand(front.current!.querySelector<HTMLElement>(`[data-station="${drink.id}"]`)!, until).then(() => current && setStanding({ standing: drink, by: until }));
     return () => {
       current = false;
     };
-  }, [drink]);
+  }, [drink, standing]);
 
   return (
     <>
@@ -80,7 +87,7 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
                 <span>
                   <Nozzle drink={d} priority={d === drink} />
                 </span>
-                <PourGlass drink={d} on={d === standing} wait={moved ? 120 : 250} priority={d === drink} />
+                <PourGlass drink={d} on={d === standing} by={by} wait={moved ? 120 : 250} priority={d === drink} />
               </div>
             ))}
           </div>
