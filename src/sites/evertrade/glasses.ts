@@ -39,6 +39,8 @@ export const GLASSES: [id: number, oz: number | null, inches: number][] = [
   [284, 34, 8],
   [311, null, 7],
 ];
+/** The list for this mug's code gives no height, so it stands at the height of the same mug under another code. */
+export const ABOUT = 312;
 export const inchesOf = (id: number) => GLASSES.find(([one]) => one === id)?.[2] ?? 0;
 /** The picture of a glass, by its Libbey code. */
 export const pictureOf = (id: number) => `glass-${codeOf(id)}`;

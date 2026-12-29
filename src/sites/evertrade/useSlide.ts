@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, type PointerEvent } from "react";
 
 interface Hold {
   id: number;
-  /** Where the finger was when the slide began to move with it. */
+  /** Where the finger went down. Once it drags, where the slide began to move with it. */
   x: number;
   y: number;
   /** Where the slide was then, and how many pixels it is to a millimeter. */
@@ -15,7 +15,7 @@ interface Hold {
   scroll?: { top: number; y: number };
 }
 
-/** How far a finger goes sideways before it's a drag. The slide starts from there, so it never jumps to catch up. */
+/** How far a finger goes sideways before it's a drag. Only that much is held back, so a slow drag never jumps and a quick one loses nothing. */
 const SLOP = 6;
 
 /**
@@ -61,9 +61,10 @@ export function useSlide(on: { take: () => { at: number; scale: number }; move: 
             hold.current = null;
             return;
           }
-          if (dx < (e.pointerType === "mouse" ? 2 : SLOP)) return;
+          const slop = e.pointerType === "mouse" ? 2 : SLOP;
+          if (dx < slop) return;
           const { at, scale } = calls.current.take();
-          Object.assign(held, { moving: true, x: e.clientX, from: at, scale });
+          Object.assign(held, { moving: true, x: held.x + Math.sign(e.clientX - held.x) * slop, from: at, scale });
           e.currentTarget.setPointerCapture(e.pointerId);
         }
         calls.current.move(held.from + (e.clientX - held.x) / held.scale);

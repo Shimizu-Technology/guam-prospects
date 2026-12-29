@@ -13,6 +13,19 @@ import { cupNamed, fitQuestion, GENERIC, pairSubject, versionOf } from "../pairs
 /** The first lid listed for a cup, or the first at its rim. */
 const firstLid = (rim: Rim, cup: number) => Math.max(0, rim.lids.findIndex((one) => covers(one, rim.cups[cup]!)));
 
+const matched = (rim: Rim) => (
+  <>
+    <span>{rim.mm} mm:</span> <span>{count(rim)}</span>
+  </>
+);
+const lidLines = (lid: Lid, rim: Rim) => (
+  <>
+    <span>{lid.name}</span> <b>{codeOf(lid.id)}</b> <small>{lid.noRim ? "Rim not listed, so ask" : <Tight>{fitNote(lid, rim)}</Tight>}</small>
+  </>
+);
+/** The answer keeps the room of the longest one, so the page under it holds still from size to size. */
+const EVERY_LID = RIMS.flatMap((rim) => rim.lids.map((lid) => [lid, rim] as const));
+
 function Bench() {
   const [params] = useSearchParams();
   const write = useAddress();
@@ -36,13 +49,12 @@ function Bench() {
   /** Only what the list says itself: the lid gives this rim, and its ounces cover the cup that's picked. */
   const sure = (one: Lid) => !one.noRim && (cup === null || covers(one, cup));
 
-  /** `writes` is off during a drag: the address waits until it's let go. */
-  function pick(next: number, writes = true) {
+  function pick(next: number) {
     if (next === rim.mm) return;
     setMm(next);
     setCupAt(null);
     setLidAt(0);
-    if (writes) write({ rim: String(next), cup: null, lid: null });
+    write({ rim: String(next), cup: null, lid: null });
   }
   function pickCup(index: number) {
     const next = cupAt === index ? null : index;
@@ -62,11 +74,16 @@ function Bench() {
     rim: rim.mm,
     arrive: !params.has("rim"),
     onRim: (next) => {
-      before.current ??= { mm: rim.mm, cupAt, lidAt };
-      pick(next, false);
+      const was = (before.current ??= { mm: rim.mm, cupAt, lidAt });
+      // Back at the size it started from, the cup and lid picked there are picked again.
+      const home = next === was.mm;
+      setMm(next);
+      setCupAt(home ? was.cupAt : null);
+      setLidAt(home ? was.lidAt : 0);
     },
-    onDrop: () => {
-      if (before.current && before.current.mm !== rim.mm) write({ rim: String(rim.mm), cup: null, lid: null });
+    // The address waits until the slide is let go.
+    onDrop: (at) => {
+      if (before.current && before.current.mm !== at) write({ rim: String(at), cup: null, lid: null });
       before.current = null;
     },
     // The browser took the touch over, so nothing was chosen.
@@ -116,6 +133,7 @@ function Bench() {
           <h1>
             Does the <span>lid fit?</span>
           </h1>
+          <p className="bench-who">Evertrade supplies Guam's restaurants and hotels.</p>
           <p>
             Drag the striped jaw or <Tap /> a size.
           </p>
@@ -132,13 +150,19 @@ function Bench() {
         {phone && (
           <div className="wide match">
             {stops}
-            <h2 aria-live="polite">
-              <span>{rim.mm} mm:</span> <span>{count(rim)}</span>
-            </h2>
+            <div className="match-hold match-title">
+              <h2 aria-live="polite">{matched(rim)}</h2>
+              <div aria-hidden="true">
+                {RIMS.map((one) => (
+                  <p key={one.mm}>{matched(one)}</p>
+                ))}
+              </div>
+            </div>
             <div className="match-lid">
-              <p>
-                <span>{lid.name}</span> <b>{codeOf(lid.id)}</b> <small>{lid.noRim ? "Rim not listed, so ask" : <Tight>{fitNote(lid, rim)}</Tight>}</small>
-              </p>
+              <div className="match-hold">
+                <p>{lidLines(lid, rim)}</p>
+                <div aria-hidden="true">{EVERY_LID.map(([one, at]) => <p key={at.mm + one.name}>{lidLines(one, at)}</p>)}</div>
+              </div>
               <button type="button" className="row-ask" onClick={() => ask(about(lid))} aria-label={`Ask about ${lid.name}, ${codeOf(lid.id)}`}>
                 Ask
               </button>
@@ -224,7 +248,7 @@ function Bench() {
               </div>
             </div>
             <p className="answer-foot">
-              <Link to={`${BASE}/lids?set=${rim.mm}`}>See every cup and lid on one chart</Link>
+              <Link to={`${BASE}/lids?set=${rim.mm}`}>See {rim.mm} mm on the cup and lid chart</Link>
               <small>Rims are drawn to scale. Cup heights are worked out from the ounces.</small>
             </p>
           </div>
@@ -249,7 +273,6 @@ function Finder() {
       <div className="wide finder-grid">
         <div>
           <h2>{ITEMS.length} items, by size, name or code</h2>
-          <p className="finder-say">Evertrade supplies Guam's restaurants and hotels.</p>
           <form onSubmit={submit} role="search" className="find">
             <FindBox id="home-find" label="What do you need?" value={text} onChange={setText} onEnter={look} placeholder={small ? "9x9 box, 5112" : "9x9 bagasse, 5112, tongs"}>
               <button type="submit">Find it</button>
@@ -288,6 +311,7 @@ export function Home() {
   return (
     <>
       <Bench />
+      <Finder />
       <section className="noon noon-short">
         <div className="wide">
           <h2>Order before noon, get it the same day</h2>
@@ -324,7 +348,6 @@ export function Home() {
           </ul>
         </div>
       </section>
-      <Finder />
     </>
   );
 }

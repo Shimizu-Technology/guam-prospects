@@ -85,7 +85,7 @@ export function Lids() {
   const { key } = useLocation();
   const cameBack = useNavigationType() === "POP" && key !== "default";
   useEffect(() => {
-    if (wanted && !cameBack) show(wanted);
+    if (wanted && !cameBack) bring(wanted);
     // Only on arrival: picking a part here scrolls by itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

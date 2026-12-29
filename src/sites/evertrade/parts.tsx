@@ -2,8 +2,10 @@ import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "rea
 import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
+import { getPrivateImage } from "../../lib/privateAssets";
 import { finder, loadFinder } from "./finder";
-import { BASE, bagGap, CONTACT, item, nameOf, noteOf, packOf, rowName, shareSaid, subjectOf, twoSizes, useAsk, variantOf, type Item, type Subject } from "./lib";
+import { inchesOf, pictureOf } from "./glasses";
+import { BASE, bagGap, codeOf, CONTACT, item, nameOf, noteOf, packOf, rowName, shareSaid, subjectOf, twoSizes, useAsk, variantOf, type Item, type Subject } from "./lib";
 import { GENERIC, PAIRS, versionOf, type CupLids } from "./pairs";
 import type { Answer } from "./search";
 import { useGuamNow } from "../../kit/guam-clock";
@@ -131,6 +133,7 @@ export function Row({
   chosen,
   onChoose,
   more,
+  photo,
 }: {
   size?: string;
   name?: string;
@@ -147,6 +150,7 @@ export function Row({
   chosen?: boolean;
   onChoose?: () => void;
   more?: ReactNode;
+  photo?: ReactNode;
 }) {
   const ask = useAsk();
   // "2 × 100 per case" breaks only before "per case", and only where the line is too short for it.
@@ -180,7 +184,8 @@ export function Row({
     </>
   );
   return (
-    <li className="row" data-open={open ? "" : undefined} data-on={chosen ? "" : undefined} data-nosize={!art && !size ? "" : undefined}>
+    <li className="row" data-open={open ? "" : undefined} data-on={chosen ? "" : undefined} data-nosize={!art && !size ? "" : undefined} data-photo={photo ? "" : undefined}>
+      {photo}
       {onChoose ? (
         <button type="button" className="row-main" aria-pressed={chosen} onClick={onChoose}>
           {inside}
@@ -207,8 +212,10 @@ export function Code({ children }: { children: string }) {
 }
 
 /** Any item on the list. One with several codes opens to show each, and opens at the ones a search asked for. */
-export function ItemRow({ one, size = one.size, name = rowName(one), answer = null }: { one: Item; size?: string; name?: string; answer?: Answer | null }) {
+export function ItemRow({ one, size = one.size, name = rowName(one), answer = null, photo = false }: { one: Item; size?: string; name?: string; answer?: Answer | null; /** The only one found, so it's shown too, if there's a picture of it. */ photo?: boolean }) {
   const ask = useAsk();
+  const real = photo && inchesOf(one.id) ? getPrivateImage("evertrade", pictureOf(one.id)) : undefined;
+  const wide = real ? (inchesOf(one.id) * real.width) / real.height : 0;
   const codes = answer ? finder().codesLeft(one, answer) : (one.codes ?? []);
   const asked = answer ? finder().codesAsked(one, answer) : [];
   const wanted = asked.length < codes.length ? asked : [];
@@ -225,6 +232,13 @@ export function ItemRow({ one, size = one.size, name = rowName(one), answer = nu
       name={name}
       detail={note ? { text: note, rest: twoSizes(one)?.rest, always: gap !== "" || twoSizes(one) !== undefined || one.group === "cups" || one.group === "lids" } : undefined}
       pack={packOf(one)}
+      photo={
+        real && (
+          <span className="row-photo" style={{ ["--tall" as string]: inchesOf(one.id), ["--wide" as string]: wide.toFixed(3) }}>
+            <SitePhoto slug="evertrade" name={pictureOf(one.id)} alt={`Libbey ${codeOf(one.id)}, ${one.title}`} sizes={`${Math.round(wide * 18)}px`} />
+          </span>
+        )
+      }
       subject={about}
       code={
         many ? (

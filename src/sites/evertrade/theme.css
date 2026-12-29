@@ -408,6 +408,22 @@
     border-bottom: 1px solid var(--rule);
     container-type: inline-size;
   }
+  /* The one glass a search found stands beside its line. */
+  & .row[data-photo] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 18px;
+    align-items: center;
+  }
+  & .row-photo {
+    width: calc(18px * var(--wide));
+    height: calc(18px * var(--tall));
+    margin-block: 14px;
+    & img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
   /* Three lines: the size and the name, then the case pack and the code. */
   & .row-main {
     display: grid;
@@ -621,10 +637,20 @@
     }
   }
   & .bench {
-    /* The caliper is as big as the first screen allows, with the sizes and the answer still on it. */
-    --mm: clamp(calc(100vw / 200), calc((var(--screen-h) - 392px) / 129), calc(100vw / 132));
+    /* The caliper is as big as the first screen allows, with the sizes and the answer still on it. Everything else there is this tall. */
+    /* The answer below keeps room for its tallest text: three lines, or two once the phone is wide enough. */
+    --rest: calc(360px + 17vw);
+    --mm: clamp(calc(100vw / 210), calc((var(--screen-h) - var(--rest)) / 129), calc(100vw / 132));
+    /* What a tall phone has left over. The button under the answer takes 76px: with less than that, the room goes above the lid, so no edge of it shows. */
+    --left: calc(var(--screen-h) - var(--rest) - var(--mm) * 129);
+
+    @media (min-width: 420px) {
+      --rest: calc(343px + 17vw);
+    }
   }
   & .bench-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     padding-top: 10px;
   }
   & .bench-say {
@@ -633,14 +659,21 @@
       white-space: nowrap;
     }
     & p {
-      margin: 5px 0 8px;
+      margin: 2px 0 8px;
       line-height: 1.3;
+    }
+    & .bench-who {
+      margin: 5px 0 0;
+      font-size: clamp(0.875rem, 3.7vw, 1.0625rem);
+      font-weight: 650;
+      text-wrap: balance;
     }
   }
   & .plan {
     position: relative;
     width: calc(var(--mm) * 121);
     height: calc(var(--mm) * 108);
+    margin-top: min(max(0px, var(--left)), max(0px, (76px - var(--left)) * 100));
     margin-left: calc(var(--lead) - var(--pad));
     touch-action: pan-y pinch-zoom;
     user-select: none;
@@ -753,8 +786,20 @@
     stroke-linecap: round;
   }
   & .beam {
+    position: relative;
+    isolation: isolate;
     background: var(--amber);
     overflow: clip;
+    /* The ruler runs on past the screen, so its last number fades out instead of being cut. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 0 auto;
+      z-index: 1;
+      width: 64px;
+      background: linear-gradient(90deg, rgb(230 145 56 / 0), var(--amber) 78%);
+      pointer-events: none;
+    }
   }
   & .beam-in {
     position: relative;
@@ -786,6 +831,7 @@
   & .slide {
     position: absolute;
     top: 0;
+    z-index: 2;
     left: calc(var(--mm) * 7);
     width: 0;
     height: 100%;
@@ -909,11 +955,24 @@
     & .stops input:focus-visible + span {
       outline-color: var(--white);
     }
-    & h2 {
+    & :is(h2, .match-title p) {
       margin-top: 15px;
+      font-weight: 800;
       font-size: clamp(1.1rem, 4.9vw, 1.6rem);
       line-height: 1.1;
       letter-spacing: -0.02em;
+    }
+  }
+  /* The hidden copies are every other answer. The tallest one sets the height. */
+  & .match-hold {
+    display: grid;
+    & > *,
+    & > div > * {
+      grid-area: 1 / 1;
+    }
+    & > div {
+      display: grid;
+      visibility: hidden;
     }
   }
   & .match-lid {
@@ -1775,10 +1834,6 @@
   & .finder {
     padding-block: 44px 52px;
   }
-  & .finder-say {
-    margin-top: 10px;
-    font-size: 1.125rem;
-  }
   & .finder-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -2219,7 +2274,7 @@
   }
   & .dishers {
     padding-block: 56px;
-    background: var(--slate);
+    background: var(--white);
   }
   & .dishers-head p {
     margin-top: 12px;
@@ -2237,12 +2292,17 @@
       justify-items: center;
       text-align: center;
     }
-    & svg {
-      width: min(76%, 150px);
-      overflow: visible;
-    }
   }
   /* The bowls stand on the ruler. */
+  & .disher-photo {
+    align-self: end;
+    margin-bottom: 2px;
+    & img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
   & .disher-tag {
     display: grid;
     width: 100%;
@@ -2264,37 +2324,6 @@
       text-decoration: underline;
       text-underline-offset: 0.2em;
     }
-  }
-  & .disher-steel {
-    fill: #aab5be;
-    stroke: var(--ink);
-    stroke-width: 1.1;
-  }
-  & .disher-grip {
-    stroke: var(--ink);
-    stroke-width: 1.3;
-  }
-  & .disher-lever {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 2.2;
-    stroke-linecap: round;
-  }
-  & .disher-bowl {
-    fill: #c4ced6;
-    stroke: var(--ink);
-    stroke-width: 1.3;
-  }
-  & .disher-lip {
-    stroke: var(--ink);
-    stroke-width: 2.6;
-    stroke-linecap: round;
-  }
-  & .disher-shine {
-    fill: none;
-    stroke: var(--white);
-    stroke-width: 2.4;
-    stroke-linecap: round;
   }
 
   /* ---------- Items ---------- */
@@ -3256,6 +3285,13 @@
     }
     & .bench {
       --mm: inherit;
+      --left: 0px;
+    }
+    & .bench-say .bench-who {
+      margin-top: 16px;
+    }
+    & .bench-say .bench-who + p {
+      margin-top: 6px;
     }
     & .group-head {
       grid-template-columns: minmax(0, 1fr) auto;

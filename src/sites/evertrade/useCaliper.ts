@@ -31,7 +31,7 @@ let opened = false;
  * Moves the jaw, the slide and the lid as one. They're three layers that change only their transform, written straight
  * to the page, so nothing is drawn again while a finger is on them. React hears only when another rim is reached.
  */
-export function useCaliper({ rim, arrive, onRim, onDrop, onCancel }: { rim: number; /** Close on the lid when the page opens. */ arrive: boolean; onRim: (mm: number) => void; onDrop: () => void; onCancel: () => void }) {
+export function useCaliper({ rim, arrive, onRim, onDrop, onCancel }: { rim: number; /** Close on the lid when the page opens. */ arrive: boolean; onRim: (mm: number) => void; /** Let go, or the ruler was tapped, at this rim. */ onDrop: (mm: number) => void; onCancel: () => void }) {
   const plan = useRef<HTMLDivElement>(null);
   const beam = useRef<HTMLDivElement>(null);
   const lid = useRef<HTMLDivElement>(null);
@@ -47,6 +47,12 @@ export function useCaliper({ rim, arrive, onRim, onDrop, onCancel }: { rim: numb
 
   const tools = useMemo(() => {
     let numbers: { el: SVGTextElement; n: number; reach: readonly [number, number]; under: boolean }[] | null = null;
+    /** The ruler fades out at the screen's edge. A number that would lose its last digit there isn't shown. */
+    const whole = (el: SVGTextElement) => {
+      const cut = el.getBoundingClientRect().right > document.documentElement.clientWidth - 32;
+      el.style.opacity = cut ? "0" : "";
+      return !cut;
+    };
     function paint(mm: number, size = mm) {
       at.current = mm;
       const move = `translateX(calc(var(--mm) * ${mm.toFixed(3)}))`;
@@ -55,7 +61,7 @@ export function useCaliper({ rim, arrive, onRim, onDrop, onCancel }: { rim: numb
       lid.current!.style.transform = `scale(${(size / LARGEST).toFixed(4)})`;
       const words = `${Math.round(mm)} mm`;
       if (read.current!.textContent !== words) read.current!.textContent = words;
-      numbers ??= [...beam.current!.querySelectorAll<SVGTextElement>("[data-n]")].map((el) => {
+      numbers ??= [...beam.current!.querySelectorAll<SVGTextElement>("[data-n]")].filter(whole).map((el) => {
         const tall = el.parentElement!.hasAttribute("data-tall");
         const n = Number(el.dataset.n);
         const half = String(n).length * (tall ? 2.1 : 1.2) + 1.2;
@@ -72,6 +78,11 @@ export function useCaliper({ rim, arrive, onRim, onDrop, onCancel }: { rim: numb
       }
     }
     const stop = () => cancelAnimationFrame(frame.current);
+    /** The screen turned, so other numbers are at its edge. */
+    const turned = () => {
+      numbers = null;
+      if (!held.current) paint(at.current, parseFloat(lid.current!.style.transform.slice(6)) * LARGEST);
+    };
     /** Eases to a rim from wherever it is. A finger can take it over at any moment. */
     function glide(to: number, { size, time, wait = 0 }: { size?: number; time?: number; wait?: number } = {}) {
       stop();
@@ -89,7 +100,7 @@ export function useCaliper({ rim, arrive, onRim, onDrop, onCancel }: { rim: numb
       };
       frame.current = requestAnimationFrame(step);
     }
-    return { paint, glide, stop };
+    return { paint, glide, stop, turned };
   }, []);
 
   useLayoutEffect(() => {
@@ -98,7 +109,17 @@ export function useCaliper({ rim, arrive, onRim, onDrop, onCancel }: { rim: numb
       tools.glide(rim, { size: rim, time: 1100, wait: 350 });
     } else tools.paint(rim);
     opened = true;
-    return tools.stop;
+    let wide = window.innerWidth;
+    const watch = () => {
+      if (window.innerWidth === wide) return;
+      wide = window.innerWidth;
+      tools.turned();
+    };
+    window.addEventListener("resize", watch);
+    return () => {
+      tools.stop();
+      window.removeEventListener("resize", watch);
+    };
     // Only on arrival. After that the effect below follows the rim.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -135,7 +156,7 @@ export function useCaliper({ rim, arrive, onRim, onDrop, onCancel }: { rim: numb
     drop: () => {
       mark(false);
       tools.glide(said.current);
-      onDrop();
+      onDrop(said.current);
     },
     cancel: () => {
       mark(false);
@@ -147,7 +168,7 @@ export function useCaliper({ rim, arrive, onRim, onDrop, onCancel }: { rim: numb
       const mm = (e.clientX - plan.current!.getBoundingClientRect().left) / scale() - 7;
       if (mm > LARGEST + 11 || mm < SMALLEST - 11) return;
       onRim(nearest(mm));
-      onDrop();
+      onDrop(nearest(mm));
     },
   });
   /** After a drag was taken back, to the rim it had before. */

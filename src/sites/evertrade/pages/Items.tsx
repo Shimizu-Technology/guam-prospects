@@ -17,7 +17,7 @@ function List({ title, items, answer, near, as: Heading = "h2" }: { title?: Reac
       {title && <Heading className="items-part">{title}</Heading>}
       <ul className="rows">
         {items.map((one) => (
-          <ItemRow key={`${one.id}${answer.core}`} one={one} answer={answer} />
+          <ItemRow key={`${one.id}${answer.core}`} one={one} answer={answer} photo={!near && items.length === 1} />
         ))}
       </ul>
     </section>

@@ -192,7 +192,7 @@ function drawing(one: Item): { at: string; to: string; say: string } | null {
   if (one.title.startsWith("Aluminum") && one.group === "pans") return { at: "pans", to: "/sizes#foil", say: "See the aluminum pans by size" };
   if (one.title.startsWith("Disher")) return to("dishers", "See the dishers side by side");
   if (/^Cutting board(?! rack)/.test(one.title)) return to("boards", "See the board sizes drawn to scale");
-  if (one.group === "glass") return { at: "glasses", to: "#glasses", say: "See the glasses lined up by ounces" };
+  if (one.group === "glass") return { at: "glasses", to: `?glass=${codeOf(one.id)}#glasses`, say: "See the glasses lined up by ounces" };
   return null;
 }
 /** The drawing a list of results is about, if it covers at least three of the first eight, or half of a short list. It opens at one size or section only when they share that too. */

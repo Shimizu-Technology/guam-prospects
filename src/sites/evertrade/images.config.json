@@ -34,5 +34,11 @@
   "glass-15651": {"file":"glass-15651.png","kind":"photo","quality":58,"widths":[168,249]},
   "glass-23286": {"file":"glass-23286.png","kind":"photo","quality":58,"widths":[148,219]},
   "glass-2130D1162": {"file":"glass-2130D1162.png","kind":"photo","quality":58,"widths":[293,435]},
-  "glass-1639HT": {"file":"glass-1639HT.png","kind":"photo","quality":58,"widths":[185,274]}
+  "glass-1639HT": {"file":"glass-1639HT.png","kind":"photo","quality":58,"widths":[185,274]},
+  "disher-AL12630": {"file":"disher-AL12630.png","kind":"photo","quality":62,"widths":[92,138]},
+  "disher-AL12624": {"file":"disher-AL12624.png","kind":"photo","quality":62,"widths":[92,138]},
+  "disher-AL12612": {"file":"disher-AL12612.png","kind":"photo","quality":62,"widths":[94,141]},
+  "disher-AL12610": {"file":"disher-AL12610.png","kind":"photo","quality":62,"widths":[100,150]},
+  "disher-AL1268": {"file":"disher-AL1268.png","kind":"photo","quality":62,"widths":[104,156]},
+  "disher-AL1266": {"file":"disher-AL1266.png","kind":"photo","quality":62,"widths":[104,156]}
 }

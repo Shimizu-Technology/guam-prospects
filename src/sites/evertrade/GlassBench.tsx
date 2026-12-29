@@ -2,7 +2,7 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type Key
 import { useSearchParams } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { getPrivateImage } from "../../lib/privateAssets";
-import { GLASSES, pictureOf } from "./glasses";
+import { ABOUT, GLASSES, pictureOf } from "./glasses";
 import { codeOf, item, subjectOf, useAsk } from "./lib";
 import { useAddress } from "./useAddress";
 
@@ -52,7 +52,7 @@ export function GlassBench() {
     let middles: number[] = [];
     let due = 0;
     let timer = 0;
-    /** Where a tap or an arrow is taking the shelf. Until it's there, the glasses going past aren't picked. */
+    /** Where a tap or an arrow is taking the shelf, so the next arrow counts on from there. */
     let aim: number | null = null;
     const show = (index: number) => {
       if (index === now.current) return;
@@ -65,8 +65,8 @@ export function GlassBench() {
       const el = list.current;
       if (!el) return;
       const middle = el.scrollLeft + el.clientWidth / 2;
-      if (aim !== null && Math.abs(middles[aim]! - middle) > 2) return;
-      aim = null;
+      if (aim !== null && Math.abs(middles[aim]! - middle) <= 2) aim = null;
+      // The one picked is always the one in the middle, on the way there too.
       show(middles.reduce((best, at, i) => (Math.abs(at - middle) < Math.abs(middles[best]! - middle) ? i : best), 0));
     };
     const soon = () => {
@@ -76,12 +76,15 @@ export function GlassBench() {
     const free = () => {
       aim = null;
     };
+    const at = () => aim ?? now.current;
     const go = (index: number, smooth: boolean) => {
       const el = list.current!;
       window.clearTimeout(timer);
       aim = index;
-      show(index);
-      el.scrollTo({ left: middles[index]! - el.clientWidth / 2, behavior: smooth && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+      // The far end is a cut, not a ride past thirty glasses.
+      const near = Math.abs(index - now.current) < 8;
+      el.scrollTo({ left: middles[index]! - el.clientWidth / 2, behavior: smooth && near && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+      look();
       timer = window.setTimeout(() => {
         free();
         soon();
@@ -96,7 +99,7 @@ export function GlassBench() {
       due = 0;
       aim = null;
     };
-    return { go, soon, free, measure, stop };
+    return { go, at, soon, free, measure, stop };
   }, [write]);
 
   useLayoutEffect(() => {
@@ -121,11 +124,13 @@ export function GlassBench() {
   const choose = useCallback((index: number) => shelf.go(Math.min(LAST, Math.max(0, index)), true), [shelf]);
   /** The shelf is one stop for the Tab key. Arrows, Home and End move along it. */
   function keys(e: KeyboardEvent<HTMLDivElement>) {
-    const to = { ArrowRight: now.current + 1, ArrowDown: now.current + 1, ArrowLeft: now.current - 1, ArrowUp: now.current - 1, Home: 0, End: LAST }[e.key];
-    if (to === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
+    const from = shelf.at();
+    const next = { ArrowRight: from + 1, ArrowDown: from + 1, ArrowLeft: from - 1, ArrowUp: from - 1, Home: 0, End: LAST }[e.key];
+    if (next === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
+    const to = Math.min(LAST, Math.max(0, next));
     choose(to);
-    list.current!.querySelectorAll("button")[now.current]!.focus({ preventScroll: true });
+    list.current!.querySelectorAll("button")[to]!.focus({ preventScroll: true });
   }
 
   return (
@@ -142,7 +147,7 @@ export function GlassBench() {
         </div>
       </div>
       <div className="wide glass-pick">
-        <button type="button" className="glass-step" onClick={() => choose(now.current - 1)} disabled={chosen === 0} aria-label="Smaller glass">
+        <button type="button" className="glass-step" onClick={() => choose(shelf.at() - 1)} disabled={chosen === 0} aria-label="Smaller glass">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M15 4 7 12l8 8" />
           </svg>
@@ -156,10 +161,11 @@ export function GlassBench() {
             <strong>{codeOf(glass.id)}</strong> <span>
               {!glass.size && "Ounces not listed. "}
               {glass.pack ?? "Ask about the case pack"}
+              {glass.id === ABOUT && ". Height approximate"}
             </span>
           </span>
         </p>
-        <button type="button" className="glass-step" onClick={() => choose(now.current + 1)} disabled={chosen === LAST} aria-label="Larger glass">
+        <button type="button" className="glass-step" onClick={() => choose(shelf.at() + 1)} disabled={chosen === LAST} aria-label="Larger glass">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="m9 4 8 8-8 8" />
           </svg>

@@ -160,7 +160,6 @@ export function BagNest({ value, onChange }: { value: string; onChange?: (key: s
       shapes={BAGS}
       value={value}
       onChange={onChange}
-     
       across={44}
       up={60}
       every={12}
