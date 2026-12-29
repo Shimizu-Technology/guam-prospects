@@ -1,3 +1,5 @@
+import { PAINTED } from "./facts";
+
 /** One line of Luen Fung's published product list, exactly as they print it. */
 export interface CatalogItem {
   id: string;
@@ -30,7 +32,7 @@ export interface Place {
 export const PLACES: Place[] = [
   {
     id: "seafood",
-    name: "Seafood",
+    name: PAINTED.seafood,
     kinds: [
       { id: "shrimp", label: "Shrimp", is: /^SHRIMP/ },
       { id: "fish", label: "Fish", is: /^(FISH|MILKFISH)/ },
@@ -42,7 +44,7 @@ export const PLACES: Place[] = [
   },
   {
     id: "beef",
-    name: "Beef",
+    name: PAINTED.beef,
     kinds: [
       { id: "steaks", label: "Steaks and loins", is: /RIBEYE|STRIPLOIN|SIRLOIN|TENDERLOIN|SHORTLOIN|STEAK/, not: /KNUCKLE/ },
       { id: "ground", label: "Ground and trimmings", is: /GROUND BEEF|TRIMMING/ },
@@ -54,7 +56,7 @@ export const PLACES: Place[] = [
   },
   {
     id: "poultry",
-    name: "Poultry",
+    name: PAINTED.poultry,
     kinds: [
       { id: "wings", label: "Wings", is: /\bWINGS?\b/ },
       { id: "breast", label: "Breast and tenders", is: /BREAST|TENDER/ },
@@ -68,7 +70,7 @@ export const PLACES: Place[] = [
   },
   {
     id: "pork",
-    name: "Pork",
+    name: PAINTED.pork,
     kinds: [
       { id: "ribs", label: "Ribs", is: /RIBS/ },
       { id: "belly", label: "Belly and bacon", is: /BELL(Y|IES)|BACON/ },
@@ -80,7 +82,7 @@ export const PLACES: Place[] = [
   },
   {
     id: "produce",
-    name: "Produce",
+    name: PAINTED.produce,
     kinds: [
       { id: "vegetables", label: "Vegetables", is: /^FROZEN VEG/ },
       { id: "fruit", label: "Fruit", is: /BERR|MANGO|AVOCADO|GUACAMOLE|BANANA/ },
@@ -89,7 +91,7 @@ export const PLACES: Place[] = [
   },
   {
     id: "dry",
-    name: "Dry food & ice cream",
+    name: PAINTED.dry,
     kinds: [
       { id: "rice", label: "Rice and grains", is: /^RICE (JASMINE|GLUTINOUS|CALROSE)|QUINOA/ },
       { id: "noodles", label: "Noodles and pasta", is: /NOODLE|RAMEN|UDON|SOBA|SOMEN|SOOMEN|YAKISOBA|BEANTHREAD|VERMICELLI|^RICE STICK|RICE PAPER|RICE CAKE/, not: /SAUCE(?!,| F| \(ZAJ)|CRACKER/ },
@@ -113,7 +115,7 @@ export const PLACES: Place[] = [
   },
   {
     id: "household",
-    name: "House hold",
+    name: PAINTED.household,
     kinds: [
       { id: "bags", label: "Trash bags", is: /TRASH BAG/ },
       { id: "paper", label: "Paper towels and tissue", is: /TOWEL|TISSUE/ },
@@ -121,10 +123,10 @@ export const PLACES: Place[] = [
       { id: "fire", label: "Charcoal, candles, fuel", is: /CHARCOAL|CANDLE|OIL LAMP|BUTANE|CHAFING/ },
     ],
   },
-  { id: "personal", name: "Personal care", kinds: [] },
+  { id: "personal", name: PAINTED.personal, kinds: [] },
   {
     id: "nonfood",
-    name: "Non-food",
+    name: PAINTED.nonfood,
     kinds: [
       { id: "cups", label: "Cups and lids", is: /\bCUP\b|^LID (SOUFFLE|PLASTIC)|^PLASTIC LID/ },
       { id: "trays", label: "Trays, plates, containers", is: /FOAM TRAY|PLATE|PLATTER|CONTAINER|BOWL|PIZZA BOX|TRAY PAPER/ },

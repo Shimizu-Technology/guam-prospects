@@ -159,7 +159,7 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 7px;
 }
-.lf .lf-top-phone {
+.lf .lf-top a.lf-top-phone {
   font-variant-numeric: tabular-nums;
 }
 .lf .lf-top a:focus-visible {
@@ -247,8 +247,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-end;
   height: var(--name);
-  padding-top: 16px;
+  /* Hung from the sill like the slats, so the two keep their distance at any width. */
+  padding-bottom: 43px;
 }
 .lf .lf-door-name .lf-wordmark,
 .lf .lf-door-name .lf-wordmark-type {
@@ -340,6 +342,11 @@
   padding: 10px 16px;
   border-bottom: 1px solid var(--line);
   background: #fff;
+}
+/* Truck.tsx keeps room at the top of the page so a focused row isn't under the bar. The search is in that room
+   itself, and without this the page moves a little each time a letter is typed. */
+:root:has(.lf #lf-find:focus) {
+  scroll-padding-top: 0 !important;
 }
 .lf .lf-yard[data-listing="false"] .lf-bar {
   position: relative;
@@ -541,8 +548,8 @@
 }
 .lf .lf-cargo-call a {
   display: inline-block;
-  margin-block: -10px;
-  padding-block: 10px;
+  margin-block: -12px;
+  padding-block: 12px;
 }
 .lf .lf-cargo-ask {
   margin-block: -11px;
@@ -914,7 +921,7 @@
   color: var(--soft);
 }
 .lf .lf-reach .lf-say > p a {
-  padding-block: 11px;
+  padding-block: 13px;
   color: var(--ink);
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -985,8 +992,10 @@
   gap: 22px;
 }
 .lf .lf-ground-phone {
-  display: block;
+  display: flex;
+  align-items: center;
   width: fit-content;
+  min-height: 44px;
   font: 400 2.25rem/1.2 var(--d-font-display);
 }
 .lf .lf-ground[data-brief] .lf-ground-phone {
@@ -1113,7 +1122,23 @@
     height: 68px;
   }
 }
+@media (max-width: 429px) {
+  /* "Dry food & ice cream" on one line. */
+  .lf .lf-depts {
+    column-gap: 16px;
+  }
+  .lf .lf-depts a {
+    font-stretch: 88%;
+  }
+  .lf .lf-inside {
+    padding-inline: 16px;
+  }
+}
 @media (max-width: 359px) {
+  .lf .lf-depts a {
+    font-size: 0.9375rem;
+    font-stretch: 78%;
+  }
   /* Room for the address on one line. */
   .lf .kit-rows > div:not([data-remove]) {
     grid-template-columns: 76px minmax(0, 1fr);
@@ -1125,13 +1150,6 @@
   .lf .lf-top a {
     padding-inline: 8px;
     font-size: 1rem;
-  }
-  .lf .lf-depts {
-    column-gap: 14px;
-  }
-  .lf .lf-depts a {
-    font-size: 1rem;
-    font-stretch: 88%;
   }
   .lf .lf-ground dt {
     width: 8.5rem;
@@ -1162,7 +1180,7 @@
     padding: calc(var(--name) + 36px) 44px 32px;
   }
   .lf .lf-door-name {
-    padding-top: 36px;
+    padding-bottom: 54px;
   }
   .lf .lf-door-name .lf-wordmark,
   .lf .lf-door-name .lf-wordmark-type {
@@ -1239,6 +1257,16 @@
   }
 }
 @media (min-width: 760px) and (max-width: 999px) {
+  .lf .lf-inside {
+    padding-inline: 32px;
+  }
+  .lf .lf-inside .lf-depts {
+    column-gap: 16px;
+  }
+  .lf .lf-inside .lf-depts a {
+    font-size: 1.0625rem;
+    font-stretch: 90%;
+  }
   /* A photo this wide would push its words off the screen, so they sit side by side here too. */
   .lf .lf-pair:not(:has(.lf-photo:empty)) {
     grid-template-columns: 1fr 1fr;
@@ -1414,6 +1442,10 @@
     padding: 0;
     background: none;
     color: #000;
+  }
+  .lf:has([data-listing="true"]) .lf-top .lf-wrap {
+    max-width: none;
+    padding-inline: 20px;
   }
   .lf:has([data-listing="true"]) .lf-mast {
     justify-content: flex-start;

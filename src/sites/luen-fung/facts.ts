@@ -18,6 +18,19 @@ export const EMAILS = [
   { label: "Accounting", address: "accounting@luenfungent.com" },
 ] as const;
 
+/** The nine words painted on the side of their truck, spelled as they are there. */
+export const PAINTED = {
+  seafood: "Seafood",
+  beef: "Beef",
+  poultry: "Poultry",
+  pork: "Pork",
+  produce: "Produce",
+  dry: "Dry food & ice cream",
+  household: "House hold",
+  personal: "Personal care",
+  nonfood: "Non-food",
+} as const;
+
 /** Their three locations. Only its name is published for the one on Saipan. */
 export const PLACES = [
   { name: "Tamuning main office", what: "General inquiries and purchases" },
