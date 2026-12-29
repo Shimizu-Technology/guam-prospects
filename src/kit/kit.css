@@ -15,7 +15,7 @@
   --k-font-display: var(--d-font-display);
   --k-notice-bg: #16181d;
   --k-notice-ink: #ffffff;
-  min-height: 100dvh;
+  min-height: var(--screen-h);
 }
 /* Doubled class: sites reset link color, and this must stay readable. */
 .kit-root .kit-skip.kit-skip {

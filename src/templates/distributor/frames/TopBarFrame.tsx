@@ -37,7 +37,7 @@ export function TopBarFrame({
   const navItems = useNavItems();
 
   return (
-    <div className="flex min-h-[100dvh] flex-col">
+    <div className="flex min-h-[var(--screen-h)] flex-col">
       <SkipLink />
 
       <ConceptRibbon businessName={site.businessName} />

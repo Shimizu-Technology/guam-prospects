@@ -581,7 +581,7 @@
   }
   /* ---------------------------------------------------------------- opening */
   .fs-opening .fs-stage {
-    height: calc(100svh - 46px - var(--hd) - 52px);
+    height: calc(var(--screen-h) - 46px - var(--hd) - 52px);
     min-height: 470px;
     max-height: 790px;
     /* Flat enough that the pan stays in the picture. */
@@ -960,7 +960,7 @@
   }
   .fs-list {
     --ring: var(--royal);
-    min-height: 70svh;
+    min-height: calc(var(--screen-h) * 0.7);
     padding-block: 34px 64px;
     background: var(--cream);
     color: var(--navy);
@@ -1649,10 +1649,10 @@
     display: none;
   }
   /* Small phones: the roast, the headline and the button still share the first screen. */
-  @media (max-width: 699px) and (max-height: 760px) {
+  :where([data-max-w~="699"][data-max-h~="760"]) & {
     .fs-opening .fs-stage {
       /* No room for the brands link as well without cutting off a chef's head. It's the next thing down. */
-      height: calc(100svh - 46px - var(--hd));
+      height: calc(var(--screen-h) - 46px - var(--hd));
       --words: 224px;
     }
     .fs-opening h1 {
@@ -1680,7 +1680,7 @@
     }
   }
   /* On the smallest phones the words sit closer, so the photo has room for both hats and the pan. */
-  @media (max-width: 379px) and (max-height: 640px) {
+  :where([data-max-w~="379"][data-max-h~="640"]) & {
     .fs-opening .fs-stage {
       --words: 178px;
     }
@@ -1898,7 +1898,7 @@
     font-size: 1.125rem;
 
     .fs-opening .fs-stage {
-      height: calc(100svh - var(--hd) - 30px - 52px);
+      height: calc(var(--screen-h) - var(--hd) - 30px - 52px);
       min-height: 540px;
       max-height: 720px;
       --a: 66deg;
@@ -2006,7 +2006,7 @@
     }
     /* Never taller than the screen has room for, so the star stays in reach. */
     .fs-tomahawk .fs-stage {
-      --tall: clamp(480px, 100svh - var(--hd) - 40px, min(55vw, 700px));
+      --tall: clamp(480px, var(--screen-h) - var(--hd) - 40px, min(55vw, 700px));
       max-width: none;
       --sx: (50cqw - 140px);
       --sy: (50cqh - 124px);
@@ -2274,7 +2274,7 @@
     }
   }
   /* On a laptop the whole form is there without scrolling, down to its button. */
-  @media (min-width: 1000px) and (max-height: 900px) {
+  :where([data-min-w~="1000"][data-max-h~="900"]) & {
     .fs-askpage {
       padding-block: 24px 48px;
     }
@@ -2291,16 +2291,16 @@
       padding-block: 22px 20px;
     }
   }
-  @media (min-width: 1000px) and (max-height: 760px) {
+  :where([data-min-w~="1000"][data-max-h~="760"]) & {
     .fs-askpage-art {
       min-height: 100px;
     }
   }
   /* A phone on its side: every picture fits the screen, so a star is never carried off the top of it. The words go beside the photo. */
-  @media (min-width: 560px) and (max-width: 999px) and (max-height: 520px) {
+  :where([data-min-w~="560"][data-max-w~="999"][data-max-h~="520"]) & {
     --hd: 56px;
     .fs-opening .fs-stage {
-      height: calc(100svh - var(--hd) - 30px);
+      height: calc(var(--screen-h) - var(--hd) - 30px);
       min-height: 230px;
       --a: 72deg;
       --cross: 50cqw;
@@ -2370,11 +2370,11 @@
       padding: 0;
     }
     .fs-show .fs-stage {
-      --tall: calc(100svh - 24px);
+      --tall: calc(var(--screen-h) - 24px);
     }
   }
   /* The phone's own photo is nearly square, so it starts past the star, with both chefs in it. */
-  @media (min-width: 560px) and (max-width: 699px) and (max-height: 520px) {
+  :where([data-min-w~="560"][data-max-w~="699"][data-max-h~="520"]) & {
     .fs-opening .fs-photo {
       width: 54cqw;
       object-position: 50% 12%;
@@ -2384,7 +2384,7 @@
     }
   }
   /* The narrowest phones on their side: the headline stops short of the star. */
-  @media (min-width: 560px) and (max-width: 619px) and (max-height: 520px) {
+  :where([data-min-w~="560"][data-max-w~="619"][data-max-h~="520"]) & {
     .fs-opening h1 {
       font-size: 1.625rem;
     }

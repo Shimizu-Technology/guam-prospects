@@ -10,11 +10,9 @@ const waiting = new Set<() => void>();
 function settle(found: Promise<Finder>): Promise<void> {
   return found
     .then(async (loaded) => {
-      // Building its lists takes a moment. In steps, so a tap or a letter never waits behind all of it.
-      for (const step of [loaded.prepare, () => loaded.search("udon")]) {
-        await new Promise((next) => setTimeout(next));
-        step();
-      }
+      await loaded.prepareAhead();
+      await new Promise((next) => setTimeout(next));
+      loaded.search("udon");
       finder = loaded;
     })
     .catch(() => {

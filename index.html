@@ -6,6 +6,33 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
+    <script id="screen-height">
+      // Mobile browser bars resize even svh and height media queries. Take one
+      // snapshot before paint, and keep it until rotation changes the width.
+      (() => {
+        const root = document.documentElement;
+        const touch = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches;
+        let width;
+        function measure() {
+          if (touch && width === innerWidth) return;
+          width = innerWidth;
+          const height = innerHeight;
+          root.style.setProperty("--screen-h", height + "px");
+
+          // Space-separated matches for :where([data-max-h~="740"]) etc.
+          const { dataset } = root;
+          dataset.maxH = [380, 460, 479, 480, 499, 500, 520, 599, 600, 620, 640, 670, 688, 700, 740, 743, 759, 760, 779, 785, 830, 880, 900].filter(n => height <= n).join(" ");
+          dataset.minH = [500, 501, 600, 700, 741, 760].filter(n => height >= n).join(" ");
+          dataset.maxW = [359, 374, 379, 430, 599, 619, 699, 759, 899, 999, 1100, 1239].filter(n => width <= n).join(" ");
+          dataset.minW = [375, 560, 600, 640, 700, 768, 900, 1000, 1101, 1240].filter(n => width >= n).join(" ");
+          dataset.shape = width > height ? "landscape" : "portrait";
+          root.toggleAttribute("data-wide-screen", width >= height);
+          root.toggleAttribute("data-short-screen", matchMedia("(max-height: 31em)").matches);
+        }
+        measure();
+        addEventListener("resize", measure);
+      })();
+    </script>
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f172a" />

@@ -79,7 +79,7 @@
 }
 /* A short page in a tall window: the footer's color runs on to the bottom. */
 [data-site="spe"].kit-root {
-  min-height: 100svh;
+  min-height: var(--screen-h);
   background: var(--ink);
 
   & > .kit-main {
@@ -401,16 +401,16 @@ html:has([data-site="spe"]) {
 /* --u is one drawing unit: 390 of them across a phone, 1280 across a desktop. */
 .spe-scene {
   /* The drawing gives way to the shelf, so its last line is on a phone's first screen. */
-  --u: min(100vw / 390, 1.5px, max(0.68px, (100svh - 484px) / 428));
+  --u: min(100vw / 390, 1.5px, max(0.68px, (var(--screen-h) - 484px) / 428));
   --spare: max(0px, 100vw - 390 * var(--u));
   --sky-h: calc(226 * var(--u));
   background: linear-gradient(var(--sky) var(--sky-h), var(--sea) var(--sky-h));
 }
 /* On a short phone the drawing is small from the start, so the plane, the ship and the shelf are all in view and a tap moves nothing. */
-@media (max-width: 899px) and (max-height: 743px) {
+:where([data-max-w~="899"][data-max-h~="743"]) {
   .spe-scene {
     --rest: 426px;
-    --u: min(100vw / 390, 0.68px, max(0.42px, (100svh - var(--rest)) / 428));
+    --u: min(100vw / 390, 0.68px, max(0.42px, (var(--screen-h) - var(--rest)) / 428));
   }
 }
 .spe-view {
@@ -712,7 +712,7 @@ html:has([data-site="spe"]) {
 .spe-pick li button[aria-pressed="true"] {
   background: var(--sign);
 }
-@media (max-width: 899px) and (max-height: 743px) {
+:where([data-max-w~="899"][data-max-h~="743"]) {
   .spe-pick li button svg {
     width: 60px;
   }
@@ -832,9 +832,9 @@ html:has([data-site="spe"]) {
 }
 
 /* A phone held sideways: the drawing on the left, and everything to read and tap beside it. */
-@media (max-width: 899px) and (max-height: 480px) and (orientation: landscape) {
+:where([data-max-w~="899"][data-max-h~="480"][data-shape="landscape"]) {
   .spe-scene {
-    --u: min(50vw / 390, (100svh - 85px) / 428);
+    --u: min(50vw / 390, (var(--screen-h) - 85px) / 428);
     --spare: calc(50vw - 390 * var(--u));
     display: grid;
     grid-template: auto 1fr / 50% 50%;
@@ -866,7 +866,7 @@ html:has([data-site="spe"]) {
   .spe-scene {
     /* Stops growing where the page column does, so the words keep clear of the plane. */
     /* The whole opening, shelf included, is on the screen, so a pick never moves the page. */
-    --u: max(0.7px, min(100vw / 1280, (100svh - 264px) / 558, (100svh - 410px) / 424, 1.12px));
+    --u: max(0.7px, min(100vw / 1280, (var(--screen-h) - 264px) / 558, (var(--screen-h) - 410px) / 424, 1.12px));
     --sky-h: calc(296 * var(--u));
     position: relative;
   }
@@ -1054,9 +1054,9 @@ html:has([data-site="spe"]) {
   }
 }
 /* A wide phone held sideways: small enough that a pick and its button are on the screen. */
-@media (min-width: 900px) and (max-height: 520px) {
+:where([data-min-w~="900"][data-max-h~="520"]) {
   .spe-scene {
-    --u: max(0.45px, min(100vw / 1280, (100svh - 206px) / 424));
+    --u: max(0.45px, min(100vw / 1280, (var(--screen-h) - 206px) / 424));
   }
   .spe-say,
   :lang(ja) .spe-say {
@@ -1808,7 +1808,7 @@ html:has([data-site="spe"]) {
 }
 /* Only if the search is slow to arrive. Most people never see it. */
 .spe-waiting {
-  min-height: 60vh;
+  min-height: calc(var(--screen-h) * 0.6);
   padding: 24px var(--pad) 72px;
   animation: spe-wait 0.01s 0.4s backwards;
 }

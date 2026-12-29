@@ -38,7 +38,7 @@ export function DockHomePage() {
     <div>
       {first ? <HomeSection id={first} /> : null}
       {/* Holds the space below the first screen until the rest renders, so nothing visible shifts. */}
-      {showRest ? rest.map((id) => <HomeSection key={id} id={id} />) : <div aria-hidden="true" className="min-h-[100svh]" />}
+      {showRest ? rest.map((id) => <HomeSection key={id} id={id} />) : <div aria-hidden="true" className="min-h-[var(--screen-h)]" />}
     </div>
   );
 }
@@ -89,7 +89,7 @@ function RouteWhenNear({ config }: { config: NonNullable<DistributorSiteConfig["
 
   // The text is in the page from the start for screen readers; only the map and its motion wait.
   const hold = (
-    <section ref={holdRef} aria-labelledby="route-hold-heading" className="min-h-[100svh] bg-brand-deep">
+    <section ref={holdRef} aria-labelledby="route-hold-heading" className="min-h-[var(--screen-h)] bg-brand-deep">
       <div className="sr-only">
         <h2 id="route-hold-heading">{config.heading}</h2>
         <p>{config.lede}</p>

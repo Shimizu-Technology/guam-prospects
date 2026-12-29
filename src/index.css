@@ -28,6 +28,7 @@
 }
 
 :root {
+  --screen-h: 100svh;
   --d-paper: #f5f3ef;
   --d-paper-2: #ebe7e0;
   --d-ice: #fbfbfc;
@@ -83,8 +84,22 @@
 
   body {
     margin: 0;
-    min-height: 100dvh;
+    min-height: var(--screen-h);
     overflow-x: clip;
+  }
+
+  /* scrollHeight is never smaller than the visible viewport. On short
+     phone pages reserve up to two toolbar rows below the content, capped
+     at a 2:1 portrait display. Keep this out of the flex layouts so neither
+     the footer nor centered text moves. Longer pages already cover it. */
+  @media (pointer: coarse) {
+    html[data-shape="portrait"] {
+      min-height: min(200vw, var(--screen-h) + 96px);
+    }
+  }
+
+  body:has(.preview-missing) {
+    background-color: #f6f8fb;
   }
 
   /* Prevent iOS Safari zoom on focus without disabling pinch zoom */
@@ -722,7 +737,7 @@ html:has([data-structure="search-dock"]) {
  * dock, and the counter's own controls stop above the dock, so nothing on it sits behind the dock.
  */
 .counter-hero {
-  min-height: max(36rem, calc(100svh - 7.25rem));
+  min-height: max(36rem, calc(var(--screen-h) - 7.25rem));
   padding-top: 9rem;
   padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
 }
@@ -734,7 +749,7 @@ html:has([data-structure="search-dock"]) {
 
 @media (min-width: 1024px) {
   .counter-hero {
-    min-height: max(34rem, calc(100svh - 6.75rem));
+    min-height: max(34rem, calc(var(--screen-h) - 6.75rem));
     padding-top: 4rem;
     padding-bottom: 6.5rem;
   }

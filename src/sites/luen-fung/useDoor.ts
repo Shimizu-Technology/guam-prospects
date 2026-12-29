@@ -1,3 +1,4 @@
+import { screenHeight } from "../../screenHeight";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
@@ -162,7 +163,7 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
   ): { door: DoorParts; tidy: () => void } {
     const { top, height, now, then } = at;
     const rail = high(el.bar);
-    el.stage.style.cssText = `height:${window.innerHeight}px;overflow:clip`;
+    el.stage.style.cssText = `height:${screenHeight()}px;overflow:clip`;
     window.scrollTo({ top: 0, behavior: "instant" });
     const slide: KeyframeAnimationOptions = at.steps
       ? { duration: time, easing: "linear", fill: "both" }
@@ -183,7 +184,7 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
       el.below.dataset.moving = "";
       el.below.style.top = `${top + height + rail + high(el.bumper)}px`;
     }
-    const drop = at.drop ?? Math.max(80, window.innerHeight - (top - Math.max(now, then)) - height - rail);
+    const drop = at.drop ?? Math.max(80, screenHeight() - (top - Math.max(now, then)) - height - rail);
     return {
       door: {
         sign: el.sign,
@@ -239,7 +240,7 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
     }
 
     const ends = up ? top + rail - to : seenAt.cargo;
-    const starts = turned && Math.abs(seenAt.cargo - ends) < window.innerHeight ? seenAt.cargo : ends;
+    const starts = turned && Math.abs(seenAt.cargo - ends) < screenHeight() ? seenAt.cargo : ends;
     // Opening from further down, the page comes down only as fast as the door goes up, so the rail never drops.
     const steps = up && then < now && start < 1 ? course(up, start).map((p) => Math.min(1, Math.max(0, (p - start) / (1 - start)))) : undefined;
     const { door, tidy } = hold(
@@ -273,7 +274,7 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
     was.current = open;
     leftAt.set(last, run.current ? run.current.to : scrolled.current);
     // Typing with a phone keyboard up: bring the results just past the name, to the top of what's left of the screen.
-    const small = matchMedia("(pointer: coarse)").matches || window.innerHeight < 620;
+    const small = matchMedia("(pointer: coarse)").matches || screenHeight() < 620;
     swing(open, (top, from) =>
       cameBack ? (leftAt.get(key) ?? 0) : !open ? 0 : home && small ? top + 6 : Math.min(from, top)
     );
