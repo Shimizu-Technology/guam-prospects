@@ -7,11 +7,11 @@ import paint from "./paint.json";
 
 type PaintKey = keyof typeof paint;
 
-function Paint({ name, width, height, className = "", }: { name: PaintKey; width: number; height: number; className?: string }) {
+function Paint({ name, width, height }: { name: PaintKey; width: number; height: number }) {
   const id = `pdc-wear-${name}`;
   const marks = paint[name].map((mark, i) => ({ ...mark, ...wear(`${name}${i}`, mark.quad, mark.long) }));
   return (
-    <svg className={`paint ${className}`} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+    <svg className="paint" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
       <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
         <rect width={width} height={height} fill="#fff" />
         {marks.map((mark) => (
@@ -37,7 +37,6 @@ export function Scene({
   focus,
   phoneFocus = focus,
   marks,
-  phoneMarks,
   alt,
   sizes,
   priority,
@@ -53,7 +52,6 @@ export function Scene({
   focus: [x: number, y: number];
   phoneFocus?: [x: number, y: number];
   marks?: PaintKey;
-  phoneMarks?: PaintKey;
   alt: string;
   sizes?: string;
   priority?: boolean;
@@ -75,8 +73,7 @@ export function Scene({
     <div className={`scene ${className}`} data-pale={(pale && !!getPrivateImage(SLUG, image)) || undefined} style={vars}>
       <div className="scene-in">
         <SitePhoto slug={SLUG} name={image} alt={alt} sizes={sizes} priority={priority} className="scene-img" fallback={drawn} />
-        {marks && <Paint name={marks} width={width} height={height} className={phoneMarks ? "wide-only" : ""} />}
-        {phoneMarks && <Paint name={phoneMarks} width={width} height={height} className="phone-only" />}
+        {marks && <Paint name={marks} width={width} height={height} />}
       </div>
       {children}
     </div>
