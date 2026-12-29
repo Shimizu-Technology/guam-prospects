@@ -118,6 +118,8 @@ export function Cutaway() {
   const held = useRef(false);
   /** A tap on a moving ship only stops it. */
   const caught = useRef(false);
+  /** Where a finger stopped it part way through a trip. Until it's moved from there, it still has to find its own rest. */
+  const adrift = useRef<number | null>(null);
   const drag = useRef<{ x: number; from: number; moved: boolean; last: number; at: number; speed: number } | null>(null);
 
   /** Where the ship is on the screen, half way through a trip or not. */
@@ -180,6 +182,7 @@ export function Cutaway() {
     const at = Math.round(where());
     const { parts } = trip.current;
     trip.current = null;
+    adrift.current = at;
     put(at);
     parts.forEach((part) => part.cancel());
     steer(at);
@@ -359,14 +362,19 @@ export function Cutaway() {
     if (mine || now !== here.hold) look(now, null);
   }
 
-  /** At rest. If a finger left a name cut, which the marks don't allow where the browser knows them, it drifts to the nearest that doesn't. */
+  /**
+   * At rest. On a touch screen the browser has brought it to one of the marks. With a mouse or trackpad, or where a finger
+   * stopped a trip, an edge of the screen may be cutting a name, and then it drifts to the nearest place where none is.
+   */
   settle.current = () => {
     const [el, c] = [view.current, chart.current];
     if (!el || !c || trip.current || held.current || drag.current?.moved) return;
     moving.current = false;
     const at = el.scrollLeft;
     if (aimed.current !== null && Math.abs(aimed.current - at) > 2) aimed.current = null;
-    if (aimed.current === null && at > 0 && cuts(c, at, 0.5)) {
+    const guided = getComputedStyle(el).scrollSnapType !== "none" && (adrift.current === null || Math.abs(adrift.current - at) > 1);
+    adrift.current = null;
+    if (aimed.current === null && !guided && at > 0 && cuts(c, at, 0.5)) {
       const to = near(c, at);
       glide(to, { seconds: 0.7 });
       return report(to);
@@ -474,6 +482,8 @@ export function Cutaway() {
     e.currentTarget.scrollLeft = d.from - (e.clientX - d.x);
   }
   function onUp(e: PointerEvent<HTMLDivElement>) {
+    // The tap that stopped the ship has its click by now.
+    if (caught.current) window.setTimeout(() => (caught.current = false), 400);
     const d = drag.current;
     const c = chart.current;
     if (!d || !c) return;
@@ -579,7 +589,7 @@ export function Cutaway() {
           ref={view}
           className="qd-view"
           onScroll={onScroll}
-          onWheel={() => trip.current && take()}
+          onWheel={(e) => trip.current && Math.abs(e.deltaX) > Math.abs(e.deltaY) && take()}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
