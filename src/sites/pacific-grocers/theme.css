@@ -378,11 +378,30 @@
     border-radius: 3px;
     background: #fff;
     color: var(--blue);
-    font: 800 clamp(0.625rem, calc(1.2 * var(--cm)), 1.0625rem) / 1.08 var(--d-font-sans);
+    font: 800 clamp(0.5625rem, min(1.2 * var(--cm), (var(--h) - var(--lid)) * var(--cm) / 3.5), 1.0625rem) / 1.08 var(--d-font-sans);
     text-align: center;
     text-wrap: balance;
     overflow: hidden;
     animation: pg-stand-in 1ms 300ms both;
+    /* The one on top covers this much of it. */
+    .pg-pack + .pg-pack > & {
+      padding-top: calc(var(--lid) * var(--cm));
+    }
+  }
+  @media (max-width: 699px) {
+    & .pg-brand .pg-mark[data-type="true"] {
+      font-size: 10vw;
+    }
+  }
+  /* The second half of a double press on Ask must not choose an office. */
+  & .pg-where label {
+    animation: pg-not-yet 400ms;
+  }
+  @keyframes pg-not-yet {
+    from,
+    99% {
+      pointer-events: none;
+    }
   }
   /* A picture the signal dropped is asked for again. Until then the browser's broken-picture sign stays off the carton. */
   & :is(.pg-pack, .pg-mark, .pg-logo)[data-lost="true"] img {
@@ -1233,8 +1252,10 @@
   }
   & .pg-missing-tag {
     /* The lost page is a little taller than any phone, so nothing changes size when Chrome's bars hide. */
-    .pg-missing:not([data-found]) > & {
-      padding-bottom: 116px;
+    @media (max-width: 699px) {
+      .pg-missing:not([data-found]) > & {
+        padding-bottom: 116px;
+      }
     }
     padding: 20px 16px 22px;
     background: linear-gradient(#2f74dc 0 3px, var(--rail) 3px 12px, #0b3478 12px 15px, var(--blue) 15px);
