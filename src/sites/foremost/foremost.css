@@ -212,6 +212,8 @@
     .hide:not([data-view="shut"]) :is(.big-text, .big-spot) { transition: opacity 110ms ease, visibility 0s 110ms; }
     .isles-head { opacity: 0; }
     .hide[data-view="offices"] .isles-head { opacity: 1; transition: opacity 180ms 160ms ease; }
+    /* The headline waits until the ten have left its place. */
+    .hide[data-view="shut"]:has(.isles[data-moving]) .big-text { transition: opacity 180ms 190ms ease; }
     /* Its words come back once the ten have gathered under them. */
     .hide-find > span { transition: opacity 160ms ease; }
     .hide[data-view="shut"]:has(.isles[data-moving]) .hide-find > span { opacity: 0; transition: none; }
@@ -223,7 +225,7 @@
   .grown { position: absolute; left: -23%; top: 2%; width: 141%; height: 62.6%; }
   .red-spot { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--red); transform-origin: 0 0; }
   .red-spot.on-wide { display: none; }
-  .grown-text { z-index: 2; position: absolute; left: 20.6%; top: 13%; width: max-content; max-width: 88cqw; color: #fff; display: grid; justify-items: start; gap: 2.6cqw 0; }
+  .grown-text { z-index: 2; position: absolute; left: 20.6%; top: 9.8%; width: max-content; max-width: 88cqw; color: #fff; display: grid; justify-items: start; gap: 2.6cqw 0; }
   .grown-text h2 { margin-bottom: 0.08em; font-size: 13cqw; line-height: 1.02; outline: none; }
   .grown-text p { max-width: 80cqw; font-size: max(16px, 4.1cqw); line-height: 1.36; }
   .grown[data-flies] .grown-text { animation: foremost-rise 180ms 120ms var(--ease-out) backwards; }
@@ -254,9 +256,9 @@
     .hide-cow { width: 52%; }
     .big p { max-width: 74cqw; }
     /* Two numbers side by side would leave the red. */
-    .grown-text { top: 9%; gap: 3px 0; }
+    .grown-text { top: 5.5%; gap: 3px 0; }
     .grown-text h2 { margin-bottom: 0.16em; font-size: 11cqw; }
-    .grown-row { flex-wrap: wrap; max-width: 62cqw; font-size: 15px; }
+    .grown-row { flex-wrap: wrap; max-width: 62cqw; column-gap: 12px; font-size: 15px; }
     .grown-row a:has(small) { flex: 1 0 100%; }
   }
   @media (min-width: 640px) {

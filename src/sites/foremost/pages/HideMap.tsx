@@ -162,7 +162,7 @@ function useSplit() {
 export function HideMap() {
   const keep = useKeep();
   const navigate = useNavigate();
-  const { pathname, state } = useLocation();
+  const { pathname, state, key: visit } = useLocation();
   const [params] = useSearchParams();
   const { isles, control, move, stop } = useSplit();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -173,15 +173,28 @@ export function HideMap() {
   const asking = params.has("ask");
   const opened = (state as Step | null)?.opened === true;
 
-  const go = (search: string, replace: boolean) => navigate(`${pathname}${search}`, { replace, state: { opened: !replace } satisfies Step, preventScrollReset: true });
+  // One step for each tap. A second tap can land before the page has caught up with the first.
+  const since = useRef(0);
+  const closing = useRef(false);
+  useEffect(() => {
+    closing.current = false;
+  }, [visit]);
+  function go(search: string, replace: boolean) {
+    if (window.location.search === search) return;
+    void navigate(`${pathname}${search}`, { replace, state: { opened: !replace } satisfies Step, preventScrollReset: true });
+  }
   function show(island: Island, button: HTMLButtonElement) {
+    // The spots leave from under the finger, so a double tap on the first one would pick a place by accident.
+    if (performance.now() - since.current < 280) return;
     // The spot they touch now is their place, whatever an earlier inquiry said.
     pickPlace(null);
     from.current = button.getBoundingClientRect();
     go(`?place=${island.id}`, false);
   }
   function close() {
-    if (opened) navigate(-1);
+    if (closing.current) return;
+    closing.current = true;
+    if (opened) void navigate(-1);
     // Straight from a link: there's no step before it to go back to.
     else go(view === "place" ? "?offices=1" : "", true);
   }
@@ -204,7 +217,10 @@ export function HideMap() {
     const before = last.current;
     last.current = { view, place: open?.id };
     if (before.view === view) return;
-    if (view === "offices" && before.view === "shut") move(true);
+    if (view === "offices" && before.view === "shut") {
+      since.current = performance.now();
+      move(true);
+    }
     else if (view === "shut" && before.view === "offices") move(false);
     else stop();
     // The focus goes to what opened, and back to what was touched.
