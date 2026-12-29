@@ -393,16 +393,6 @@
       font-size: 10vw;
     }
   }
-  /* The second half of a double press on Ask must not choose an office. */
-  & .pg-where label {
-    animation: pg-not-yet 400ms;
-  }
-  @keyframes pg-not-yet {
-    from,
-    99% {
-      pointer-events: none;
-    }
-  }
   /* A picture the signal dropped is asked for again. Until then the browser's broken-picture sign stays off the carton. */
   & :is(.pg-pack, .pg-mark, .pg-logo)[data-lost="true"] img {
     opacity: 0;

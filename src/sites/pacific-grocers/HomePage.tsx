@@ -8,6 +8,7 @@ import { askFor, askForAnother, type AskDraft } from "./ask";
 import { BRANCHES, BRAND_GROUPS, CONTACT, EXPORT_ISLANDS, formatList, SHOW_GUESS, telHref, type PublishedItem } from "./data";
 import { useWarehouseStatus } from "./hours";
 import { callsSaipan } from "./places";
+import { photoFits } from "./photo";
 import { loadReading, reading, UNREAD, useReading } from "./reading";
 import { BrandMark, Stack } from "./Pack";
 import { useHeard, useSettled } from "./useSettled";
@@ -70,7 +71,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const [picked, setPicked] = useState({ words: "", wants: false });
   const wants = picked.words !== "" && picked.words === heard ? picked.wants : undefined;
   const settled = useMemo(() => opened(answerTo(heard, rested && heard === wanted, wants), openFor === heard), [answerTo, opened, heard, wanted, rested, openFor, wants]);
-  const next = "items" in settled ? pictureFor(settled.items) : null;
+  const next = "items" in settled && photoFits(settled, heard) ? pictureFor(settled.items) : null;
   const likely = useMemo(() => {
     if (next || wanted.length < 3) return next;
     const now = answerTo(wanted);
@@ -88,10 +89,10 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   } else if (ready && (held?.text !== heard || !sameAnswer(held.answer, settled))) setHeld({ text: heard, answer: settled });
   const stands = useMemo(() => held && (held.text === wanted ? held.answer : stillTrue(held.answer, wanted)), [stillTrue, held, wanted]);
   const answer: Answer = stands ?? (heard === wanted ? settled : { kind: "writing", likely: [] });
-  const picture = "items" in answer ? pictureFor(answer.items) : null;
-  const state: TagState = wanted ? stateFor(answer, picture !== null && arrived.includes(picture)) : "empty";
+  const picture = "items" in answer && photoFits(answer, wanted) ? pictureFor(answer.items) : null;
+  const state: TagState = wanted ? stateFor(answer, picture === null || arrived.includes(picture)) : "empty";
   const spoken = useSettled(state === "found" || state === "many" || state === "closest" || state === "asking" ? spokenFor(answer, heard) : "", 150);
-  const heading = headingFor(state, answer, wanted);
+  const heading = state === "closest" && picture === null ? "You asked" : headingFor(state, answer, wanted);
   const words = wordsFor(answer);
   const said = heading === FEATURED ? { ...words, before: "", lead: words.lead.replace(/^all/, "All"), more: words.more.replace(/^\. /, "") } : words;
   const picking = state === "many" && answer.kind === "many" && answer.asks === 1;
@@ -213,7 +214,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         </h2>
         <div className="pg-brand-row">
           {BRAND_GROUPS.map((group) => (
-            <Link key={group.brand} to={`${BASE}/lines?brand=${group.brand}`} className="pg-brand" data-brand={group.brand} onClick={(e) => e.detail > 1 && e.preventDefault() /* a double press goes there once */}>
+            <Link key={group.brand} to={`${BASE}/lines?brand=${group.brand}`} className="pg-brand" data-brand={group.brand}>
               <BrandMark brand={group.brand} />
               <span className="pg-brand-goods" aria-hidden="true">
                 {STACKS[group.brand].map((stack, i) => {
