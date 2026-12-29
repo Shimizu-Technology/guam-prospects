@@ -104,10 +104,10 @@ export const LAYERS: Layer[] = [
     line: "Iced tea in sizes up to 3 gallons, and boxes of tea bags.",
     brief: "Iced tea in sizes up to 3 gallons, and boxes of tea bags.",
     first: [
-      "shangri-la-tropical-passion-iced-tea-3-gallon-box-of-20",
-      "tropical-green-iced-tea-1-gallon-box-of-50",
       "japanese-sencha-tea-box-of-50",
-      "organic-earl-grey",
+      "english-breakfast",
+      "wild-berry-hibiscus",
+      "shangri-la-tropical-passion-iced-tea-3-gallon-box-of-20",
     ],
   },
   {
@@ -124,8 +124,8 @@ export const LAYERS: Layer[] = [
       "100-crushed-mango",
       "100-crushed-strawberry",
       "100-crushed-strawberry-banana",
-      "mango-passion-lotus-fruit-fusion-concentrate",
       "strawberry-lotus-fruit-fusion-concentrate",
+      "mango-passion-lotus-fruit-fusion-concentrate",
     ],
   },
   {

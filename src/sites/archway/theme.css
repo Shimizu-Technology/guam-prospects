@@ -1211,7 +1211,7 @@ html:has([data-site="archway"] .tbs-drink) {
         align-items: flex-start;
         justify-content: center;
         min-height: 84px;
-        padding: 14px 128px 18px 20px;
+        padding: 14px 20px 18px;
         border-radius: 10px 10px 46% 46% / 10px 10px 16px 16px;
         h2 {
           font-size: 1.5rem;
@@ -1219,10 +1219,6 @@ html:has([data-site="archway"] .tbs-drink) {
         p {
           display: none;
         }
-      }
-      .tbs-list-pack {
-        height: 92px;
-        bottom: 12px;
       }
       .tbs-group {
         margin-top: 20px;

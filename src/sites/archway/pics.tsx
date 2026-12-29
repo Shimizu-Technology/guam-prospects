@@ -7,13 +7,8 @@ import type { LayerId, Product } from "./data";
 /* eslint-disable react-refresh/only-export-components */
 const SLUG = "archway";
 
-/** One box, listed in more than one size. */
-const SAME: Record<string, string> = {
-  "shangri-la-tropical-passion-iced-tea-1-gallon-box-of-20": "shangri-la-tropical-passion-iced-tea-3-gallon-box-of-20",
-  "shangri-la-natural-black-iced-tea-1-5-gallon-box-of-20": "shangri-la-natural-black-iced-tea-3-gallon-box-of-20",
-  "plain-black-pekoe-tea-1-gallon": "tropical-green-iced-tea-1-gallon-box-of-50",
-};
-const packOf = (id: string) => `pack-${SAME[id] ?? id}`;
+/** Always the item's own photo. pictures.test.mjs holds what each pack says against its listing. */
+const packOf = (id: string) => `pack-${id}`;
 const TILE = "60px";
 
 /** The real pack, small, beside its name. An item with no true photo is its name alone. */

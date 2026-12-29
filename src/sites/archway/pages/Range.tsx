@@ -107,7 +107,8 @@ function LayerList({ layer, items, q, top, close, small, onAll }: { layer: Layer
       <header>
         <h2 id={`list-${layer.id}`}>{layer.name}</h2>
         <p>{small ? layer.brief : layer.line}</p>
-        <StandPhoto layer={layer.id} />
+        {/* A search can be for one flavor, and this would be another. */}
+        {q === "" && <StandPhoto layer={layer.id} />}
       </header>
       {onAll && (
         <div className="tbs-group" data-few="">

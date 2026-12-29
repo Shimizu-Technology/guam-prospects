@@ -17,6 +17,7 @@ import { MissingPage } from "./pages/Missing";
 import { PrintingPage } from "./pages/Printing";
 import { RangePage } from "./pages/Range";
 import site from "./site.json";
+import { useSteadyTaps } from "./taps";
 import "./theme.css";
 
 const NAV: { to: string; label: string; color: string; on: string }[] = [
@@ -171,6 +172,7 @@ function Page({ title, children }: { title?: string; children: ReactNode }) {
 
 export default function ArchwaySite() {
   useSiteIcon(ICON);
+  useSteadyTaps();
   const [ask, setAsk] = useState<Ask | null>(null);
   const open = useCallback((next: Ask) => setAsk(next), []);
 

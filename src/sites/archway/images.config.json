@@ -14,15 +14,6 @@
       "height": 1974
     }
   },
-  "pack-mango-passion-lotus-fruit-fusion-concentrate": {
-    "file": "pack-mango-passion-lotus-fruit-fusion-concentrate.png",
-    "kind": "photo",
-    "widths": [
-      64,
-      128,
-      192
-    ]
-  },
   "pack-strawberry-lotus-fruit-fusion-concentrate": {
     "file": "pack-strawberry-lotus-fruit-fusion-concentrate.png",
     "kind": "photo",
@@ -52,33 +43,6 @@
   },
   "pack-100-crushed-mango": {
     "file": "pack-100-crushed-mango.png",
-    "kind": "photo",
-    "widths": [
-      64,
-      128,
-      192
-    ]
-  },
-  "pack-shangri-la-tropical-passion-iced-tea-3-gallon-box-of-20": {
-    "file": "pack-shangri-la-tropical-passion-iced-tea-3-gallon-box-of-20.png",
-    "kind": "photo",
-    "widths": [
-      64,
-      128,
-      192
-    ]
-  },
-  "pack-shangri-la-natural-black-iced-tea-3-gallon-box-of-20": {
-    "file": "pack-shangri-la-natural-black-iced-tea-3-gallon-box-of-20.png",
-    "kind": "photo",
-    "widths": [
-      64,
-      128,
-      192
-    ]
-  },
-  "pack-tropical-green-iced-tea-1-gallon-box-of-50": {
-    "file": "pack-tropical-green-iced-tea-1-gallon-box-of-50.png",
     "kind": "photo",
     "widths": [
       64,
@@ -151,15 +115,6 @@
   },
   "pack-cotton-candy": {
     "file": "pack-cotton-candy.png",
-    "kind": "photo",
-    "widths": [
-      64,
-      128,
-      192
-    ]
-  },
-  "pack-belgian-hot-chocolate": {
-    "file": "pack-belgian-hot-chocolate.png",
     "kind": "photo",
     "widths": [
       64,
@@ -837,26 +792,8 @@
       192
     ]
   },
-  "pack-toasted-pistachio": {
-    "file": "pack-toasted-pistachio.png",
-    "kind": "photo",
-    "widths": [
-      64,
-      128,
-      192
-    ]
-  },
   "pack-hot-cocoa": {
     "file": "pack-hot-cocoa.png",
-    "kind": "photo",
-    "widths": [
-      64,
-      128,
-      192
-    ]
-  },
-  "pack-white-chocolate-latte": {
-    "file": "pack-white-chocolate-latte.png",
     "kind": "photo",
     "widths": [
       64,
@@ -918,26 +855,8 @@
       192
     ]
   },
-  "pack-organic-spring-jasmine": {
-    "file": "pack-organic-spring-jasmine.png",
-    "kind": "photo",
-    "widths": [
-      64,
-      128,
-      192
-    ]
-  },
   "pack-chamomile-citrus": {
     "file": "pack-chamomile-citrus.png",
-    "kind": "photo",
-    "widths": [
-      64,
-      128,
-      192
-    ]
-  },
-  "pack-organic-earl-grey": {
-    "file": "pack-organic-earl-grey.png",
     "kind": "photo",
     "widths": [
       64,
