@@ -713,6 +713,13 @@
     letter-spacing: 0;
   }
 
+  .aside {
+    display: grid;
+    gap: 4px;
+    justify-items: start;
+    max-width: 38em;
+  }
+
   /* Meat plant */
   .meat {
     background: #dce3e6;

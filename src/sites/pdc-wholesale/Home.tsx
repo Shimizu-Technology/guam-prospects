@@ -115,6 +115,23 @@ export function HomePage() {
           <Link className="text-link all-link" data-solo="" to={`${BASE}/items?room=dry`}>
             See all {countRoom(room("dry"))} dry goods, snacks and drinks
           </Link>
+          <div className="aside">
+            <p>We also list Milk-Bone, Meow Mix and Suntory BOSS Coffee among our key brands.</p>
+            <button
+              type="button"
+              className="text-link"
+              data-solo=""
+              onClick={() =>
+                ask({
+                  title: "Ask about a brand",
+                  about: [["Brands", "Milk-Bone, Meow Mix, Suntory BOSS Coffee"]],
+                  ...asking("", "Which of their items can I get, and in what case sizes?"),
+                })
+              }
+            >
+              Ask what’s available
+            </button>
+          </div>
         </div>
       </section>
 
