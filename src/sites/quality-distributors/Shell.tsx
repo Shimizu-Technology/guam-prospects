@@ -3,6 +3,7 @@ import { createPortal, flushSync } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { useOneTap } from "../../kit/oneTap";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { Hatches } from "./art/Marks";
 import { AskContext, BoxContext, askAnything, askWords, useAsk, type Ask, type Box } from "./ask";
@@ -139,6 +140,7 @@ function Sure({ ask, children }: { ask: Ask; children: ReactNode }) {
 export function Shell({ children }: { children: ReactNode }) {
   const page = useLocation().pathname.replace(/\/$/, "").slice(BASE.length + 1);
   useSiteIcon(ICON);
+  useOneTap();
   const [ask, setAsk] = useState<Ask | null>(null);
   const close = useCallback(() => setAsk(null), []);
   const box = useRef<Box | null>(null);

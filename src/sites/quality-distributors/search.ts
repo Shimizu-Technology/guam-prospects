@@ -4,7 +4,7 @@ import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold } from "../../kit/search";
 import { EVERYDAY } from "./everyday";
-import { FOODS, HOLDS, PAPER_LINE, holdOf, inHold, many, said, type Food, type Hold, type HoldId } from "./data";
+import { FOODS, HOLDS, MARKED_PC, PAPER_LINE, holdOf, inHold, many, said, type Food, type Hold, type HoldId } from "./data";
 import {
   ABOUT_OURS, AMOUNT, ANIMALS, ANY_OF, ASIDE, ASK_INSIDE, ASKING, ASKING_IF, BEFORE_A_FOOD, BONELESS, BRANDS, BROWSING, BUSINESS, CONTEXT, CUTS, DATE, EITHER_WAY, ENDING, ENDS_ASKING, FOR_A_DIET, FROM_ANIMAL, GREETING, HINTS, HINT_BRANDS, INSIDE, KITCHEN, LEAVE_OUT, LARD, LOT_FIRST, MADE, MADE_OF_MORE, MEATS, MIGHT_HAVE_MEAT, NEVER_A_CHOICE, NEEDS, NEED_NOISE, NOISE, NOT_ALWAYS_BRANDS, NO_LOT, NOT_THE_SAME, NOT_WITHOUT, OF_ANY, ONE_NAME, OWN, PACK, PACKS_LAST, PACK_SAID, PIECES, PLAIN_BAKES, POLITE_FIRST, SAME_WORDS, SAYS_NOTHING, SHAPES, SIZES,
   STARTS_LIKE_ONE, STOCK, THANKS, TOO_PLAIN, UNWANTED, VAGUE, VARIETIES, WONT_EAT, type Hint,
@@ -2523,11 +2523,29 @@ const NO_BRANDS = "Our past orders don’t list brands.";
 const CLOSEST = "These come closest.";
 const CANT_TELL = "We can’t tell from here. Ask us.";
 
+/** Anything about whether a food comes cooked. */
+const HOW_COOKED = /\b(?:un|pre|par|half)?cook(?:e?d|ing)\b|\braw\b|\bready[- ]to[- ](?:eat|cook|serve|heat)\b|\bheat (?:and|&|n) (?:serve|eat)\b|\bp\/c\b/i;
+/**
+ * The foods whose orders are marked P/C, when they've asked about cooking. The orders can't answer that, so the page says
+ * what's printed and sends the question on. Wings came other ways too, so theirs only counts when nothing else fits.
+ */
+const markedPC = ({ kind, typed, foods }: Found): Food[] =>
+  HOW_COOKED.test(typed) ? foods.filter((food) => food.id in MARKED_PC && (food.id !== "chicken-wings" || kind !== "match")) : [];
 /** What the results say above the foods. It counts, and never says what we do or don't have now. */
-export function sayFound({ kind, typed, foods, whole, answer, paper, no, unlisted, others, listedAs, bothWays, closed, brands, pack, out, byName, unsure, unsaid, wanted, every, held, packs, swap }: Found): { heading: string; line?: string; also?: string } {
+export function sayFound(found: Found): { heading: string; line?: string; also?: string } {
+  const marked = markedPC(found);
+  const says = sayOf(found);
+  if (marked.length === 0) return says;
+  const names = marked.map((food) => MARKED_PC[food.id]!);
+  const one = names.length === 1 && !many(names[0]!);
+  const ask = `ask whether ${one ? "it’s" : "they’re"} cooked before you serve ${one ? "it" : "them"}.`;
+  if (found.foods.length === 1 && !found.out && marked[0]!.id !== "chicken-wings") return { heading: `Our orders list ${names[0]} as P/C.`, line: `So ${ask}` };
+  return { ...says, also: [says.also, `Our orders list ${listOf(names)} as P/C, so ${ask}`].filter(Boolean).join(" ") };
+}
+function sayOf({ kind, typed, foods, whole, answer, paper, no, unlisted, others, listedAs, bothWays, closed, brands, pack, out, byName, unsure, unsaid, wanted, every, held, packs, swap }: Found): { heading: string; line?: string; also?: string } {
   const some = foods.length > 0;
   const inHold = held?.map(({ names, holds, every }) => `${every ? "All the" : "The"} ${listOf(names)} we list ${names.length > 1 || many(names[0]!) ? "are" : "is"} in our ${listOf(holds)} hold${holds.length > 1 ? "s" : ""}.`).join(" ");
-  if (some && swap && out) return { ...sayFound({ kind, typed, sentence: false, foods, wanted, swap }), also: `Left out: ${listOf(out)}.` };
+  if (some && swap && out) return { ...sayOf({ kind, typed, sentence: false, foods, wanted, swap }), also: `Left out: ${listOf(out)}.` };
   const sizes = packs && `Ask us about ${listOf(packs)}.`;
   if (!some && sizes) return { heading: sizes };
   if (sizes && every && wanted?.length === 1 && packs[0]!.endsWith(wanted[0]!.name)) return { heading: wanted[0]!.name.charAt(0).toUpperCase() + wanted[0]!.name.slice(1), line: sizes };

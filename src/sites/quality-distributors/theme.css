@@ -306,7 +306,7 @@ html:not([data-qd]) body::after {
   }
   /* A finger's push ends at one of the marks laid along the ship, in the same movement */
   @media (pointer: coarse) {
-    .qd-view:not([data-dragging]) {
+    .qd-view:not([data-dragging], [data-free]) {
       scroll-snap-type: x mandatory;
     }
   }
@@ -923,6 +923,9 @@ html:not([data-qd]) body::after {
   .qd-foods > .qd-names:first-child {
     margin-top: 0;
   }
+  .qd-names + .qd-shelves {
+    margin-top: 26px;
+  }
   .qd-names ul {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1160,9 +1163,8 @@ html:not([data-qd]) body::after {
   .qd-lost p {
     margin-top: 16px;
   }
-  .qd-lost a {
-    display: inline-block;
-    padding-block: 10px;
+  .qd-lost p {
+    line-height: 2;
   }
 
   /* Footer */

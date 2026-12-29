@@ -93,11 +93,20 @@ function stopsOf(chart: Chart): number[] {
   return [...new Set([...stops, ...Object.values(chart.rests)])].sort((a, b) => a - b);
 }
 
+/** Between two places, the one where the edges of the screen cut the least off a name, and then off a food. */
+function least(chart: Chart, from: number, until: number): number {
+  const lost = (at: number) =>
+    chart.whole.reduce((all, [left, right]) => all + [at, at + chart.wide].reduce((sum, edge) => sum + Math.max(0, Math.min(edge - left, right - edge)), 0), 0) * 4 + sliced(chart, at);
+  let best = Math.ceil(from);
+  for (let at = best; at <= Math.min(chart.last, until); at += 1) if (lost(at) < lost(best)) best = at;
+  return best;
+}
+
 function marksOf(chart: Chart): number[] {
   const marks = [0];
   for (let at = 0; at < chart.last; ) {
-    // Nothing between one clear place and the next is worth more than 160 pixels of the ship moving by itself.
-    at = clear(chart, at + 90, at + 50, at + 160) ?? clear(chart, at + 160, at + 160, chart.last) ?? chart.last;
+    // Where names leave no clear place that near, the one that cuts the least of one will do: better that than a slow push sliding back.
+    at = at + 160 >= chart.last ? (clear(chart, at + 90, at + 50, chart.last) ?? chart.last) : (clear(chart, at + 90, at + 50, at + 160) ?? least(chart, at + 130, at + 240));
     marks.push(at);
   }
   return [...new Set([...marks, ...chart.stops])].sort((a, b) => a - b);

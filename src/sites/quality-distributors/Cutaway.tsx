@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type TouchEvent } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type TouchEvent, type WheelEvent } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { GoodArt } from "./art";
 import { SHIP, ShipDrawing } from "./art/Ship";
@@ -105,7 +105,7 @@ export function Cutaway() {
   /** Where the bar under the words goes for each of them. */
   const words = useRef<{ x: number; w: number }[]>([]);
   /** The trip a word, arrow or key sent it on. The scroll is already at its end. */
-  const trip = useRef<{ to: number; run: Course; parts: Animation[] } | null>(null);
+  const trip = useRef<{ to: number; run: Course; parts: Animation[]; bar: (left: number) => number } | null>(null);
   /** The place a word, key or link asked for, whose hold is already known. */
   const aimed = useRef<number | null>(null);
   /** The hold a word was tapped for. On a very wide screen the last few share one place, and this tells them apart. */
@@ -118,8 +118,12 @@ export function Cutaway() {
   const held = useRef(false);
   /** A tap on a moving ship only stops it. */
   const caught = useRef(false);
-  /** Where a finger stopped it part way through a trip. Until it's moved from there, it still has to find its own rest. */
-  const adrift = useRef<number | null>(null);
+  /** A hand stopped it part way through a trip. It stays wherever that hand leaves it, with no marks to pull it, until the next one. */
+  const free = useRef(false);
+  const wheeled = useRef(0);
+  /** How far the bar is from where the holds alone would put it, in words. At rest that's just enough to be under the bright word. */
+  const lean = useRef({ at: 0, by: 0 });
+  const easing = useRef(0);
   const drag = useRef<{ x: number; from: number; moved: boolean; last: number; at: number; speed: number } | null>(null);
 
   /** Where the ship is on the screen, half way through a trip or not. */
@@ -129,8 +133,16 @@ export function Cutaway() {
     return trip.current ? el.getBoundingClientRect().left - ship.getBoundingClientRect().left : el.scrollLeft;
   };
 
-  const barAt = (at: number) => {
-    const place = named.current && at === aimed.current ? HOLDS.findIndex(({ id }) => id === named.current) : chart.current ? through(chart.current, at) : 0;
+  /** The word that's bright once the ship is still here. */
+  const wordAt = (at: number): HoldId => (at === aimed.current && named.current) || (chart.current ? seenAt(chart.current, at) : "frozen");
+  /** Where the bar is among the words. It moves with the ship, and what it was leaning by at rest is gone within a third of a screen. */
+  const placeAt = (at: number) => {
+    const c = chart.current;
+    if (!c) return 0;
+    const { at: from, by } = lean.current;
+    return Math.max(0, Math.min(HOLDS.length - 1, through(c, at) + by * Math.max(0, 1 - Math.abs(at - from) / (c.wide / 3))));
+  };
+  const barOn = (place: number) => {
     const from = words.current[Math.floor(place)];
     const to = words.current[Math.ceil(place)];
     if (!from || !to) return "none";
@@ -138,16 +150,23 @@ export function Cutaway() {
     return `translateX(${from.x + (to.x - from.x) * t}px) scaleX(${(from.w + (to.w - from.w) * t) / 100})`;
   };
 
+  /** The bright word is the one the bar is under, or most of the way to. */
+  const light = (place: number) => {
+    const word = tabs.current?.children[Math.round(place)];
+    if (!word || word.hasAttribute("data-here")) return;
+    tabs.current?.querySelector("[data-here]")?.removeAttribute("data-here");
+    word.setAttribute("data-here", "");
+  };
+
   /** What goes along with the ship: the bar under the words, the bright one of them, and the arrows with somewhere to go. */
   const steer = useCallback((at: number) => {
     const el = view.current;
     const c = chart.current;
     if (!el || !c) return;
-    if (bar.current && !trip.current) bar.current.style.transform = barAt(at);
-    const word = tabs.current?.querySelector(`[data-hold="${(at === aimed.current && named.current) || seenAt(c, at)}"]`);
-    if (word && !word.hasAttribute("data-here")) {
-      tabs.current?.querySelector("[data-here]")?.removeAttribute("data-here");
-      word.setAttribute("data-here", "");
+    if (bar.current && !trip.current) {
+      const place = placeAt(at);
+      bar.current.style.transform = barOn(place);
+      light(place);
     }
     el.toggleAttribute("data-bow", at <= 2);
     const [back, on] = Array.from(arrows.current?.children ?? []) as HTMLButtonElement[];
@@ -176,17 +195,50 @@ export function Cutaway() {
     el.scrollLeft = to;
   }, []);
 
+  /** Lets go of the marks, or takes them up again just where the ship is, so it never moves for that. */
+  const loose = useCallback(
+    (on: boolean) => {
+      const el = view.current;
+      if (!el || free.current === on) return;
+      free.current = on;
+      if (!on) put(el.scrollLeft);
+      el.toggleAttribute("data-free", on);
+    },
+    [put],
+  );
+
+  /** At rest the bar is under the bright word, all of it, wherever the ship has stopped. */
+  const underWord = useCallback(
+    (at: number, now = false) => {
+      const c = chart.current;
+      if (!c) return;
+      cancelAnimationFrame(easing.current);
+      const from = placeAt(at) - through(c, at);
+      const by = HOLDS.findIndex(({ id }) => id === wordAt(at)) - through(c, at);
+      const began = performance.now();
+      const step = () => {
+        const t = now || still() ? 1 : Math.min(1, (performance.now() - began) / 200);
+        lean.current = { at, by: by + (from - by) * (1 - t) ** 3 };
+        steer(at);
+        if (t < 1) easing.current = requestAnimationFrame(step);
+      };
+      step();
+    },
+    [steer],
+  );
+
   /** Stops the ship where it is. */
   const halt = useCallback(() => {
     if (!trip.current) return;
     const at = Math.round(where());
-    const { parts } = trip.current;
+    const { parts, to, bar } = trip.current;
     trip.current = null;
-    adrift.current = at;
+    loose(true);
     put(at);
     parts.forEach((part) => part.cancel());
+    lean.current = { at, by: chart.current ? bar(to - at) - through(chart.current, at) : 0 };
     steer(at);
-  }, [put, steer]);
+  }, [loose, put, steer]);
 
   const settle = useRef(() => {});
   /** Sends the ship to a place on one curve, from wherever it is and however fast it's going. */
@@ -198,22 +250,34 @@ export function Cutaway() {
       const before = trip.current;
       const from = Math.max(to - reach, Math.min(to + reach, where()));
       const going = speed ?? (before ? before.run.speed(Number(before.parts[0]?.currentTime ?? 0) / 1000) : 0);
+      const barWas = before ? before.bar(before.to - where()) : placeAt(where());
       window.clearTimeout(calm.current);
       trip.current = null;
       put(to);
+      loose(false);
       before?.parts.forEach((part) => part.cancel());
-      steer(to);
+      underWord(to, true);
       if (still() || Math.abs(to - from) < 1) return;
+      // The bar sets off from where it is and comes in right under its word, going with the holds in between.
+      const [off, home] = [barWas - through(c, from), lean.current.by];
+      const barLeft = (left: number) => through(c, to - left) + home + (off - home) * Math.max(0, Math.min(1, left / (to - from)));
       const run = course(to - from, going, seconds ?? timeFor(to - from));
       const timing = { duration: run.seconds * 1000, easing: "linear" };
       const parts = [
         hull.current.animate(frames(run, (left) => `translate3d(${left}px, 0, 0)`), timing),
         // The water in front started further off, so it has further to come.
         water.current.animate(frames(run, (left) => `translate3d(${left * NEARER}px, 0, 0)`), timing),
-        bar.current.animate(frames(run, (left) => barAt(to - left)), timing),
+        bar.current.animate(frames(run, (left) => barOn(barLeft(left))), timing),
       ];
-      const mine = { to, run, parts };
+      const mine = { to, run, parts, bar: barLeft };
       trip.current = mine;
+      // The words light up one after another as the bar comes to them.
+      const follow = () => {
+        if (trip.current !== mine) return;
+        light(barLeft(run.left(Number(parts[2]!.currentTime ?? 0) / 1000)));
+        requestAnimationFrame(follow);
+      };
+      follow();
       parts[0]!.onfinish = () => {
         if (trip.current !== mine) return;
         trip.current = null;
@@ -221,7 +285,7 @@ export function Cutaway() {
         settle.current();
       };
     },
-    [put, steer],
+    [loose, put, underWord],
   );
 
   const goTo = useCallback(
@@ -235,14 +299,15 @@ export function Cutaway() {
       trip.current?.parts.forEach((part) => part.cancel());
       trip.current = null;
       put(to);
-      steer(to);
+      loose(false);
+      underWord(aimed.current, true);
     },
-    [glide, put, steer],
+    [glide, loose, put, underWord],
   );
   const goToHold = useCallback((id: HoldId, how?: "jump") => chart.current && goTo(chart.current.rests[id], how, id), [goTo]);
   const toFood = useCallback(
     // The first food is beside the bow, so it's seen from the very start.
-    (good: Good, how?: "jump" | "quick") => chart.current && goTo(good === GOODS[0] ? 0 : placeOf(chart.current, good), how),
+    (good: Good, how?: "jump" | "quick") => chart.current && goTo(good === GOODS[0] ? 0 : placeOf(chart.current, good), how, good.hold),
     [goTo],
   );
 
@@ -269,8 +334,8 @@ export function Cutaway() {
     water.current.style.setProperty("--run", `${-c.last * NEARER}px`);
     swell(water.current.firstElementChild as HTMLCanvasElement, c.last * (1 + NEARER) + c.wide, c.unit);
     words.current = Array.from(tabs.current?.querySelectorAll("button") ?? [], ({ offsetLeft, offsetWidth }) => ({ x: offsetLeft, w: offsetWidth }));
-    steer(trip.current?.to ?? el.scrollLeft);
-  }, [steer]);
+    underWord(trip.current?.to ?? el.scrollLeft, true);
+  }, [underWord]);
 
   useLayoutEffect(() => {
     measure();
@@ -281,10 +346,12 @@ export function Cutaway() {
       measure();
       if (aimed.current !== null && !trip.current && el.scrollLeft >= 1) {
         const c = chart.current!;
-        put(c.stops.reduce((best, one) => (Math.abs(one - el.scrollLeft) < Math.abs(best - el.scrollLeft) ? one : best)));
+        aimed.current = c.stops.reduce((best, one) => (Math.abs(one - el.scrollLeft) < Math.abs(best - el.scrollLeft) ? one : best));
+        put(aimed.current);
+        underWord(aimed.current, true);
       }
     });
-  }, [measure, put]);
+  }, [measure, put, underWord]);
 
   // Arriving, Back, Forward and links from elsewhere move the ship. Addresses we wrote ourselves don't.
   const seen = useRef("");
@@ -332,9 +399,9 @@ export function Cutaway() {
     later.current = window.setTimeout(soon, 120);
   }
 
-  function pickHold(id: HoldId) {
+  function pickHold(id: HoldId, how?: "jump") {
     setHere({ hold: id, item: null });
-    goToHold(id);
+    goToHold(id, how);
     if (id !== hold.id || mine) write(id, null, id === hold.id);
   }
 
@@ -363,8 +430,8 @@ export function Cutaway() {
   }
 
   /**
-   * At rest. On a touch screen the browser has brought it to one of the marks. With a mouse or trackpad, or where a finger
-   * stopped a trip, an edge of the screen may be cutting a name, and then it drifts to the nearest place where none is.
+   * At rest. On a touch screen the browser has brought it to one of the marks. With a mouse or trackpad an edge of the screen
+   * may be cutting a name, and then it drifts to the nearest place where none is. A ship that was caught stays put.
    */
   settle.current = () => {
     const [el, c] = [view.current, chart.current];
@@ -372,19 +439,20 @@ export function Cutaway() {
     moving.current = false;
     const at = el.scrollLeft;
     if (aimed.current !== null && Math.abs(aimed.current - at) > 2) aimed.current = null;
-    const guided = getComputedStyle(el).scrollSnapType !== "none" && (adrift.current === null || Math.abs(adrift.current - at) > 1);
-    adrift.current = null;
+    const guided = free.current || getComputedStyle(el).scrollSnapType !== "none";
     if (aimed.current === null && !guided && at > 0 && cuts(c, at, 0.5)) {
       const to = near(c, at);
       glide(to, { seconds: 0.7 });
       return report(to);
     }
     report(aimed.current ?? at);
+    underWord(aimed.current ?? at);
   };
 
   function onScroll() {
     if (trip.current) return;
     moving.current = true;
+    cancelAnimationFrame(easing.current);
     window.clearTimeout(calm.current);
     calm.current = window.setTimeout(() => settle.current(), 140);
     if (due.current) return;
@@ -424,7 +492,8 @@ export function Cutaway() {
         const to = at >= was.last - 2 ? c.last : c.stops.reduce((best, one) => (Math.abs(one - place) < Math.abs(best - place) ? one : best));
         if (aimed.current !== null) aimed.current = to;
         put(to);
-        steer(to);
+        loose(false);
+        underWord(to, true);
       }
       window.clearTimeout(timer);
       timer = window.setTimeout(draw, 250);
@@ -442,10 +511,11 @@ export function Cutaway() {
       sized.disconnect();
       ship.removeEventListener("contextrestored", lost, true);
     };
-  }, [measure, put, steer]);
+  }, [loose, measure, put, underWord]);
   useEffect(
     () => () => {
       trip.current = null;
+      cancelAnimationFrame(easing.current);
       cancelAnimationFrame(due.current);
       window.clearTimeout(later.current);
       window.clearTimeout(calm.current);
@@ -457,8 +527,18 @@ export function Cutaway() {
   function take() {
     const now = trip.current;
     caught.current = !!now && Math.abs(now.run.speed(Number(now.parts[0]?.currentTime ?? 0) / 1000)) > 150;
-    halt();
-    if (now) aimed.current = null;
+    if (now) {
+      halt();
+      aimed.current = null;
+    } else loose(false);
+    cancelAnimationFrame(easing.current);
+  }
+  /** One push of a wheel or trackpad is many events. The first of a new one lets a caught ship go. */
+  function onWheel(e: WheelEvent) {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    const fresh = e.timeStamp - wheeled.current > 250;
+    wheeled.current = e.timeStamp;
+    if (trip.current || (free.current && fresh)) take();
   }
 
   function onDown(e: PointerEvent<HTMLDivElement>) {
@@ -488,7 +568,7 @@ export function Cutaway() {
     const c = chart.current;
     if (!d || !c) return;
     const el = e.currentTarget;
-    if (d.moved) {
+    if (d.moved && !free.current) {
       // Let go on the move and it glides on. Either way it's bound for the nearest stop, and a real drag never ends where it began.
       const speed = e.timeStamp - d.at < 80 ? d.speed : 0;
       const by = el.scrollLeft - d.from;
@@ -503,6 +583,7 @@ export function Cutaway() {
       glide(at, { seconds, speed: speed * far > 0 ? Math.sign(far) * Math.min(Math.abs(speed), most) : 0 });
       report(at);
     }
+    if (d.moved && free.current) calm.current = window.setTimeout(() => settle.current(), 140);
     delete el.dataset.dragging;
     // The click that ends a drag comes right after this; let it see that it was a drag.
     window.setTimeout(() => (drag.current = null));
@@ -538,10 +619,12 @@ export function Cutaway() {
     if (!next) return;
     e.preventDefault();
     next.focus({ preventScroll: true });
-    if (inTabs) return next.click();
+    // From one end to the other there's nothing to watch go by.
+    const how = e.key === "Home" || e.key === "End" ? "jump" : undefined;
+    if (inTabs) return pickHold(next.dataset.hold as HoldId, how);
     const good = goodOf(next.dataset.id ?? null);
     if (!good) return;
-    toFood(good, "quick");
+    toFood(good, how ?? "quick");
     look(good.hold, good.id);
   }
 
@@ -589,7 +672,7 @@ export function Cutaway() {
           ref={view}
           className="qd-view"
           onScroll={onScroll}
-          onWheel={(e) => trip.current && Math.abs(e.deltaX) > Math.abs(e.deltaY) && take()}
+          onWheel={onWheel}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}

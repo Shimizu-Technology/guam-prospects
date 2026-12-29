@@ -15,17 +15,6 @@ export function HomePage() {
       </div>
       <Cutaway />
 
-      <section className="qd-isles" aria-labelledby="qd-isles">
-        <div className="qd-wrap">
-          <div>
-            <h2 id="qd-isles" className="qd-h2">
-              By 2011, one of the largest food wholesalers on Guam and Saipan
-            </h2>
-          </div>
-          <Chart />
-        </div>
-      </section>
-
       <section className="qd-listed" aria-labelledby="qd-listed">
         <div className="qd-wrap">
           <h2 id="qd-listed" className="qd-h2">
@@ -42,6 +31,17 @@ export function HomePage() {
             </div>
           </dl>
           <p>In the USDA’s meat, poultry and egg inspection directory.</p>
+        </div>
+      </section>
+
+      <section className="qd-isles" aria-labelledby="qd-isles">
+        <div className="qd-wrap">
+          <div>
+            <h2 id="qd-isles" className="qd-h2">
+              By 2011, one of the largest food wholesalers on Guam and Saipan
+            </h2>
+          </div>
+          <Chart />
         </div>
       </section>
 

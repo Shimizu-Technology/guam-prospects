@@ -56,17 +56,19 @@ export async function picture(hull: HTMLElement, stopped: () => boolean, calm: (
   // Read while the drawings are still on the page.
   const foods = Array.from(hull.querySelectorAll<HTMLElement>(".qd-food"), (food) => {
     const svg = food.querySelector("svg")!;
-    const [, , w = 1] = (svg.getAttribute("viewBox") ?? "").split(" ").map(Number);
+    const [, , w = 1, h = 1] = (svg.getAttribute("viewBox") ?? "").split(" ").map(Number);
     const art = svg.getBoundingClientRect();
-    const unit = art.width / w;
-    const [x, y] = [art.left - zero.left, art.top - zero.top];
+    // On the shortest screens a narrow food's button is wider than the food, which then stands in the middle of it.
+    const unit = Math.min(art.width / w, art.height / h);
+    const [inX, inY] = [(art.width - w * unit) / 2, (art.height - h * unit) / 2];
+    const [x, y] = [art.left - zero.left + inX, art.top - zero.top + inY];
     // Claws and crab legs hang outside their box.
     const box = svg.getBBox();
     const low = (v: number) => Math.floor(v * scale) / scale;
     const high = (v: number) => Math.ceil(v * scale) / scale;
     const [left, top] = [low(x + (box.x - 8) * unit), low(y + (box.y - 8) * unit)];
     const [right, bottom] = [high(x + (box.x + box.width + 8) * unit), high(y + (box.y + box.height + 8) * unit)];
-    return { food, svg, unit, x, y, left, top, w: right - left, h: bottom - top };
+    return { food, svg, unit, x, y, inX, inY, left, top, w: right - left, h: bottom - top };
   });
 
   const done: [Element, HTMLCanvasElement][] = [];
@@ -87,9 +89,9 @@ export async function picture(hull: HTMLElement, stopped: () => boolean, calm: (
     pen.drawImage(whole, -left * scale, 0, width * scale, height * scale);
     done.push([plates, canvas]);
   }
-  for (const { food, svg, unit, x, y, left, top, w, h } of foods) {
+  for (const { food, svg, unit, x, y, inX, inY, left, top, w, h } of foods) {
     if (await turn()) return;
-    const [canvas, pen] = sheet(left - x, top - y, w, h, scale);
+    const [canvas, pen] = sheet(left - x + inX, top - y + inY, w, h, scale);
     const image = await imageOf(svg, `${(left - x) / unit} ${(top - y) / unit} ${w / unit} ${h / unit}`, canvas.width, canvas.height);
     pen.drawImage(image, 0, 0, canvas.width, canvas.height);
     done.push([food, canvas]);

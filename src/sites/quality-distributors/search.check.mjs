@@ -15,7 +15,7 @@ const { outputFiles } = await build({
   logLevel: "error",
 });
 // The search as it is inside its net, so anything it throws stops the check instead of reading as "nothing found".
-const { goodOf, find: netted, lookFor: find, settled, isDropped: nettedDrop, turnsDown: isDropped, isRefused: nettedRefusal, refuses: isRefused, VARIETIES, said, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { goodOf, find: netted, lookFor: find, settled, isDropped: nettedDrop, turnsDown: isDropped, isRefused: nettedRefusal, refuses: isRefused, VARIETIES, said, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY, MARKED_PC } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
 const CLOSEST = "These come closest.";
 const AS_TYPED = "Your question goes as you typed it.";
@@ -30,7 +30,7 @@ const BY_NAME = /^We left out [^.]+ by name\.(?: Ask us what’s in the rest\.)?
 const fits = (text, want) => (want instanceof RegExp ? want.test(text) : text === want);
 const NOT_SURE = "We may have read that wrong, so we haven’t guessed.";
 const INGREDIENTS = "We can’t confirm ingredients or allergens here. Ask us.";
-const HEADINGS = [/^[A-Z][a-z -]+ (?:is|are) [a-z ]+\. Ask us, and say which you mean\.$/, /^Past orders include raw and breaded (?:shrimp|fish|chicken)\. Ask which is available\.$/, "Here’s our list from past orders.", /^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced|canned)\. Ask us\.$/i, /^\d+ items(?: in past orders)?$/, /^(?:(?:All the|The) [^.]+ we list (?:is|are) in our [A-Z][a-z]+(?:(?:, [A-Z][a-z]+)? and [A-Z][a-z]+)? holds?\. ?)+$/, NO_BRANDS, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", /^Ask us about \d+ lb (?:bags of )?[a-z -]+\.$/, "Here’s where we are.", "Call us for our hours.", "Call or email us.", BY_NAME, CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
+const HEADINGS = [/^Our orders list [a-z ]+ as P\/C\.$/, /^[A-Z][a-z -]+ (?:is|are) [a-z ]+\. Ask us, and say which you mean\.$/, /^Past orders include raw and breaded (?:shrimp|fish|chicken)\. Ask which is available\.$/, "Here’s our list from past orders.", /^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced|canned)\. Ask us\.$/i, /^\d+ items(?: in past orders)?$/, /^(?:(?:All the|The) [^.]+ we list (?:is|are) in our [A-Z][a-z]+(?:(?:, [A-Z][a-z]+)? and [A-Z][a-z]+)? holds?\. ?)+$/, NO_BRANDS, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", /^Ask us about \d+ lb (?:bags of )?[a-z -]+\.$/, "Here’s where we are.", "Call us for our hours.", "Call or email us.", BY_NAME, CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
 /** What the Ask sheet's preview shows, put together the way src/kit/AskSheet.tsx does it. */
 const LABEL = "Question from the website:";
 const preview = ({ about, question }) => [...about.map(([label, value]) => `${label}: ${value}`), "", LABEL, question, "", "Test Kitchen · 555-0100"].join("\n").trim();
@@ -192,7 +192,7 @@ function sayings() {
 }
 
 /** Everyday words are never corrected into a food or a page. At most they're the start of a food's own name. */
-const THE_WORD_ITSELF = new Set("leg dry corn round produce may roll cook ground whole".split(" "));
+const THE_WORD_ITSELF = new Set("leg tail dry corn round produce may roll cook ground whole".split(" "));
 function everyday() {
   for (const typed of EVERYDAY) {
     checked += 1;
@@ -723,7 +723,7 @@ fake crab, 2 cs shrimp | Shrimp, Breaded shrimp | Shrimp and breaded shrimp come
 No worries if out of stock, looking for salmon and halibut | Salmon fillets, Halibut steaks | Salmon and halibut
 need salmon and halibut, no worries if out of stock | Salmon fillets, Halibut steaks | Salmon and halibut
 Never ordered from you before — can I get chicken breasts and eggs? | Chicken breasts, Eggs, Liquid eggs | Chicken breasts and eggs
-Do you have beef ribeye and lobster tails in stock this week? | Beef ribeye, Lobster | Beef ribeye and lobster tails
+Do you have beef ribeye and lobster tails in stock this week? | Beef ribeye, Lobster tails | Beef ribeye and lobster tails
 Need chicken breast and some glorpz for Tuesday | Chicken breasts | Chicken breasts come closest.
 hineksa aga ga | Rice | Rice comes closest.
 canned pineapple and rice, no pineapple | Rice | Rice comes closest. / Left out: pineapple.
@@ -736,7 +736,7 @@ produce, no dragonfruit | nothing | We can’t tell from here. Ask us.
 shrimp no good, need cod | Cod fillets | Cod / Left out: shrimp.
 bacon, ham no good | Sliced bacon | Bacon / Left out: ham.
 fish, tuna no good | Cod fillets, Salmon fillets, Halibut steaks, Catfish fillets +4 | Fish / Left out: tuna.
-seafood, crab no good | Shrimp, Lobster, Cod fillets, Breaded shrimp +7 | Seafood / Left out: crab.
+seafood, crab no good | Shrimp, Lobster tails, Cod fillets, Breaded shrimp +7 | Seafood / Left out: crab.
 chicken, nuggets no go | Chicken, Chicken breasts, Chicken thighs, Chicken wings +3 | Chicken / Left out: nuggets.
 chicken, nuggets not good | Chicken, Chicken breasts, Chicken thighs, Chicken wings +3 | Chicken / Left out: nuggets.
 eggs y bacon y ham n | Eggs, Liquid eggs, Sliced bacon | Eggs and bacon / Left out: ham.
@@ -826,7 +826,7 @@ ribs, no bacon, shrimp and eggs | Beef rib, Beef short ribs, Pork spareribs | Ri
 ribs, no bacon, shrimp or eggs | Beef rib, Beef short ribs, Pork spareribs | Ribs / Left out: bacon, shrimp and eggs.
 ribs, no bacon, shrimp, eggs | Beef rib, Beef short ribs, Pork spareribs | Ribs / Left out: bacon.
 rice, no eggs, milk | Rice, Milk, Chocolate milk, Dry milk | Rice and milk / Left out: eggs.
-seafood not chilled | Shrimp, Lobster, Crab legs, Cod fillets +8 | Seafood
+seafood not chilled | Shrimp, Lobster tails, Crab legs, Cod fillets +8 | Seafood
 snacks no dry | nothing | All the snacks we list are in our Dry hold.
 unfrozen chicken | nothing | We may have read that wrong, so we haven’t guessed.
 vegetables no chilled | Green beans, Okra | Green beans and okra come closest.
@@ -972,7 +972,8 @@ function putPlainly() {
     const got = sayFound(found);
     miss(typed, [...rules(typed, found), found.foods.map((food) => food.name).join(", ") !== foods && `lists ${found.foods.map((food) => food.name)}`, got.heading !== heading && `headed “${got.heading}”`, got.line !== line && `says “${got.line}”`].filter(Boolean));
   }
-  for (const [how, way] of [["breaded", "unbreaded"], ["cooked", "raw"], ["raw", "cooked"]]) {
+  // The breaded wings are only marked P/C, so without the raw ones, or the cooked, there isn't one word for what's left.
+  for (const [how, way] of [["breaded", "unbreaded"], ["cooked", undefined], ["raw", undefined]]) {
     checked += 1;
     const { ways } = find(`wings, no ${how}`);
     miss(`wings, no ${how}`, ways?.["chicken-wings"] === way ? [] : [`named ${ways?.["chicken-wings"]}`]);
@@ -993,6 +994,30 @@ function askedOnce() {
   for (const typed of ["ribs, no bacon, 2 cs shrimp and eggs", "ribs, no bacon, also shrimp and eggs", "ribs, no bacon, shrimp or eggs", "beef rib, no shrimp, eggs"]) {
     checked += 1;
     miss(typed, find(typed).either ? ["asks, when it's plain"] : []);
+  }
+}
+/** Whatever they ask about cooking, a food marked P/C is never called cooked, raw or precooked. The page says what's printed, and their words go to Ask. */
+const COOKING = ["X not cooked", "cooked X", "X, no cooked X", "raw X", "is the X cooked", "X precooked", "fully cooked X", "X, nothing raw", "2 cs cooked X, 1 cs bacon", "X uncooked", "partially cooked X", "are the X already cooked?"];
+function markedPC() {
+  for (const [id, called] of Object.entries(MARKED_PC)) {
+    const food = FOODS.find((one) => one.id === id);
+    if (!food || /cooked|raw/.test(id === "chicken-wings" ? food.says.split("; ").find((line) => /^breaded/.test(line)) : (food.says ?? ""))) miss(called, ["its orders say P/C, and the list says more"]);
+    for (const say of COOKING) {
+      const typed = say.replaceAll("X", called);
+      checked += 1;
+      const found = find(typed);
+      const { heading, line = "", also = "" } = sayFound(found);
+      const all = `${heading} ${line} ${also}`;
+      miss(typed, [
+        ...rules(typed, found),
+        !found.foods.includes(food) && `lists ${found.foods.map((one) => one.name).join(", ") || "nothing"}`,
+        found.kind === "match" && "calls it a match",
+        !(/Our orders list [a-z ,]+ as P\/C/.test(all) && all.includes(called)) && `says “${all}”`,
+        !/o ask whether (?:it’s|they’re) cooked before you serve (?:it|them)\./.test(all) && `doesn't say to ask: “${all}”`,
+        /\b(?:pre|partially |fully |un)cooked|\braw\b|as cooked/i.test(all) && `claims “${all}”`,
+        askFood(food, found).question !== typed && "loses their words",
+      ].filter(Boolean));
+    }
   }
 }
 function pinned() {
@@ -1526,7 +1551,7 @@ function oddWords() {
   const order = Array.from({ length: 48 }, (_, i) => `${i + 2} cases ${["chicken", "rice", "tofu", "egg rolls", "milk", "crème brûlée"][i % 6]}`).join(", ") + ", no shrimp, gate code is by the blue door";
     const long = `${order}${" and ring twice".repeat(24)}`;
   // On lines of their own
-  for (const [typed, want, gone] of [["no shrimp\nrice\n3 cases eggs", ["Rice", "Eggs"], "Shrimp"], ["rice\nno shrimp, bacon\nor milk\nham", ["Rice", "Ham"], "Milk"], ["2 cs chicken\n1 cs ham\nno lobster", ["Chicken", "Ham"], "Lobster"], ["milk\r\nno eggs\r\ncandy", ["Milk"], "Eggs"]]) {
+  for (const [typed, want, gone] of [["no shrimp\nrice\n3 cases eggs", ["Rice", "Eggs"], "Shrimp"], ["rice\nno shrimp, bacon\nor milk\nham", ["Rice", "Ham"], "Milk"], ["2 cs chicken\n1 cs ham\nno lobster", ["Chicken", "Ham"], "Lobster tails"], ["milk\r\nno eggs\r\ncandy", ["Milk"], "Eggs"]]) {
     checked += 1;
     const names = find(typed).foods.map((food) => food.name);
     miss(typed.replace(/\s+/g, " / "), [...rules(typed, find(typed)), ...want.filter((name) => !names.includes(name)).map((name) => `${name} is missing`), ...(names.includes(gone) ? [`shows ${gone}`] : [])]);
@@ -1599,7 +1624,7 @@ do you have 6/#10 canned pineapple? | match | Canned pineapple
 80/20 ground beef | match | Ground beef
 ground beef 80/20 | match | Ground beef
 shrimp 16/20 | match | Shrimp
-lobster tails 6 oz | match | Lobster
+lobster tails 6 oz | match | Lobster tails
 10 cases of bacon | match | Sliced bacon
 2% | closest | Milk
 # Questions that aren't about finding a food go through word for word
@@ -1680,7 +1705,7 @@ shimp | match | Shrimp
 bakon | match | Sliced bacon
 cheeze | match | Cheese
 yoghurt | match | Yogurt
-lobstr | match | Lobster
+lobstr | match | Lobster tails
 sausge | match | Pork sausage
 chick | start | Chicken, !Beef chuck
 ribey | start | Beef ribeye
@@ -1699,11 +1724,16 @@ pan tosta | closest | Dinner rolls
 raw breaded chicken wings | near | Chicken wings
 raw chicken wings | match | Chicken wings
 breaded chicken wings | match | Chicken wings
-cooked chicken quarters | match | Chicken quarters
-cooked breaded shrimp | match | Breaded shrimp
-cooked chicken nuggets | match | Chicken nuggets
-cooked breaded fish portions | match | Breaded fish portions
-cooked beef pot roast | match | Beef pot roast
+cooked chicken quarters | near | Chicken quarters
+cooked breaded shrimp | near | Breaded shrimp
+cooked chicken nuggets | near | Chicken nuggets
+cooked breaded fish portions | near | Breaded fish portions
+cooked beef pot roast | near | Beef pot roast
+chicken nuggets not cooked | closest | Chicken nuggets | So ask whether they’re cooked before you serve them.
+cooked chicken wings | match | Chicken wings
+cooked breaded chicken wings | near | Chicken wings
+whole lobster | closest | Lobster tails
+lobster | match | Lobster tails
 frozen waffles | near | Waffles
 smoked turkey | near | Turkey breast
 chicken thighs bone in | near | Chicken thighs
@@ -1773,7 +1803,7 @@ soap | supplies
 espresso machine | supplies | !Coffee
 truffle oil | hold | !Salad oil | dry
 sesame oil | hold | !Salad oil | dry
-do you carry soy sauce or oyster sauce? | hold | !Shrimp, !Lobster, !Crab legs | dry
+do you carry soy sauce or oyster sauce? | hold | !Shrimp, !Lobster tails, !Crab legs | dry
 soy or fish sauce | hold | !Cod fillets | dry
 cream of shrimp | hold | !Shrimp | dry
 cream of chicken soup | hold | !Chicken | dry
@@ -1783,7 +1813,7 @@ need beef or chicken broth | hold | !Chicken, !Ground beef | dry
 turkey gravy | hold | !Whole turkey | dry
 shrimp chips | hold | !Shrimp | dry
 2 cs chicken bouillon, 1 cs eggs | closest | Eggs, !Chicken
-2 cs shrimp and oyster sauce | closest | Shrimp, !Lobster
+2 cs shrimp and oyster sauce | closest | Shrimp, !Lobster tails
 no oyster sauce, need shrimp | closest | Shrimp
 beef soup bones | closest | Beef rib
 omit bacon, need eggs and waffles | closest | Eggs, Liquid eggs, Waffles, !Sliced bacon
@@ -1797,9 +1827,9 @@ hold the cheese, need beef patties and dinner rolls | closest | Beef patties, Di
 ham and bean soup | hold | !Ham | dry
 no bacon, need egg rolls | need | !Egg rolls
 no milk, need waffles | need | !Waffles
-no shell fish, want chicken and cod | closest | Chicken, !Shrimp, !Lobster, !Crab legs
+no shell fish, want chicken and cod | closest | Chicken, !Shrimp, !Lobster tails, !Crab legs
 no shell-fish, want chicken and cod | closest | Chicken, !Shrimp
-do you have shell fish | match | Shrimp, Lobster, Crab legs
+do you have shell fish | match | Shrimp, Lobster tails, Crab legs
 what's in this week for beef | match | !Pork loin
 what is in this week for beef and seafood? | match | !Pork loin
 what beef is in this week | match | !Pork loin
@@ -1964,7 +1994,7 @@ hashbrown | closest | French fries
 # Round 5: more than one thing, all of them shown and all of it sent
 milk and chocolate milk | match | Milk, Chocolate milk
 2 cases of eggs and egg rolls | match | Eggs, Liquid eggs, Egg rolls
-shrimp lobster | closest | Shrimp, Breaded shrimp, Lobster
+shrimp lobster | closest | Shrimp, Breaded shrimp, Lobster tails
 milk eggs butter | match | Milk
 eggs/bacon | match | Eggs, Liquid eggs, Sliced bacon
 ketchup mustard mayo | closest | Ketchup, Mustard
@@ -2067,14 +2097,14 @@ i dont eat pork | need | !Sliced bacon
 anaphylaxis to shrimp | need | !Shrimp
 no peanuts in cookies | need | !Cookies
 veggie burger | need | !Beef patties
-seafood no shellfish | closest | Cod fillets, !Shrimp, !Lobster, !Crab legs, !Breaded shrimp
+seafood no shellfish | closest | Cod fillets, !Shrimp, !Lobster tails, !Crab legs, !Breaded shrimp
 gluten free pasta | need | !Pasta
 does the peanut butter contain egg? | need | Peanut butter, !Eggs
 # Typed fresh in round 4, once everything above passed
 could you tell me if you have whole turkeys | match | Whole turkey
 we're opening a cafe in Tumon and need coffee and creamer | match | Coffee
 what kind of cheese do you guys carry? | match | Cheese
-is there any lobster on island right now | match | Lobster
+is there any lobster on island right now | match | Lobster tails
 I'm trying to find beef short ribs for a bbq | match | Beef short ribs
 who can deliver eggs every week | question | Eggs
 do you have anything vegetarian for school lunches | need
@@ -2236,7 +2266,7 @@ who owns quality distributors | question
 eggs for a school of 400 kids | match | Eggs
 do you have bacon that isn't smoked | closest | Sliced bacon
 chicken wings but not breaded | match | Chicken wings
-we need lobster on the 14th | match | Lobster
+we need lobster on the 14th | match | Lobster tails
 cheapest rice you have | match | Rice
 4 bags of rice and 2 cases of eggs | match | Rice
 is it ok to order just one case of butter | question | Butter
@@ -2328,7 +2358,7 @@ rice noodles | hold | !Rice
 milk 1 percent gallon | closest | Milk
 skim milk half pints | match | Milk
 eggs by the 3rd of January | match | Eggs
-need lobster for Dec 31, 2026 | match | Lobster
+need lobster for Dec 31, 2026 | match | Lobster tails
 pasta March 2027 | match | Pasta
 4 to 6 cases of potato chips | match | Potato chips
 $30 case of shrimp | match | Shrimp
@@ -2345,7 +2375,7 @@ better butter | closest | Butter
 couple cases of okra | match | Okra
 frozen peas and carrots | closest | Green beans
 hamburger buns and patties | closest | Dinner rolls, Beef patties
-lobtser tails | match | Lobster
+lobtser tails | match | Lobster tails
 enchilladas | match | Enchiladas
 tortilla chips and salsa | closest | Potato chips
 can chicken | closest | Chicken
@@ -2361,7 +2391,7 @@ chada yan leche | match | Eggs, Milk
 running low on fries and ketchup | match | French fries, Ketchup
 drinks but no energy drinks | closest | Sports drinks, !Energy drinks
 cheese, but not cream cheese | closest | Cheese, !Cream cheese
-crab legs not lobster | closest | Crab legs, !Lobster
+crab legs not lobster | closest | Crab legs, !Lobster tails
 school lunch order: milk, burritos, green beans | match | Milk
 breast thigh wing | match | Chicken breasts
 mannok kelaguen | dish | Chicken, !Beef top round
@@ -2391,7 +2421,7 @@ whole milk 4 gallons | closest | Milk
 5 lbs of shrimp | match | Shrimp
 # What it's packed in, what it's for and when
 canned tuna in water not oil | closest | Light tuna, !Spring water, !Salad oil
-12/31 party: lobster 40 pcs, crab legs 30 lbs | closest | Lobster, Crab legs
+12/31 party: lobster 40 pcs, crab legs 30 lbs | closest | Lobster tails, Crab legs
 order for friday: eggs, milk | match | Eggs, Liquid eggs, Milk
 eggs 12/28 | match | Eggs
 milk 12/30 | match | Milk
@@ -2409,7 +2439,7 @@ what's cheaper, cod or pollock | question | Cod fillets, Pollock fillets
 wings thighs drumsticks | closest | Chicken wings, Chicken thighs, Eight-cut chicken
 chicken thighs or wings whichever is cheaper | closest | Chicken thighs, Chicken wings, !Creamer
 cheaper | none
-shrimp and lobster tail | match | Shrimp, Breaded shrimp, Lobster
+shrimp and lobster tail | match | Shrimp, Breaded shrimp, Lobster tails
 pork spareribs and rice | match | Pork spareribs, Rice
 butter & cream cheese | match | Butter, Cream cheese
 salmon or halibut | match | Salmon fillets, Halibut steaks
@@ -2419,7 +2449,7 @@ hot dogs and buns | closest | Pork sausage, Dinner rolls
 milk, but not chocolate | closest | Milk, !Chocolate milk
 milk, not chocolate | closest | Milk, !Chocolate milk
 coffee but no creamer | closest | Coffee, !Creamer
-seafood but no shellfish | closest | Cod fillets, !Shrimp, !Lobster, !Crab legs
+seafood but no shellfish | closest | Cod fillets, !Shrimp, !Lobster tails, !Crab legs
 cookies but no nuts | need | !Cookies
 bread but no milk | need | !Dinner rolls, !Milk
 beef without bones | match | Beef ribeye, !Beef rib, !Beef short ribs
@@ -2432,7 +2462,7 @@ shrimp not breaded | closest | Shrimp, !Breaded shrimp
 cookies with no peanuts | need | !Cookies
 dairy free butter | need | !Butter
 pork without bacon | closest | Pork loin, !Sliced bacon, !Pork sausage
-seafood without shrimp | closest | Lobster, Crab legs, Cod fillets, !Shrimp, !Breaded shrimp
+seafood without shrimp | closest | Lobster tails, Crab legs, Cod fillets, !Shrimp, !Breaded shrimp
 seafood, allergic to shellfish | need | !Cod fillets
 snacks with no peanuts | need | !Candy
 leave off the eggs | need | !Eggs
@@ -2507,8 +2537,8 @@ no bacon, just rice | closest | Rice, !Sliced bacon
 no rasins | need
 without rasins | need
 rice, no soy sauce | need
-crab legs, not lobster | closest | Crab legs, !Lobster
-seafood, but not shrimp | closest | Lobster, !Shrimp, !Breaded shrimp
+crab legs, not lobster | closest | Crab legs, !Lobster tails
+seafood, but not shrimp | closest | Lobster tails, !Shrimp, !Breaded shrimp
 wings, no skin | closest | Chicken wings
 chicken, no Tyson | need
 chicken, no rush | match | Chicken
@@ -2562,7 +2592,7 @@ sliced | match | Sliced bacon
 peeled | match | Shrimp
 # A minus sign
 meat -pork | closest | Beef rib, !Pork loin, !Sliced bacon, !Ham
-seafood -shrimp | closest | Lobster, !Shrimp, !Breaded shrimp
+seafood -shrimp | closest | Lobster tails, !Shrimp, !Breaded shrimp
 fish -cod | closest | Salmon fillets, !Cod fillets
 chicken -wings | closest | Chicken breasts, !Chicken, !Chicken wings
 beef -bacon | closest | Beef rib, !Sliced bacon
@@ -2625,7 +2655,7 @@ we ran out of cheese | question
 skip bacon this week but double the ham | closest | Ham, !Sliced bacon
 neither ranch nor italian dressing | need | !Ranch dressing
 flour not self rising | closest | Flour
-need everything on my list except the lobster | need | !Lobster
+need everything on my list except the lobster | need | !Lobster tails
 Kokuho rice | closest | Rice
 Libby's corned beef | closest | Corned beef
 2 cs Tyson wings, 1 cs Simplot fries | closest | Chicken wings, French fries
@@ -2639,7 +2669,7 @@ p&d shrimp | match | Shrimp
 2 cases p&d shrimp, 1 case eggs | match | Shrimp, Eggs
 bacon x / eggs ok | closest | Eggs, !Sliced bacon
 # The x could be on either, and that one asks.
-shrimp x lobster ok | closest | Lobster, !Shrimp, !Breaded shrimp
+shrimp x lobster ok | closest | Lobster tails, !Shrimp, !Breaded shrimp
 wings x 3 | match | Chicken wings
 shrimp x large | match | Shrimp
 kids menu nuggets and fries | closest | Chicken nuggets, French fries
@@ -2649,7 +2679,7 @@ Instead of shrimp, crab legs | closest | Crab legs, !Shrimp
 we dont need shrimp anymore, just crab | closest | Crab legs, !Shrimp
 Lamb Weston fries | closest | French fries
 no eggs and no 8-cut chicken | need | !Eggs, !Eight-cut chicken
-no shrimp or 2 cases of lobster, just cod | closest | Cod fillets, !Shrimp, !Lobster
+no shrimp or 2 cases of lobster, just cod | closest | Cod fillets, !Shrimp, !Lobster tails
 do not send 2 cases of shrimp | need | !Shrimp
 No 16/20 shrimp, just cod | closest | Cod fillets, !Shrimp, !Breaded shrimp
 remove 1 case of shrimp and add 2 cases of eggs | closest | Eggs, Liquid eggs, !Shrimp
@@ -2676,7 +2706,7 @@ no Doritos, need potato chips | need | !Potato chips
 no Hidden Valley Ranch, need dressing | need | !Ranch dressing
 pork? no thanks, chicken thighs | closest | Chicken thighs, !Pork loin
 skip the frozen cheese | need | !Cheese
-thinking about adding lobster to the menu, what sizes do you get | closest | Lobster
+thinking about adding lobster to the menu, what sizes do you get | closest | Lobster tails
 trying to plan a menu for our golf tournament, thinking brisket and corn | closest | Beef brisket
 Looking for coffee and creamer for our office in Tamuning | match | Coffee, Creamer
 hi can i order 1 case of cereal or is that too small | closest | Cereal
@@ -2698,7 +2728,7 @@ no shrimp, bacon, ham? | need | !Shrimp, !Sliced bacon, !Ham
 no shrimp, no bacon, any ham? | closest | Ham, !Shrimp, !Sliced bacon
 no shrimp, cod | need | !Shrimp, !Cod fillets
 okra is a no go, green beans? | closest | Green beans, !Okra
-all seafood no lobster no crab | closest | Shrimp, Cod fillets, !Lobster, !Crab legs
+all seafood no lobster no crab | closest | Shrimp, Cod fillets, !Lobster tails, !Crab legs
 tbone steak | match | T-bone steaks
 2 cs tbone steak | match | T-bone steaks
 need tbone steak for friday | match | T-bone steaks
@@ -2731,14 +2761,14 @@ if you don't have shrimp, cod is fine | question | Shrimp
 shrimp is out, need 3 cases | closest | Shrimp
 raisin bran without raisins | need | !Raisins
 # Round ten
-No shrimp or⏎lobster, just milk | closest | Milk, !Shrimp, !Lobster
+No shrimp or⏎lobster, just milk | closest | Milk, !Shrimp, !Lobster tails
 No milk or⏎eggs | need | !Eggs, !Milk
-2 cases wings, 1 case rice, no shrimp or⏎lobster | closest | Chicken wings, Rice, !Lobster
+2 cases wings, 1 case rice, no shrimp or⏎lobster | closest | Chicken wings, Rice, !Lobster tails
 shrimp is off the list, rice please | closest | Rice, !Shrimp
 No baboy, manok lang | closest | Chicken, !Sliced bacon, !Shrimp
 ayaw ko ng hipon, isda lang | closest | Cod fillets, !Shrimp
 No skim milk, just regular milk | closest | Milk, Chocolate milk, !Dry milk
-Seafood except crab | closest | Shrimp, Lobster, !Crab legs
+Seafood except crab | closest | Shrimp, Lobster tails, !Crab legs
 We don't eat pork. Need ground beef 20 lb and chicken thighs 40 lb | closest | Ground beef, Chicken thighs, !Pork loin
 no shellfish, need cod | closest | Cod fillets, !Shrimp
 allergic to shellfish, need cod | need | !Cod fillets
@@ -2753,7 +2783,7 @@ sack rice | match | Rice
 rice 50 lb sack | match | Rice
 25lb sack flour | match | Flour
 no pork - beef and chicken only | closest | Beef rib, !Pork loin
-without shrimp — lobster and crab only | closest | Lobster, Crab legs, !Shrimp
+without shrimp — lobster and crab only | closest | Lobster tails, Crab legs, !Shrimp
 no pork. beef and chicken | need | !Beef rib, !Chicken
 Hey boss, you guys got chicken wings, ranch, and potatoes this week? | match | Chicken wings, Ranch dressing, Potatoes
 Looking to restock our kitchen — 4 cases boneless chicken breasts, 2 cases pork spareribs, 50lb rice, salad oil | closest | Chicken breasts, Pork spareribs, Rice, Salad oil, !Chicken thighs
@@ -2765,7 +2795,7 @@ Our restaurant is out of salmon and cod, can you help? | closest | Salmon fillet
 We're doing breakfast for 200: eggs, sausage, pancakes, syrup | closest | Eggs, Liquid eggs, Pork sausage, Waffles
 Good pm, available po ba ang chicken quarters at pork chops? | closest | Chicken quarters, Pork chops
 Dear sales team, kindly provide pricing for beef brisket and pork loin | closest | Beef brisket, Pork loin
-do you deliver? need seafood, my kid is allergic to shrimp | need | !Shrimp, !Lobster
+do you deliver? need seafood, my kid is allergic to shrimp | need | !Shrimp, !Lobster tails
 what's good this week? need fish, no salmon | closest | Cod fillets, !Salmon fillets
 no chicken please, beef instead | closest | Beef rib, !Chicken
 not shrimp, chicken instead | closest | Chicken, !Shrimp
@@ -2815,6 +2845,7 @@ politely();
 eachKind();
 inside();
 pinned();
+markedPC();
 varieties();
 animals();
 onTheShelf();
