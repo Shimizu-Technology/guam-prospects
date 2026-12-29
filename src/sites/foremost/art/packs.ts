@@ -6,6 +6,7 @@ const CAN = 4.83;
 /**
  * The drinks whose list says exactly which container, with the brand's own photo of that container.
  * Powerade Mountain Blast has none: the bottle on sale now says "Mountain Berry Blast".
+ * Nor has Dasani: the brand's photo says "Purified Water", and the order on record was for spring water.
  */
 export const PACKS: Record<string, { photo: string; tall: number }> = {
   "coke-cans": { photo: "pack-coke", tall: CAN },
@@ -15,7 +16,6 @@ export const PACKS: Record<string, { photo: string; tall: number }> = {
   "fanta-strawberry-cans": { photo: "pack-fanta-strawberry", tall: CAN },
   "barqs-cans": { photo: "pack-barqs", tall: CAN },
   "powerade-punch-bottles": { photo: "pack-powerade-punch", tall: 8.2 },
-  "dasani-bottles": { photo: "pack-dasani", tall: 8.7 },
 };
 /** All of them or none: a build without the photos lists every name in type instead. */
 const ready = Object.values(PACKS).every((p) => getPrivateImage(SLUG, p.photo));

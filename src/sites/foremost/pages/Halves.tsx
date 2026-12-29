@@ -13,9 +13,10 @@ import { useAsk, useKeep } from "../useAsk";
 const UNDER_WATER = [-0.9165, 0.5989, -0.4767, -0.9345, 120.0388, 71.8411];
 
 /** The names buyers ask for first. The rest are one tap away. */
-const TOP = ["coke-cans", "diet-coke-cans", "sprite-cans", "barqs-cans", "fanta-orange-cans", "fanta-strawberry-cans", "powerade-punch-bottles", "dasani-bottles"].flatMap((id) => COKE_LINES.filter((p) => p.id === id));
+const TOP = ["coke-cans", "diet-coke-cans", "sprite-cans", "barqs-cans", "fanta-orange-cans", "fanta-strawberry-cans", "powerade-punch-bottles"].flatMap((id) => COKE_LINES.filter((p) => p.id === id));
 const shown = TOP.every((p) => hasPack(p.id));
-const findIt = (name: string) => `/${SLUG}/products?q=${encodeURIComponent(name.replace("’", ""))}`;
+/** What the search lists for that name, with the very pack they tapped at the top. */
+const findIt = (name: string, id?: string) => `/${SLUG}/products?q=${encodeURIComponent(name.replace("’", ""))}${id ? `&first=${id}` : ""}`;
 const FORMS: Record<string, string> = { Cans: "cans", Bottles: "bottles", packaged: "packaged" };
 const formsOf = (name: string) => {
   const forms = [...new Set(COKE_LINES.filter((p) => p.name === name).map((p) => FORMS[p.kind ?? ""] ?? FORMS[p.group] ?? p.group))].join(", ");
@@ -122,7 +123,7 @@ export function Halves({ pictures }: { pictures: boolean }) {
             <Drinks className="drinks-home">
               {TOP.map((p) => (
                 <li key={p.id}>
-                  <Link to={keep(findIt(p.name))}>
+                  <Link to={keep(findIt(p.name, p.id))}>
                     {pictures ? <Drink id={p.id} /> : <span className="drink-art" />}
                     <strong>{p.name}</strong>
                   </Link>

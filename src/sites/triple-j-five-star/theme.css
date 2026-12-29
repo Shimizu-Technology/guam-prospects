@@ -631,7 +631,7 @@
   /* The raw cut stops a little under the line the star rests on, and the words keep their navy. */
   .fs-opening .fs-under:has(.fs-photo) {
     /* As it takes over, it comes down into the room the hint had. */
-    --low: (var(--star) + var(--shown) * 38px);
+    --low: (var(--star) + var(--shown) * var(--down, 38px));
     clip-path: polygon(
       -3px 0,
       calc(100% + 3px) 0,
@@ -726,6 +726,30 @@
 
   /* ------------------------------------------------------------------ picks
      The four cuts, right under the picture. Each takes the same place in the same frame. */
+  .fs-opening {
+    position: relative;
+  }
+  /* Over the picture's top edge, under the credit, so nothing moves when it comes. */
+  .fs-missed-photos p {
+    position: absolute;
+    left: 0;
+    top: 27px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 14px;
+    padding-inline: var(--pad);
+    background: var(--navy);
+    color: var(--cream);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .fs-missed-photos button {
+    min-height: 44px;
+    font-weight: 700;
+    text-decoration: underline 2px var(--gold);
+    text-underline-offset: 4px;
+  }
   .fs-picks {
     display: grid;
     grid-auto-flow: column;
@@ -1640,8 +1664,20 @@
     .fs-opening h1 {
       font-size: 2.125rem;
     }
+    /* The cut's name takes the hint's room here, so the raw photo stops higher and the whole name is on the navy. */
+    .fs-opening .fs-under:has(.fs-photo) {
+      --down: 0px;
+    }
+    .fs-opening h2 {
+      font-size: clamp(3.25rem, 18vw, 4.5rem);
+    }
   }
   @media (max-width: 699px) {
+    /* Ends where the photo starts, so the photo's top edge is one straight line. */
+    .fs-opening .fs-credit {
+      height: 27px;
+      padding-bottom: 0;
+    }
     /* Two short lines, so the gold line passes over the end of them and not through it. */
     .fs-opening .fs-stage .fs-hint {
       top: calc(var(--star) + 33px);
@@ -2281,7 +2317,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-site="triple-j-five-star"] :is(.fs-stage, .fs-face, .fs-face[data-on], .fs-btn) {
-    transition: none;
+  [data-site="triple-j-five-star"] *,
+  [data-site="triple-j-five-star"] *::before,
+  [data-site="triple-j-five-star"] *::after {
+    transition: none !important;
   }
 }

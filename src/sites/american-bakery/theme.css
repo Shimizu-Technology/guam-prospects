@@ -118,9 +118,8 @@
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
-  /* A finger's width around every link, without spreading the lines. */
-  /* A finger gets a taller place to tap than a mouse needs. */
-  @media (pointer: coarse) {
+  /* A finger gets a taller place to tap than a mouse needs, without spreading the lines. */
+  @media (pointer: coarse), (max-width: 1023px) {
     & main p a:not([class]) {
       padding-block: 13px;
     }
@@ -799,6 +798,10 @@
   & .ab-group-art[data-photo="buns"] img {
     object-position: 50% 78%;
   }
+  /* The whole loaf and all three slices. */
+  & .ab-group-art[data-photo="loaves"] img {
+    object-fit: contain;
+  }
   /* Whose bag it is, since other breads are named right beside it. */
   & .ab-group-of {
     position: absolute;
@@ -811,14 +814,21 @@
     line-height: 1.2;
   }
   /* Two bags, side by side, with the frame's own line between them. */
+  /* Both are at one scale and whole, and the names stand under them, clear of the bags. */
   & .ab-group-art[data-photo="crumbs"] {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
+    aspect-ratio: auto;
+    padding-bottom: 28px;
+  }
+  & .ab-group-art[data-photo="crumbs"] .ab-group-of {
+    padding-left: 2px;
   }
   & .ab-group-art[data-photo="crumbs"] img {
     position: static;
-    min-height: 0;
+    height: auto;
+    aspect-ratio: 4 / 5;
   }
   & .ab-group-art[data-photo]:not(:has(img)) {
     display: none;
@@ -946,13 +956,18 @@
   & .ab-tell-section {
     padding-bottom: 16px;
   }
+  & .ab-tell-frame {
+    display: block;
+    max-width: 300px;
+    margin-inline: auto;
+    border: 8px solid #fffaf0;
+    background: #fffaf0;
+  }
   & .ab-tell-photo img {
     display: block;
     width: 100%;
-    max-width: 300px;
     height: auto;
-    margin-inline: auto;
-    border: 8px solid #fffaf0;
+    mix-blend-mode: multiply;
   }
   & .ab-tell-photo figcaption {
     margin-top: 8px;
@@ -1025,6 +1040,17 @@
     max-width: 32em;
     margin-top: 12px;
     font-size: 1.125rem;
+  }
+
+  & :is(.ab-account p, .ab-missing-ways) a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  & .ab-missing-ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 28px;
   }
 
   /* ---------- Stores ---------- */
@@ -1469,7 +1495,7 @@
     & .ab-tell-photo {
       grid-area: 1 / 1 / 4;
     }
-    & .ab-tell-photo img {
+    & .ab-tell-frame {
       max-width: 420px;
       margin: 0;
     }
@@ -1715,13 +1741,13 @@
     & .ab-group[data-few]:not(:has(.ab-group-art)) .ab-rows {
       column-count: 3;
     }
-    /* Croutons and pies, half the band each. The two crouton rows are as tall together as the three pies beside them. */
+    /* The two bags need more of the band than the pies, which have no picture. The two crouton rows are as tall together as the three pies beside them. */
     & .ab-row[data-pair="side"] {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
       gap: 72px;
     }
     & .ab-row[data-pair="side"] .ab-group {
-      grid-template: auto 1fr / repeat(2, minmax(0, 1fr));
+      grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1.4fr);
       gap: 18px 32px;
     }
     & .ab-row[data-pair="side"] .ab-group-head {
@@ -1731,10 +1757,7 @@
       grid-column: span 2;
     }
     & .ab-row[data-pair="side"] .ab-group-art {
-      width: 100%;
-      height: 100%;
-      min-height: 204px;
-      aspect-ratio: auto;
+      align-self: start;
     }
     & .ab-row[data-pair="side"] .ab-group-list {
       display: grid;

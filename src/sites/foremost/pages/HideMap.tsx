@@ -175,7 +175,6 @@ export function HideMap() {
   const opened = (state as Step | null)?.opened === true;
 
   // One step for each tap. A second tap can land before the page has caught up with the first.
-  const since = useRef(0);
   const closing = useRef(false);
   useEffect(() => {
     closing.current = false;
@@ -185,8 +184,6 @@ export function HideMap() {
     void navigate(`${pathname}${search}`, { replace, state: { opened: !replace } satisfies Step, preventScrollReset: true });
   }
   function show(island: Island, button: HTMLButtonElement) {
-    // The spots leave from under the finger, so a double tap on the first one would pick a place by accident.
-    if (performance.now() - since.current < 280) return;
     // The spot they touch now is their place, whatever an earlier inquiry said.
     pickPlace(null);
     from.current = button.getBoundingClientRect();
@@ -218,10 +215,7 @@ export function HideMap() {
     const before = last.current;
     last.current = { view, place: open?.id };
     if (before.view === view) return;
-    if (view === "offices" && before.view === "shut") {
-      since.current = performance.now();
-      move(true);
-    }
+    if (view === "offices" && before.view === "shut") move(true);
     else if (view === "shut" && before.view === "offices") move(false);
     else stop();
     // The focus goes to what opened, and back to what was touched.
@@ -255,7 +249,7 @@ export function HideMap() {
         <button ref={control} type="button" className="hide-find" aria-expanded={view !== "shut"} aria-controls="isles" onClick={() => go("?offices=1", false)}>
           <Spot shape="shoulder" flip />
           <span>
-            <span className="nowrap">Find my</span> island office
+            <span className="nowrap">Find my</span> office
           </span>
         </button>
         <div className="isles-head">

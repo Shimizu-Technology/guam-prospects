@@ -76,7 +76,7 @@ export function AskPage() {
   );
   const change = (next: Draft) => {
     // Read before they pick a cut, so we know whether what they wrote is about that cut.
-    if (next.about === null && next.text.trim()) loadSearch().catch(() => {});
+    if (next.about === null && next.text.trim()) loadSearch().then(() => here(true), () => {});
     setDraft(next);
     drafts.save(next);
   };
@@ -110,9 +110,9 @@ export function AskPage() {
   // What the search they came with turned down isn't offered again. The one they've picked stays, and nothing moves while they type.
   const told = ready()?.read(askSearch(onCuts).text);
   const offered = QUICK.filter(({ cut, ask }) => draft.about === ask.about || (!told?.out.has(cut.id) && !told?.doubt.has(cut.id)));
-  /** With no cut picked, a picture of one they haven't ruled out. None when we couldn't read what they wrote. */
+  /** With no cut picked, a picture of the one they named, or of any they haven't ruled out if they named none. None when they named something else, or we can't read it yet. */
   const asking = unwanted(draft);
-  const picked = (asking ? undefined : QUICK.find((q) => q.ask.about === draft.about)?.cut) ?? (said === null ? [] : ["tomahawk", "tenderloin", "strip", "brisket"]).map(cutById).find((cut) => !said?.out.has(cut.id) && !said?.doubt.has(cut.id) && (!asking || suits(draft.text, cut)));
+  const picked = (asking ? undefined : QUICK.find((q) => q.ask.about === draft.about)?.cut) ?? (said === null || (!said && askSearch(onCuts).text) ? [] : ["tomahawk", "tenderloin", "strip", "brisket"]).map(cutById).find((cut) => !said?.out.has(cut.id) && !said?.doubt.has(cut.id) && suits(draft.text, cut));
   /** "Brisket, not smoked", "brisket, no bacon" and "muffuletta" get the raw one. */
   const picture = picked && ((said?.uncooked || said?.cooking || picked.dishes.some((d) => said?.undish.has(d.name)) || anotherDish(picked, said?.pieces) ? `${picked.id}-raw` : `row-${picked.id}`) as StillName);
   /** Something outside the form was pressed, so the form comes back if the message was showing. */

@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { Cutout } from "../art/LazyCutout";
 import { hasPack, PACKS } from "../art/packs";
 import { brandOf, packLine, type Product } from "../data";
@@ -50,7 +50,7 @@ function Row({ item: p, thumbs = false, onAsk }: { item: Product; thumbs?: boole
           <strong>{thumbs ? (p.full ?? p.name) : p.name}</strong>
           <span>{packLine(p)}</span>
         </span>
-        {thumbs && p.cut && <Cutout name={p.cut} tint={p.tint} alt="" className="rows-cut" />}
+        {thumbs && p.cut && <Cutout name={p.cut} tint={p.tint} alt="" className="rows-cut" style={{ "--tall": p.group === "milk" || p.group === "water" ? p.tall : 100 } as CSSProperties} />}
         {/* In search results, the real can or bottle when we have it. */}
         {thumbs && hasPack(p.id) ? <SitePhoto slug={SLUG} name={PACKS[p.id]!.photo} alt="" sizes="60px" className="rows-pack" /> : <Brand item={p} />}
         <span className="ask">Ask</span>

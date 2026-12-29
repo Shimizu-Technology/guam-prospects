@@ -142,7 +142,11 @@ function Section({ group, items, open = false, children }: { group: Group; items
 /** On a phone the filters are one row that scrolls sideways, and the chosen one is brought into it. */
 function showChosen(row: HTMLElement) {
   const chosen = row.querySelector<HTMLElement>("[aria-pressed='true']");
-  if (chosen) row.scrollLeft = chosen.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2;
+  if (!chosen) return;
+  // One that's all in view stays under the finger, so the row never moves between two quick taps.
+  const left = chosen.offsetLeft - row.scrollLeft;
+  if (left >= 0 && left + chosen.offsetWidth <= row.clientWidth) return;
+  row.scrollLeft = chosen.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2;
 }
 const HALVES = [
   { side: "foremost", id: "foremost", title: "Foremost" },
@@ -221,10 +225,18 @@ export function ProductsPage() {
     window.clearTimeout(stops.current);
     if (pasted) setSettled(value.trim());
     else stops.current = window.setTimeout(() => setSettled(value.trim()), 800);
-    sendSoon(() => change((next) => (value ? next.set("q", value) : next.delete("q"))));
+    sendSoon(() =>
+      change((next) => {
+        next.delete("first");
+        if (value) next.set("q", value);
+        else next.delete("q");
+      }),
+    );
   }
   /** The first filter is a step of its own, so Back returns to the whole list and Forward brings the filter back. */
   function filter(id: string) {
+    // Already showing it: a step in the history that changes nothing would only take an extra Back.
+    if (id === (new URLSearchParams(window.location.search).get("show") ?? "")) return;
     const stepped = (state as { stepped?: boolean } | null)?.stepped === true;
     if (!id && show && stepped) return navigate(-1);
     const next = new URLSearchParams(window.location.search);
@@ -440,6 +452,7 @@ export function ProductsPage() {
           typed={typed}
           typing={typing}
           place={found.far ? undefined : place}
+          first={typed === fromUrl.trim() ? (params.get("first") ?? undefined) : undefined}
           onShow={() => {
             setOpened(typed);
             count.current?.focus({ preventScroll: true });
@@ -449,7 +462,7 @@ export function ProductsPage() {
             dropWaiting();
             const refused = search.refusedIn(typed).size > 0;
             change((next) => {
-              ["q", "show"].forEach((name) => next.delete(name));
+              ["q", "show", "first"].forEach((name) => next.delete(name));
               if (refused) next.set("no", typed);
               else next.delete("no");
             });

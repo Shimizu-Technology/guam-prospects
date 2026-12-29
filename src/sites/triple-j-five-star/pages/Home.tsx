@@ -26,21 +26,41 @@ const Raw = ({ cut }: { cut: Shown }) => (
   <SitePhoto slug={SLUG} {...photosOf(cut).raw} alt={stills[cut.raw]} sizes={hero.sizes} priority={cut !== first} className="fs-photo" fallback={cut.id === "strip" ? null : <Art name={cut.id === "tenderloin" ? "tenderloin" : `${cut.id}-raw`} className="fs-fixed" lazy={false} />} />
 );
 
+/** Whether a picture can be drawn, once it's here. Turning the phone swaps the file halfway, and then the new one decides. */
+const drawn = (img: HTMLImageElement) =>
+  img.decode().then(
+    () => true,
+    () =>
+      img.complete
+        ? img.naturalWidth > 0
+        : new Promise<boolean>((tell) => {
+            img.addEventListener("load", () => tell(true), { once: true });
+            img.addEventListener("error", () => tell(false), { once: true });
+          }),
+  );
+
 /**
  * The picture they picked, over the one before it. The old one stays until both of the new ones can be
- * drawn, then the new one fades in over it.
+ * drawn, then the new one fades in over it. If either can't be, the old one stays and `missed` is the cut to try again.
  */
 function useShown() {
   const [picked, setPicked] = useState(first.id);
   const [shown, setShown] = useState(first.id);
   const [before, setBefore] = useState<Shown["id"] | null>(null);
+  const [missed, setMissed] = useState<Shown["id"] | null>(null);
   const stage = useRef<HTMLElement>(null);
   useEffect(() => {
     if (picked === shown) return;
     let on = true;
     const next = [...(stage.current?.querySelectorAll<HTMLImageElement>(`.fs-layer[data-cut="${picked}"] img`) ?? [])];
-    void Promise.allSettled(next.map((img) => img.decode())).then(() => {
+    void Promise.all(next.map(drawn)).then((all) => {
       if (!on) return;
+      if (all.includes(false)) {
+        setMissed(picked);
+        setPicked(shown);
+        return;
+      }
+      setMissed(null);
       setBefore(shown);
       setShown(picked);
     });
@@ -55,13 +75,17 @@ function useShown() {
   }, [before, shown]);
   useEffect(() => warmPhotos(SLUG, SHOWN.slice(1).flatMap((c) => Object.values(photosOf(c)).map((p) => ({ ...p, sizes: hero.sizes })))), []);
   const layers = SHOWN.filter((c) => c.id === picked || c.id === shown || c.id === before);
-  return { picked, setPicked, shown, before, layers, stage };
+  const pick = (id: Shown["id"]) => {
+    if (id !== missed) setMissed(null);
+    setPicked(id);
+  };
+  return { picked, pick, shown, before, missed, layers, stage };
 }
 
 function Opening() {
   const [at, setAt] = useState(0);
   const turned = at > 0.5;
-  const { picked, setPicked, shown, before, layers, stage } = useShown();
+  const { picked, pick, shown, before, missed, layers, stage } = useShown();
   const cut = cutOf(shown);
   const sold = cutById(cut.id);
   const layer = (c: Shown) => ({ className: "fs-layer", "data-cut": c.id, "data-on": c.id === shown ? "" : undefined, "data-before": c.id === before ? "" : undefined, "aria-hidden": c.id !== shown || undefined });
@@ -71,7 +95,7 @@ function Opening() {
         at={at}
         onAt={setAt}
         label={cut.label}
-        hint="Drag the star right to see it raw"
+        hint={cut === first ? "Drag the star right to see it raw" : undefined}
         says={cut.says}
         dish={layers.map((c) => (
           <div key={c.id} {...layer(c)}>
@@ -131,9 +155,26 @@ function Opening() {
           }
         />
       </CutStage>
+      <div className="fs-missed-photos" role="status">
+        {missed && (
+          <p>
+            The {cutById(missed).said} photos didn’t load.{" "}
+            <button
+              type="button"
+              onClick={() => {
+                // This button goes once they're here, so the keyboard waits on the cut itself.
+                stage.current?.querySelector<HTMLButtonElement>(`[data-pick="${missed}"]`)?.focus({ preventScroll: true });
+                pick(missed);
+              }}
+            >
+              Try again
+            </button>
+          </p>
+        )}
+      </div>
       <div className="fs-picks" role="group" aria-label="Pick a cut">
         {SHOWN.map((c) => (
-          <button key={c.id} type="button" aria-pressed={picked === c.id} onClick={() => setPicked(c.id)}>
+          <button key={c.id} type="button" aria-pressed={picked === c.id} data-pick={c.id} onClick={() => pick(c.id)}>
             <span>{cutById(c.id).name}</span>
           </button>
         ))}
@@ -150,7 +191,7 @@ function Names() {
     <section className="fs-names" aria-labelledby="names">
       <div className="fs-wrap">
         <h2 id="names">
-          {COUNT[CUTS.length] ?? CUTS.length} cuts and {COUNT[BRANDS.length] ?? BRANDS.length} brands to ask about.
+          {COUNT[CUTS.length] ?? CUTS.length} beef items and {COUNT[BRANDS.length] ?? BRANDS.length} brands to ask about.
         </h2>
         <ul className="fs-grid">
           <li>

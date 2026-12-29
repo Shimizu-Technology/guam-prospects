@@ -70,6 +70,6 @@ export function packLine(p: Product): string {
   return p.pack || "Ask about sizes";
 }
 
-/** Which of the squares on the Coca-Cola company's products page is this item's. The page has none for Minute Maid, Mello Yello, Fuze or Fanta Fruit Punch. */
-const BRANDS = ["coke-zero", "coke", "diet-coke-caffeine-free", "diet-coke", "cherry-coke-zero", "cherry-coke", "sprite-zero", "sprite", "fanta-orange", "fanta-strawberry", "fanta-pineapple", "fanta-grape", "barqs", "seagrams", "gold-peak-sweet", "gold-peak-unsweetened", "powerade-zero", "powerade", "dasani", "smartwater", "vitaminwater-zero", "vitaminwater", "bodyarmor-zero", "bodyarmor", "topo-chico"];
+/** Which of the squares on the Coca-Cola company's products page is this item's. The page has none for Minute Maid, Mello Yello, Fuze or Fanta Fruit Punch. Dasani stays in plain type, since the order on record was for its spring water and the brand now sells purified. */
+const BRANDS = ["coke-zero", "coke", "diet-coke-caffeine-free", "diet-coke", "cherry-coke-zero", "cherry-coke", "sprite-zero", "sprite", "fanta-orange", "fanta-strawberry", "fanta-pineapple", "fanta-grape", "barqs", "seagrams", "gold-peak-sweet", "gold-peak-unsweetened", "powerade-zero", "powerade", "smartwater", "vitaminwater-zero", "vitaminwater", "bodyarmor-zero", "bodyarmor", "topo-chico"];
 export const brandOf = (p: Product) => (isCoke(p) ? BRANDS.find((name) => p.id === name || p.id.startsWith(`${name}-`)) : undefined);

@@ -678,14 +678,6 @@
     ],
     "quality": 74
   },
-  "brand-dasani": {
-    "file": "coke-guam-brand-dasani.png",
-    "kind": "photo",
-    "widths": [
-      144
-    ],
-    "quality": 74
-  },
   "brand-smartwater": {
     "file": "coke-guam-brand-smartwater.png",
     "kind": "photo",
@@ -784,14 +776,6 @@
   },
   "pack-powerade-punch": {
     "file": "round2/powerade-punch.png",
-    "kind": "photo",
-    "widths": [
-      250
-    ],
-    "quality": 72
-  },
-  "pack-dasani": {
-    "file": "round2/dasani.png",
     "kind": "photo",
     "widths": [
       250

@@ -7,8 +7,9 @@ export function MissingPage() {
     <section className="ab-missing">
       <div className="ab-wrap">
         <h1>This page isn’t here</h1>
-        <p>
-          The bread is, though. <Link to="/american-bakery/bread">See the full list</Link> or <Link to="/american-bakery">go back to the start.</Link>
+        <p>The bread is, though.</p>
+        <p className="ab-missing-ways">
+          <Link to="/american-bakery/bread">See the full list</Link> <Link to="/american-bakery">Go back to the start</Link>
         </p>
       </div>
       <Drawing className="ab-missing-art" paint={paintCrumbs} label="A drawing of a few bread crumbs, all that’s left." />
