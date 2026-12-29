@@ -295,7 +295,15 @@ function studioIndexPlugin(): Plugin {
       fs.writeFileSync(path.join(outDir, "index.html"), renderStudioIndex(data, `/${data.path}/`));
       for (const file of Object.keys(STUDIO_FONTS)) fs.copyFileSync(fontPath(file), path.join(outDir, "f", file));
       const thumbs = path.join(STUDIO_DIR, "t");
-      if (fs.existsSync(thumbs)) fs.cpSync(thumbs, path.join(outDir, "t"), { recursive: true });
+      // Only the pictures the page uses, so a held concept leaves none behind.
+      for (const { slug } of data.concepts) {
+        for (const kind of ["phone", "desktop"]) {
+          const file = `${slug}-${kind}.webp`;
+          if (!fs.existsSync(path.join(thumbs, file))) continue;
+          fs.mkdirSync(path.join(outDir, "t"), { recursive: true });
+          fs.copyFileSync(path.join(thumbs, file), path.join(outDir, "t", file));
+        }
+      }
       this.info(`private concept index: ${data.concepts.length} concepts`);
     },
   };

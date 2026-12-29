@@ -51,7 +51,7 @@ export function useSwell(root: RefObject<HTMLElement | null>, pieces: readonly P
         let d = "";
         for (let x = 0; ; x = Math.min(place.width, x + STEP)) {
           d += `${x ? "L" : "M"}${x} ${height(place.x + x, place.row).toFixed(1)}`;
-          if (x >= place.width) break;
+          if (!(x < place.width)) break;
         }
         item.foam?.setAttribute("d", d);
         item.sea?.setAttribute("d", `${d}V${row.height}H0Z`);

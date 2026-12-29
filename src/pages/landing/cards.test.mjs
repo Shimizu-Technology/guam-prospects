@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { checkedCard } from "../../../scripts/cards.ts";
 import { bracketed, listed, wordsOf } from "./find.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
@@ -32,8 +33,14 @@ const SHOWS = {
   spe: ["copy.ts", "goods.ts", "pages/*.tsx"],
   "triple-j-five-star": ["data.ts", "episodes.ts", "pages/*.tsx", "index.tsx", "site.json"],
 };
-/** Said shorter than the site says it. The site's own line has to stay. */
-const SHORTER = { "supplied the military until 2014": "military’s prime vendor for food on Guam until early 2014" };
+/** Said shorter than the site says it, or joined from two of its lines. The site's own line has to stay. */
+const SHORTER = {
+  "supplied the military until 2014": "military’s prime vendor for food on Guam until early 2014",
+  // On the truck, under "Call for free delivery".
+  "free delivery for Guam restaurants and hotels": "For Guam restaurants and hotels",
+  // The first of the islands in the list that follows.
+  "we export by air cargo and by sea to Saipan": "We export by air cargo and by sea to",
+};
 
 const spelled = (text) => ` ${wordsOf(text).join(" ")} `;
 /** The strings and page text of a file, without its comments and tags. */
@@ -65,6 +72,11 @@ for (const { id, card, lines } of sites) {
     assert.deepEqual(absent, [], `not on the ${id} site in these words`);
   });
 }
+
+test("a field the page doesn't use can't ride along into the public build", () => {
+  for (const { card } of sites) checkedCard(card, JSON.parse(read(card)));
+  assert.throws(() => checkedCard("card.json", { label: "A", internalNote: "private" }), /internalNote/);
+});
 
 test("a made-up word is caught", () => {
   for (const { lines } of sites) assert.ok(!lines.some((line) => line.includes(spelled("dragon sausage"))));

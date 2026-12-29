@@ -208,6 +208,17 @@ if (fs.existsSync(distDir)) {
       if (d.isDirectory()) return localIndexPath && full === path.join(distDir, localIndexPath) ? [] : walk(full);
       return [full];
     });
+  // The private index may name what's private, but it's deployed too, so nothing held.
+  const heldNames = (localStudio?.concepts ?? []).filter((c) => heldSlugs.includes(c?.slug) && typeof c.name === "string").map((c) => c.name);
+  const indexDir = localIndexPath && path.join(distDir, localIndexPath);
+  if (indexDir && fs.existsSync(indexDir)) {
+    for (const rel of fs.readdirSync(indexDir, { recursive: true }).map(String)) {
+      const text = rel.endsWith(".html") ? fs.readFileSync(path.join(indexDir, rel), "utf8") : "";
+      if (heldSlugs.some((slug) => slugInPath(slug, rel, knownNames) || slugInText(slug, text)) || heldNames.some((name) => text.includes(name))) {
+        errors.push(`Held concept in the private index: ${rel}`);
+      }
+    }
+  }
   for (const file of walk(distDir)) {
     const rel = path.relative(ROOT, file);
     // Names of files and folders count too: a photo folder, a gallery thumbnail, a generated chunk.

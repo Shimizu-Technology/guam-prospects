@@ -40,6 +40,8 @@ const ONLY = {
   budweiser: ["ambros", "current"], "bud light": ["ambros", "current"], whisky: ["ambros"], whiskey: ["ambros"], vodka: ["ambros"],
   // Short words aren't slips of other short words, and nobody here has these
   poke: [], "party supplies": [], pampers: [], "wine glasses": [EVER], "dog treats": [PDC], sashimi: [], janitorial: [],
+  // Not on their way to short ribs, Gatorade or salmon
+  shoes: [], gas: [], salon: [], constructor: [], tortillas: [QD, LF],
 };
 /** At least these, and none of those. */
 const SOME = {
@@ -55,7 +57,7 @@ const SOME = {
   "paper goods": [["ambros"], [QD]],
   icecream: [[MBI, FORE, PDC, LF], [EVER, TJ]],
   "frozen food": [[QD, SPE, IDI], [PG]],
-  produce: [[PP, PDC, IDI], [PG]],
+  produce: [[PP, PDC, IDI, LF], [PG]],
   detergent: [[COS, MBI, ECO], []],
   water: [[FORE, PEPSI, MBI, TJ, QD, PDC], ["gbc"]],
   fruit: [[PDC, PP, IDI, SPE], []],
@@ -71,11 +73,12 @@ const SOME = {
   military: [[QD, FORE, TJ], []],
   schools: [[AB], [PP]],
   "donuts and coffee": [[CROWN, ARCH], []],
+  "fresh chicken": [[PP], []],
 };
 /** Comes first. */
 const FIRST = {
   ambros: "ambros", current: "current", pepsi: PEPSI, foremost: FORE, coke: FORE, crown: CROWN, "beverage source": ARCH, archway: ARCH, "guam basketball": "gbc",
-  basketball: "gbc", supplies: ARCH, ice: PEPSI, "tano y tasi": "puzzle", puzzle: "puzzle", quality: QD, "pacific grocers": PG, "pacific produce": PP, bakery: AB, coffee: ARCH, amb: "ambros",
+  basketball: "gbc", supplies: ARCH, ice: PEPSI, "tano y tasi": "puzzle", puzzle: "puzzle", quality: QD, "pacific grocers": PG, "pacific produce": PP, bakery: AB, coffee: ARCH, amb: "ambros", "fresh fish": SPE,
 };
 
 for (const [query, want] of Object.entries(ONLY)) test(`"${query}" finds only what it should`, () => assert.deepEqual(ids(query).sort(), [...want].sort()));
@@ -102,6 +105,15 @@ test("the card says what matched, in the site's words, when its caption doesn't"
     const at = key.lastIndexOf(" ");
     assert.equal(note(key.slice(0, at), key.slice(at + 1)), text && `On the site: ${text}`, key);
   }
+});
+test("a search for fresh food never answers with frozen", () => {
+  for (const query of ["fresh chicken", "fresh fish", "Fresh vegetables"]) for (const hit of hits(query)) assert.doesNotMatch(hit.note ?? "", /frozen/i, query);
+});
+test("a long search takes no longer than a short one", () => {
+  const started = performance.now();
+  hits("zz,".repeat(500));
+  hits(Array.from({ length: 26 }, (_, i) => String.fromCharCode(97 + i).repeat(2)).join(","));
+  assert.ok(performance.now() - started < 400);
 });
 test("nicknames find a site and are never repeated", () => {
   for (const [query, id] of [["qd", QD], ["tj", TJ], ["ppc", PP], ["gbc", "gbc"], ["tano tasi", "puzzle"]]) assert.equal(note(query, id), undefined, query);

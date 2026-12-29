@@ -13,12 +13,14 @@ export function useFound(pieces: readonly Piece[], query: string): readonly Piec
   const [ready, setReady] = useState(kit !== null);
   const [failed, setFailed] = useState(false);
   const wanted = query.trim() !== "";
+  // After a dropped connection, each letter typed tries again.
+  const again = failed ? query : "";
   useEffect(() => {
     if (wanted && !ready) void load().then(() => setReady(true), () => setFailed(true));
-  }, [wanted, ready]);
+  }, [wanted, ready, again]);
   return useMemo(() => {
-    if (!wanted || failed) return pieces;
-    if (!ready || !kit) return null;
+    if (!wanted) return pieces;
+    if (!ready || !kit) return failed ? pieces : null;
     return kit.findPieces(pieces, query, kit.cardWords).map(({ item, note }) => (note ? { ...item, note } : item));
   }, [pieces, query, wanted, ready, failed]);
 }

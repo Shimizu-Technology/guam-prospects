@@ -51,7 +51,9 @@ export interface Type {
  * edges, and breaks put where the rows need the least stretching. Large text gets wider bricks and
  * deeper water, down to one brick a row.
  */
-export function layOut(pieces: readonly Piece[], width: number, m: Metrics, type: Type): { places: Place[]; rows: Row[]; height: number } {
+export function layOut(pieces: readonly Piece[], room: number, m: Metrics, type: Type): { places: Place[]; rows: Row[]; height: number } {
+  // A hidden page measures nothing, and nothing divides by it.
+  const width = Math.max(1, room || 0);
   // A crest has to pass under a drawing without pushing it out of the top.
   const tall = m.line - swing(m) - m.lift * 0.7 - 5;
   const above = (p: Piece) => tall / (1 - p.sink);

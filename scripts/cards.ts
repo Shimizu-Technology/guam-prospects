@@ -16,15 +16,26 @@ export function cardFiles(item: ShowcaseItem): { json: string; svg: string } {
   return { json: `${base}.json`, svg: `${base}.svg` };
 }
 
-const read = (json: string) => JSON.parse(fs.readFileSync(path.join(ROOT, json), "utf8"));
+/** Shown on the page. Everything in a card is public, so a field that isn't in one of these lists stops the build. */
+const SHOWN = ["label", "kind", "sky", "sea", "ink", "order", "sink", "hint", "idea", "mark"];
+/** Only searched. */
+const SEARCHED = ["names", "find", "is", "words"];
+
+type Card = Record<string, unknown>;
+export function checkedCard(json: string, card: Card): Card {
+  const unknown = Object.keys(card).filter((field) => !SHOWN.includes(field) && !SEARCHED.includes(field));
+  if (unknown.length > 0) throw new Error(`cards: ${json} has fields the page doesn't use: ${unknown.join(", ")}`);
+  return card;
+}
+const read = (json: string) => checkedCard(json, JSON.parse(fs.readFileSync(path.join(ROOT, json), "utf8")));
+const only = (fields: string[], card: Card) => Object.fromEntries(fields.filter((field) => field in card).map((field) => [field, card[field]]));
 
 /** `names`, `find`, `is` and `words` from each card: only for search, so they load when someone goes to type. */
 export function cardWordsModule(items: ShowcaseItem[]): string {
   const entries = items.flatMap((item) => {
     const { json } = cardFiles(item);
     if (!fs.existsSync(path.join(ROOT, json))) return [];
-    const { names, find, is, words } = read(json);
-    return [`${JSON.stringify(item.id)}: ${JSON.stringify({ names, find, is, words })}`];
+    return [`${JSON.stringify(item.id)}: ${JSON.stringify(only(SEARCHED, read(json)))}`];
   });
   return `export const cardWords = { ${entries.join(", ")} };`;
 }
@@ -35,8 +46,7 @@ export function cardModule(items: ShowcaseItem[]): string {
   items.forEach((item, i) => {
     const { json, svg } = cardFiles(item);
     if (!fs.existsSync(path.join(ROOT, json))) return;
-    const card = read(json);
-    for (const searched of ["names", "find", "is", "words"]) delete card[searched];
+    const card = only(SHOWN, read(json));
     let art = "";
     if (fs.existsSync(path.join(ROOT, svg))) {
       const box = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/.exec(fs.readFileSync(path.join(ROOT, svg), "utf8"));

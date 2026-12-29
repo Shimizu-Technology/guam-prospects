@@ -38,15 +38,15 @@ const FILLER = new Set(
 );
 /** Most of these are wholesalers, and all are local, so these only count on their own. */
 const SOFT = new Set(["wholesale", "local"]);
-/** Real words that are a letter from something a card says. "Party" isn't "patty", and "Pampers" isn't "paper". */
-const NOT_SLIPS = new Set(["party", "pamper"]);
+/** Real words that are a letter from something a card says. "Party" isn't "patty", "Pampers" isn't "paper", and a salon isn't salmon. */
+const NOT_SLIPS = new Set(["party", "pamper", "salon"]);
 const NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve".split(" ");
 /** Two spellings of one thing, after plurals are dealt with. */
-const SAME: Record<string, string> = {
+const SAME = new Map(Object.entries({
   doughnut: "donut", veggy: "vegetable", veg: "vegetable", catsup: "ketchup", yoghurt: "yogurt", cafe: "coffee shop",
   fishy: "fish", tee: "tea", mayo: "mayonnaise", fridge: "refrigerator", tp: "toilet paper", bbq: "barbecue", takeout: "take out", togo: "to go",
   mtn: "mountain", whisky: "whiskey", kimchee: "kimchi",
-};
+}));
 
 function single(word: string): string {
   let w = word;
@@ -57,7 +57,7 @@ function single(word: string): string {
 }
 
 const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const respelled = (word: string) => SAME[word] ?? word;
+const respelled = (word: string) => SAME.get(word) ?? word;
 
 /** The words of a name or a search, spelled one way: "S.P.E." and "s p e", "5 star" and "Five Star", "7up" and "7 UP". */
 export function wordsOf(text: string): string[] {
@@ -177,6 +177,8 @@ function missing(asked: string[], words: string[], same: Same): string[] {
   return left;
 }
 const holds = (asked: string[], words: string[], same: Same = exactly) => missing(asked, words, same).length === 0;
+/** "Rice, eggs, milk…": a list longer than this isn't one search. */
+const MOST_PARTS = 6;
 const says = (text: string) => `On the site: ${text}`;
 
 function byName(entry: Entry, asked: string[]): Match | null {
@@ -225,8 +227,21 @@ const sorted = <T>(found: { item: T; match: Match | null }[]): Hit<T>[] =>
     .sort((a, b) => a.match.rank - b.match.rank)
     .map(({ item, match }) => ({ item, note: match.note }));
 
+/** As long as the field takes. A link with a search in it can carry more. */
+export const LONGEST = 80;
+
 /** Best first: the name itself, names that start that way, what it is, then what it sells. Ties keep the page's order. */
 export function findPieces<T extends Findable>(items: readonly T[], query: string, extra: Record<string, Words> = {}): Hit<T>[] {
+  const typed = query.slice(0, LONGEST);
+  const hits = search(items, typed, extra);
+  if (!/\bfresh\b/i.test(typed)) return hits;
+  // "Fresh fish": the captions that say fresh come first, and one that says frozen isn't an answer.
+  const thawed = hits.filter(({ note }) => !/\bfrozen\b/i.test(note ?? ""));
+  const fresh = ({ note }: Hit<T>) => Number(!/\bfresh\b/i.test(note ?? ""));
+  return thawed.sort((a, b) => fresh(a) - fresh(b));
+}
+
+function search<T extends Findable>(items: readonly T[], query: string, extra: Record<string, Words>): Hit<T>[] {
   const said = core(wordsOf(query));
   const hard = said.filter((word) => !SOFT.has(word));
   const asked = hard.length > 0 ? hard : said;
@@ -243,9 +258,9 @@ export function findPieces<T extends Findable>(items: readonly T[], query: strin
   if (known) return sorted(first);
 
   // "Donuts and coffee": the places with both, or failing that with either.
-  const parts = query.split(/\s+(?:and|or|plus)\s+|[,;&+/]/i).filter((part) => core(wordsOf(part)).length > 0);
+  const parts = [...new Set(query.split(/\s+(?:and|or|plus)\s+|[,;&+/]/i).map((part) => part.trim()))].filter((part) => core(wordsOf(part)).length > 0).slice(0, MOST_PARTS);
   if (parts.length > 1 && !names.some(Boolean)) {
-    const each = parts.map((part) => new Map(findPieces(items, part, extra).map((hit) => [hit.item, hit])));
+    const each = parts.map((part) => new Map(search(items, part, extra).map((hit) => [hit.item, hit])));
     const got = items.map((item) => ({ item, hits: each.flatMap((found) => found.get(item) ?? []) }));
     const most = Math.max(...got.map((row) => row.hits.length));
     if (most > 0) {
@@ -261,9 +276,12 @@ export function findPieces<T extends Findable>(items: readonly T[], query: strin
   // Still typing: "past" is on its way to pasta or pastries.
   const last = asked.at(-1)!;
   if (last.length > 1) {
+    // Against the letters typed, not what's left without a plural: "gas" isn't on its way to Gatorade, or "shoes" to short ribs.
+    const end = plain(query).match(/[\p{L}\p{N}]+/gu)?.at(-1) ?? "";
+    const soFar = single(end) === last ? end : last;
     // "Doughnu" is on its way to "doughnut", which is kept as "donut".
-    const coming = last.length > 2 ? Object.keys(SAME).filter((from) => from.startsWith(last)).map((from) => SAME[from]!.split(" ")[0]) : [];
-    const starting = rows.map(({ entry }) => byWords(entry, asked, (word, a) => word === a || (a === last && (word.startsWith(a) || coming.includes(word)))));
+    const coming = last.length > 2 ? [...SAME].filter(([from]) => from.startsWith(soFar)).map(([, to]) => to.split(" ")[0]) : [];
+    const starting = rows.map(({ entry }) => byWords(entry, asked, (word, a) => word === a || (a === last && (word.startsWith(soFar) || coming.includes(word)))));
     const both = first.map(({ item, match }, i) => ({ item, match: match ?? starting[i]! }));
     if (both.some((row) => row.match)) return sorted(both);
   } else if (first.some((row) => row.match)) return sorted(first);

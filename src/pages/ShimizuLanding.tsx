@@ -44,7 +44,8 @@ function BreakUiSwitch({ mode }: { mode: BreakUiMode | null }) {
 export function ShimizuLanding() {
   const { entries, mode } = useShowcase();
   const [params, setParams] = useSearchParams();
-  const [query, setQuery] = useState(() => params.get("find") ?? "");
+  const inAddress = (params.get("find") ?? "").slice(0, 80);
+  const [query, setQuery] = useState(inAddress);
   const pieces = useMemo(() => toPieces(entries), [entries]);
   const [opening] = useState(query);
   // Everything stays up until the first answer, unless the page opened on a search. Then nothing does, so it doesn't flash by.
@@ -58,9 +59,20 @@ export function ShimizuLanding() {
 
   // The search is kept in the address, so Back from a site returns to the same results. It waits for a
   // pause in the typing: Safari refuses a page that rewrites its address too often.
+  const written = useRef(inAddress);
+  const last = useRef(inAddress);
   useEffect(() => {
-    if (query === (params.get("find") ?? "")) return;
+    const moved = inAddress !== last.current;
+    last.current = inAddress;
+    if (moved && inAddress !== written.current) {
+      // Back or Forward, so the page follows the address.
+      written.current = inAddress;
+      setQuery(inAddress);
+      return;
+    }
+    if (query === inAddress) return;
     const wait = window.setTimeout(() => {
+      written.current = query;
       const next = new URLSearchParams(params);
       if (query) next.set("find", query);
       else next.delete("find");
@@ -81,7 +93,7 @@ export function ShimizuLanding() {
       document.removeEventListener("click", leave, true);
       window.removeEventListener("pagehide", leave);
     };
-  }, [query, params, setParams]);
+  }, [query, inAddress, params, setParams]);
 
   // Large text can leave the first result below the screen. Then the field goes to the top, with the results under it.
   const typed = useRef(false);

@@ -102,8 +102,11 @@ function findShot(concept, kind) {
   return null;
 }
 
+// A held concept isn't in the public build, so it can't be in the index or the gallery either, whatever studio.json says.
+const heldSlugs = new Set(readSites().filter((site) => site.held).map((site) => site.slug));
 let written = 0;
 for (const concept of concepts) {
+  if (heldSlugs.has(concept.slug)) continue;
   for (const kind of ["phone", "desktop"]) {
     const src = findShot(concept, kind);
     if (!src) continue;
@@ -148,8 +151,6 @@ function galleryId(entry) {
 }
 
 const gallery = [];
-// A held concept isn't in the public build, so it can't be in the gallery either, whatever studio.json says.
-const heldSlugs = new Set(readSites().filter((site) => site.held).map((site) => site.slug));
 for (const c of concepts) {
   if (c.showcase !== true || heldSlugs.has(c.slug)) continue;
   gallery.push({
