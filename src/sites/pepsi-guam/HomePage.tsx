@@ -77,7 +77,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
           {UNPACKED.map(product).map((item) => (
             <li key={item.id}>
               <div className="pg-stand" aria-hidden="true">
-                {(item.id === "gatorade" ? shotsOf(item).filter((_, i) => [1, 0, 3].includes(i)) : shotsOf(item)).map((shot) => (
+                {shotsOf(item).map((shot) => (
                   <Pack key={shot.name} shot={shot} />
                 ))}
               </div>

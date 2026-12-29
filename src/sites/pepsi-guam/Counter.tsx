@@ -32,8 +32,9 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
   const place = `${DRINKS.indexOf(drink) + 1} of ${DRINKS.length}`;
   useEffect(() => warmPhotos(SLUG, ALL_POURS), []);
 
-  // A sideways swipe moves one drink along, like the taps do.
-  const swipe = useRef<{ x: number; y: number } | null>(null);
+  // The row follows a finger or a mouse sideways and settles on a drink when it's let go. Up and down stays the page's.
+  const rail = useRef<HTMLDivElement>(null);
+  const hold = useRef<{ id: number; x: number; y: number; at: number; pitch: number; moving: boolean } | null>(null);
   const swiped = useRef(false);
   const pick = (to: number) => {
     setMoved(true);
@@ -48,16 +49,52 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
     pick(slot + by);
   };
   useArrowKeys(section, step);
+  const letGo = () => {
+    const held = hold.current;
+    hold.current = null;
+    if (held?.moving && rail.current) {
+      delete rail.current.dataset.held;
+      rail.current.style.translate = "";
+    }
+    return held;
+  };
+  const onPointerDown = (e: PointerEvent<HTMLElement>) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    swiped.current = false;
+    const stations = rail.current!.children;
+    const pitch = (stations[1] as HTMLElement).offsetLeft - (stations[0] as HTMLElement).offsetLeft;
+    hold.current = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, pitch, moving: false };
+  };
+  const onPointerMove = (e: PointerEvent<HTMLElement>) => {
+    const held = hold.current;
+    if (!held || e.pointerId !== held.id) return;
+    let dx = e.clientX - held.x;
+    const dy = Math.abs(e.clientY - held.y);
+    if (!held.moving) {
+      if (dy > 8 && dy >= Math.abs(dx)) return void (hold.current = null);
+      if (Math.abs(dx) < 8 || Math.abs(dx) < dy * 1.3) return;
+      held.moving = true;
+      // Less what it took to tell, so the row doesn't jump.
+      held.x += Math.sign(dx) * 8;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      rail.current!.dataset.held = "";
+      dx = e.clientX - held.x;
+    }
+    // One drink at a time: past the next one, the row gives less and less.
+    const over = Math.max(0, Math.abs(dx) - held.pitch);
+    rail.current!.style.translate = `${Math.sign(dx) * (Math.min(Math.abs(dx), held.pitch) + over * 0.2)}px 0`;
+  };
   const onPointerUp = (e: PointerEvent) => {
-    const from = swipe.current;
-    swipe.current = null;
-    if (!from) return;
-    const dx = e.clientX - from.x;
-    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(e.clientY - from.y) * 1.5) return;
+    const held = hold.current;
+    if (!held || e.pointerId !== held.id) return;
+    letGo();
+    if (!held.moving) return;
     // Holds off the click that ends this swipe, and only that one. A swipe over the glass ends in none.
     swiped.current = true;
     window.setTimeout(() => (swiped.current = false), 0);
-    step(dx < 0 ? 1 : -1);
+    const dx = e.clientX - held.x;
+    const quick = Math.abs(dx) > 14 && Math.abs(dx) / (e.timeStamp - held.at) > 0.3;
+    if (quick || Math.abs(dx) > held.pitch * 0.3) step(dx < 0 ? 1 : -1);
   };
   const tap = (to: number) => {
     if (swiped.current) {
@@ -83,15 +120,14 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
 
       <div
         className="pg-scene"
-        onPointerDown={(e) => {
-          swiped.current = false;
-          swipe.current = { x: e.clientX, y: e.clientY };
-        }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={() => (swipe.current = null)}
+        onPointerCancel={letGo}
+        onDragStart={(e) => e.preventDefault()}
       >
         <Machine priority />
-        <div className="pg-rail" role="group" aria-label="Choose a nozzle" style={{ "--at": slot } as CSSProperties}>
+        <div ref={rail} className="pg-rail" role="group" aria-label="Choose a nozzle" style={{ "--at": slot } as CSSProperties}>
           {slots.map((s) => {
             const d = at(s);
             const away = Math.abs(s - slot);

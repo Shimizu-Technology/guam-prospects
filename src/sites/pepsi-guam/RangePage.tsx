@@ -29,10 +29,10 @@ function families(items: Product[]): Product[][] {
   return [...rows.values()].map((row) => (row.length > 1 && row[0]!.row ? [...row].sort((a, b) => Number(a.row!.line.startsWith("Ask")) - Number(b.row!.line.startsWith("Ask"))) : row));
 }
 
-/** The packages a row names, each once: a bottle and its can stand together. Of six flavors, the first three stand for the rest. */
+/** The packages a row names, each once: a bottle and its can stand together. */
 const pictured = (family: Product[]) => {
   const shots = family.flatMap(shotsOf);
-  return shots.filter((shot, i) => shots.findIndex((s) => s.name === shot.name) === i).slice(0, 3);
+  return shots.filter((shot, i) => shots.findIndex((s) => s.name === shot.name) === i);
 };
 
 /** `found` rows came from a search, so each one also says where it is from. With `once`, the sizes we don't know are spoken for over the list, and with `onceIn`, whether the older ones are in. */
@@ -55,7 +55,8 @@ function Rows({ items, onAsk, found = false, once = false, onceIn = false }: { i
               const said = whenOrdered(item);
               const date = said.find((words) => words.startsWith("Ordered"));
               const ask = onceIn && date ? undefined : said.find((words) => words !== date);
-              const words = Boolean(line || size || date || ask || (found && item.seal));
+              const drawn = item.art === "tank" && shotsOf(item).length > 0;
+              const words = Boolean(line || size || date || ask || drawn || (found && item.seal));
               return (
                 <div key={item.id} className="pg-pack">
                   {words && <p>
@@ -68,6 +69,7 @@ function Rows({ items, onAsk, found = false, once = false, onceIn = false }: { i
                       </span>
                     )}
                     {found && item.seal && <small>{item.seal}</small>}
+                    {drawn && <small>The tank is an illustration.</small>}
                     {(date || ask) && <small className={date && "pg-when"}>{date && `${date}.`}{date && ask && " "}{ask && <span className="pg-whole">{ask}.</span>}</small>}
                   </p>}
                   <AskButton item={item} onAsk={onAsk} line />

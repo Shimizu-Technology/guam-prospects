@@ -3,7 +3,8 @@
  *
  *   node --test src/sites/pepsi-guam/pictures.test.mjs
  *
- * SHOWS is what each picture is, read off the package itself. A row that names another flavor or size gets type.
+ * SHOWS is what each picture is, read off the package itself. A row that names another flavor or size, or no size at
+ * all, gets the brand's logo or type.
  */
 import assert from "node:assert/strict";
 import { dirname } from "node:path";
@@ -45,16 +46,6 @@ const SHOWS = {
   // The can calls Original Red by its full name, Fruit Juicy Red.
   "hawaiian-punch-can": ["Hawaiian Punch Original Red", CAN],
   "brisk-lemon-can": ["Lipton Brisk Lemon", CAN],
-  "brisk-raspberry-can": ["Lipton Brisk Raspberry Tea", CAN],
-  "baja-blast-20oz": ["Mountain Dew Baja Blast", BOTTLE],
-  "gatorade-cool-blue": ["Gatorade Cool Blue", BOTTLE],
-  "gatorade-fruit-punch": ["Gatorade Fruit Punch", BOTTLE],
-  "gatorade-lemon-lime": ["Gatorade Lemon-Lime", BOTTLE],
-  "gatorade-orange": ["Gatorade Orange", BOTTLE],
-  "gatorade-glacier-freeze": ["Gatorade Frost Glacier Freeze", BOTTLE],
-  "gatorade-glacier-cherry": ["Gatorade Frost Glacier Cherry", BOTTLE],
-  "gatorade-blue-cherry": ["Gatorade Fierce Blue Cherry", BOTTLE],
-  "glass-tropicana": ["Tropicana Fruit Punch"],
   "lens-pepsi": ["Pepsi-Cola syrup"],
   "lens-dr-pepper": ["Dr Pepper syrup"],
   "lens-mug": ["Mug Root Beer syrup"],
@@ -67,6 +58,10 @@ const SHOWS = {
   punch: ["Chamorro Punch"],
   tea: ["Chamorro Cha Lemon Tea", undefined, "Locally bottled or packaged tea"],
   water: ["Drinking water", undefined, "Locally bottled water", "Hanom water"],
+  "lens-gatorade": ["Gatorade"],
+  "lens-brisk": ["Lipton Brisk Raspberry Tea"],
+  "lens-baja-blast": ["Mountain Dew Baja Blast"],
+  "lens-tropicana": ["Tropicana Fruit Punch"],
   ice: ["Packaged ice"],
   tank: ["CO2 for fountain systems"],
 };
@@ -79,10 +74,13 @@ test("every picture is the flavor and size its row names", () => {
       const shows = SHOWS[shot.name];
       assert.ok(shows, `${shot.name} is not in SHOWS`);
       const [name, size, ...also] = shows;
-      if (id === "gatorade") assert.ok(item.detail.includes(name.replace("Gatorade ", "")), `${shot.name} is not a flavor that row names`);
-      else assert.ok([name, ...also].includes(item.name), `${item.name} shows ${name}`);
+      const named = [name, ...also].includes(item.name) || (shot.form === "logo" && item.name.startsWith(`${name} `));
+      assert.ok(named, `${item.name} shows ${name}`);
+      const packed = shot.form === "bottle" || shot.form === "can";
+      assert.equal(packed, size !== undefined, `${shot.name} is called a ${shot.form}`);
       if (item.pack?.form === "syrup") assert.equal(shot.form, "logo", `${item.name} comes in a box, so it takes the logo`);
       else if (item.pack) assert.equal(size, `${item.pack.size} oz ${item.pack.form}`, `${id} shows ${size}`);
+      else assert.ok(!packed, `no order says how ${item.name} is packed, and it shows a ${size}`);
     }
   }
 });
@@ -105,16 +103,18 @@ const SEARCHES = {
   "wild cherry pepsi": "",
   "pepsi free": "",
   "mountain dew code red": "",
-  "baja blast": "baja-blast-20oz",
+  "baja blast": "lens-baja-blast",
   "diet dr pepper": "diet-dr-pepper-can",
   "7up 20 oz": "",
-  "gatorade strawberry watermelon": "",
-  "gatorade fierce blue cherry": "gatorade-blue-cherry",
-  "gatorade glacier freeze": "gatorade-glacier-freeze",
-  "gatorade zero": "",
+  "gatorade strawberry watermelon": "lens-gatorade",
+  "gatorade fierce blue cherry": "lens-gatorade",
+  "gatorade glacier freeze": "lens-gatorade",
+  "gatorade zero": "lens-gatorade",
   "gatorade g2": "",
   "gatorade rain berry": "",
-  "brisk raspberry": "brisk-raspberry-can",
+  "brisk raspberry": "lens-brisk",
+  "brisk lemon": "brisk-lemon-can",
+  "tropicana fruit punch": "lens-tropicana",
   "raspberry lipton tea 5 gallon": "",
   "co2 20 lb": "",
 };

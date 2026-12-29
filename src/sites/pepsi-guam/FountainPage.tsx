@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { warmPhotos } from "../../kit/warmPhotos";
+import { canStand } from "./arrivals";
 import { AskButton, type Ask } from "./AskButton";
 import { Machine } from "./Counter";
 import { DRINKS, EQUIPMENT, product } from "./data";
 import { requestFor } from "./ask";
 import type { AskRequest } from "./index";
-import { ALL_POURS, LENS_SIZES, PICTURES, pourOf, shotsOf, SLUG } from "./pictures";
-import { Plate } from "./Plate";
-import { Nozzle, PourGlass } from "./Pour";
+import { ALL_POURS, PICTURES, shotsOf, SLUG } from "./pictures";
+import { Mark, Nozzle, PourGlass } from "./Pour";
 import { Pack } from "./Shots";
 import { useArrowKeys } from "./useArrowKeys";
 import { useCounter } from "./useCounter";
@@ -38,6 +38,16 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
     pick(slot + to - here);
   });
   useEffect(() => warmPhotos(SLUG, ALL_POURS), []);
+  // The drink that stands there stays until the next one can take its place.
+  const front = useRef<HTMLDivElement>(null);
+  const [standing, setStanding] = useState(drink);
+  useEffect(() => {
+    let current = true;
+    void canStand(front.current!.querySelector<HTMLElement>(`[data-station="${drink.id}"]`)!).then(() => current && setStanding(drink));
+    return () => {
+      current = false;
+    };
+  }, [drink]);
 
   return (
     <>
@@ -51,29 +61,26 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
         </div>
         <div className="pg-lines">
           <ul ref={names} className="pg-wrap" aria-label="Pick a drink">
-            {DRINKS.map((d, i) => {
-              const { lens } = pourOf(d);
-              return (
-                <li key={d.id} data-drink={d.id}>
-                  <button type="button" aria-pressed={d === drink} aria-label={d.name} onClick={() => pick(slot + i - here)}>
-                    {lens && PICTURES ? <SitePhoto slug={SLUG} name={lens} alt="" sizes={LENS_SIZES} priority /> : <Plate drink={d} />}
-                  </button>
-                </li>
-              );
-            })}
+            {DRINKS.map((d, i) => (
+              <li key={d.id} data-drink={d.id}>
+                <button type="button" aria-pressed={d === drink} aria-label={d.name} onClick={() => pick(slot + i - here)}>
+                  <Mark drink={d} priority />
+                </button>
+              </li>
+            ))}
           </ul>
         </div>
 
         <div className="pg-cut" data-drawn={PICTURES ? undefined : ""} aria-hidden="true">
-          <div className="pg-cut-front">
+          <div ref={front} className="pg-cut-front">
             <Machine priority />
-            {/* All seven stand in the same place, so the one before stays up until the next is ready. */}
+            {/* All seven stand in the same place. */}
             {DRINKS.map((d) => (
-              <div key={d.id} className="pg-station" data-on={d === drink || undefined}>
+              <div key={d.id} className="pg-station" data-station={d.id} data-on={d === standing || undefined}>
                 <span>
                   <Nozzle drink={d} priority={d === drink} />
                 </span>
-                <PourGlass drink={d} on={d === drink} wait={moved ? 120 : 250} priority={d === drink} />
+                <PourGlass drink={d} on={d === standing} wait={moved ? 120 : 250} priority={d === drink} />
               </div>
             ))}
           </div>
@@ -100,6 +107,7 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
             <div>
               <h2 className="pg-title">CO2 for the fountain.</h2>
               <AskButton item={product("co2")} onAsk={onAsk} words="Ask about CO2" />
+              {PICTURES && <p className="pg-drawn">The tank is an illustration.</p>}
             </div>
             {shotsOf(product("co2")).map((shot) => (
               <Pack key={shot.name} shot={shot} sizes="150px" />

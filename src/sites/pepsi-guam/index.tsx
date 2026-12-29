@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
+import { useOneTap } from "../../kit/oneTap";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { FountainPage } from "./FountainPage";
 import { HarmonPage } from "./HarmonPage";
@@ -10,7 +11,7 @@ import { RangePage } from "./RangePage";
 import { missing } from "./missing";
 import { ASK_CONTACT, product, type Product } from "./data";
 import { inTheirWords, requestFor } from "./ask";
-import { useOneTap } from "./useOneTap";
+import { useNoBrokenSigns } from "./standing";
 import { leaves, load, refuses } from "./useSearch";
 import "./theme.css";
 
@@ -60,6 +61,7 @@ function NotFound() {
 export default function PepsiGuamSite() {
   useSiteIcon(ICON);
   useOneTap();
+  useNoBrokenSigns();
   const path = useLocation().pathname.replace(/\/+$/, "");
   const [ask, setAsk] = useState<AskRequest | null>(null);
   // The sheet's step in the history is made with the tap, so Back closes the sheet even while it is still opening.

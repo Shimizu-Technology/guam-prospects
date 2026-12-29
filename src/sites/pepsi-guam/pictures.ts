@@ -16,9 +16,7 @@ const bottle = (name: string, tall = 219): Shot => ({ name, form: "bottle", tall
 const can = (name: string): Shot => ({ name: `${name}-can`, form: "can", tall: 122 });
 const glass = (name: string, tall = 150): Shot => ({ name, form: "glass", tall });
 
-export const GATORADE = ["cool-blue", "fruit-punch", "lemon-lime", "orange", "glacier-freeze", "glacier-cherry"].map((flavor) => bottle(`gatorade-${flavor}`, 205));
-
-/** The brand's own logo, for a syrup: a glass of the drink isn't the box it comes in. */
+/** The brand's own logo, for a drink whose pack we can't show: a syrup comes in a plain box, and no order says how the rest are packed. */
 const logo = (brand: string): Shot => ({ name: `lens-${brand}`, form: "logo", tall: 0 });
 
 /**
@@ -39,17 +37,12 @@ export const SHOTS: Record<string, Shot[]> = {
   "strawberry-crush-cans": [can("strawberry-crush")],
   "hawaiian-punch-cans": [can("hawaiian-punch")],
   "brisk-lemon-cans": [can("brisk-lemon")],
-  "brisk-raspberry": [can("brisk-raspberry")],
-  "baja-blast": [bottle("baja-blast-20oz")],
-  gatorade: GATORADE,
-  "gatorade-cool-blue": [GATORADE[0]!],
-  "gatorade-fruit-punch": [GATORADE[1]!],
-  "gatorade-lemon-lime": [GATORADE[2]!],
-  "gatorade-orange": [GATORADE[3]!],
-  "gatorade-frost-glacier-freeze": [GATORADE[4]!],
-  "gatorade-frost-glacier-cherry": [GATORADE[5]!],
-  "gatorade-fierce-blue-cherry": [bottle("gatorade-blue-cherry", 205)],
-  "tropicana-punch": [glass("glass-tropicana")],
+  "brisk-raspberry": [logo("brisk")],
+  "baja-blast": [logo("baja-blast")],
+  ...Object.fromEntries(
+    ["", "-2025", "-cool-blue", "-fruit-punch", "-lemon-lime", "-orange", "-frost-glacier-freeze", "-frost-glacier-cherry", "-fierce-blue-cherry", "-strawberry-watermelon", "-zero"].map((flavor) => [`gatorade${flavor}`, [logo("gatorade")]]),
+  ),
+  "tropicana-punch": [logo("tropicana")],
   "chamorro-punch": [glass("punch", 96)],
   "chamorro-cha": [glass("tea")],
   "sealed-tea": [glass("tea")],

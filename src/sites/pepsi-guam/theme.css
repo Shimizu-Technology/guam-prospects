@@ -256,6 +256,13 @@
   color: #fff;
 }
 
+/* A picture that failed keeps its place, without the browser's sign for it */
+.pg-run img[data-broken],
+.pg-counter img[data-broken],
+.pg-shot img[data-broken] {
+  opacity: 0;
+}
+
 /* A real package: as tall as the real one, at the scale its place sets with --mm, with the little shadow it stands in. */
 .pg-shot {
   position: relative;
@@ -273,6 +280,18 @@
 }
 :is(.pg-shot, .pg-glass):not([data-here])::before {
   opacity: 0;
+}
+/* A brand's logo, where no package is shown: as wide as a pair of packages, standing on no shelf */
+.pg-shot[data-form="logo"] {
+  width: 84px;
+  height: 58px;
+}
+.pg-shot[data-form="logo"]::before {
+  content: none;
+}
+.pg-shot[data-form="logo"] img {
+  width: 100%;
+  object-fit: contain;
 }
 .pg-shot img {
   position: relative;
@@ -357,6 +376,14 @@
 .pg-station[data-near="far"] {
   visibility: hidden;
 }
+/* While a finger holds the row, the next one along can come into sight */
+.pg-rail[data-held] {
+  will-change: transform, translate;
+}
+.pg-rail[data-held] .pg-station {
+  visibility: visible;
+  transition: none;
+}
 .pg-station > :is(button, span:first-child) {
   position: absolute;
   z-index: 2;
@@ -381,6 +408,21 @@
   display: grid;
   place-items: center;
   overflow: hidden;
+}
+/* The name and its logo stand in the same place. The name goes once the logo is here. */
+.pg-mark-in {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.pg-mark-in > .pg-name,
+.pg-mark-in > picture > img {
+  grid-area: 1 / 1;
+}
+.pg-mark-in[data-here] > .pg-name {
+  visibility: hidden;
 }
 .pg-lens img {
   max-width: 82%;
@@ -418,6 +460,17 @@
   height: 14px;
   border-radius: 50%;
   background: radial-gradient(closest-side, rgb(10 20 44 / 0.5), transparent);
+}
+/* Until its photograph arrives, the shape of the glass stands there */
+.pg-glass::after {
+  content: "";
+  position: absolute;
+  inset: 6% 5% 2%;
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%);
+  background: linear-gradient(90deg, rgb(120 138 162 / 0.42), rgb(255 255 255 / 0.62) 16%, rgb(255 255 255 / 0.3) 50%, rgb(255 255 255 / 0.55) 84%, rgb(120 138 162 / 0.42));
+}
+.pg-glass:is([data-here], [data-filled])::after {
+  content: none;
 }
 .pg-glass > picture > img,
 .pg-rise,
@@ -797,6 +850,13 @@
   align-items: flex-end;
   gap: 6px;
 }
+.pg-cooler-more .pg-shot[data-form="logo"] {
+  width: 124px;
+  height: 78px;
+}
+.pg-cooler-more .pg-shot[data-form="logo"] img {
+  object-position: 0 100%;
+}
 .pg-cooler-more li strong {
   display: block;
   font: 800 1.375rem/0.96 var(--d-font-display);
@@ -819,10 +879,6 @@
     --mm: 0.128vw;
     grid-template-columns: repeat(3, 1fr);
   }
-  .pg-cooler-more ul {
-    --mm: 0.8px;
-    grid-template-columns: repeat(4, 1fr);
-  }
 }
 @media (min-width: 900px) {
   .pg-cooler-words {
@@ -836,6 +892,12 @@
   }
   .pg-cooler-more {
     padding-block: 52px 72px;
+  }
+  .pg-cooler-more ul {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .pg-cooler-more li:nth-child(n + 3) .pg-stand {
+    margin-top: 0;
   }
 }
 @media (min-width: 1200px) {
@@ -925,9 +987,16 @@
 /* ---------- Fountain ---------- */
 .pg-run .pg-title span {
   display: block;
+  white-space: nowrap;
 }
 .pg-run .pg-title {
-  font-size: min(11.6vw, 4.4rem);
+  font-size: min(11vw, 4.4rem);
+}
+/* Short enough up here that Ask is on the first screen of a small phone */
+@media (max-width: 599px) {
+  .pg-run .pg-panel > .pg-wrap {
+    padding-block: 10px 14px;
+  }
 }
 /* Seven fronts like the ones on the machine. They come before the picture, so nothing under a finger moves. */
 .pg-lines {
@@ -938,7 +1007,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  padding-block: 14px;
+  padding-block: 12px;
 }
 .pg-lines li {
   flex: 0 1 calc(25% - 6px);
@@ -948,8 +1017,8 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: 56px;
-  padding: 5px 6px;
+  height: 50px;
+  padding: 4px 6px;
   border: 0;
   border-radius: 8px;
   background: #fff;
@@ -961,17 +1030,19 @@
 .pg-lines img {
   width: auto;
   max-width: 100%;
-  height: 44px;
+  height: 42px;
   object-fit: contain;
 }
 .pg-cut {
-  --valve: 35vw;
+  --cut: clamp(210px, calc(var(--screen-h) - 440px), 380px);
+  /* A short picture takes a smaller nozzle, so its glass doesn't shrink */
+  --valve: min(35vw, var(--cut) * 0.48);
   --drop: 10px;
   --tray: 44px;
   position: relative;
   display: grid;
   grid-template-columns: 42% 58%;
-  height: clamp(250px, calc(var(--screen-h) - 440px), 380px);
+  height: var(--cut);
   overflow: hidden;
 }
 .pg-cut[data-drawn] {
@@ -1033,6 +1104,9 @@
 }
 .pg-need-gas > div {
   align-self: center;
+}
+.pg-need-gas .pg-drawn {
+  margin-top: 10px;
 }
 .pg-need-more li {
   display: flex;
@@ -1344,26 +1418,6 @@
 }
 .pg-row-art[data-many="1"] .pg-shot[data-form="thing"]:has([src*="tank"]) {
   --mm: calc(var(--art) / 219);
-}
-.pg-row-art .pg-shot[data-form="logo"] {
-  width: 64px;
-  height: auto;
-}
-.pg-row-art .pg-shot[data-form="logo"]::before {
-  content: none;
-}
-.pg-row-art .pg-shot[data-form="logo"] img {
-  width: 100%;
-  height: auto;
-  max-height: 60px;
-  object-fit: contain;
-}
-.pg-row-art[data-many="3"] {
-  --mm: calc(var(--art) / 262);
-  gap: 0;
-}
-.pg-row-art[data-many="3"] .pg-shot + .pg-shot {
-  margin-left: calc(var(--art) * -0.09);
 }
 .pg-row-art[data-many="0"] {
   display: none;
@@ -1723,8 +1777,12 @@
   padding-block: 14px;
 }
 
+/* Taller than the screen with the footer, so a phone's bars never uncover anything under it */
 .pg-lost {
-  padding-block: 64px 96px;
+  display: grid;
+  align-content: center;
+  min-height: calc(var(--screen-h) - 160px);
+  padding-block: 56px;
   background: var(--ice);
 }
 .pg-lost .pg-title {
@@ -1803,8 +1861,10 @@
   .pg-counter {
     --slide: 420ms;
   }
-  .pg-rail {
-    transition: transform var(--slide) cubic-bezier(0.22, 0.8, 0.24, 1);
+  .pg-rail:not([data-held]) {
+    transition:
+      transform var(--slide) cubic-bezier(0.22, 0.8, 0.24, 1),
+      translate var(--slide) cubic-bezier(0.22, 0.8, 0.24, 1);
   }
   .pg-station[data-near="far"] {
     transition: visibility 0s var(--slide);
@@ -1814,34 +1874,34 @@
     transition: opacity 260ms 120ms;
   }
   /* The stream falls, the drink climbs behind the logo with its head on top, the stream stops, the head settles */
-  .pg-glass[data-filled] {
+  .pg-glass[data-filled="pour"] {
     --pour: 1900ms;
     --level: cubic-bezier(0.3, 0.32, 0.6, 0.86);
   }
-  .pg-glass[data-filled] > .pg-fall {
+  .pg-glass[data-filled="pour"] > .pg-fall {
     animation: pg-shown calc(var(--pour) + 340ms) var(--wait) linear;
   }
-  .pg-glass[data-filled] > .pg-fall > span {
+  .pg-glass[data-filled="pour"] > .pg-fall > span {
     animation:
       pg-start 170ms var(--wait) cubic-bezier(0.5, 0, 1, 0.8) backwards,
       pg-stop 200ms calc(var(--wait) + var(--pour) + 120ms) cubic-bezier(0.4, 0, 1, 0.8) forwards;
   }
-  .pg-glass[data-filled] > .pg-fall img {
+  .pg-glass[data-filled="pour"] > .pg-fall img {
     animation: pg-run 460ms var(--wait) linear infinite;
     animation-iteration-count: 6;
   }
-  .pg-glass[data-filled] > .pg-rise {
+  .pg-glass[data-filled="pour"] > .pg-rise {
     animation: pg-up var(--pour) calc(var(--wait) + 150ms) var(--level) backwards;
   }
-  .pg-glass[data-filled] > .pg-rise img {
+  .pg-glass[data-filled="pour"] > .pg-rise img {
     animation: pg-hold var(--pour) calc(var(--wait) + 150ms) var(--level) backwards;
   }
-  .pg-glass[data-filled] > .pg-head {
+  .pg-glass[data-filled="pour"] > .pg-head {
     animation:
       pg-shown calc(var(--pour) + 40ms) calc(var(--wait) + 150ms) linear,
       pg-settle 620ms calc(var(--wait) + var(--pour) + 180ms) ease-in;
   }
-  .pg-glass[data-filled] > .pg-head img {
+  .pg-glass[data-filled="pour"] > .pg-head img {
     animation: pg-ride var(--pour) calc(var(--wait) + 150ms) var(--level) both;
   }
 }
