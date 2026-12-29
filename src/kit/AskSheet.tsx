@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useModalFocus } from "../templates/distributor/useModalFocus";
+import { ignoreSameSpot, type Tap } from "./sameSpot";
 import { useScrollLock } from "./scrollLock";
 import "./kit.css";
 
@@ -117,9 +118,21 @@ export function Sheet({
   useModalFocus(true, panel, leave);
   useEffect(() => heading.current?.focus(), []);
   useScrollLock();
+  // A double tap on Close mustn't press what was behind it, which on a phone is often the header's Call.
+  const lastTap = useRef<(Tap & { at: number }) | null>(null);
+  useEffect(
+    () => () => {
+      const tap = lastTap.current;
+      if (tap && performance.now() - tap.at < 1000) ignoreSameSpot(tap);
+    },
+    [],
+  );
   return (
     <div
       className="kit-backdrop"
+      onClickCapture={(e) => {
+        lastTap.current = e.detail === 0 ? null : { x: e.clientX, y: e.clientY, at: performance.now() };
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) leave();
       }}
