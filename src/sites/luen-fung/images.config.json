@@ -2,7 +2,7 @@
   "wordmark": { "file": "fullLogo.png", "kind": "logo", "widths": [360, 720, 1100, 1500] },
   "truck": { "file": "DSC05279.jpg", "kind": "photo", "quality": 58, "widths": [640, 960, 1280, 1620] },
   "truck-phone": { "file": "DSC05279.jpg", "kind": "photo", "quality": 56, "widths": [480, 780, 1080, 1370], "extract": { "left": 200, "top": 40, "width": 1370, "height": 1020 } },
-  "building": { "file": "DSC05117.jpg", "kind": "photo", "quality": 80, "widths": [480, 698], "extract": { "left": 396, "top": 0, "width": 698, "height": 662 } },
+  "building": { "file": "DSC05270.jpg", "kind": "photo", "quality": 56, "widths": [480, 780, 1240], "extract": { "left": 290, "top": 60, "width": 1240, "height": 930 } },
   "forklift": { "file": "DSC05148-1.jpg", "kind": "photo", "quality": 60, "widths": [480, 780, 1094] },
   "warehouse": { "file": "warehouse-aisle.jpg", "kind": "photo", "quality": 56, "widths": [480, 780, 960] },
   "sign": { "file": "DSC05271.jpg", "kind": "photo", "quality": 58, "widths": [480, 780, 1242], "extract": { "left": 318, "top": 130, "width": 1242, "height": 642 } }
