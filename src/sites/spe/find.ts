@@ -1526,7 +1526,8 @@ const ASKS_FOR = /\d|\?|\b(?:need|want|send|order|bring|get|ship|give|add|delive
  * Not with an amount, anything asked for, or another thing named after the list: "udon and tofu, I don't need rice".
  */
 function listTurnedDown(typed: string, shown: readonly GoodsId[]): boolean {
-  const text = typed.normalize("NFKC").toLowerCase();
+  // "Rice, udon no tnx" is "rice, udon no".
+  const text = typed.normalize("NFKC").toLowerCase().replace(HELLO, "").replace(/(?:[\s,.!]+(?:please|pls|plz|thanks?(?: you)?|thx|tnx|ty|cheers))+[\s.!]*$/, "");
   const no = LAST_NO.test(text) ? LAST_NO : goodsIn(text).some((word) => !linesOf(word).some((id) => shown.includes(id))) ? FINE : undefined;
   if (!no) return false;
   const pieces = cover(mend(tokenize(text)));
