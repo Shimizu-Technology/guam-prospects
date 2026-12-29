@@ -29,5 +29,22 @@
   "moon": {"file": "painting-moon.webp", "kind": "photo", "quality": 70, "widths": [160]},
   "crescent": {"file": "painting-crescent.webp", "kind": "photo", "quality": 70, "widths": [160]},
   "sun": {"file": "painting-sun.webp", "kind": "photo", "quality": 70, "widths": [160]},
-  "glint": {"file": "painting-glint.webp", "kind": "photo", "quality": 70, "widths": [600]}
+  "glint": {"file": "painting-glint-light.webp", "kind": "photo", "quality": 70, "widths": [600]},
+  "pack-butter": {"file": "pack-butter.webp", "kind": "photo", "quality": 64, "widths": [240, 480]},
+  "pack-sheet": {"file": "pack-sheet.webp", "kind": "photo", "quality": 64, "widths": [300, 600]},
+  "pack-cream": {"file": "pack-cream.webp", "kind": "photo", "quality": 64, "widths": [200, 400]},
+  "pack-juice": {"file": "pack-juice.webp", "kind": "photo", "quality": 64, "widths": [140, 280]},
+  "pack-coffee": {"file": "pack-coffee.webp", "kind": "photo", "quality": 64, "widths": [110, 220]},
+  "pack-digiorno": {"file": "pack-digiorno.webp", "kind": "photo", "quality": 64, "widths": [300, 600]},
+  "pack-fiesta": {"file": "pack-fiesta.webp", "kind": "photo", "quality": 64, "widths": [240, 480]},
+  "pack-heinz": {"file": "pack-heinz.webp", "kind": "photo", "quality": 64, "widths": [110, 220]},
+  "pack-lays": {"file": "pack-lays.webp", "kind": "photo", "quality": 64, "widths": [171]},
+  "pack-tea": {"file": "pack-tea.webp", "kind": "photo", "quality": 64, "widths": [70, 140]},
+  "pack-reese": {"file": "pack-reese.webp", "kind": "photo", "quality": 64, "widths": [180, 360]},
+  "pack-lasagna": {"file": "pack-lasagna.webp", "kind": "photo", "quality": 64, "widths": [300, 584]},
+  "pack-ube": {"file": "pack-ube.webp", "kind": "photo", "quality": 64, "widths": [150, 300]},
+  "pack-drumstick": {"file": "pack-drumstick.webp", "kind": "photo", "quality": 64, "widths": [260, 393]},
+  "pack-fabuloso": {"file": "pack-fabuloso.webp", "kind": "photo", "quality": 64, "widths": [120, 240]},
+  "pack-palmolive": {"file": "pack-palmolive.webp", "kind": "photo", "quality": 64, "widths": [110, 220]},
+  "pack-dial": {"file": "pack-dial.webp", "kind": "photo", "quality": 64, "widths": [280, 560]}
 }

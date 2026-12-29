@@ -184,7 +184,7 @@
     color: inherit;
     text-underline-offset: 4px;
   }
-  :is(.mbi-apron p, .mbi-day > .mbi-wrap, .mbi-brands p, .mbi-missing p, .mbi-footer-end p) a {
+  :is(.mbi-apron p, .mbi-brands p, .mbi-missing p, .mbi-footer-end p) a {
     text-decoration: underline;
     text-decoration-thickness: 2px;
   }
@@ -241,49 +241,103 @@
     overflow: hidden;
     background: #7a4a12;
   }
-  .mbi-picture > picture > img,
+  /* The room is one picture's height. Phones trim a strip off the bare wall and the bare table, so the packs show sooner. */
+  .mbi-room {
+    position: relative;
+  }
   .mbi-tables,
+  .mbi-tables > div,
   .mbi-tables img,
-  .mbi-sky {
+  .mbi-sky,
+  .mbi-skies,
+  .mbi-skies > div,
+  .mbi-skies img,
+  .mbi-up > div,
+  .mbi-sea > div {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     user-select: none;
+    pointer-events: none;
   }
   /* Two paintings add up to one, so the room stays solid and the glass stays clear while they change. */
   .mbi-tables {
     isolation: isolate;
   }
-  .mbi-tables img {
+  .mbi-tables > div {
     mix-blend-mode: plus-lighter;
+    opacity: 0;
+    will-change: opacity;
   }
-  .mbi-skies {
+  .mbi-pane {
     position: absolute;
     overflow: hidden;
+    contain: strict;
     pointer-events: none;
-    opacity: 0;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .mbi-skies {
-      transition: opacity 400ms;
-    }
+  .mbi-skies {
+    opacity: 0;
   }
   .mbi-skies[data-in] {
     opacity: 1;
   }
+  .mbi-skies > div {
+    will-change: opacity;
+  }
   .mbi-skies img {
-    position: absolute;
-    width: 100%;
-    height: 100%;
     object-fit: cover;
   }
-  .mbi-hint tspan {
-    font-size: 1.35em;
+  .mbi-up,
+  .mbi-sea {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  /* As big as the pane, with the sun at its corner: a slide of 40% is 40% across the window. */
+  .mbi-up > div,
+  .mbi-sea > div {
+    will-change: transform;
+  }
+  .mbi-up img,
+  .mbi-up > div::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--orb);
+    max-width: none;
+    height: auto;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+  }
+  .mbi-up > div::before {
+    content: "";
+    width: calc(var(--orb) * 4.4);
+    background: radial-gradient(closest-side, rgb(255 226 150 / 0.7) 16%, rgb(255 214 130 / 0.28) 46%, transparent);
+  }
+  .mbi-up > :not([data-up="sun"])::before {
+    background: radial-gradient(closest-side, rgb(190 200 235 / 0.42) 16%, rgb(150 165 215 / 0.16) 46%, transparent);
+  }
+  .mbi-sea img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 42%;
+    height: 98%;
   }
   .mbi-hint {
-    font: 700 34px/1 var(--d-font-display);
-    text-anchor: middle;
+    position: absolute;
+    translate: -50% -78%;
+    font: 700 4.36vw/1 var(--d-font-display);
+    color: #2a1409;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .mbi-hint[data-moon] {
+    color: #f3f0e2;
+  }
+  .mbi-hint span {
+    font-size: 1.35em;
   }
   .mbi-window {
     position: absolute;
@@ -418,22 +472,26 @@
     position: absolute;
     inset: 0;
     background: linear-gradient(rgb(36 16 6 / 0.36), transparent 24%);
-    opacity: var(--shade, 0);
+    opacity: 0;
     pointer-events: none;
   }
-  /* Under a finger the table changes at halfway, in a blink, and stays changed however long the sun is held there. */
-  @media (prefers-reduced-motion: no-preference) {
-    .mbi-hero > .mbi-picture[data-held] img,
-    .mbi-hero > .mbi-picture[data-held]::after {
-      transition: opacity 180ms linear;
-    }
+  .mbi-hero[data-dark] > .mbi-picture::after {
+    opacity: 1;
   }
-  /* The lettering flips in one frame, at the point in the dissolve where both colors read on the wall. */
   .mbi-wall {
     color: #2a1409;
   }
-  .mbi-hero[data-dark] .mbi-wall {
+  /* The same lettering in cream lies over the brown and fades in with the dark, at the picture's own pace. */
+  .mbi-wall [data-pale]::after {
+    content: attr(data-pale) / "";
+    position: absolute;
+    inset: 0;
     color: var(--cream);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .mbi-hero[data-dark] .mbi-wall [data-pale]::after {
+    opacity: 1;
   }
   .mbi-wall h1,
   .mbi-wall > p {
@@ -443,12 +501,12 @@
   }
   .mbi-wall h1 {
     top: calc(var(--head) + 0.6vw);
-    font-size: 14vw;
+    font-size: 13.2vw;
     line-height: 0.86;
     letter-spacing: -0.022em;
   }
   .mbi-wall > p {
-    top: calc(var(--head) + 25.6vw + 8px);
+    top: calc(var(--head) + 24vw + 8px);
     font-size: clamp(1rem, 4.1vw, 1.5rem);
     font-weight: 600;
     line-height: 1.17;
@@ -474,42 +532,151 @@
     letter-spacing: 0;
     white-space: nowrap;
   }
-  .mbi-apron h2 {
-    font-size: 2.25rem;
+
+  /* ---------- the packs on the table's edge ---------- */
+  .mbi-apron {
+    --row: 112px;
+    background: var(--paper);
+    color: var(--brown);
+    padding: 16px var(--side) 8px;
   }
-  .mbi-apron h2 small {
-    margin-left: 4px;
+  .mbi-rows {
+    display: grid;
   }
-  .mbi-apron small {
-    font: 500 1rem/1.2 var(--d-font-sans);
-    letter-spacing: 0;
-    color: var(--tan);
-    white-space: nowrap;
+  .mbi-rows ul {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template: var(--row) auto auto / repeat(3, minmax(0, 1fr));
+    column-gap: 12px;
+    opacity: 0;
   }
-  .mbi-apron li button {
+  .mbi-rows ul[data-on] {
+    z-index: 1;
+    opacity: 1;
+  }
+  .mbi-rows li,
+  .mbi-rows button {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mbi-rows button {
+    justify-items: center;
+    width: 100%;
+    text-align: center;
     -webkit-tap-highlight-color: transparent;
   }
-  .mbi-apron strong {
-    font: 700 1.5rem/1.02 var(--d-font-display);
+  .mbi-pack {
+    position: relative;
+    align-self: end;
+    height: calc(var(--row) * var(--tall, 1));
+    max-width: 100%;
   }
-  .mbi-apron li span {
-    color: var(--tan);
-    font-size: 1rem;
-    line-height: 1.2;
+  /* Where it touches the table. */
+  .mbi-pack:has(img)::before {
+    content: "";
+    position: absolute;
+    inset: auto -4% -5px;
+    height: 12px;
+    background: radial-gradient(closest-side, rgb(52 27 15 / 0.42), transparent);
   }
-  .mbi-apron em {
+  .mbi-pack img {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: 50% 100%;
+  }
+  .mbi-pack:not(:has(img)) {
+    display: grid;
+    align-items: end;
+    height: auto;
+  }
+  .mbi-pack b {
+    font: 800 clamp(1.75rem, 8.4vw, 2.5rem) / 0.9 var(--d-font-display);
+    letter-spacing: -0.012em;
+  }
+  .mbi-named {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    margin-top: 12px;
+  }
+  .mbi-rows strong {
+    font: 700 1.3125rem/1 var(--d-font-display);
+    text-wrap: balance;
+  }
+  .mbi-rows strong + span {
+    color: var(--umber);
+    font-size: 0.9375rem;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  .mbi-rows em {
+    align-self: end;
+    padding: 6px 4px 8px;
     font-style: normal;
     font-weight: 700;
-    color: var(--yellow);
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
-  .mbi-apron p a {
-    display: inline-block;
-    padding-block: 10px;
-    font-weight: 600;
+  .mbi-apron > p {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--k-line);
+  }
+  .mbi-apron > p > span {
+    flex: 1 0 100%;
+    color: var(--umber);
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+  .mbi-apron > p a {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    font-weight: 700;
     text-underline-offset: 4px;
+  }
+  .mbi-apron > p a span {
+    display: none;
+  }
+
+  /* One change, one clock: the table, the shadow on the wall and the lettering cross over together, and the old packs are
+     gone just as the new ones come. Quicker under a finger. */
+  @media (prefers-reduced-motion: no-preference) {
+    .mbi-hero {
+      --turn: 440ms;
+    }
+    .mbi-hero:has([data-held]) {
+      --turn: 260ms;
+    }
+    .mbi-hero > .mbi-picture::after,
+    .mbi-wall [data-pale]::after {
+      transition: opacity var(--turn) linear;
+    }
+    .mbi-rows ul {
+      transition: opacity calc(var(--turn) * 0.4) linear;
+    }
+    .mbi-rows ul[data-on] {
+      transition: opacity calc(var(--turn) * 0.64) linear calc(var(--turn) * 0.36);
+    }
+    .mbi-header[data-wall],
+    .mbi-wall .mbi-hours {
+      transition: color 0s 220ms;
+    }
+    .mbi-skies {
+      transition: opacity 400ms;
+    }
+    .mbi-hint {
+      animation: mbi-hint 500ms 300ms ease-out backwards;
+    }
   }
 
   /* ---------- a plate ---------- */
@@ -554,78 +721,9 @@
     margin-top: 22px;
     font-weight: 700;
   }
-
-  /* ---------- six hours side by side ---------- */
-  .mbi-day {
-    background: var(--brown);
-    color: var(--cream);
-  }
-  .mbi-day > .mbi-wrap {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 12px 32px;
-    padding-block: clamp(44px, 6vw, 84px) clamp(20px, 2.4vw, 32px);
-  }
-  .mbi-day h2,
   .mbi-brands h2 {
     font-size: clamp(2.75rem, 1.6rem + 3.6vw, 5rem);
     max-width: 15em;
-  }
-  .mbi-day > .mbi-wrap a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    font-weight: 600;
-    color: var(--yellow);
-    text-underline-offset: 4px;
-  }
-  .mbi-day ol {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .mbi-day li a {
-    position: relative;
-    display: block;
-    overflow: hidden;
-    color: var(--brown);
-    text-decoration: none;
-  }
-  .mbi-day li[data-dark] a {
-    color: var(--cream);
-  }
-  .mbi-day li a > span {
-    position: absolute;
-    inset: 0 0 auto;
-    padding: clamp(12px, 1.3vw, 22px) clamp(12px, 1.3vw, 22px) 0;
-    line-height: 1.2;
-  }
-  .mbi-day li strong {
-    display: block;
-    font: 800 clamp(1.875rem, 1.1rem + 1.7vw, 2.9rem) / 0.9 var(--d-font-display);
-    letter-spacing: -0.012em;
-  }
-  .mbi-day li a > span > span {
-    display: block;
-    margin-top: 5px;
-    font-size: 1rem;
-    font-weight: 600;
-  }
-  /* The picture fills the tile, so its ring lies on top of it. */
-  .mbi-day li a:focus-visible {
-    outline: 4px solid var(--cream); /* the pictures cover this one; ::after draws it on top */
-    outline-offset: -8px;
-    box-shadow: none;
-  }
-  .mbi-day li a:focus-visible::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    border: 4px solid var(--brown);
-    outline: 4px solid var(--cream);
-    outline-offset: -8px;
   }
 
   /* ---------- brands ---------- */
@@ -1113,6 +1211,7 @@
   @media (hover: hover) and (pointer: fine) {
     .mbi-brands li > :hover strong,
     .mbi-list-group li button:hover strong,
+    .mbi-rows button:hover strong,
     #mbi-nav a:hover,
     .mbi-footer nav a:hover {
       text-decoration: underline;
@@ -1126,13 +1225,17 @@
       background: var(--bark);
     }
   }
+
   .mbi-button:active,
-  .mbi-apron li button:active {
+  .mbi-rows button:active .mbi-pack {
     transform: translateY(1px);
   }
 
-  /* ---------- phone: the hours run along the table's edge, the names stack under them ---------- */
+  /* ---------- phone: the hours run along the table's edge ---------- */
   @media (max-width: 759px) {
+    .mbi-hero .mbi-room {
+      margin-block: -4vw -3.6vw;
+    }
     .mbi-wall .mbi-hours {
       color: var(--cream);
       border-bottom: 1px solid rgb(255 243 207 / 0.2);
@@ -1165,89 +1268,8 @@
     .mbi-ways b {
       font-size: 1.0625rem;
     }
-    .mbi-apron {
-      position: relative;
-      padding: 8px var(--side) 10px;
-    }
-    .mbi-apron h2 {
-      min-height: 40px;
-      padding-top: 5px;
-    }
-    .mbi-apron li button {
-      position: relative;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 0 9px;
-      width: 100%;
-      min-height: 45px;
-      padding: 10px 44px 6px 0;
-      border-top: 1px solid rgb(255 243 207 / 0.2);
-      text-align: left;
-      white-space: nowrap;
-    }
-    .mbi-apron li span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .mbi-apron em {
-      position: absolute;
-      top: 10px;
-      right: 0;
-    }
-    .mbi-apron-how {
-      margin: -4px 0 7px;
-      color: var(--tan);
-      line-height: 1.2;
-    }
-    .mbi-apron ul + p {
-      display: flex;
-      justify-content: space-between;
-      border-top: 1px solid rgb(255 243 207 / 0.2);
-    }
-    .mbi-apron p > span,
-    .mbi-apron p a > span {
-      display: none;
-    }
     .mbi-plate-picture {
       height: 78vw;
-    }
-  }
-
-  /* The hour, with both of its lines beside it. */
-  @media (min-width: 375px) and (max-width: 759px) {
-    .mbi-apron {
-      display: grid;
-      grid-template-columns: auto 1fr;
-      column-gap: 12px;
-    }
-    .mbi-apron > * {
-      grid-column: 1 / -1;
-    }
-    .mbi-apron h2 {
-      display: contents;
-    }
-    .mbi-apron h2 span {
-      grid-area: 1 / 1 / 3 / 2;
-      align-self: center;
-      min-height: 44px;
-      padding-top: 5px;
-    }
-    .mbi-apron h2 small {
-      grid-area: 1 / 2;
-      align-self: end;
-      margin: 0;
-    }
-    .mbi-apron .mbi-apron-how {
-      grid-area: 2 / 2;
-      margin: 0 0 6px;
-      font-size: clamp(0.875rem, 4vw, 1rem);
-      white-space: nowrap;
-    }
-    .mbi-apron h2:not(:has(small)) + .mbi-apron-how {
-      grid-area: 1 / 2 / 3 / 3;
-      align-self: center;
-      margin: 0 0 2px;
     }
   }
 
@@ -1260,17 +1282,17 @@
       font-size: 12.9vw;
     }
     .mbi-wall > p {
-      top: calc(var(--head) + 23.4vw + 8px);
+      top: calc(var(--head) + 22.4vw + 6px);
       font-size: clamp(0.875rem, 4.15vw, 1rem);
       line-height: 1.18;
     }
   }
   @media (max-width: 374px) {
+    .mbi-hero .mbi-room {
+      margin-top: 0;
+    }
     .mbi-wall .mbi-hours {
       grid-template-columns: repeat(3, 1fr);
-    }
-    .mbi-apron h2 small {
-      display: none;
     }
   }
 
@@ -1386,75 +1408,42 @@
       background: var(--yellow);
       color: var(--brown);
     }
-
+    .mbi-hint {
+      font-size: max(18px, 1.75vw);
+    }
     .mbi-apron {
-      position: relative;
-      padding: 10px var(--side) 6px;
+      --row: clamp(128px, 11.5vw, 190px);
+      padding-block: 26px 10px;
     }
-    .mbi-apron h2 {
-      position: absolute;
-      clip-path: inset(50%);
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
+    .mbi-rows ul {
+      column-gap: 32px;
     }
-    .mbi-apron .mbi-apron-how {
-      display: none;
+    .mbi-named {
+      margin-top: 16px;
     }
-    .mbi-apron ul {
-      position: relative;
-      height: clamp(88px, 6.3vw, 112px);
-      margin-inline: calc(var(--side) * -1);
+    .mbi-rows strong {
+      font-size: clamp(1.5rem, 2vw, 2.25rem);
     }
-    .mbi-apron li {
-      position: absolute;
-      left: calc(var(--x) * 100%);
-      width: max-content;
-      min-width: 12vw;
-      transform: translateX(-50%);
+    .mbi-rows strong + span {
+      font-size: 1.0625rem;
     }
-    .mbi-apron li button {
-      display: block;
-      width: 100%;
-      padding: 12px 6px 6px;
-      text-align: center;
-    }
-    .mbi-apron li button::before {
-      content: "";
-      position: absolute;
-      top: -14px;
-      left: calc(50% + var(--tick) * 100vw);
-      width: 2px;
-      height: 20px;
-      background: var(--yellow);
-    }
-    .mbi-apron strong {
-      display: block;
-      font-size: clamp(1.625rem, 2.35vw, 2.75rem);
-      white-space: nowrap;
-    }
-    .mbi-apron li span:not(.mbi-visually-hidden) {
-      display: inline;
-      margin-right: 0.45em;
-      font-size: 1.125rem;
+    .mbi-pack b {
+      font-size: clamp(2.75rem, 4.6vw, 4.5rem);
     }
     .mbi-apron > p {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      gap: 0 32px;
-      border-top: 1px solid rgb(255 243 207 / 0.2);
-      padding-top: 2px;
-      color: var(--tan);
+      justify-content: flex-start;
+      gap: 0 36px;
+      padding-top: 6px;
     }
-    .mbi-apron p a {
-      color: var(--cream);
+    .mbi-apron > p > span {
+      flex: 1 1 auto;
+    }
+    .mbi-apron > p a span {
+      display: inline;
+      white-space: pre;
     }
 
-    .mbi-day ol {
-      grid-template-columns: repeat(3, 1fr);
-    }
     .mbi-brands {
       grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
     }
@@ -1679,38 +1668,6 @@
         top: calc(var(--head) + 8.8vw + 1px);
       }
     }
-    /* The hours sit between the painting and the names, so the names are three even columns and point at nothing. */
-    .mbi-apron ul {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0 20px;
-      height: auto;
-      margin-inline: 0;
-    }
-    .mbi-apron li {
-      position: static;
-      width: auto;
-      min-width: 0;
-      transform: none;
-    }
-    .mbi-apron li button {
-      height: 100%;
-      padding: 12px 0 14px;
-      line-height: 1.2;
-      text-align: left;
-    }
-    .mbi-apron li button::before {
-      display: none;
-    }
-    .mbi-apron strong {
-      font-size: 1.4375rem;
-      line-height: 1.05;
-      white-space: normal;
-      text-wrap: balance;
-    }
-    .mbi-apron li span:not(.mbi-visually-hidden) {
-      font-size: 1rem;
-    }
   }
   @media (min-width: 1200px) {
     /* The hours stand beside the search box, so the list starts sooner. */
@@ -1736,6 +1693,13 @@
     .mbi-years li:first-child {
       grid-column: auto;
     }
+    .mbi-wall [data-pale] {
+      position: relative;
+      inset: auto;
+    }
+    .mbi-hero[data-dark] .mbi-wall .mbi-hours {
+      color: var(--cream);
+    }
     .mbi-plate {
       position: relative;
       grid-template-columns: 1.05fr 1fr;
@@ -1750,23 +1714,6 @@
       grid-column: 2;
       padding-left: clamp(28px, 4vw, 72px);
     }
-    .mbi-hint {
-      font-size: 26px;
-    }
-    .mbi-day ol {
-      grid-template-columns: repeat(6, 1fr);
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .mbi-apron li button > * {
-      animation: mbi-name 480ms var(--glide) backwards;
-    }
-    .mbi-hint {
-      animation:
-        mbi-hint-in 400ms ease-out,
-        mbi-hint 2.4s ease-in-out 1s 3;
-    }
   }
 }
 
@@ -1779,21 +1726,8 @@ html:has(.mbi-find) :is(a, button, input, select, textarea, summary, .mbi-stretc
   scroll-margin-top: var(--mbi-bar, 108px);
 }
 
-@keyframes mbi-hint-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes mbi-name {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
 @keyframes mbi-hint {
-  50% {
-    opacity: 0.35;
+  from {
+    opacity: 0;
   }
 }
