@@ -1655,7 +1655,7 @@
       top: 27px;
       height: calc(var(--high));
       /* The frame is wider than any phone shows. The chefs stay in the middle, and its right edge never comes into view. */
-      object-position: max(100cqw - 1.57 * var(--high), 20cqw - 0.47 * var(--high)) 0;
+      object-position: min(0px, max(100cqw - 1.57 * var(--high), 20cqw - 0.47 * var(--high))) 0;
     }
   }
   /* On the smallest phones the words sit closer, so the photo has room for both hats and the pan. */
