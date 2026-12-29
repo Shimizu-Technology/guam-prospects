@@ -4,6 +4,7 @@ import { askItem, askSource } from "./asks";
 import { ABOUT_TOTAL, BASE, countRoom, countShelf, fullName, itemsNow, loadItems, NAME, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
 import type { Found, Line, Why } from "./find";
 import type { CutTo } from "./cutting";
+import { Count } from "./parts";
 import { useAsk, useMenu, useScrolledPast, type Ask } from "./hooks";
 
 /**
@@ -295,6 +296,11 @@ export function ItemsPage() {
   const found = showing && read.doubt ? read.doubt : read;
   const doubt = Boolean(read.doubt) && !showing;
   const { list: matches, over, cut, asked, request, unsure, rest, going, also, several, without, foods, asks } = found;
+  // A food that isn't here is said to be missing. Anything else they asked is only named.
+  const [missing, besides] = useMemo(() => {
+    const names = (also ?? []).map((said) => ({ said, name: items ? finding?.notHere(items, said) : undefined }));
+    return [names.flatMap(({ name }) => name ?? []), names.filter(({ name }) => !name).map(({ said }) => said)];
+  }, [also, items]);
   const [ranked, near, lines] = useMemo(() => {
     const ids = new Set(shelves.map((shelf) => shelf.id));
     const here = (list: Item[]) => list.filter((item) => ids.has(item.category));
@@ -630,7 +636,8 @@ export function ItemsPage() {
             </p>
           )}
           {query && !none && going && <p className="going">{going}</p>}
-          {query && !none && also && also.length > 0 && <p className="going">Also in your question: {also.join(", ")}.</p>}
+          {query && !none && missing.length > 0 && <p className="going">Nothing we list is called “{missing.join("” or “")}”.</p>}
+          {query && !none && besides.length > 0 && <p className="going">Also in your question: {besides.join(", ")}.</p>}
           {query && !none && asked && cut && <CutLinks cut={cut} asked />}
           {query && lines.map((line, i) => <OrderLine key={`${i} ${line.said}`} line={line} id={`line-${i}`} all={opened.includes(`line${i}:${query}`)} more={() => open(`line${i}:${query}`)} pick={pick} />)}
           {query && lines.length === 0 && count > 0 && (
@@ -692,8 +699,7 @@ export function ItemsPage() {
                     >
                       {shelf.label}
                       <span className="num">
-                        {preview ? countShelf(shelf.id) : list.length}
-                        <span className="sr"> items</span>
+                        <Count of={preview ? countShelf(shelf.id) : list.length} />
                       </span>
                     </button>
                   </h2>
@@ -702,8 +708,7 @@ export function ItemsPage() {
                     {shelf.label}
                     {many && (
                       <span className="num">
-                        {list.length}
-                        <span className="sr"> items</span>
+                        <Count of={list.length} />
                       </span>
                     )}
                   </h2>

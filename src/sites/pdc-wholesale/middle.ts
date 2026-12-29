@@ -23,8 +23,8 @@ const LONE_SIZE = new RegExp(`^${A_SIZE}$`, "i");
 /** A no, what it's about, and what follows its comma. */
 const MIDDLE = new RegExp(`(?<!\\b(?:hard|big|firm|definite|strong)\\s+)(?<=^\\s*(?:(?:please|pls) )?|[a-z\\d%)][,;]?\\s+(?:(?:but|and|please|pls) )?)${NOT_WANTED} ([a-z][^,;:.!?()\\n]*|${A_SIZE}(?: (?:bags?|packs?|ones?))?),\\s*(?=[a-z]|${A_SIZE}\\s*$)`, "gi");
 const NEXT_NO = new RegExp(`\\s*,?\\s*(?:(?:but|and|please|pls) )?(?<![a-z'\u2019])${NOT_WANTED} `, "i");
-/** "No thighs, just wings" and "no thighs, 2 cases rice" say it already. */
-const SAYS_SO = /^(?:(?:and|but|so|then|please|pls) )*(?:just|only|need|give|send|want|wanted|i|we|instead|also|plus|add|with|can|could|do|have|some|another|get|bring|order|quote|or|nor|else|thanks?|thank|tnx|thx)\b/i;
+/** "No thighs, just wings", "cancel the thighs, keep the wings" and "no thighs, 2 cases rice" say it already. */
+const SAYS_SO = /^(?:(?:and|but|so|then|please|pls) )*(?:just|only|keep|need|give|send|want|wanted|i|we|instead|also|plus|add|with|can|could|do|have|some|another|get|bring|order|quote|or|nor|else|thanks?|thank|tnx|thx)\b/i;
 /** An amount or an "also" makes it the next thing on the order. */
 const ADDED = /\d|\b(?:also|plus|too|as well|add|an?|half|one|two|three|four|five|six|ten|dozen|cases?|cs|bags?|box(?:es)?)\b/i;
 const MANNERS = /[\s,]+(?:please|pls|plz|thanks?|thank you|thx|tnx|ty|(?:(?:for|by|on) )?(?:(?:this|next) )?(?:today|tomorrow|week|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?))\s*$/i;
