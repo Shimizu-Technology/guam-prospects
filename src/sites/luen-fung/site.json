@@ -1,5 +1,4 @@
 {
-  "held": true,
   "routes": ["", "list", "list?under=seafood", "about", "contact", "not-here"],
   "slug": "luen-fung",
   "businessName": "Luen Fung Enterprises",
