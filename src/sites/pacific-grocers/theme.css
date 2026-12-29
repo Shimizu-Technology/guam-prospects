@@ -124,6 +124,7 @@
   & .pg-logo {
     display: flex;
     align-items: center;
+    position: relative;
     min-height: 44px;
     text-decoration: none;
     & img {
@@ -133,6 +134,11 @@
     & span {
       font: 400 1.625rem/1 var(--d-font-display);
       color: var(--blue);
+      white-space: nowrap;
+      &:not(:last-child) {
+        position: absolute;
+        animation: pg-stand-in 1ms 300ms both;
+      }
     }
   }
   & .pg-menu {
@@ -208,7 +214,10 @@
   }
   & .pg-hero-head {
     padding-block: 16px 4px;
+    /* White from edge to edge, past the page's own width on a wide screen. */
     background: #fff;
+    box-shadow: 0 0 0 100vmax #fff;
+    clip-path: inset(0 -100vmax);
     text-align: center;
     & p {
       margin-top: 4px;
@@ -363,17 +372,21 @@
     inset: 0;
     display: grid;
     place-items: center;
-    padding: 4px;
+    padding: 4px 2px;
     border: 1px solid rgb(10 62 135 / 0.35);
     border-top-width: 5px;
     border-radius: 3px;
     background: #fff;
     color: var(--blue);
-    font: 800 clamp(0.6875rem, calc(1.35 * var(--cm)), 1.0625rem) / 1.08 var(--d-font-sans);
+    font: 800 clamp(0.625rem, calc(1.2 * var(--cm)), 1.0625rem) / 1.08 var(--d-font-sans);
     text-align: center;
     text-wrap: balance;
     overflow: hidden;
     animation: pg-stand-in 1ms 300ms both;
+  }
+  /* A picture the signal dropped is asked for again. Until then the browser's broken-picture sign stays off the carton. */
+  & :is(.pg-pack, .pg-mark, .pg-logo)[data-lost="true"] img {
+    opacity: 0;
   }
   @keyframes pg-stand-in {
     from {
@@ -1219,6 +1232,10 @@
     }
   }
   & .pg-missing-tag {
+    /* The lost page is a little taller than any phone, so nothing changes size when Chrome's bars hide. */
+    .pg-missing:not([data-found]) > & {
+      padding-bottom: 116px;
+    }
     padding: 20px 16px 22px;
     background: linear-gradient(#2f74dc 0 3px, var(--rail) 3px 12px, #0b3478 12px 15px, var(--blue) 15px);
     color: #fff;

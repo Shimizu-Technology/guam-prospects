@@ -11,6 +11,13 @@ const WAITS = [1_000, 3_000, 8_000, 20_000];
 /** Pictures in the page now or a tap away, not the crops meant for other screens. */
 const isShown = (img: HTMLImageElement) => img.getClientRects().length > 0;
 
+/**
+ * Safari answers a second ask for the same address with the first failure and never goes back to the network, so each
+ * new try ends in its own #. That part never leaves the phone: the server and the cache see the same file.
+ */
+const anew = (url: string, tried: number) => (/^(data|blob):/.test(url) ? url : `${url.replace(/#again-\d+$/, "")}#again-${tried}`);
+const anewSet = (set: string, tried: number) => set.replace(/(^\s*|,\s+)([^\s,]+)/g, (_, before: string, url: string) => before + anew(url, tried));
+
 export function steadyPictures(): () => void {
   const tries = new WeakMap<HTMLImageElement, number>();
   const failed = new WeakSet<HTMLImageElement>();
@@ -23,11 +30,16 @@ export function steadyPictures(): () => void {
     timers.add(timer);
   };
 
+  let asked = 0;
   const askAgain = (img: HTMLImageElement) => {
     if (!failed.delete(img) || !img.isConnected) return;
+    asked += 1;
+    // The <picture> picks its source again on each of these, but fetches once, after the last.
+    for (const from of [...(img.parentElement instanceof HTMLPictureElement ? img.parentElement.querySelectorAll("source") : []), img]) {
+      if (from.srcset) from.srcset = anewSet(from.srcset, asked);
+    }
     const src = img.getAttribute("src");
-    // Setting it again also makes a <picture> choose and fetch its source again.
-    if (src) img.setAttribute("src", src);
+    if (src) img.setAttribute("src", anew(src, asked));
   };
   const onError = (e: Event) => {
     const img = e.target;

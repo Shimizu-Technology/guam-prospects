@@ -6,19 +6,32 @@ import { packSizes, packStyle } from "./sizes";
 
 const SLUG = "pacific-grocers";
 
-/** True once the picture inside is on the phone. It stays true, so a picture never gives way to its stand-in again. */
-function useArrived<T extends HTMLElement>(name: string) {
+/**
+ * `here` once the picture inside is on the phone. It stays so, and a picture never gives way to its stand-in again.
+ * `lost` while the last try at it failed. The kit asks again.
+ */
+export function useArrived<T extends HTMLElement>(name: string) {
   const box = useRef<T>(null);
   const [arrived, setArrived] = useState(false);
+  const [lost, setLost] = useState(false);
   useLayoutEffect(() => {
     const img = box.current?.querySelector("img");
     if (!img) return;
-    const look = () => img.naturalWidth > 0 && setArrived(true);
+    const look = () => {
+      if (img.naturalWidth === 0) return;
+      setArrived(true);
+      setLost(false);
+    };
+    const miss = () => setLost(true);
     if (img.complete) look();
     img.addEventListener("load", look);
-    return () => img.removeEventListener("load", look);
+    img.addEventListener("error", miss);
+    return () => {
+      img.removeEventListener("load", look);
+      img.removeEventListener("error", miss);
+    };
   }, [name]);
-  return [box, arrived] as const;
+  return { box, arrived, lost: lost && !arrived };
 }
 
 /**
@@ -26,10 +39,10 @@ function useArrived<T extends HTMLElement>(name: string) {
  * same size stands in its place with the name on it, so there's never a hole in the shelf.
  */
 export function Pack({ id, priority, className = "" }: { id: string; priority?: boolean; className?: string }) {
-  const [box, arrived] = useArrived<HTMLSpanElement>(id);
+  const { box, arrived, lost } = useArrived<HTMLSpanElement>(id);
   const item = PUBLISHED_ITEMS.find((each) => each.id === id);
   return (
-    <span ref={box} className={`pg-pack ${className}`} data-here={arrived} style={packStyle(id)}>
+    <span ref={box} className={`pg-pack ${className}`} data-lost={lost} style={packStyle(id)}>
       {!arrived && (
         <span className="pg-plain" aria-hidden="true">
           {item && (item.brand === "AriZona" ? item.short : nameOf(item))}
@@ -56,10 +69,10 @@ export const brandMark = (brand: PublishedItem["brand"]) => ({ name: `brand-${br
 /** The brand's own logo, and its name in our type until that arrives. */
 export function BrandMark({ brand }: { brand: PublishedItem["brand"] }) {
   const { name, sizes } = brandMark(brand);
-  const [box, arrived] = useArrived<HTMLSpanElement>(name);
+  const { box, arrived, lost } = useArrived<HTMLSpanElement>(name);
   const there = getPrivateImage(SLUG, name) !== null;
   return (
-    <span ref={box} className="pg-mark" data-brand={brand} data-here={arrived} data-type={!there}>
+    <span ref={box} className="pg-mark" data-brand={brand} data-lost={lost} data-type={!there}>
       {!arrived && <span aria-hidden={there}>{brand}</span>}
       <SitePhoto slug={SLUG} name={name} sizes={sizes} alt={brand} />
     </span>

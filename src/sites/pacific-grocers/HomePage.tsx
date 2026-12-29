@@ -213,7 +213,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         </h2>
         <div className="pg-brand-row">
           {BRAND_GROUPS.map((group) => (
-            <Link key={group.brand} to={`${BASE}/lines?brand=${group.brand}`} className="pg-brand" data-brand={group.brand}>
+            <Link key={group.brand} to={`${BASE}/lines?brand=${group.brand}`} className="pg-brand" data-brand={group.brand} onClick={(e) => e.detail > 1 && e.preventDefault() /* a double press goes there once */}>
               <BrandMark brand={group.brand} />
               <span className="pg-brand-goods" aria-hidden="true">
                 {STACKS[group.brand].map((stack, i) => {
