@@ -15,7 +15,8 @@ export { refused, turnedDown } from "./kept";
 
 
 /** The search, and then a last look that nothing they turned down is on it. When we asked which they meant, `as` is their answer. */
-export function lookUp(text: string, as?: string): Found {
+export function lookUp(typed: string, picked?: string): Found {
+  const [text, as] = [noneOf(typed), picked === undefined ? undefined : noneOf(picked)];
   const found = onlyThatPack(as ?? text, kept(as ?? text, search(text, as)));
   // "Kirin tea" and "regulator for CO2" turn nothing down, so there is no "no" to have read wrong.
   if (found.why !== "no" || found.hits.length + found.beside.length > 0 || AGAINST.test(text) || !(GEAR.test(text) || ONE_MORE.test(text)) || refusals(text).refused.length > 0) return found;
