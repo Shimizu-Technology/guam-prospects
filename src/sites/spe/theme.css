@@ -1158,7 +1158,7 @@ html:has([data-site="spe"]) {
 .spe-walk-photos {
   display: grid;
   gap: 28px;
-  justify-content: center;
+  justify-content: start;
 
   & .spe-photo {
     max-width: 318px;
@@ -1345,6 +1345,14 @@ html:has([data-site="spe"]) {
   font-size: clamp(1.625rem, 1.2rem + 2vw, 2.75rem);
 }
 @media (max-width: 899px) {
+  /* The real warehouse stands right below, so on a phone the drawn one steps aside. */
+  .spe-mast:has(.spe-bigphone) {
+    padding-bottom: 36px;
+
+    & .spe-mast-art {
+      display: none;
+    }
+  }
   /* The same goods stand on the shelf right below, so on a phone the search comes sooner. */
   .spe-mast[data-low] {
     padding-bottom: 14px;
