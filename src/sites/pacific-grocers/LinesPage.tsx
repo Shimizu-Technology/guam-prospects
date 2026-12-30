@@ -141,7 +141,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const results = holding && brand !== "All" ? listed.filter((item) => item.brand === brand) : listed;
   // With nothing to stand on the shelf, their own words and the way to ask do.
   // Another flavor, type or size than ours gets words too: ours under their search would look like the answer.
-  const unlike = searching && answer.kind === "closest" && !photoFits(answer, wanted);
+  const unlike = searching && "items" in answer && !photoFits(answer, wanted);
   const nothing = searching && (unlike || results.length === 0);
   // "AriZona no mango", then Armour: what they searched for is under another brand, and what they ruled out stays out.
   const elsewhere = nothing && !unlike && listed.length > 0;
@@ -196,6 +196,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const answered = useRef({ heard, times: 0, brand });
   // Back and Forward go to where they were, so only a tap on a brand counts.
   const chose = useRef(false);
+  const head = useRef<HTMLElement>(null);
   useEffect(() => {
     const pressed = answered.current.times !== entered.times;
     const turned = chose.current && answered.current.brand !== brand;
@@ -203,14 +204,15 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
     answered.current = { heard, times: entered.times, brand };
     chose.current = false;
     const under = bar.current?.getBoundingClientRect().bottom ?? 0;
-    const top = shown.current?.getBoundingClientRect().top ?? under;
+    // A brand's own heading and count come to rest just below the bar. While they search it's tucked away, and the shelf does.
+    const top = (turned && !searching ? head : shown).current?.getBoundingClientRect().top ?? under;
     if (top < under - 1) window.scrollBy(0, top - under);
     if (!pressed) return;
     // On a small phone the header makes way, so the first one stands on the screen whole.
     const first = shown.current?.querySelector(".pg-facing-deck, .pg-missing-tag .pg-btn")?.getBoundingClientRect().bottom ?? 0;
     const above = bar.current?.getBoundingClientRect().top ?? 0;
     if (first > window.innerHeight && above > 0) window.scrollBy(0, above);
-  }, [heard, entered.times, brand]);
+  }, [heard, entered.times, brand, searching]);
 
   const shelves = BRAND_GROUPS.filter((group) => brand === "All" || group.brand === brand);
   const said = answer.kind === "writing" ? { before: "", lead: "", more: heard === wanted && read !== UNREAD ? "Keep writing, or ask us." : "Looking along the shelf…" } : wordsFor(answer);
@@ -260,7 +262,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         </span>
       </form>
 
-      <section className="pg-head pg-wrap" data-tucked={searching} aria-labelledby="pg-lines-title">
+      <section ref={head} className="pg-head pg-wrap" data-tucked={searching} aria-labelledby="pg-lines-title">
         {brand !== "All" && !searching ? (
           <h1 id="pg-lines-title" data-brand={brand}>
             {COUNTS[shelves[0]?.items.length ?? 0]} {brand} item{shelves[0]?.items.length === 1 ? "" : "s"}

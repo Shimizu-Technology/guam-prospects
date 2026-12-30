@@ -25,9 +25,11 @@ const RISE = 340;
  */
 export function Truck({ home, children }: { home: boolean; children: ReactNode }) {
   const [params] = useSearchParams();
-  const { pathname, key } = useLocation();
+  const { pathname, key, state } = useLocation();
   const navigate = useNavigate();
-  const open = !home || params.has("q");
+  /** The search was cleared, and the browser is on its way back to the home page it was started from. */
+  const [leaving, setLeaving] = useState(false);
+  const open = !home || (params.has("q") && !leaving);
   const input = useRef<HTMLTextAreaElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   /** Where the bar sits when it isn't stuck to the top. */
@@ -68,16 +70,42 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
   const now = useRef(typed);
   useEffect(() => void (now.current = typed), [typed]);
 
+  /** This address was opened by typing on the home page, so the home page is one step back. */
+  const fromHome = useRef(false);
+  useLayoutEffect(() => void (fromHome.current = (state as { fromHome?: true } | null)?.fromHome === true), [state]);
   const write = (value: string) => {
     window.clearTimeout(later.current);
     later.current = 0;
     wrote.current = value;
-    // Cleared on the home page, the door is back and the address is the home page's own.
+    const replace = new URLSearchParams(window.location.search).has("q");
+    // Cleared on the home page, the door is back. It goes back to the home page it was typed on, so that's in the history once.
+    if (!value && home && replace && fromHome.current) {
+      setLeaving(true);
+      void navigate(-1);
+      return;
+    }
+    if (home && !replace) fromHome.current = true;
     void navigate(value ? `${pathname}?q=${encodeURIComponent(value)}` : pathname, {
-      replace: new URLSearchParams(window.location.search).has("q"),
+      replace,
+      state: home && value && fromHome.current ? { fromHome: true } : null,
       preventScrollReset: true,
     });
   };
+  useLayoutEffect(() => {
+    if (!leaving || params.has("q")) return;
+    setLeaving(false);
+    // It's the door they get, not the place they'd left. The page is put back there now and once more on the
+    // next frame, so this comes right after it both times, before anything is drawn.
+    const top = () => window.scrollTo({ top: 0, behavior: "instant" });
+    queueMicrotask(() => {
+      top();
+      requestAnimationFrame(top);
+    });
+    // They were typing again before it got there.
+    if (now.current) write(now.current);
+    // Only when it arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaving, params]);
   /** Puts the address right straight away, before anything leaves this page. */
   const catchUp = () => {
     if (later.current) write(now.current);

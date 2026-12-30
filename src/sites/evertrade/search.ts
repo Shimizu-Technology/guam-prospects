@@ -1194,6 +1194,8 @@ function matched(query: string, group: string): Answer {
 }
 
 function results(query: string, group: string): Answer {
+  const glass = glassNamed(query);
+  if (glass) return { ...results(glass, group), raw: query.trim() };
   const typed = read(query);
   const pool = group ? ITEMS.filter((one) => one.group === group) : ITEMS;
   // "C-KC16 1/12" is a date, unless that item is packed 1 by 12.
@@ -2922,8 +2924,34 @@ const kindOnce = (typed: string): string => {
 };
 const joinedUp = (typed: string) => (typed.length > 1500 ? typed : kindOnce(JOINED.reduce((all, [way, put]) => all.replace(way, put), typed)));
 const withoutWhy = (typed: string) => (typed.length > 1500 ? typed : typed.replace(WHY, (all, no: string, why: string) => (/\d|\b(?:need|send|order|bring|get|just|only|instead)\b/i.test(why) ? all : no)));
+/** Glasses by code. Libbey's are often three digits, which anywhere else are a count or a size. */
+const GLASS_CODES = new Map(ITEMS.filter((one) => one.group === "glass").flatMap((one) => (one.codes ?? []).map(([, code]) => [flat(code), one] as const)));
+/** "Libbey 232", "232 glass", "glass #232", "Libbey 232 hi-ball": the code of the one glass all of it names. "232 glasses" is how many, and "glass no 5126" turns it down. */
+function glassNamed(query: string): string | undefined {
+  if (query.length > 120 || /\n/.test(query) || /^\W*\d+\s+(?:libbey\s+)?(?:drinking\s+)?(?:glasses|libbeys)\b/i.test(query)) return;
+  const words = tidy(query).replace(LEAD, "").replace(TAIL, "").replace(HOW_MANY, " ").replace(/\b(?:no\.|number|num|code|item|model|style)\s*#?\s*(?=\w*\d)/gi, " ").toLowerCase().split(/[\s,:#()"″]+/).map((word) => word.replace(/^[.-]+|[.?!-]+$/g, "")).filter(Boolean);
+  const codes = words.filter((word) => GLASS_CODES.has(flat(word)));
+  const one = GLASS_CODES.get(flat(codes[0] ?? ""));
+  if (codes.length !== 1 || !one || words.length < 2) return;
+  const own = new Set(`${one.title} ${one.size ?? ""}`.toLowerCase().split(/[\s,]+/));
+  return words.every((word) => word === codes[0] || /^(?:libbey|libby|glass|glasses|glassware)$/.test(word) || own.has(word)) ? codes[0] : undefined;
+}
+/** "Libbey 232, Libbey 159": a list where every line names one glass. */
+function glassesNamed(query: string, group: string): Answer | undefined {
+  if (query.length > 1500 || !/libb[ey]|glass/i.test(query)) return;
+  const lines = cutsOf(query, KNOWN).map((cut) => cut.text);
+  const codes = lines.map((line) => glassNamed(line) ?? (GLASS_CODES.has(flat(line)) ? line : undefined));
+  if (new Set(codes).size < 2 || new Set(codes).size < codes.length || !codes.every(Boolean)) return;
+  const raw = query.trim();
+  const answer = search(codes.join(", "), group);
+  return { ...answer, raw, parts: answer.parts?.map((part, i) => ({ title: lines[i]!, answer: { ...part.answer, raw } })) };
+}
 /** Whatever they typed is held against what the list prints, and read once more without its last few words when that's what stood in the way. */
 export const search = (query: string, group = ""): Answer => {
+  const glass = glassNamed(query);
+  if (glass) return { ...search(glass, group), raw: query.trim() };
+  const glasses = glassesNamed(query, group);
+  if (glasses) return glasses;
   const one = joinedUp(query);
   if (one !== query) {
     const next = asSaid(search(one, group), query.trim(), one.trim());

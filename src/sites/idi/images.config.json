@@ -85,7 +85,7 @@
       960,
       1170
     ],
-    "quality": 46
+    "quality": 52
   },
   "cheese-wide": {
     "file": "render/out/cheese-wide.png",
@@ -96,7 +96,7 @@
       1900,
       2400
     ],
-    "quality": 50
+    "quality": 56
   },
   "cheese-light": {
     "file": "render/out/cheese-light.png",
@@ -106,8 +106,8 @@
     ],
     "quality": 50
   },
-  "ice-phone": {
-    "file": "render/out/ice-phone.png",
+  "salmon-phone": {
+    "file": "render/out/salmon-phone.png",
     "kind": "photo",
     "extract": {
       "left": 0,
@@ -120,10 +120,10 @@
       960,
       1170
     ],
-    "quality": 42
+    "quality": 56
   },
-  "ice-wide": {
-    "file": "render/out/ice-wide.png",
+  "salmon-wide": {
+    "file": "render/out/salmon-wide.png",
     "kind": "photo",
     "widths": [
       760,
@@ -131,10 +131,10 @@
       1900,
       2400
     ],
-    "quality": 50
+    "quality": 56
   },
-  "ice-light": {
-    "file": "render/out/ice-light.png",
+  "salmon-light": {
+    "file": "render/out/salmon-light.png",
     "kind": "photo",
     "widths": [
       512

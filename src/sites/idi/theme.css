@@ -292,6 +292,10 @@
   background: var(--soft-wide, none) center / 100% 100%;
   filter: blur(12px);
 }
+/* A picture that never came: a clear one stands in, so the browser's broken-picture mark and the description don't show in the blur */
+[data-site="idi"] .print[data-lost]:not([data-ready]) .surface {
+  content: url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
+}
 @screen-layout (max-width: 699px), (max-width: 1100px) and (orientation: portrait) {
   [data-site="idi"] .print:not([data-ready]) .surface {
     background-image: var(--soft-tall, none);
@@ -310,7 +314,7 @@
   --from: 0.8;
 }
 [data-site="idi"] .print[data-sheet="freeze"] {
-  --from: 1.12;
+  --from: 0.76;
 }
 [data-site="idi"] .print[data-sheet="specialty"] {
   --from: 0.7;
@@ -321,15 +325,6 @@
 }
 [data-site="idi"] .print[data-sheet="snack"] {
   --from: 0.84;
-}
-/* The ice comes up out of its own pale blue, below the words */
-@screen-layout (max-width: 699px), (max-width: 1100px) and (orientation: portrait) {
-  [data-site="idi"] .print[data-sheet="freeze"] .print-food::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(var(--ice, #b2dceb) calc(var(--words) - 20px), transparent calc(var(--words) + 70px));
-  }
 }
 /* Until the food is there, its sticker waits. The ground is the food's own color. */
 [data-site="idi"] .print:not([data-ready]) .spot,
@@ -1122,14 +1117,6 @@
   --ox: 0.56;
   --oy: 0.4;
 }
-/* Plain ice-blue behind the words, so no bright edge of a cube runs through them */
-[data-site="idi"] .bands [data-sheet="freeze"]::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(90deg, var(--ground) 36%, transparent 62%);
-}
 [data-site="idi"] .bands .st {
   position: absolute;
   width: var(--size);
@@ -1171,7 +1158,7 @@
     --ox: 0.485;
   }
   [data-site="idi"] .bands [data-sheet="freeze"] {
-    --ox: 0.6;
+    --ox: 0.54;
   }
   [data-site="idi"] .bands [data-sheet="specialty"] {
     --ox: 0.53;
@@ -1931,6 +1918,10 @@ html:has([data-site="idi"] .find) {
     --k: 19vw;
     --ox: 0.49;
   }
+  [data-site="idi"] .bands li[data-sheet="freeze"] {
+    --k: 19vw;
+    --ox: 0.575;
+  }
   [data-site="idi"] .bands li[data-sheet="specialty"] {
     --ox: 0.505;
   }
@@ -2116,7 +2107,7 @@ html:has([data-site="idi"] .find) {
     left: calc(var(--ax) - var(--ox) * 3.8 * var(--k));
     top: calc(var(--ay) + (var(--dy) - 1.15) * var(--k));
   }
-  [data-site="idi"] .print[data-sheet="cheese"] {
+  [data-site="idi"] .print:is([data-sheet="cheese"], [data-sheet="freeze"]) {
     --dy: 0.18;
   }
   /* The orange starts past the end of the headline, and its shade runs on into the page */
@@ -2129,18 +2120,14 @@ html:has([data-site="idi"] .find) {
     --ox: 0.505;
     mask-image: linear-gradient(90deg, transparent, #000 16%);
   }
+  [data-site="idi"] .print[data-sheet="freeze"] .surface {
+    --ox: 0.6;
+  }
   [data-site="idi"] .print[data-sheet="air"] {
     --dy: 0.14;
   }
   [data-site="idi"] .print[data-sheet="air"] .surface {
     --ox: 0.56;
-  }
-  /* The ice comes up out of its own pale blue, clear of the headline and the menu */
-  [data-site="idi"] .print[data-sheet="freeze"] .print-food::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, #b2dceb 38%, transparent 56%), linear-gradient(#b2dceb 76px, transparent 190px);
   }
   /* The nuts keep clear of the headline, and the slab of the menu */
   [data-site="idi"] .print:is([data-sheet="specialty"], [data-sheet="snack"]) {

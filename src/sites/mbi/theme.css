@@ -310,6 +310,26 @@
     aspect-ratio: 1;
     translate: -50% -50%;
   }
+  :is(.mbi-up, .mbi-sea) > :not([data-painted]) img,
+  .mbi-logo:not([data-here]) img {
+    visibility: hidden;
+  }
+  /* A plain disc until its painting comes. */
+  .mbi-up > div:not([data-painted])::after {
+    content: "";
+    position: absolute;
+    width: calc(var(--orb) * 0.9);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #ffeeb4;
+    translate: -50% -50%;
+  }
+  .mbi-up > :not([data-up="sun"]):not([data-painted])::after {
+    background: #eef1f4;
+  }
+  .mbi-up > [data-up="crescent"]:not([data-painted])::after {
+    background: radial-gradient(circle at 74% 36%, transparent 58%, #fff2cf 60%);
+  }
   .mbi-up > div::before {
     content: "";
     width: calc(var(--orb) * 4.4);
@@ -382,6 +402,14 @@
     font: 800 1.5rem/1 var(--d-font-display);
     letter-spacing: -0.005em;
     text-decoration: none;
+  }
+  .mbi-logo {
+    display: grid;
+    flex: none;
+  }
+  .mbi-logo > *,
+  .mbi-logo img {
+    grid-area: 1 / 1;
   }
   .mbi-brand img,
   .mbi-brand b {
@@ -523,6 +551,18 @@
     min-height: 48px;
     line-height: 1.1;
   }
+  /* Asked for, and its painting is still on its way. */
+  .mbi-wall .mbi-hours [data-coming] {
+    position: relative;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+  .mbi-wall .mbi-hours [data-coming]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 4px;
+    background: currentColor;
+  }
   .mbi-hours b {
     font-weight: 700;
     white-space: nowrap;
@@ -546,13 +586,9 @@
   .mbi-rows ul {
     grid-area: 1 / 1;
     display: grid;
-    grid-template: var(--row) auto auto / repeat(3, minmax(0, 1fr));
+    grid-template: var(--row) auto auto / var(--columns, repeat(3, minmax(0, 1fr)));
     column-gap: 12px;
-    opacity: 0;
-  }
-  .mbi-rows ul[data-on] {
-    z-index: 1;
-    opacity: 1;
+    will-change: opacity;
   }
   .mbi-rows li,
   .mbi-rows button {
@@ -567,14 +603,19 @@
     text-align: center;
     -webkit-tap-highlight-color: transparent;
   }
+  .mbi-pack,
+  .mbi-brand-type {
+    grid-area: 1 / 1;
+    align-self: end;
+  }
   .mbi-pack {
     position: relative;
-    align-self: end;
+    opacity: 0;
     height: calc(var(--row) * var(--tall, 1));
     max-width: 100%;
   }
   /* Where it touches the table. */
-  .mbi-pack:has(img)::before {
+  .mbi-pack::before {
     content: "";
     position: absolute;
     inset: auto -4% -5px;
@@ -589,12 +630,10 @@
     object-fit: contain;
     object-position: 50% 100%;
   }
-  .mbi-pack:not(:has(img)) {
-    display: grid;
-    align-items: end;
-    height: auto;
+  .mbi-pack[data-here] {
+    opacity: 1;
   }
-  .mbi-pack b {
+  .mbi-brand-type {
     font: 800 clamp(1.75rem, 8.4vw, 2.5rem) / 0.9 var(--d-font-display);
     letter-spacing: -0.012em;
   }
@@ -613,6 +652,10 @@
     font-size: 0.9375rem;
     line-height: 1.15;
     text-wrap: balance;
+  }
+  /* The brand is said once: small under the photo, or large where the photo would be. */
+  .mbi-rows button:has(.mbi-brand-type) .mbi-named > span {
+    opacity: 0;
   }
   .mbi-rows em {
     align-self: end;
@@ -661,11 +704,18 @@
     .mbi-wall [data-pale]::after {
       transition: opacity var(--turn) linear;
     }
-    .mbi-rows ul {
-      transition: opacity calc(var(--turn) * 0.4) linear;
+    /* A photo that comes at once never shows its brand in type first. */
+    .mbi-brand-type[data-late] {
+      animation: mbi-hint 160ms 240ms ease-out backwards;
     }
-    .mbi-rows ul[data-on] {
-      transition: opacity calc(var(--turn) * 0.64) linear calc(var(--turn) * 0.36);
+    .mbi-rows button:has(.mbi-brand-type[data-late]) .mbi-named > span {
+      animation: mbi-once 240ms step-end;
+    }
+    .mbi-brand-logo strong[data-late] {
+      animation: mbi-hint 160ms 240ms ease-out backwards;
+    }
+    .mbi-wall .mbi-hours [data-coming]::after {
+      animation: mbi-coming 700ms ease-in-out infinite alternate;
     }
     .mbi-header[data-wall],
     .mbi-wall .mbi-hours {
@@ -732,21 +782,50 @@
     gap: clamp(20px, 2.5vw, 36px) 4vw;
     padding: clamp(52px, 6vw, 96px) var(--side);
   }
-  .mbi-brands li > * {
+  .mbi-brands ul {
     display: grid;
-    gap: 2px 32px;
-    width: 100%;
-    padding: 14px 0 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 20px;
+  }
+  .mbi-brands li > a {
+    display: block;
+    height: 100%;
+    padding: 14px 0 22px;
     border-top: 2px solid var(--brown);
-    text-align: left;
     text-decoration: none;
   }
-  .mbi-brands strong {
-    font: 800 clamp(2.75rem, 1.6rem + 4vw, 5.25rem) / 0.88 var(--d-font-display);
-    letter-spacing: -0.018em;
+  .mbi-brand-logo {
+    --size: 1px;
+    display: grid;
+    align-items: center;
+    height: calc(88 * var(--size));
+    margin-bottom: 8px;
   }
-  .mbi-brands li span {
+  .mbi-brand-logo > *,
+  .mbi-brand-logo img {
+    grid-area: 1 / 1;
+  }
+  .mbi-brand-logo img {
+    display: block;
+    width: calc(var(--wide) * var(--size));
+    max-width: 100%;
+    height: auto;
+  }
+  .mbi-brand-logo:not([data-here]) img {
+    visibility: hidden;
+  }
+  .mbi-brands strong {
+    font: 800 clamp(1.875rem, 1.2rem + 2.2vw, 3.25rem) / 0.9 var(--d-font-display);
+    letter-spacing: -0.012em;
+  }
+  .mbi-brands li span:last-child {
     color: var(--umber);
+    line-height: 1.35;
+  }
+  @media (min-width: 600px) {
+    .mbi-brand-logo {
+      --size: 1.45px;
+    }
   }
   .mbi-brands p {
     font-size: clamp(1.1875rem, 1rem + 0.5vw, 1.4375rem);
@@ -1416,6 +1495,7 @@
       padding-block: 26px 10px;
     }
     .mbi-rows ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       column-gap: 32px;
     }
     .mbi-named {
@@ -1427,7 +1507,7 @@
     .mbi-rows strong + span {
       font-size: 1.0625rem;
     }
-    .mbi-pack b {
+    .mbi-brand-type {
       font-size: clamp(2.75rem, 4.6vw, 4.5rem);
     }
     .mbi-apron > p {
@@ -1453,12 +1533,9 @@
     .mbi-brands p {
       align-self: end;
     }
-    .mbi-brands li > * {
-      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-      align-items: baseline;
-    }
-    .mbi-brands li span {
-      font-size: 1.1875rem;
+    .mbi-brands ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0 clamp(24px, 3vw, 48px);
     }
 
     .mbi-find form {
@@ -1724,6 +1801,17 @@ html:has(.mbi-find) {
 }
 html:has(.mbi-find) :is(a, button, input, select, textarea, summary, .mbi-stretch, [tabindex]):not(.mbi-find *, dialog *, [role="dialog"] *) {
   scroll-margin-top: var(--mbi-bar, 108px);
+}
+
+@keyframes mbi-once {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes mbi-coming {
+  from {
+    opacity: 0.25;
+  }
 }
 
 @keyframes mbi-hint {

@@ -444,7 +444,7 @@ else {
     for (const [say, yes, no, ask] of ways) each((a, b, c) => { const it = { a, b, c }; const typed = say(a, b, c); report([...judge(typed, [...yes].map((x) => it[x]), [...no].map((x) => it[x]), { ask }), ...everyWay(typed, findItems(items, typed))], typed); });
     each((a, b) => { const typed = `${a} and ${b}, just the second one`; const shown = onScreen(findItems(items, typed)); report([shown.length > 0 && !shown.every((item) => alone.get(b).includes(item)) && "shows both together"].filter(Boolean), typed); });
   });
-  // A food nobody here lists takes nothing off, and the order is still on the page
+  // A food nobody here lists takes nothing off: it's left out, not missing, and the order is still on the page
   count("Not on the list, and the order stays", () => {
     const not = ["cucumbers", "okra", "turnips", "artichokes", "plums", "apricots", "plantain", "figs", "cranberries", "salmon", "halibut", "cod", "sardines", "catfish", "squid", "octopus", "clams", "scallops", "veal", "goat", "venison", "salami", "chorizo", "spam", "pasta", "noodles", "flour", "oatmeal", "lentils", "quinoa", "tofu", "olives", "pickles", "popcorn", "walnuts", "raisins", "bangus", "ampalaya", "cucmbers", "salmn"]
       .filter((name) => onScreen(findItems(items, name)).length === 0);
@@ -455,7 +455,7 @@ else {
       const typed = one(list, no);
       const found = findItems(items, typed);
       const shown = onScreen(found);
-      report([...list.filter((thing) => !findItems(items, thing).list.some((item) => shown.includes(item))).map((thing) => `doesn't list ${thing}`), found.unsure && "asks first", (i === 5 ? !found.without?.includes(no) || found.going : !/Nothing we list is called/.test(found.going ?? "")) && "doesn't say so", (found.also ?? []).length > 0 && `also: ${found.also}`, ...everyWay(typed, found)].filter(Boolean), typed);
+      report([...list.filter((thing) => !findItems(items, thing).list.some((item) => shown.includes(item))).map((thing) => `doesn't list ${thing}`), found.unsure && "asks first", (![no, { cucmbers: "cucumbers", salmn: "salmon" }[no]].includes(found.without?.join()) || found.going) && `says ${found.going ?? "nothing"}, not that it left out ${no}`, (found.also ?? []).length > 0 && `also: ${found.also}`, ...everyWay(typed, found)].filter(Boolean), typed);
     }
     // Something we do list, cancelled: the others are listed, it isn't, and picking one of the others asks nothing
     for (const [no, ...list] of [["eggs", "ribeye", "romaine"], ["bananas", "tilapia", "eggs"], ["ribeye", "eggs", "garlic"], ["romaine", "brisket", "limes", "cilantro"], ["tilapia", "bananas", "iceberg"]]) for (const [cancel, keep] of [["cancel", "keep"], ["skip", "but keep"], ["no", "please keep"]]) {
@@ -483,7 +483,7 @@ else {
     // A slip for a food is that food
     for (const [slip, food] of [["rasins", "raisins"], ["raisens", "raisins"], ["penuts", "peanuts"], ["peenuts", "peanuts"], ["shirmp", "shrimp"], ["shrmp", "shrimp"], ["chese", "cheese"], ["chesse", "cheese"], ["wallnuts", "walnuts"], ["cashws", "cashews"], ["almnds", "almonds"], ["pecuns", "pecans"], ["pistachos", "pistachios"], ["anchovys", "anchovies"]]) for (const want of ["cookies", "candy", "sauce", "chips", "ice cream", "bread", "bagels", "chocolate"]) for (const no of ["no", ", no", "without", ", not"]) {
       const [typed, right] = [slip, food].map((name) => `${want}${no.startsWith(",") ? "" : " "}${no} ${name}`);
-      const page = (typed) => { const found = findItems(items, typed); return JSON.stringify([onScreen(found).map(({ id }) => id), Boolean(found.unsure), Boolean(found.doubt), /Nothing we list/.test(found.going ?? "")]); };
+      const page = (typed) => { const found = findItems(items, typed); return JSON.stringify([onScreen(found).map(({ id }) => id), Boolean(found.unsure), Boolean(found.doubt), found.without ?? []]); };
       report([page(typed) !== page(right) && `not the same as "${right}"`].filter(Boolean), typed);
     }
   });

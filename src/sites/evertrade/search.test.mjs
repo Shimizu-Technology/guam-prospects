@@ -56,6 +56,23 @@ const answersIn = (answer) => (answer.parts ? answer.parts.map((part) => part.an
 const rowsIn = (answer) => answersIn(answer).flatMap((one) => one.chart?.cups ?? []);
 const everything = (answer) => answersIn(answer).flatMap((one) => [...groups(one).flat(), ...(one.chart?.cups ?? []).flatMap((cup) => [...cup.ids, ...cup.lids.flat()].map((id) => items.find((it) => it.id === id)))]);
 
+/* ---------- One glass by its code ---------- */
+// Three digits are a count or a size anywhere else. Beside the brand or the word glass they're that one glass.
+for (const one of items.filter((each) => each.group === "glass")) {
+  const [code] = codes(one);
+  for (const typed of [code, `libbey ${code}`, `${code} libbey`, `${code} glass`, `glass ${code}`, `Libbey #${code}`, `libbey no. ${code}`, `libbey ${code} glass`, `libbey glass ${code}`, `do you have libbey ${code}?`, `2 dozen libbey ${code}`, `libbey ${code} ${one.title.toLowerCase()}`]) {
+    count += 1;
+    const answer = search(typed);
+    if (answer.found.length !== 1 || answer.found[0].id !== one.id || answer.raw !== typed) wrong.push(`${typed}: ${answer.found.length} found`);
+  }
+}
+for (const typed of ["shot glass no 5126", "libbey no 232", "no libbey 232"]) if (search(typed).found.length === 1) wrong.push(`${typed}: shows the one turned down`);
+for (const typed of ["232 glasses", "232 libbey glasses"]) if (search(typed).found.length !== 36) wrong.push(`${typed} is how many, not which`);
+for (const typed of ["libbey 232, libbey 159", "libbey 232 and libbey 159", "libbey 232, 159", "232 glass, 159 glass", "2 dozen libbey 232, 1 dozen libbey 159", "libbey 232\nlibbey 159"]) {
+  const { raw, parts = [] } = search(typed);
+  if (raw !== typed || parts.map((part) => part.answer.found.map((one) => codes(one)[0]).join()).join() !== "232,159") wrong.push(`${typed}: not one glass each`);
+}
+
 /* ---------- The question is what was typed ---------- */
 // Typed exactly, every time, with the plain question offered beside it and never added.
 function lost(raw, subject) {

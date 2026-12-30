@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Mous
 import { Link, useLocation } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { BASE, countRoom, ROOMS, SLUG } from "./data";
+import { startsMoving } from "./meant";
 import { DOORS, FRONT, POSTS, TABS, type DoorId } from "./bays";
 import { DrawnDoor, DrawnDoors, DrawnRoom } from "./Drawn";
 
@@ -90,6 +91,10 @@ export function Doors() {
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [show]);
+
+  useEffect(() => {
+    if (open) startsMoving();
+  }, [open]);
 
   // A door's own picture and its room's both have to be here, and decoded, before it can move.
   useEffect(() => {

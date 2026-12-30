@@ -76,6 +76,9 @@ function bring(id: string) {
   if (top < under - 1 || top > window.innerHeight * 0.6) window.scrollBy({ top: top - under - 12, behavior: "instant" });
 }
 
+/** How long the row of lids stays put after a tap, so a second tap finds its lid where it was. The same time as in `oneTap`. */
+const SETTLE = 600;
+
 export function Lids() {
   const [params, setParams] = useSearchParams();
   const wanted = params.get("set") ?? "";
@@ -91,16 +94,21 @@ export function Lids() {
   }, []);
 
   /** Goes to the part picked. A phone shows only that part. Each one is a step Back can return from. */
-  function pick(id: string) {
+  function pick(id: string, wait = false) {
     setOthers(false);
-    if (id === set) return bring(id);
-    goTo.current = id;
-    setParams({ set: id }, { preventScrollReset: true });
+    window.clearTimeout(settling.current);
+    const again = id === set;
+    if (wait) settling.current = window.setTimeout(bring, SETTLE, id);
+    else if (again) bring(id);
+    else goTo.current = id;
+    if (!again) setParams({ set: id }, { preventScrollReset: true });
   }
   // A phone keeps the parts with no rim size behind one button beside the rims.
   const [others, setOthers] = useState(false);
   const other = set === "all" ? "Whole chart" : MORE.find(([id]) => id === set)?.[1];
   const goTo = useRef("");
+  const settling = useRef(0);
+  useEffect(() => () => window.clearTimeout(settling.current), []);
   // Scrolls once the picked part is on the page.
   useLayoutEffect(() => {
     if (goTo.current) bring(goTo.current);
@@ -160,7 +168,7 @@ export function Lids() {
       <nav className="lineup" aria-label="Cups by rim size">
         <div className="wide lineup-rims" ref={rims}>
           {RIMS.map((r) => (
-            <button key={r.mm} type="button" aria-pressed={set === String(r.mm)} onClick={() => pick(String(r.mm))} style={{ flexGrow: r.mm, ["--rim" as string]: r.mm }} aria-label={r.lids[0]!.noRim ? `Rim not listed ${r.mm} millimeter cup` : `${r.mm} millimeter rim`}>
+            <button key={r.mm} type="button" aria-pressed={set === String(r.mm)} onClick={(e) => pick(String(r.mm), e.detail > 0)} style={{ flexGrow: r.mm, ["--rim" as string]: r.mm }} aria-label={r.lids[0]!.noRim ? `Rim not listed ${r.mm} millimeter cup` : `${r.mm} millimeter rim`}>
               <svg viewBox={`0 0 ${r.mm} ${r.mm}`} aria-hidden="true" data-unsure={r.lids[0]!.noRim ? "" : undefined}>
                 <g transform={`translate(${r.mm / 2} ${r.mm / 2}) scale(${r.mm / 100})`}>
                   <LidTop kind={r.lids[0]!.kind} />
@@ -183,7 +191,7 @@ export function Lids() {
             <span>mm</span>
           </span>
           {MORE.map(([id, name]) => (
-            <button key={id} type="button" aria-current={past && here === `set-${id}` ? "true" : undefined} onClick={() => pick(id)}>
+            <button key={id} type="button" aria-current={past && here === `set-${id}` ? "true" : undefined} onClick={(e) => pick(id, !past && e.detail > 0)}>
               {name.split(/ (?=cups|listed)/)[0]}
               {/ (?:cups|listed)$/.test(name) && <span className={id === "none" ? "none" : undefined}>&nbsp;{/\w+$/.exec(name)![0]}</span>}
             </button>

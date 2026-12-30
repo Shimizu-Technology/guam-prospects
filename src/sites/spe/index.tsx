@@ -4,6 +4,7 @@ import "@fontsource-variable/jost/wght.css";
 import "./theme.css";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { useOneTap } from "../../kit/oneTap";
+import { ignoreSameSpot } from "../../kit/sameSpot";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { COMPANY, CONTACT, contact, home, missing, opening, range, store, ui, type Pair } from "./copy";
 import { SiteContext, useLanguage, useSite, type Subject } from "./lang";
@@ -127,7 +128,10 @@ function Header() {
       button.current?.focus();
     };
     const away = (e: Event) => {
-      if (!header.current?.contains(e.target as Node)) close();
+      if (header.current?.contains(e.target as Node)) return;
+      // A tap beside the open menu only closes it, and a double tap there is still one tap: neither presses what's under it.
+      if (e instanceof PointerEvent) ignoreSameSpot({ x: e.clientX, y: e.clientY });
+      close();
     };
     document.addEventListener("keydown", escape);
     document.addEventListener("focusin", away);

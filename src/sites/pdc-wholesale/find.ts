@@ -867,10 +867,11 @@ const askThem = (typed: string): Found => ({ request: { ...readRequest(typed), r
  * "Remove the ice cream, keep the butter and mangoes". What's cancelled goes as a whole name, so no "cream" is left over: it's never
  * looked for, listed, or said to be missing. When what they keep can't all be read, nothing is listed and the office gets their words.
  */
-function cancelled(items: Item[], query: string): { off: string[]; is: (item: Item) => boolean; kept: string } | "ask" | undefined {
-  const said = cancelKeep(query);
+function cancelled(items: Item[], query: string, drops = false): { off: string[]; is: (item: Item) => boolean; kept: string } | "ask" | undefined {
+  const said = cancelKeep(query, drops);
   if (!said || said === "ask") return said;
-  const off = splitOrder(said.cancelled, { names: namesOf(items) }).flatMap((one) => one.split(SPLIT)).flatMap((one) => one.split(/\s+and\s+/i)).map((one) => one.replace(/^(?:the|my|our) /i, "").trim()).filter(Boolean).map((one) => (/\d/.test(one) && readRequest(one).words) || one);
+  // Half-and-half is one thing
+  const off = splitOrder(said.cancelled.replace(/-and-/gi, "-zandz-"), { names: namesOf(items) }).flatMap((one) => one.split(SPLIT)).flatMap((one) => one.split(/\s+and\s+/i)).map((one) => one.replace(/-zandz-/g, "-and-").replace(/^(?:the|my|our) /i, "").trim()).filter(Boolean).map((one) => (/\d/.test(one) && readRequest(one).words) || one);
   const rows = new Set(off.flatMap((name) => { const { list, over, guess } = searched(items, name); return over || guess ? [] : list; }));
   return { off, is: (item) => rows.has(item) || off.some((name) => sideBySide(item, name)), kept: said.kept };
 }
@@ -1211,7 +1212,7 @@ function nowhere(items: Item[], name: string): Elsewhere | "cut" | undefined {
   const { list, near } = findOne(items, readRequest(name), name);
   return list.length > 0 || near.some(({ why }) => why !== "dish") ? undefined : kind;
 }
-/** "2 cs iceberg, no cucumbers": there's no cucumber here to leave out, so the order reads as it does without it. Where it could be in what they want, it's still a question. */
+/** "2 cs iceberg, no cucumbers": there's no cucumber here, so the order reads as it does without it, and the cucumbers are left out, not missing. Where it could be in what they want, it's still a question. */
 function notSold(items: Item[], query: string): Found | undefined {
   if (/allerg|intoleran|celiac|coeliac|\bdiet/i.test(query) || dietRequest(query)?.kind === "suitable") return undefined;
   const gone: { name: string; kind: Elsewhere | "cut" }[] = [];
@@ -1236,8 +1237,9 @@ function notSold(items: Item[], query: string): Found | undefined {
   // "Brisket" is the plain ones, though one of them is corned.
   const sides = (kept.lines ?? [kept]).map((line) => [...line.list, ...line.near.flatMap(({ list }) => list)]);
   if (sides.some((rows) => rows.length === 0 || (rows.some(holds) && !rows.some(isSingle)))) return undefined;
-  const names = [...new Set(gone.map(({ name }) => name.toLowerCase()))];
-  return { ...kept, going: [found.going, `Nothing we list is called “${names.join("” or “")}”.`].filter(Boolean).join(" "), cut: found.cut?.map((one) => ({ ...one, to: withDraft(one.to, query) })) };
+  // "Anchovys" is said back as anchovies
+  const names = [...new Set(gone.map(({ name }) => name.toLowerCase().replace(/([^aeiou])ys$/, "$1ies")))];
+  return { ...kept, without: [...new Set([...(found.without ?? []), ...names])], cut: found.cut?.map((one) => ({ ...one, to: withDraft(one.to, query) })) };
 }
 /** "Cheddar, not shredded": a name that says it comes that way is off, one that says another way is it, and the rest might be. */
 function notInForm(items: Item[], query: string): Found | undefined {
@@ -1252,7 +1254,7 @@ function notInForm(items: Item[], query: string): Found | undefined {
   }, "confirm", 1);
   return found && some(found) ? found : undefined;
 }
-/** "Milk, no lactaid": nothing here has that name, so it takes nothing off, and the page says so. "Brisket or frobnitz" is the brisket, and the other is named. */
+/** "Milk, no lactaid": nothing here has that name, so it takes nothing off, and it's left out by name. "Brisket or frobnitz" is the brisket, and the other is named. */
 function notListed(items: Item[], query: string, read: (text: string) => Found): Found | undefined {
   if (/allerg|intoleran|celiac|coeliac|\bdiet/i.test(query)) return undefined;
   const nobody = (word: string) => !onList(items, word) && !knows(items, word) && !REAL_WORDS.has(word) && !DIET.test(`no ${word}`) && !DIET.test(`${word} free`) && !slip(word, COMMON) && !foodSlip(word) && !dietRequest(`no ${word.replace(/(.)\1/g, "$1")}`)?.foods.length && !dietRequest(`no ${word}`)?.foods.length && !(dietRequest(`${word} free`)?.foods.length);
@@ -1271,7 +1273,7 @@ function notListed(items: Item[], query: string, read: (text: string) => Found):
   });
   if (left === query) return undefined;
   const found = read(left);
-  return { ...found, over: found.over || also.length > 0 || described !== "", also: [...(found.also ?? []), ...also], going: said.length > 0 ? `Nothing we list has “${said.join("” or “")}” in its name.` : described ? `The list doesn’t say whether it’s “${described}”.` : found.going, cut: found.cut?.map((one) => ({ ...one, to: withDraft(one.to, query) })) };
+  return { ...found, over: found.over || also.length > 0 || described !== "", also: [...(found.also ?? []), ...also], without: said.length > 0 ? [...new Set([...(found.without ?? []), ...said.map((name) => name.toLowerCase())])] : found.without, going: described ? `The list doesn’t say whether it’s “${described}”.` : found.going, cut: found.cut?.map((one) => ({ ...one, to: withDraft(one.to, query) })) };
 }
 
 /* ---- One "only" or one "no" for every line ---- */
@@ -1445,7 +1447,7 @@ function sizesOf(items: Item[], query: string): string {
 /** What they ruled out, for the question box and the tests. What they haven't said either way counts. */
 export function outOf(items: Item[], typed: string, answers = ""): { out: { is: (item: Item) => boolean }[] } {
   const query = inFull(typed);
-  const order = cancelled(items, query);
+  const order = cancelled(items, query, true);
   if (order && order !== "ask") return { out: [order] };
   const { left, out } = setNamedAside(saidOutright(query, middleOf(items, query), answers, "no"));
   return { out: [...ruledOutOf(items, left).out, ...out] };

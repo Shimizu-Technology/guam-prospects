@@ -124,7 +124,7 @@ function Bench() {
     />
   );
 
-  const stops = <Stops label="Rim size, mm" className="rims" name="rim" options={RIMS.map((r) => ({ value: r.mm, text: String(r.mm) }))} value={rim.mm} onChange={pick} />;
+  const stops = <Stops label="Rim size, mm" className={phone ? "rims on-brick" : "rims"} name="rim" options={RIMS.map((r) => ({ value: r.mm, text: String(r.mm) }))} value={rim.mm} onChange={pick} />;
 
   return (
     <section className="bench">
