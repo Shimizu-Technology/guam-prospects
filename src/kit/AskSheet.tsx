@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type SyntheticEvent } from "react";
 import { X } from "lucide-react";
 import { useModalFocus } from "../templates/distributor/useModalFocus";
 import { ignoreSameSpot, type Tap } from "./sameSpot";
@@ -75,6 +75,45 @@ function useBackCloses(onClose: () => void, step: boolean, onStepBack?: () => vo
   return useCallback(() => leave.current(), []);
 }
 
+/**
+ * A quick second tap on whatever opened the sheet lands inside it, where it would pick an office or put the cursor in a
+ * field. So a finger or mouse can't press anything until the sheet has been up this long. The keyboard works at once.
+ */
+const SETTLES = 500;
+
+/** Stops every tap that starts before the sheet has settled, from the first touch of it to its click. */
+function useSettles() {
+  const opened = useRef(Infinity);
+  const early = useRef(false);
+  useLayoutEffect(() => {
+    opened.current = performance.now();
+  }, []);
+  const soon = (e: SyntheticEvent) => e.timeStamp - opened.current < SETTLES;
+  const stop = (e: SyntheticEvent) => {
+    e.stopPropagation();
+    if (e.cancelable) e.preventDefault();
+  };
+  /** A click from the keyboard or a screen reader has no detail. */
+  const blocks = (e: SyntheticEvent<Element, MouseEvent>) => e.nativeEvent.detail > 0 && (early.current || soon(e));
+  return {
+    blocks,
+    stop,
+    presses: {
+      onPointerDownCapture: (e: SyntheticEvent) => {
+        early.current = soon(e);
+        if (early.current) e.stopPropagation();
+      },
+      // Without this a field takes the cursor, and a list of islands opens, before there's any click.
+      onMouseDownCapture: (e: SyntheticEvent<Element, MouseEvent>) => {
+        if (blocks(e)) stop(e);
+      },
+      onTouchEndCapture: (e: SyntheticEvent) => {
+        if (early.current) stop(e);
+      },
+    },
+  };
+}
+
 const LeaveSheet = createContext<() => void>(() => {});
 
 function DoneButton({ onDone }: { onDone: () => void }) {
@@ -119,6 +158,7 @@ export function Sheet({
   useEffect(() => heading.current?.focus(), []);
   useScrollLock();
   // A double tap on Close mustn't press what was behind it, which on a phone is often the header's Call.
+  const { blocks, stop, presses } = useSettles();
   const lastTap = useRef<(Tap & { at: number }) | null>(null);
   useLayoutEffect(
     () => () => {
@@ -130,7 +170,9 @@ export function Sheet({
   return (
     <div
       className="kit-backdrop"
+      {...presses}
       onClickCapture={(e) => {
+        if (blocks(e)) return stop(e);
         lastTap.current = e.detail === 0 ? null : { x: e.clientX, y: e.clientY, at: performance.now() };
       }}
       onClick={(e) => {
