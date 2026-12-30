@@ -47,39 +47,42 @@ const DrawnSky = memo(function DrawnSky({ hour, picture }: { hour: number; pictu
     `M${pane.x - 4} ${y}q${pane.w * 0.13} ${i % 2 ? 9 : -9} ${pane.w * 0.3} ${i % 2 ? -2 : 3}t${pane.w * 0.34} ${i % 3 ? 3 : -4}t${pane.w * 0.4} 0V${h}H${pane.x - 4}z`;
   return (
     <svg className="mbi-sky" viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
-      <rect x={pane.x - 4} y={pane.y - 4} width={pane.w + 8} height={pane.h + 8} fill={css(top)} />
-      {Array.from({ length: BANDS }, (_, i) => {
-        const f = (i + 1) / BANDS;
-        const c = f < 0.55 ? mix(top, middle, f / 0.55) : mix(middle, low, (f - 0.55) / 0.45);
-        return <path key={i} d={wave(pane.y + deep * (f - 0.06), i)} fill={css(c)} />;
-      })}
-      {(hour === 0 || hour > 3) && (
-        <g fill={css(mix(middle, [255, 250, 230], 0.85))}>
-          {STARS.map(([x, y], i) => (
-            <circle key={i} cx={X(x)} cy={Y(y)} r={i % 3 ? 1.7 : 2.6} />
+      {/* Its own window, so no brush runs over the wall. */}
+      <svg x={pane.x - 4} y={pane.y - 4} width={pane.w + 8} height={pane.h + 8} viewBox={`${pane.x - 4} ${pane.y - 4} ${pane.w + 8} ${pane.h + 8}`}>
+        <rect x={pane.x - 4} y={pane.y - 4} width={pane.w + 8} height={pane.h + 8} fill={css(top)} />
+        {Array.from({ length: BANDS }, (_, i) => {
+          const f = (i + 1) / BANDS;
+          const c = f < 0.55 ? mix(top, middle, f / 0.55) : mix(middle, low, (f - 0.55) / 0.45);
+          return <path key={i} d={wave(pane.y + deep * (f - 0.06), i)} fill={css(c)} />;
+        })}
+        {(hour === 0 || hour > 3) && (
+          <g fill={css(mix(middle, [255, 250, 230], 0.85))}>
+            {STARS.map(([x, y], i) => (
+              <circle key={i} cx={X(x)} cy={Y(y)} r={i % 3 ? 1.7 : 2.6} />
+            ))}
+          </g>
+        )}
+        <g fill={css(cloud)}>
+          {CLOUDS.map(([x, y, l, k, tilt], i) => (
+            <path
+              key={i}
+              d={DABS[i % DABS.length]}
+              opacity={i % 3 === 1 ? 0.9 : 0.62}
+              transform={`translate(${X(x)} ${Y(y)}) rotate(${tilt}) scale(${(l * pane.w) / 100} ${(k * deep) / 100})`}
+            />
           ))}
         </g>
-      )}
-      <g fill={css(cloud)}>
-        {CLOUDS.map(([x, y, l, k, tilt], i) => (
-          <path
-            key={i}
-            d={DABS[i % DABS.length]}
-            opacity={i % 3 === 1 ? 0.9 : 0.62}
-            transform={`translate(${X(x)} ${Y(y)}) rotate(${tilt}) scale(${(l * pane.w) / 100} ${(k * deep) / 100})`}
-          />
+        {!sprite("sun") &&
+          (hour === 0 ? (
+            <path d={`M${cx - 6} ${cy - body * 0.8}a${body * 0.8} ${body * 0.8} 0 1 1 0 ${body * 1.6}a${body} ${body} 0 0 0 0 ${-body * 1.6}z`} fill={css(light)} />
+          ) : (
+            <circle cx={cx} cy={cy} r={body} fill={css(light)} />
+          ))}
+        <rect x={pane.x - 4} y={horizon} width={pane.w + 8} height={sea + 6} fill={css(far)} />
+        {[0.22, 0.5, 0.76].map((f, i) => (
+          <path key={f} d={wave(horizon + sea * f, i + 1)} fill={css(mix(far, near, f + 0.15))} />
         ))}
-      </g>
-      {!sprite("sun") &&
-        (hour === 0 ? (
-          <path d={`M${cx - 6} ${cy - body * 0.8}a${body * 0.8} ${body * 0.8} 0 1 1 0 ${body * 1.6}a${body} ${body} 0 0 0 0 ${-body * 1.6}z`} fill={css(light)} />
-        ) : (
-          <circle cx={cx} cy={cy} r={body} fill={css(light)} />
-        ))}
-      <rect x={pane.x - 4} y={horizon} width={pane.w + 8} height={sea + 6} fill={css(far)} />
-      {[0.22, 0.5, 0.76].map((f, i) => (
-        <path key={f} d={wave(horizon + sea * f, i + 1)} fill={css(mix(far, near, f + 0.15))} />
-      ))}
+      </svg>
       {/* The bare room, in case the painting that covers it is still on its way. */}
       <path
         fill="none"
@@ -87,6 +90,7 @@ const DrawnSky = memo(function DrawnSky({ hour, picture }: { hour: number; pictu
         strokeWidth={12}
         d={`M${pane.x + 6} ${pane.y + 6}h${pane.w - 12}v${pane.h - 12}h${12 - pane.w}zM${pane.x} ${bar}h${pane.w}${bars.map((x) => `M${x} ${pane.y}v${pane.h}`).join("")}`}
       />
+      <rect x={pane.x - 40} y={pane.y + pane.h - 2} width={pane.w + 80} height={18} fill="#3b2012" />
       <rect y={table} width={w} height={h - table} fill="#5c2e16" />
     </svg>
   );
@@ -112,6 +116,8 @@ export function Sky({ hour, picture, painted, at, light }: { hour: number; pictu
   const orbs = useRef<(HTMLDivElement | null)[]>([]);
   const glint = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<ReadonlySet<number>>(new Set());
+  const [up, setUp] = useState<ReadonlySet<string>>(new Set());
+  const arrived = (name: string) => () => setUp((was) => new Set(was).add(name));
 
   const show = (t: number) => {
     // Each sky lies over the one before it, so only the later one of a pair fades.
@@ -163,16 +169,16 @@ export function Sky({ hour, picture, painted, at, light }: { hour: number; pictu
           {UP.map(
             ({ name }, i) =>
               sprite(name) && (
-                <div key={name} ref={(el) => void (orbs.current[i] = el)} data-up={name}>
-                  <img src={sprite(name)} alt="" width={160} height={160} decoding="async" draggable={false} />
+                <div key={name} ref={(el) => void (orbs.current[i] = el)} data-up={name} data-painted={up.has(name) || undefined}>
+                  <img src={sprite(name)} alt="" width={160} height={160} decoding="async" draggable={false} onLoad={arrived(name)} />
                 </div>
               ),
           )}
         </div>
         {painted && sprite("glint") && (
           <div className="mbi-sea" style={{ top: `${share * 100}%` }}>
-            <div ref={glint}>
-              <img src={sprite("glint")} alt="" width={600} height={132} decoding="async" draggable={false} />
+            <div ref={glint} data-painted={up.has("glint") || undefined}>
+              <img src={sprite("glint")} alt="" width={600} height={132} decoding="async" draggable={false} onLoad={arrived("glint")} />
             </div>
           </div>
         )}

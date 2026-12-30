@@ -34,37 +34,34 @@ export function Contact() {
             </button>
           </>
         }
-        art={<Harmon />}
+        art={<ConceptPhoto first name="warehouse" alt={plain(copy.photoAlt)} caption={t(copy.photoCap)} sizes="380px" className="spe-door-photo" fallback={<Harmon />} />}
       />
       <section className="spe-doors" data-place="doors">
         <div>
-          <h2>{t(copy.wholesale)}</h2>
-          <p>{t(copy.wholesaleFor)}</p>
-          <ConceptPhoto first name="warehouse" alt={plain(copy.photoAlt)} caption={t(copy.photoCap)} sizes="300px" className="spe-door-photo" fallback={<Harmon />} />
-          <div className="spe-door-visit">
+          <div>
+            <h2>{t(copy.wholesale)}</h2>
+            <p>{t(copy.wholesaleFor)}</p>
             <p className="spe-company">{COMPANY}</p>
-            <dl>
-              {row(
-                t(copy.address),
-                <>
-                  {CONTACT.address} {map(`${CONTACT.address}, Guam`)}
-                </>
-              )}
-            </dl>
+            <p>{t(copy.before)}</p>
           </div>
-          <p>{t(copy.before)}</p>
           <dl>
+            {row(
+              t(copy.address),
+              <>
+                {CONTACT.address} {map(`${CONTACT.address}, Guam`)}
+              </>
+            )}
             {row(t(copy.phone), <a href={CONTACT.phoneHref}>{CONTACT.phone}</a>)}
             {row(t(copy.fax), CONTACT.fax)}
             {row(t(copy.mail), CONTACT.mail)}
           </dl>
         </div>
         <div>
-          <h2>{t(copy.retail)}</h2>
-          <p>{t(copy.retailFor)}</p>
-          <ConceptPhoto name="storefront" alt={plain(store.frontAlt)} caption={t(store.frontCap)} sizes="300px" className="spe-door-photo" fallback={<Storefront />} />
-          <div className="spe-door-visit">
+          <div>
+            <h2>{t(copy.retail)}</h2>
+            <p>{t(copy.retailFor)}</p>
             <p className="spe-company">{t(store.title)}</p>
+            <p>{t(store.hours)}</p>
             <dl>
               {row(
                 t(copy.address),
@@ -72,10 +69,10 @@ export function Contact() {
                   {CONTACT.mart} {map(`Tokyo Mart, ${CONTACT.mart}, Guam`)}
                 </>
               )}
+              {row(t(copy.phone), <a href={CONTACT.martPhoneHref}>{CONTACT.martPhone}</a>)}
             </dl>
           </div>
-          <p>{t(store.hours)}</p>
-          <dl>{row(t(copy.phone), <a href={CONTACT.martPhoneHref}>{CONTACT.martPhone}</a>)}</dl>
+          <ConceptPhoto name="storefront" alt={plain(store.frontAlt)} caption={t(store.frontCap)} sizes="(max-width: 719px) 95vw, (max-width: 1199px) 50vw, 591px" className="spe-front" fallback={<Storefront />} />
         </div>
       </section>
     </>
