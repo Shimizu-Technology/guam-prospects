@@ -2,12 +2,14 @@ import { useLayoutEffect, useMemo, useRef, type PointerEvent } from "react";
 
 interface Hold {
   id: number;
-  /** Where the finger went down. Once it drags, where the slide began to move with it. */
+  /** Where the finger went down. */
   x: number;
   y: number;
   /** Where the slide was then, and how many pixels it is to a millimeter. */
   from: number;
   scale: number;
+  /** How far it goes sideways before it's a drag. */
+  slop: number;
   moving: boolean;
   /** The furthest it has gone sideways, in pixels. */
   far: number;
@@ -15,8 +17,17 @@ interface Hold {
   scroll?: { top: number; y: number };
 }
 
-/** How far a finger goes sideways before it's a drag. Only that much is held back, so a slow drag never jumps and a quick one loses nothing. */
-const SLOP = 6;
+const SLOP = { touch: 6, mouse: 2 };
+
+/**
+ * How far the slide goes for a finger this far from where it went down. It rests until the finger has gone far enough to be a drag,
+ * then catches up over the next few pixels, so nothing jumps and nothing is lost. Back where the finger went down, it's back where it began.
+ */
+function follow(dx: number, slop: number) {
+  const far = Math.abs(dx);
+  if (far <= slop) return 0;
+  return far >= slop * 4 ? dx : (Math.sign(dx) * (far - slop) * 4) / 3;
+}
 
 /**
  * Dragging the caliper. A press alone never changes the rim. On touch it waits for a move that has gone a little way sideways
@@ -24,7 +35,7 @@ const SLOP = 6;
  * When the browser takes the touch over, or the finger goes further up or down than it ever went sideways, the slide goes
  * back to where it was, with the cup and lid that were picked. By then the browser has left the touch to us, so the page follows the finger from here.
  */
-export function useSlide(on: { take: () => { at: number; scale: number }; move: (mm: number) => void; drop: () => void; cancel: () => void; tap?: (e: PointerEvent) => void }) {
+export function useSlide(on: { take: () => { at: number; scale: number }; move: (mm: number, /** The finger is back where it went down. */ home: boolean) => void; drop: () => void; cancel: () => void; tap?: (e: PointerEvent) => void }) {
   const hold = useRef<Hold | null>(null);
   const calls = useRef(on);
   useLayoutEffect(() => {
@@ -42,7 +53,7 @@ export function useSlide(on: { take: () => { at: number; scale: number }; move: 
     return {
       onPointerDown: (e: PointerEvent) => {
         if (e.button !== 0 || !e.isPrimary) return;
-        hold.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: 0, scale: 1, moving: false, far: 0 };
+        hold.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: 0, scale: 1, slop: e.pointerType === "mouse" ? SLOP.mouse : SLOP.touch, moving: false, far: 0 };
       },
       onPointerMove: (e: PointerEvent) => {
         const held = hold.current;
@@ -51,7 +62,7 @@ export function useSlide(on: { take: () => { at: number; scale: number }; move: 
         const [dx, dy] = [Math.abs(e.clientX - held.x), Math.abs(e.clientY - held.y)];
         held.far = Math.max(held.far, dx);
         // A drag that has gone a long way sideways may drift as it comes back. Going mostly up or down is a scroll, however it started.
-        if (held.moving && e.pointerType !== "mouse" && dy > 14 && dy > dx && (held.far < 36 || dy > held.far * 1.25)) {
+        if (held.moving && e.pointerType !== "mouse" && dy > 14 && dy > dx && (held.far < 42 || dy > held.far * 1.25)) {
           held.scroll = { top: window.scrollY, y: e.clientY };
           calls.current.cancel();
           return;
@@ -61,13 +72,13 @@ export function useSlide(on: { take: () => { at: number; scale: number }; move: 
             hold.current = null;
             return;
           }
-          const slop = e.pointerType === "mouse" ? 2 : SLOP;
-          if (dx < slop) return;
+          if (dx < held.slop) return;
           const { at, scale } = calls.current.take();
-          Object.assign(held, { moving: true, x: held.x + Math.sign(e.clientX - held.x) * slop, from: at, scale });
+          Object.assign(held, { moving: true, from: at, scale });
           e.currentTarget.setPointerCapture(e.pointerId);
         }
-        calls.current.move(held.from + (e.clientX - held.x) / held.scale);
+        const gone = follow(e.clientX - held.x, held.slop);
+        calls.current.move(held.from + gone / held.scale, gone === 0);
       },
       onPointerUp: (e: PointerEvent) => end(e, "up"),
       onPointerCancel: (e: PointerEvent) => end(e, "cancel"),
