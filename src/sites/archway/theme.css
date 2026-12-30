@@ -1281,7 +1281,8 @@ html:has([data-site="archway"] .tbs-drink) {
     bottom: 12px;
     width: auto;
     max-width: 98px;
-    height: 112px;
+    /* It always stands a little taller than its heading. */
+    height: max(112px, 100%);
     object-fit: contain;
     object-position: 50% 100%;
     filter: drop-shadow(0 5px 5px rgb(27 11 4 / 0.35));

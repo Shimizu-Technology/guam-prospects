@@ -10,6 +10,7 @@ import { countIn, ESPRESSO, LAYERS, MACHINE_BRANDS, PRODUCTS, product, warnings,
 import { PackPhoto, packsToWarm } from "./pics";
 import { PRINTABLE } from "./print";
 import { warmPhotos } from "../../kit/warmPhotos";
+import { slippedBy, useLayerTaps } from "./taps";
 import { placesOf, slideFrom, stopSliding, type Places } from "./settle";
 
 const ORDER: BandId[] = ["cups", ...LAYERS.map((l) => l.id), "machines"];
@@ -230,6 +231,7 @@ function movers(drink: HTMLElement | null): HTMLElement[] {
 
 /** The opening: a drink that comes apart. Phones open the gap in place; wide screens pull the layer out. */
 export function Drink() {
+  useLayerTaps();
   const wide = useWide();
   const [params, setParams] = useSearchParams();
   const root = useRef<HTMLDivElement>(null);
@@ -246,7 +248,7 @@ export function Drink() {
   function pick(id: BandId, button: HTMLElement) {
     const band = button.parentElement!;
     const places = placesOf(wide ? [band] : movers(root.current));
-    tapped.current = { band, top: places.get(band)!, places };
+    tapped.current = { band, top: places.get(band)! + slippedBy(button), places };
     scrolled.current = false;
     // Tell the shell where this entry is scrolled to before leaving it; a busy phone may not have said yet.
     window.dispatchEvent(new Event("scroll"));

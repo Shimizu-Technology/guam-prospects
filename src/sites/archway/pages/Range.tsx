@@ -5,10 +5,13 @@ import { countIn, LAYERS, NOT_SURE, PARTNERS, product, PRODUCTS, warnings, type 
 import { DrinkFilter } from "../Drink";
 import type { Found, Lead } from "../find";
 import { loadSearch, searching } from "../search";
-import { MakerLogo, PackPhoto, packsToWarm, StandPhoto } from "../pics";
+import { hasPictured, loadPictured, MakerLogo, PackPhoto, packsToWarm, StandPhoto } from "../pics";
 import { SearchBox } from "../SearchBox";
 import { useTucked } from "../tuck";
 import { warmPhotos } from "../../../kit/warmPhotos";
+
+/** With what says which photos fit it. Without that, a search shows names alone. */
+const fetchSearch = () => Promise.all([loadSearch(), loadPictured().catch(() => undefined)]).then(([found]) => found);
 
 /** Phones and tablets open on a few from each layer; one tap shows the rest. */
 const ROOMY = "(min-width: 1024px)";
@@ -239,29 +242,34 @@ export function RangePage() {
   useEffect(() => warmPhotos("archway", packsToWarm(LAYERS.flatMap((l) => PRODUCTS.filter((p) => p.layer === l.id).map((p) => p.id)))), []);
 
   const [search, setSearch] = useState(searching);
+  const [fitted, setFitted] = useState(hasPictured);
   const [failed, setFailed] = useState(false);
   // The whole list needs no search. It's fetched at their first touch, scroll or key, so it's here before they type and the page opens light.
   useEffect(() => {
-    if (searching()) return;
+    if (searching() && hasPictured()) return;
     const stop = new AbortController();
     const fetchIt = () => {
       stop.abort();
-      window.setTimeout(() => void loadSearch().catch(() => undefined), 200);
+      window.setTimeout(() => void fetchSearch().catch(() => undefined), 200);
     };
     for (const sign of ["pointerdown", "pointermove", "keydown", "scroll"]) window.addEventListener(sign, fetchIt, { passive: true, signal: stop.signal });
     return () => stop.abort();
   }, []);
   useEffect(() => {
-    if (search || q === "") return;
+    if ((search && fitted) || q === "") return;
     let here = true;
-    loadSearch().then(
-      (found) => here && setSearch(found),
+    fetchSearch().then(
+      (found) => {
+        if (!here) return;
+        setSearch(found);
+        setFitted(true);
+      },
       () => here && setFailed(true),
     );
     return () => {
       here = false;
     };
-  }, [search, q]);
+  }, [search, fitted, q]);
   const typing = rested !== q && search !== null && q !== "";
   const read = useMemo(() => (q === "" ? EVERYTHING : search ? answerTo(search, q, typing) : failed ? FAILED : LOADING), [search, failed, q, typing]);
   const answer = useMemo(() => (typing && search ? meanwhile(search, q, read) : read), [typing, search, q, read]);

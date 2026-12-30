@@ -4,6 +4,7 @@ import "@fontsource-variable/figtree/index.css";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { useOneTap } from "../../kit/oneTap";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { EmptyCup } from "./art/EmptyCup";
@@ -17,7 +18,6 @@ import { MissingPage } from "./pages/Missing";
 import { PrintingPage } from "./pages/Printing";
 import { RangePage } from "./pages/Range";
 import site from "./site.json";
-import { useSteadyTaps } from "./taps";
 import "./theme.css";
 
 const NAV: { to: string; label: string; color: string; on: string }[] = [
@@ -172,7 +172,7 @@ function Page({ title, children }: { title?: string; children: ReactNode }) {
 
 export default function ArchwaySite() {
   useSiteIcon(ICON);
-  useSteadyTaps();
+  useOneTap();
   const [ask, setAsk] = useState<Ask | null>(null);
   const open = useCallback((next: Ask) => setAsk(next), []);
 

@@ -4,7 +4,6 @@ import type { WarmPhoto } from "../../kit/warmPhotos";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { makerId } from "./ask";
 import type { LayerId, Product } from "./data";
-import { pictured } from "./printed";
 
 /* eslint-disable react-refresh/only-export-components */
 const SLUG = "archway";
@@ -37,9 +36,14 @@ function Arrive({ children }: { children: ReactNode }) {
   );
 }
 
+let fits: typeof import("./printed") | undefined;
+/** Reads which size, grind or kind they asked for or said no to. It comes with the search, after the page. */
+export const hasPictured = () => fits !== undefined;
+export const loadPictured = () => import("./printed").then((found) => void (fits = found));
+
 /** The real pack, small, beside its name. An item with no true photo for what they searched is its name alone. */
 export const PackPhoto = ({ p, q = "" }: { p: Product; q?: string }) =>
-  pictured(p, q) && (
+  (q === "" || fits?.pictured(p, q)) && (
     <Arrive>
       <SitePhoto slug={SLUG} name={packOf(p.id)} alt="" sizes={TILE} className="tbs-pack" fallback={null} />
     </Arrive>
@@ -56,7 +60,7 @@ export const BottlePhoto = ({ id }: { id: string }) => (
   </Arrive>
 );
 
-const STANDS: Record<LayerId, string> = { frappe: "(min-width: 700px) 124px, 82px", coffee: "(min-width: 700px) 100px, 62px", tea: "(min-width: 700px) 210px, 118px", smoothie: "(min-width: 700px) 84px, 52px", syrup: "(min-width: 700px) 50px, 32px" };
+const STANDS: Record<LayerId, string> = { frappe: "(min-width: 700px) 124px, 94px", coffee: "(min-width: 700px) 100px, 62px", tea: "(min-width: 700px) 210px, 118px", smoothie: "(min-width: 700px) 84px, 52px", syrup: "(min-width: 700px) 50px, 32px" };
 /** One listed product standing on its layer's heading. */
 export const StandPhoto = ({ layer }: { layer: LayerId }) => (
   <Arrive>

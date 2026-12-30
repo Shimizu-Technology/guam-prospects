@@ -233,7 +233,8 @@ function Lid() {
         <Straw id="out" bottom={64} />
         <path d="M-13 38H13V64H-13Z" transform={STRAW} fill="#A9B55C" opacity={0.85} />
       </g>
-      <path d="M70 -14C74 -56 122 -80 190 -84L290 -84C358 -80 406 -56 410 -14L432 -26A196 26.5 0 0 1 48 -26L70 -14Z" fill="#fff" opacity={0.34} />
+      {/* It runs on under the rim: a gap there took taps on "Cups" for the layer behind. */}
+      <path d="M70 -14C74 -56 122 -80 190 -84L290 -84C358 -80 406 -56 410 -14L432 -26V-20A196 26.5 0 0 1 48 -20V-26L70 -14Z" fill="#fff" opacity={0.34} />
       <path d="M70 -14C74 -56 122 -80 190 -84M290 -84C358 -80 406 -56 410 -14" fill="none" stroke="#fff" strokeWidth={4} opacity={0.85} />
       <path d="M94 -27C102 -50 132 -66 168 -71" fill="none" stroke="#fff" strokeWidth={9} strokeLinecap="round" opacity={0.75} />
       <path d="M384 -28C378 -44 364 -56 344 -63" fill="none" stroke="#fff" strokeWidth={5} strokeLinecap="round" opacity={0.6} />

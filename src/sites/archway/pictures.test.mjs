@@ -68,7 +68,7 @@ for (const [q, id, shown] of [
     assert.equal(`pack-${id}` in pictures, shown);
   });
 
-// A photo of one size or grind is hidden from someone asking for another.
+// A photo of one size or grind is hidden from someone asking for another, and from someone who said no to it.
 const ML = { "750 mL": 750, "64 fl oz": 1893, "1 lb": 453.6 };
 test("an item sold more ways than one, or with no size on its listing, knows which one its photo is", () => {
   for (const [id, { size: printed, form }] of Object.entries(labels)) {
@@ -97,8 +97,72 @@ for (const [q, id, shown] of [
   ["puremade caramel sauce half gallon", "puremade-caramel-sauce", true],
   ["puremade caramel sauce 16.5 oz", "puremade-caramel-sauce", false],
   ["2.2 lb super crema", "lavazza-super-crema", true],
+  // A no to something else leaves the photo.
+  ["Black Label not whole bean", "black-label", true],
+  ["Black Label ground, not whole bean", "black-label", true],
+  ["Black Label 1 lb not 5 lb", "black-label", true],
+  ["Black Label not decaf", "black-label", true],
+  ["nothing but ground Black Label", "black-label", true],
+  ["Kona Fancy not ground", "kona-fancy", true],
+  ["Kona Fancy whole bean, not ground", "kona-fancy", true],
+  ["sugar free vanilla syrup not puremade", "sugar-free-vanilla-syrup", true],
+  ["vanilla syrup no sugar", "sugar-free-vanilla-syrup", true],
+  // And to what's in it takes it away, however it's said.
+  ["Black Label not ground", "black-label", false],
+  ["Black Label not pre-ground", "black-label", false],
+  ["Black Label not 1 lb", "black-label", false],
+  ["Black Label not 16 oz", "black-label", false],
+  ["Black Label not whole bean, 5 lb", "black-label", false],
+  ["Kona Fancy no beans", "kona-fancy", false],
+  ["Kona Fancy not wholebean", "kona-fancy", false],
 ])
   test(`“${q}” ${shown ? "shows" : "hides"} the photo`, () => {
     assert.ok([...find(q).items, ...find(q).related].some((p) => p.id === id), "it's still listed");
     assert.equal(pictured(byId.get(id), q), shown);
   });
+
+// Where the search doesn't list the item for these words, a row they were shown before still follows them.
+test("the same words, whether or not the search lists the item", () => {
+  for (const [q, id, shown] of [
+    ["not 5 lb Black Label", "black-label", true],
+    ["Black Label isn't ground", "black-label", false],
+    ["Black Label not a pound", "black-label", false],
+    ["Black Label not one pound", "black-label", false],
+    ["Black Label not ground or whole bean", "black-label", false],
+  ])
+    assert.equal(pictured(byId.get(id), q), shown, q);
+});
+
+// Every photo against what it is: its flavor, its size, its grind and the kind of thing in it.
+const NO = ["no", "not", "without", "except", "anything but"];
+const LAYER_KIND = { frappe: "powder", coffee: "coffee", tea: "tea", smoothie: "smoothie" };
+test("no photo stands beside its item once they've ruled out what it shows, in either order", () => {
+  let asked = 0;
+  const shown = [];
+  for (const [id, { says, size: printed, form }] of Object.entries(labels)) {
+    const p = byId.get(id);
+    const kind = p.brand === "Torani" ? (id.endsWith("sauce") ? "sauce" : "syrup") : LAYER_KIND[p.layer];
+    // The flavor against the brand and the kind, the rest against the item's own name.
+    const flavor = p.name.split(",")[0].replace(/\b(?:syrup|sauce|tea bags|tea)$/i, "").trim();
+    const traits = [[flavor, p.brand], [printed, p.name], [form, p.name], [kind, flavor.replace(new RegExp(`\\b${kind}\\b`, "i"), "").trim()]].filter(([trait, of]) => trait && !(trait === kind && of.toLowerCase().includes(kind)));
+    if (/zero sugar|sugar free/i.test(p.name)) traits.push([/zero sugar/i.exec(p.name)?.[0] ?? "sugar free", p.name.replace(/zero sugar|sugar free/i, "").trim()]);
+    if (/puremade/i.test(p.name)) traits.push(["puremade", p.name.replace(/puremade/i, "").trim()]);
+    for (const [trait, of] of traits)
+      for (const no of NO)
+        for (const q of [`${of} ${no} ${trait}`, `${of}, ${no} ${trait}`, `${no} ${trait}, ${of}`, `${no} ${trait} ${of}`]) {
+          asked++;
+          if (pictured(p, q)) shown.push(q);
+        }
+    assert.ok(pictured(p, p.name), id);
+    assert.ok(says);
+  }
+  assert.deepEqual(shown, []);
+  assert.ok(asked > 3000, String(asked));
+});
+test("a no to another size, grind or flavor leaves every photo where it is", () => {
+  for (const [id, { form }] of Object.entries(labels)) {
+    const p = byId.get(id);
+    for (const other of ["9 lb", "kiwi", ...(form ? [form === "ground" ? "whole bean" : "ground"] : [])])
+      for (const no of NO) for (const q of [`${p.name} ${no} ${other}`, `${no} ${other}, ${p.name}`]) assert.equal(pictured(p, q), true, `${id}: “${q}”`);
+  }
+});
