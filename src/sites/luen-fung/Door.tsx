@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { ignoreSameSpot } from "../../kit/sameSpot";
 import { lift, places, swing, type Swing } from "./swing";
 
 /** It rolls up by itself the first time the home page is seen, and never again. After that it's theirs to pull. */
@@ -258,8 +259,17 @@ export function Door({ sign, children }: { sign: ReactNode; children: ReactNode 
       <div className="lf-inside" id="lf-inside">
         {children}
       </div>
-      {/* Shut, a tap anywhere on it will do. The handle is the button. */}
-      <div className="lf-door" ref={door} data-shut={shut} onClick={() => shut && !run.current && send(false)}>
+      {/* Shut, a tap anywhere on it will do. The handle is the button. The second half of a double tap isn't for what it uncovers. */}
+      <div
+        className="lf-door"
+        ref={door}
+        data-shut={shut}
+        onClick={(e) => {
+          if (!shut || run.current) return;
+          ignoreSameSpot({ x: e.clientX, y: e.clientY });
+          send(false);
+        }}
+      >
         <div className="lf-door-name" ref={name}>
           {sign}
           <div className="lf-rail">
