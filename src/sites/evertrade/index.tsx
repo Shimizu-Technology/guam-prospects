@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { AskSheet, Sheet } from "../../kit/AskSheet";
 import { ConceptShell } from "../../kit/ConceptShell";
+import { useOneTap } from "../../kit/oneTap";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { loadFinder, turnsDown } from "./finder";
 import { AskContext, CONTACT, glue, PLAIN, type Subject } from "./lib";
@@ -57,6 +58,7 @@ const keyOf = (subject: Subject) => JSON.stringify([subject.title ?? subject.nam
 
 export default function Evertrade() {
   useSiteIcon(ICON);
+  useOneTap();
   const [subject, setSubject] = useState<Subject | null>(null);
   /** The one picked from a list of codes, asked about on top of that list. */
   const [picked, setPicked] = useState<Subject | null>(null);

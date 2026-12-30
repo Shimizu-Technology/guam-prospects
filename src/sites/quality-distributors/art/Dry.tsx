@@ -213,7 +213,7 @@ export function EnergyDrinks() {
   );
 }
 
-/** A jar of striped sweets, a swirl lollipop and wrapped candy. 240 x 250. */
+/** A jar of striped sweets, two candy bars and wrapped candy. 240 x 250. */
 export function Candy() {
   const ball = (x: number, y: number, r: number, c: string) => (
     <At key={`${x}${y}`} x={x} y={y} r={r}>
@@ -231,13 +231,21 @@ export function Candy() {
       <Line d="M-10 -13C-4 -4 -4 4 -10 13M2 -15C8 -5 8 5 2 15" s={c === WHITE ? RED : WHITE} w={4.5} />
     </At>
   );
+  /** A plain wrapped bar, on end. */
+  const bar = (x: number, y: number, r: number, c: string) => (
+    <At key={`${x}b`} x={x} y={y} r={r}>
+      <Shape d="M-21 -88L-15 -94L-9 -88L-3 -94L3 -88L9 -94L15 -88L21 -94V-74H-21ZM-21 88L-15 94L-9 88L-3 94L3 88L9 94L15 88L21 94V74H-21Z" f={c} w={2.4} />
+      <Shape d="M-22 -76C-10 -80 10 -80 22 -76C25 -26 25 26 22 76C10 80 -10 80 -22 76C-25 26 -25 -26 -22 -76Z" f={c} w={2.8} />
+      <Fill d="M8 -78C14 -78 18 -77 22 -76C25 -26 25 26 22 76C18 77 14 78 8 78C16 30 16 -30 8 -78Z" f={HALF} o={0.45} />
+      <Shape d="M-14 -40H14V40H-14Z" w={2} />
+      <Line d="M-6 -28V28M4 -28V12" s={c} w={4} />
+      <Line d="M-17 -66V-46" s={WHITE} w={4} />
+    </At>
+  );
   return (
     <>
-      <Line d="M196 118L212 240" w={8} />
-      <Line d="M196 118L212 240" s={WHITE} w={4} />
-      <circle cx={190} cy={76} r={44} fill={WHITE} stroke={INK} strokeWidth={3} />
-      <Fill d={many(6, (_, i) => spiral(i))} f={RED} />
-      <Line d="M160 62C164 50 174 42 186 40" s={WHITE} w={4} />
+      {bar(203, 150, 8, BLUE)}
+      {bar(176, 142, -4, RED)}
       <Shape d="M26 52H134C140 62 152 66 152 82V226C152 240 8 240 8 226V82C8 66 20 62 26 52Z" f={ICE} w={3.2} />
       {[ball(32, 214, 10, RED), ball(64, 218, -30, WHITE), ball(98, 216, 40, RED), ball(128, 212, 0, WHITE), ball(46, 188, 70, WHITE), ball(80, 188, 20, RED), ball(114, 188, -40, WHITE), ball(30, 164, -20, RED), ball(62, 160, 50, WHITE), ball(96, 160, 0, RED), ball(128, 162, 30, RED), ball(44, 134, 0, WHITE), ball(78, 132, -50, RED), ball(112, 134, 60, WHITE)]}
       <Line d="M20 92V212" s={WHITE} w={7} />
@@ -250,10 +258,4 @@ export function Candy() {
       {wrapped(156, 230, 5, RED)}
     </>
   );
-}
-
-function spiral(i: number): string {
-  const a = (i * Math.PI) / 3;
-  const at = (r: number, d: number) => `${(190 + Math.cos(a + d) * r).toFixed(1)} ${(76 + Math.sin(a + d) * r).toFixed(1)}`;
-  return `M190 76C${at(16, -0.3)} ${at(32, 0.1)} ${at(42.5, 0.45)}A42.5 42.5 0 0 1 ${at(42.5, 0.95)}C${at(30, 0.7)} ${at(16, 0.45)} 190 76Z`;
 }

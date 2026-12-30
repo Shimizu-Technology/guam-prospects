@@ -109,7 +109,7 @@ export const GOODS: readonly Good[] = [
   { id: "chicken", name: "Chicken", hold: "frozen", group: "Chicken and turkey", aka: "", w: 216, h: 122, x: 710, y: 48.5, s: 0.84 },
   { id: "waffles", name: "Waffles", hold: "frozen", group: "Bakery", aka: "", w: 172, h: 140, x: 904, y: 46, s: 0.75 },
   { id: "pastries", name: "Pastries", hold: "frozen", group: "Bakery", aka: "", w: 230, h: 110, x: 1036, y: 63, s: 0.8 },
-  { id: "lobster", name: "Lobster", hold: "frozen", group: "Seafood", aka: "lobster tail, mahongang, shellfish", says: "raw frozen", w: 230, h: 238, x: 664, y: 215.6, s: 0.8 },
+  { id: "lobster", name: "Lobster tails", hold: "frozen", group: "Seafood", aka: "lobster, mahongang, shellfish", says: "raw frozen", w: 230, h: 200, x: 648, y: 242, s: 0.82 },
   { id: "crab-legs", name: "Crab legs", hold: "frozen", group: "Seafood", aka: "crab, crab claw, crab leg and claw, panglao, shellfish", w: 226, h: 176, x: 850, y: 259.9, s: 0.83 },
   { id: "cod", name: "Cod fillets", hold: "frozen", group: "Seafood", aka: "cod, cod fish, codfish, fish", says: "raw frozen", w: 230, h: 120, x: 1040, y: 307.6, s: 0.82 },
 
@@ -145,7 +145,7 @@ export const MORE: readonly Food[] = [
     ["Beef short ribs", "short rib, rib", "bone in frozen"],
     ["Beef brisket", "brisket"],
     ["Beef chuck", "chuck, shoulder clod, beef shoulder clod, beef chuck shoulder clod", "cooked frozen"],
-    ["Beef pot roast", "pot roast, roast", "cooked frozen"],
+    ["Beef pot roast", "pot roast, roast", "frozen"],
     ["Stewing beef", "stew beef, beef for stewing, stew meat, beef stew meat, stewing meat", "frozen"],
     ["Beef fajita strips", "fajita strip, beef fajita, fajita meat, beef strip", "raw"],
     ["Corned beef", "", "cooked frozen"],
@@ -155,11 +155,11 @@ export const MORE: readonly Food[] = [
   ...list("frozen", "Chicken and turkey", [
     ["Chicken breasts", "chicken, chicken breast fillet, breast", "raw frozen"],
     ["Chicken thighs", "chicken, thigh", "boneless frozen"],
-    ["Chicken wings", "chicken, wing", "unbreaded cooked frozen; unbreaded raw frozen; breaded cooked"],
+    ["Chicken wings", "chicken, wing", "unbreaded cooked frozen; unbreaded raw frozen; breaded"],
     ["Chicken tenderloins", "chicken, chicken tender, tenderloin", "breaded"],
-    ["Chicken nuggets", "chicken, nugget", "breaded cooked frozen"],
+    ["Chicken nuggets", "chicken, nugget", "breaded frozen"],
     ["Eight-cut chicken", "chicken, cut up chicken", "frozen"],
-    ["Chicken quarters", "chicken, quartered chicken, quarter, leg quarter, chicken leg quarter", "cooked frozen"],
+    ["Chicken quarters", "chicken, quartered chicken, quarter, leg quarter, chicken leg quarter", "frozen"],
     ["Turkey breast", "turkey, breast", "boneless cooked sliced frozen"],
     ["Turkey roast", "turkey, roast", "boneless"],
     ["Whole turkey", "turkey, pabu", "frozen"],
@@ -172,14 +172,14 @@ export const MORE: readonly Food[] = [
     ["Pork sausage", "sausage"],
   ]),
   ...list("frozen", "Seafood", [
-    ["Breaded shrimp", "shrimp, prawn, uhang, hipon, sugpo, shellfish", "whole cooked frozen"],
+    ["Breaded shrimp", "shrimp, prawn, uhang, hipon, sugpo, shellfish", "whole frozen"],
     ["Salmon fillets", "salmon, fish", "raw frozen"],
     ["Halibut steaks", "halibut, fish", "raw frozen"],
     ["Catfish fillets", "catfish, fish", "raw frozen"],
     ["Pollock fillets", "pollock, fish", "raw frozen; raw stuffed frozen"],
     ["Haddock", "fish"],
     ["Trout fillets", "trout, fish"],
-    ["Breaded fish portions", "breaded fish, fish portion, fish", "cooked frozen"],
+    ["Breaded fish portions", "breaded fish, fish portion, fish", "frozen"],
   ]),
   ...list("frozen", "Bakery", [["Muffins", "", "variety frozen"], ["Dinner rolls", "roll, bread roll", "unbaked frozen"], ["French toast", "", "whole grain cinnamon frozen"], ["Pizza crusts"], ["Tortillas"]]),
   ...list("frozen", "Meals and sides", [
@@ -235,6 +235,19 @@ export const MORE: readonly Food[] = [
 ];
 
 export const FOODS: readonly Food[] = [...GOODS, ...MORE];
+
+/**
+ * The order lines that end "P/C", by what they're called there. One military glossary reads that as partially cooked and
+ * another as precooked, so nothing here says these are cooked, or that they aren't. "CKD" and "F/C" are cooked.
+ */
+export const MARKED_PC: Readonly<Record<string, string>> = {
+  "beef-pot-roast": "beef pot roast",
+  "chicken-wings": "breaded chicken wings",
+  "chicken-nuggets": "chicken nuggets",
+  "chicken-quarters": "chicken quarters",
+  "breaded-shrimp": "breaded shrimp",
+  "breaded-fish-portions": "breaded fish portions",
+};
 
 export const goodOf = (id: string | null): Good | undefined => GOODS.find((good) => good.id === id);
 export const isGood = (food: Food): food is Good => "x" in food;

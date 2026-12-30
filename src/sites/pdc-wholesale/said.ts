@@ -116,6 +116,23 @@ export function letGo(text: string): { wanted: string; names: string[]; sure: bo
   return names.length > 0 && wanted.some((one) => /[a-z]{3}/i.test(one)) ? { wanted: wanted.join(", "), names, sure } : undefined;
 }
 
+/** "Remove the ice cream, keep the butter and mangoes": said outright, both ways, and nothing else in it. */
+const CANCELS = "^\\W*(?:(?:hi|hello|hey|please|pls|can you|could you)[\\s,]+)*(?:cancel|remove)";
+const CANCEL_KEEP = new RegExp(`${CANCELS} (?:(?:the|my|our|all|any) )*([a-z\\d][a-z\\d'\u2019&, -]*?)(?:\\s*[,;.]\\s*|\\s+)(?:(?:and|but|so|then|just|please|pls) )*keep (?:(?:the|my|our) )*([^.!?;\\n]+?)(?:[\\s,]+(?:please|pls|thanks?|thank you))*[\\s.!]*$`, "i");
+/** "Cancel the orange juice" and no more, or as far as "keep": there's nothing in it they do want yet. */
+const ONLY_CANCELS = new RegExp(`${CANCELS}(?: ([a-z\\d'\u2019&, -]*?))?[\\s,;.]*(?:\\b(?:(?:and|but|so|then|just|please|pls) )*(?:k|ke|kee|keep(?: (?:t|th|the|my|our))?))?(?:[\\s,]+(?:please|pls|thanks?|thank you))*[\\s.!]*$`, "i");
+const CANCELS_AND_KEEPS = new RegExp(`${CANCELS}\\b[^]*\\bkeep\\b`, "i");
+const MORE_THAN_THAT = /\b(?:no|not|without|cancel|remove|keep|skip|drop|hold|except|instead|only|just|need|want|send|add|get|give|bring|double|make|change|switch|swap|replace|but|if|until|later|next|it|them|this|that|these|those|everything|all|rest|others?|out|off|away|separate|cold|frozen|fresh|closed|in|for|to|on|at|from)\b/i;
+/** The two halves, or "ask" when it starts that way and can't be read for certain. */
+export function cancelKeep(text: string): { cancelled: string; kept: string } | "ask" | undefined {
+  const [, cancelled = "", kept = ""] = CANCEL_KEEP.exec(text) ?? [];
+  if (cancelled && kept && !MORE_THAN_THAT.test(cancelled) && !MORE_THAN_THAT.test(kept)) return { cancelled, kept };
+  if (CANCELS_AND_KEEPS.test(text)) return "ask";
+  const only = ONLY_CANCELS.exec(text);
+  const name = (only?.[1] ?? "").replace(/^(?:(?:the|my|our|all|any) )+/i, "");
+  return only && !MORE_THAN_THAT.test(name) && !/\bthe\b|,/i.test(name) && name.split(" ").length < 5 ? "ask" : undefined;
+}
+
 /** "Ribeye or eggs but no eggs", "brisket and tripe, scratch tripe": the last word on it is no. */
 const LAST_NO = /^(.*[a-z\d)])[\s,.;]+(?:(?:but|and|then|actually|oh|wait)[\s,]+)*(?:no|not|skip|scratch|drop|cancel|minus|lose|nix|hold|without|take off)(?: the)? ([a-z][a-z'\u2019& -]*?)(?:[\s,]+(?:please|pls|thanks?|after all|actually))*[\s.!]*$/i;
 export function lastNo(text: string): { wanted: string; no: string } | undefined {

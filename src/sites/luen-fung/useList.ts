@@ -79,6 +79,8 @@ export function loadList(): Promise<Line[]> {
   );
   return loading;
 }
+/** Fetches it ahead of time, as soon as someone reaches for it. */
+export const getReady = () => void loadList().catch(() => undefined);
 
 export function useList(needed: boolean): { list: Line[] | null; failed: boolean; retry: () => void } {
   const [list, setList] = useState(lines);

@@ -119,6 +119,9 @@ const COUNTS = ["no", "one", "two", "three", "four", "five"];
 /** "four cup sizes, one lid": a size can have a white and a generic code. */
 export const tally = (rim: Rim) =>
   `${COUNTS[rim.cups.length]} ${thing(rim).replace("food ", "")} size${rim.cups.length === 1 ? "" : "s"}, ${COUNTS[rim.lids.length]} lid${rim.lids.length === 1 ? "" : "s"}${rim.lids.every((lid) => lid.noRim) ? " to ask about" : ""}`;
+/** The same count in one line, for the first screen: "4 cup sizes, 5 lids". */
+export const count = (rim: Rim) =>
+  `${rim.cups.length} ${thing(rim).replace("food ", "")} size${rim.cups.length === 1 ? "" : "s"}, ${rim.lids.length} lid${rim.lids.length === 1 ? "" : "s"}${rim.lids.every((lid) => lid.noRim) ? " to ask about" : ""}`;
 /** Beside the count, how far the lids reach, when they don't all fit every cup at this rim. */
 export function reach(rim: Rim): string | undefined {
   const all = rim.lids.filter((lid) => !lid.noRim && rim.cups.every((cup) => covers(lid, cup)));

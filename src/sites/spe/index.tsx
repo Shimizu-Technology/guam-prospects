@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from "react-router";
 import "@fontsource-variable/jost/wght.css";
 import "./theme.css";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { useOneTap } from "../../kit/oneTap";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { COMPANY, CONTACT, contact, home, missing, opening, range, store, ui, type Pair } from "./copy";
 import { SiteContext, useLanguage, useSite, type Subject } from "./lang";
@@ -37,6 +38,7 @@ const ICON =
 export default function SpeSite() {
   const { lang, setLang } = useLanguage();
   useSiteIcon(ICON);
+  useOneTap();
   const [subject, setSubject] = useState<Subject | null>(null);
   return (
     <SiteContext.Provider value={{ lang, setLang, ask: setSubject }}>

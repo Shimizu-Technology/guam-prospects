@@ -16,6 +16,8 @@ html:has([data-site="archway"] .tbs-drink) {
   --cream: #f7f2e2;
   --tan: #cbbf9e;
   --raspberry: #a3173a;
+  /* The same, on mango. */
+  --raspberry-deep: #981434;
   --mango: #f6bc45;
   --tea: #d07a24;
   --matcha: #a9b55c;
@@ -300,11 +302,26 @@ html:has([data-site="archway"] .tbs-drink) {
     text-wrap: balance;
   }
   .tbs-hero {
+    position: relative;
     background: var(--gold);
-    overflow: clip;
+    overflow-x: clip;
+  }
+  /* While a layer shuts, what's under the drink slides up after it. The ground shows until it's there. */
+  .tbs-hero[data-moving]::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 1200px;
+    background: var(--gold);
+  }
+  .tbs-hero[data-moving] + section {
+    position: relative;
+    z-index: 1;
   }
   .tbs-hero-grid {
-    padding-top: 12px;
+    padding-top: 10px;
     padding-bottom: 48px;
   }
   .tbs-hero h1 {
@@ -315,14 +332,14 @@ html:has([data-site="archway"] .tbs-drink) {
     }
   }
   .tbs-hero-lede {
-    margin-top: 8px;
+    margin-top: 6px;
     font-size: 1.1875rem;
     line-height: 1.3;
     font-weight: 600;
   }
   .tbs-tap-cue {
-    margin-top: 2px;
     font-size: 1.0625rem;
+    line-height: 1.4;
     font-weight: 500;
   }
   .tbs-pick-cue {
@@ -332,16 +349,17 @@ html:has([data-site="archway"] .tbs-drink) {
     margin-top: 26px;
     font-weight: 500;
   }
-  /* On a phone the cup is as tall as leaves room, with every layer still 44px, for the first of what's under the lowest one. */
+  /* On a phone the whole menu is on the first screen: the cup, its straw and the machine under it are 1.385 times as tall as the cup is wide. The narrowest still gives every layer 44px. */
   .tbs-drink {
-    --cup: clamp(min(100%, max(90%, 280px), 387px), (var(--screen-h) - 350px) / 1.56, min(100%, 430px));
+    --cup: clamp(264px, (var(--screen-h) - 28.8vw - 177px) / 1.385, min(100%, 400px));
     position: relative;
     width: var(--cup);
-    margin: calc(var(--cup) * 0.166) auto 0;
+    margin: calc(var(--cup) * 0.096 + 10px) auto 0;
   }
   .tbs-band {
     position: relative;
     pointer-events: none;
+    will-change: transform;
   }
   .tbs-band-button {
     display: block;
@@ -350,9 +368,27 @@ html:has([data-site="archway"] .tbs-drink) {
     border: 0;
     background: none;
     pointer-events: none;
+    transition: transform 420ms var(--swift);
     &:focus-visible {
       outline: none;
     }
+  }
+  /* It gives under the finger, then comes out of the stack. What's on top of it lifts to show its surface. */
+  .tbs-band-button:active .tbs-band-art {
+    transform: translateY(3px);
+    transition-duration: 60ms;
+  }
+  @media (max-width: 767px) {
+    .tbs-band[data-state="above"] .tbs-band-button {
+      transform: translateY(-9px);
+    }
+  }
+  .tbs-band[data-state="open"] .tbs-band-button {
+    transform: translateX(3.5%);
+  }
+  /* The straw stands in the frappe and through the lid, so they come out together. */
+  [data-open="frappe"] > .tbs-band[data-band="cups"] .tbs-band-button {
+    transform: translate(3.5%, -9px);
   }
   .tbs-band-art {
     display: block;
@@ -360,6 +396,7 @@ html:has([data-site="archway"] .tbs-drink) {
     height: auto;
     overflow: visible;
     pointer-events: none;
+    transition: transform 260ms var(--swift);
     path,
     rect,
     ellipse {
@@ -384,26 +421,33 @@ html:has([data-site="archway"] .tbs-drink) {
   .tbs-drink[data-open="cups"] .tbs-straw-out {
     display: inline;
   }
+  /* Shut, it's out of the page's way and still there to fade. */
   .tbs-detail {
-    display: grid;
-    grid-template-rows: 0fr;
-    pointer-events: auto;
-    transition: grid-template-rows 380ms var(--swift);
-  }
-  /* It clips as it opens, so it is a little wider than the rows: a focus outline shows on all four sides. */
-  .tbs-detail-clip {
-    min-height: 0;
-    margin-inline: -8px;
-    padding-inline: 8px;
-    overflow: hidden;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    /* As wide as the page's own text, not the cup. */
+    margin-inline: calc((var(--cup) + 2 * var(--side) - 100vw) / 2);
+    opacity: 0;
     visibility: hidden;
-    transition: visibility 0s 380ms;
+    pointer-events: none;
+    transition: opacity 110ms ease, visibility 0s 110ms;
   }
   .tbs-detail[data-open] {
-    grid-template-rows: 1fr;
-    .tbs-detail-clip {
-      visibility: visible;
-      transition: none;
+    position: relative;
+    top: 0;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: none;
+    /* The layer below slides off them, and each one lands as it's uncovered. */
+    :is(.tbs-picks, .tbs-prints) li {
+      animation: tbs-land 380ms var(--swift) both;
+      animation-delay: calc(70ms + var(--i, 0) * 45ms);
+    }
+    .tbs-detail-inner > :not(ul, h2) {
+      animation: tbs-land 380ms var(--swift) 260ms both;
     }
   }
   .tbs-detail-inner {
@@ -416,13 +460,9 @@ html:has([data-site="archway"] .tbs-drink) {
       display: none;
     }
   }
-  .tbs-drink[data-swap] .tbs-detail,
-  .tbs-drink[data-swap] .tbs-detail-clip {
-    transition: none;
-  }
   /* The frappe domes up into the space under the lid. */
   .tbs-detail[data-for="cups"] .tbs-detail-inner {
-    padding-bottom: 104px;
+    padding-bottom: 76px;
   }
   .tbs-detail-line {
     font-weight: 500;
@@ -445,11 +485,11 @@ html:has([data-site="archway"] .tbs-drink) {
     }
     button {
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 1fr auto auto;
       align-items: center;
-      column-gap: 16px;
+      column-gap: 14px;
       width: 100%;
-      min-height: 62px;
+      min-height: 76px;
       padding: 9px 0;
       border: 0;
       background: none;
@@ -464,15 +504,35 @@ html:has([data-site="archway"] .tbs-drink) {
     font-size: 0.9375rem;
     line-height: 1.35;
   }
-  .tbs-pick-ask {
+  /* The real pack, on a white tile the way it was photographed. */
+  .tbs-pack {
+    display: block;
     grid-area: 1 / 2 / span 2;
+    align-self: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    background: #fff;
+  }
+  /* No picture yet, no tile. */
+  .tbs-arrive {
+    display: contents;
+    img {
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+    &[data-here] img {
+      opacity: 1;
+    }
+  }
+  .tbs-pick-ask {
+    grid-area: 1 / 3 / span 2;
     font-weight: 700;
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
-  .tbs-prints,
-  .tbs-overview {
+  .tbs-prints {
     margin-top: 12px;
     border-top: 2px solid var(--espresso);
     font: 800 1.125rem/1.15 var(--d-font-display);
@@ -494,28 +554,6 @@ html:has([data-site="archway"] .tbs-drink) {
       text-decoration: underline;
       text-decoration-thickness: 2px;
       text-underline-offset: 4px;
-    }
-  }
-  .tbs-overview a {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-height: 48px;
-    text-decoration: none;
-    &::before {
-      content: "";
-      flex: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 4px;
-      background: var(--layer);
-      box-shadow: inset 0 0 0 1.5px rgb(42 21 11 / 0.55);
-    }
-    span {
-      margin-left: auto;
-      font: 600 1rem/1 var(--d-font-sans);
-      letter-spacing: 0;
-      font-variant-numeric: tabular-nums;
     }
   }
   .tbs-detail-art {
@@ -542,7 +580,7 @@ html:has([data-site="archway"] .tbs-drink) {
     }
     textarea {
       display: block;
-      max-height: 34vh;
+      max-height: calc(var(--screen-h) * 0.34);
       line-height: 1.4;
       resize: none;
       flex: 1 1 140px;
@@ -573,117 +611,232 @@ html:has([data-site="archway"] .tbs-drink) {
 
   /* ---------- Syrup shelf ---------- */
   .tbs-shelf {
-    padding-block: var(--gap) calc(var(--gap) * 0.85);
-    background: var(--roast);
-    color: var(--cream);
-    :focus-visible {
-      outline-color: var(--gold);
-    }
+    --tall: 296px;
+    padding-block: clamp(56px, 7vw, 100px) clamp(36px, 5vw, 72px);
+    background: var(--cream);
+    overflow-x: clip;
   }
   .tbs-shelf-head p {
-    margin-top: 16px;
-    max-width: 36em;
-  }
-  .tbs-shelf-head .tbs-go {
-    padding: 0;
-    border: 0;
-    background: none;
+    margin-top: 10px;
   }
   .tbs-shelves {
-    margin-top: 22px;
+    margin-top: 14px;
   }
-  .tbs-jumps {
+  /* The five kinds stay on one line, right above the shelf they change. */
+  .tbs-kinds {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0 22px;
-    margin-bottom: 14px;
-    padding-inline: var(--side);
-    button {
-      min-height: 44px;
-      padding: 0;
-      border: 0;
-      background: none;
-      font-weight: 700;
-      text-decoration: underline;
-      text-decoration-thickness: 2px;
-      text-underline-offset: 5px;
-    }
-    span {
-      color: var(--gold);
-      font-variant-numeric: tabular-nums;
-    }
-  }
-  .tbs-shelf-row {
-    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-inline: max(var(--side), env(safe-area-inset-left));
     overflow-x: auto;
-    padding: 14px var(--side) 0;
-    scroll-padding-inline: var(--side);
     scrollbar-width: none;
-    overscroll-behavior-x: contain;
     &::-webkit-scrollbar {
       display: none;
     }
-    /* The shelf fades where it goes on past the edge. */
-    &[data-more] {
-      mask-image: linear-gradient(to right, #000 calc(100% - 72px), rgb(0 0 0 / 0.18));
-    }
-    section {
-      flex: 1 0 auto;
-    }
-    ul {
-      display: flex;
-      gap: 7px;
-      padding-inline: 3px 22px;
-      border-bottom: 12px solid var(--ochre);
-      box-shadow: 0 8px 0 rgb(20 8 3 / 0.45);
-    }
-    section:last-child ul {
-      padding-right: 3px;
-    }
-    li {
+    button {
       position: relative;
       flex: none;
-      width: 72px;
-    }
-    button {
-      display: block;
-      width: 100%;
+      min-height: 48px;
       padding: 0;
       border: 0;
       background: none;
-      transition: transform 220ms var(--swift);
-      &:active {
-        transform: translateY(-6px);
+      font-size: clamp(0.875rem, 3.75vw, 1.0625rem);
+      font-weight: 700;
+      white-space: nowrap;
+      color: var(--k-muted);
+      &::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        bottom: 5px;
+        left: 0;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--raspberry);
+        transform: scaleX(0);
+        transition: transform 240ms var(--swift);
+      }
+      &[data-picked] {
+        color: var(--espresso);
+      }
+      &[aria-selected="true"] {
+        &::after {
+          transform: scaleX(1);
+        }
+      }
+      &:focus-visible {
+        outline-offset: -3px;
       }
     }
-    svg {
-      display: block;
-      width: 100%;
-    }
-    h3 {
-      position: sticky;
+  }
+  /* One shelf, one height. Each kind has a row of its own on it, and one row shows. */
+  .tbs-racks {
+    position: relative;
+    display: grid;
+    margin-top: 8px;
+    /* The board stays put. The bottles slide along it. */
+    &::before {
+      content: "";
+      position: absolute;
+      top: calc(var(--tall) + 14px);
+      right: 0;
       left: 0;
-      display: inline-block;
-      /* The next shelf's label pushes this one along, and never touches it. */
-      padding: 18px 26px 0 0;
-      font: 600 0.9375rem/1.3 var(--d-font-sans);
-      letter-spacing: 0;
-      white-space: nowrap;
+      height: 12px;
+      background: var(--ochre);
+      box-shadow: 0 7px 0 #6c4f1e, 0 16px 18px -6px rgb(42 21 11 / 0.35);
     }
   }
-
-  .tbs-shelf-one + .tbs-shelf-one {
-    margin-top: 26px;
+  .tbs-rack {
+    position: relative;
+    grid-area: 1 / 1;
+    min-width: 0;
+    padding: 16px var(--side) 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--side);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 80ms ease, visibility 0s 80ms;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    &[data-on] {
+      opacity: 1;
+      visibility: visible;
+      transition: none;
+    }
+    ul {
+      display: flex;
+      width: max-content;
+      min-width: 100%;
+    }
+    li {
+      flex: none;
+      width: 96px;
+      scroll-snap-align: start;
+    }
+    li:has([data-jug]) {
+      width: 128px;
+    }
+    button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      min-height: 100%;
+      padding: 0;
+      border: 0;
+      background: none;
+      text-align: center;
+      &:focus-visible {
+        outline-offset: -3px;
+      }
+    }
   }
-  .tbs-shelf-slide {
-    margin-top: 2px;
+  /* A new kind is set down on the shelf, one bottle after another. */
+  .tbs-rack[data-on][data-moved] .tbs-bottle {
+    animation: tbs-stand 440ms var(--swift) both;
+    animation-delay: calc(var(--i) * 32ms);
+  }
+  .tbs-rack[data-on][data-moved] .tbs-flavor {
+    animation: tbs-show 200ms ease 90ms both;
+  }
+  .tbs-bottle {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    height: var(--tall);
+    img {
+      position: relative;
+      width: auto;
+      max-width: none;
+      height: 100%;
+      transition: transform 240ms var(--swift), opacity 180ms ease;
+    }
+    &[data-jug] img {
+      height: 90%;
+    }
+    /* Where it touches the board. */
+    &::before {
+      content: "";
+      position: absolute;
+      right: 12px;
+      bottom: -4px;
+      left: 12px;
+      height: 9px;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, rgb(42 21 11 / 0.55), transparent);
+    }
+    &:not(:has([data-here]))::before {
+      display: none;
+    }
+  }
+  .tbs-rack button:active img {
+    transform: translateY(-8px);
+  }
+  .tbs-flavor {
+    display: block;
+    padding: 36px 4px 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  /* Without the pictures it's the flavors, in type. */
+  .tbs-racks:has([data-type])::before {
+    display: none;
+  }
+  .tbs-rack[data-type] {
+    ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      column-gap: 24px;
+      width: auto;
+      border-top: 2px solid var(--espresso);
+    }
+    li {
+      width: auto;
+      border-bottom: 1px solid var(--k-line);
+    }
+    button {
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 52px;
+      text-align: left;
+    }
+    .tbs-flavor {
+      padding: 0;
+      font: 800 1.125rem/1.15 var(--d-font-display);
+      letter-spacing: -0.02em;
+    }
+  }
+  .tbs-shelf-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 12px;
+    margin-top: 14px;
     padding-inline: var(--side);
-    color: var(--gold);
-    font-weight: 700;
-    text-align: right;
-    transition: opacity 200ms ease;
-    &[data-done] {
-      opacity: 0;
+    font-size: clamp(0.875rem, 3.9vw, 1em);
+    p {
+      font-weight: 600;
+    }
+    span {
+      margin-left: 4px;
+      color: var(--raspberry);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .tbs-go {
+      padding: 0;
+      border: 0;
+      background: none;
     }
   }
 
@@ -719,11 +872,14 @@ html:has([data-site="archway"] .tbs-drink) {
       margin-top: 14px;
       font-size: 1.125rem;
     }
-    ul {
-      font: 800 1.375rem/1.32 var(--d-font-display);
-      letter-spacing: -0.03em;
-      color: var(--gold);
-    }
+  }
+  /* A maker's own logo, multiplied onto the ground it's on. Long and square ones get the same ink. */
+  .tbs-logo {
+    display: block;
+    width: calc(var(--ink) * var(--mark, 54px));
+    max-width: 100%;
+    height: auto;
+    mix-blend-mode: multiply;
   }
   .tbs-machine-drawing {
     display: block;
@@ -732,18 +888,26 @@ html:has([data-site="archway"] .tbs-drink) {
     padding: 40px 0 0;
   }
   .tbs-machine-copy {
-    padding: 34px var(--side) var(--gap);
+    padding: 34px var(--side) 48px;
     .tbs-button {
       margin-top: 24px;
     }
   }
   .tbs-machine-makers {
     display: grid;
-    grid-template-columns: auto auto;
-    justify-content: start;
-    gap: 6px clamp(14px, 7vw, 32px);
-    padding-top: 34px;
-    font-size: clamp(1.125rem, 6vw, 1.375rem) !important;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 30px 24px;
+    padding: 34px var(--side);
+    background: #fff;
+    color: var(--espresso);
+    font: 800 1.25rem/1.2 var(--d-font-display);
+    letter-spacing: -0.03em;
+    li {
+      display: grid;
+      place-items: center;
+      min-height: 48px;
+    }
   }
 
   /* ---------- Delivery ---------- */
@@ -756,7 +920,7 @@ html:has([data-site="archway"] .tbs-drink) {
     }
     strong {
       font-weight: 800;
-      color: var(--raspberry);
+      color: var(--raspberry-deep);
     }
     .tbs-button {
       margin-right: 20px;
@@ -903,7 +1067,7 @@ html:has([data-site="archway"] .tbs-drink) {
     position: relative;
     textarea {
       display: block;
-      max-height: 34vh;
+      max-height: calc(var(--screen-h) * 0.34);
       line-height: 1.4;
       resize: none;
       width: 100%;
@@ -1042,7 +1206,7 @@ html:has([data-site="archway"] .tbs-drink) {
     > header {
       position: relative;
       min-height: 104px;
-      padding: 13px 84px 17px 18px;
+      padding: 15px 128px 17px 18px;
       border-radius: 10px 10px 46% 46% / 10px 10px 18px 18px;
       background: var(--layer);
       color: var(--on);
@@ -1065,7 +1229,7 @@ html:has([data-site="archway"] .tbs-drink) {
         align-items: flex-start;
         justify-content: center;
         min-height: 84px;
-        padding: 14px 96px 18px 20px;
+        padding: 14px 20px 18px;
         border-radius: 10px 10px 46% 46% / 10px 10px 16px 16px;
         h2 {
           font-size: 1.5rem;
@@ -1073,12 +1237,6 @@ html:has([data-site="archway"] .tbs-drink) {
         p {
           display: none;
         }
-      }
-      .tbs-list-pack {
-        right: 20px;
-        bottom: 10px;
-        width: 48px;
-        height: 68px;
       }
       .tbs-group {
         margin-top: 20px;
@@ -1119,10 +1277,14 @@ html:has([data-site="archway"] .tbs-drink) {
   }
   .tbs-list-pack {
     position: absolute;
-    right: 18px;
-    bottom: 11px;
-    width: 58px;
-    height: 82px;
+    right: 22px;
+    bottom: 12px;
+    width: auto;
+    max-width: 98px;
+    height: 112px;
+    object-fit: contain;
+    object-position: 50% 100%;
+    filter: drop-shadow(0 5px 5px rgb(27 11 4 / 0.35));
   }
   .tbs-group[data-few] {
     margin-top: 8px;
@@ -1146,18 +1308,17 @@ html:has([data-site="archway"] .tbs-drink) {
       color: #573d2e;
     }
     &[data-compact] .tbs-row {
-      min-height: 54px;
       align-items: center;
     }
   }
   .tbs-row {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr auto auto;
     align-items: baseline;
-    gap: 2px 16px;
+    gap: 2px 14px;
     width: 100%;
-    min-height: 64px;
-    padding: 12px 0;
+    min-height: 76px;
+    padding: 8px 0;
     border: 0;
     border-bottom: 1px solid var(--k-line);
     background: none;
@@ -1230,7 +1391,7 @@ html:has([data-site="archway"] .tbs-drink) {
     text-underline-offset: 4px;
   }
   .tbs-row-ask {
-    grid-area: 1 / 2 / span 2;
+    grid-area: 1 / 3 / span 2;
     align-self: center;
   }
   /* Its first margin stays inside, so the bar's own can't swallow it. */
@@ -1446,7 +1607,7 @@ html:has([data-site="archway"] .tbs-drink) {
         justify-content: space-between;
         gap: 16px;
         width: 100%;
-        min-height: 68px;
+        min-height: 76px;
         padding: 10px 0;
         border: 0;
         background: none;
@@ -1455,6 +1616,9 @@ html:has([data-site="archway"] .tbs-drink) {
     strong {
       font: 800 clamp(1.5rem, 1.1rem + 1.8vw, 2.75rem) / 1.05 var(--d-font-display);
       letter-spacing: -0.03em;
+    }
+    .tbs-logo {
+      --mark: 58px;
     }
     em {
       flex: none;
@@ -1548,7 +1712,7 @@ html:has([data-site="archway"] .tbs-drink) {
     margin-top: 20px;
     font: 800 clamp(2.2rem, 1.1rem + 5vw, 5.5rem) / 1.1 var(--d-font-display);
     letter-spacing: -0.05em;
-    color: var(--raspberry);
+    color: var(--raspberry-deep);
     text-decoration: none;
     white-space: nowrap;
   }
@@ -1719,8 +1883,8 @@ html:has([data-site="archway"] .tbs-drink) {
     .tbs-button[data-tone="gold"]:hover {
       background: #ebc67f;
     }
-    .tbs-shelf-row button:hover {
-      transform: translateY(-10px);
+    .tbs-rack button:hover img {
+      transform: translateY(-8px);
     }
     .tbs-row:hover,
     .tbs-more button:hover {
@@ -1750,9 +1914,8 @@ html:has([data-site="archway"] .tbs-drink) {
       }
     }
     .tbs-row {
-      grid-template-columns: minmax(0, 0.68fr) minmax(0, 1fr) 3rem;
+      grid-template-columns: minmax(0, 0.68fr) minmax(0, 1fr) 60px 3rem;
       align-items: center;
-      min-height: 56px;
     }
     .tbs-group[data-compact] ul {
       display: grid;
@@ -1760,20 +1923,26 @@ html:has([data-site="archway"] .tbs-drink) {
       column-gap: 48px;
     }
     .tbs-group[data-compact] .tbs-row {
-      grid-template-columns: minmax(0, 1fr) 3rem;
-      gap: 0;
+      grid-template-columns: minmax(0, 1fr) 60px 3rem;
+      row-gap: 0;
       .tbs-row-pack {
         grid-area: 2 / 1;
       }
-      .tbs-row-ask {
+      .tbs-pack {
         grid-area: 1 / 2 / span 2;
+      }
+      .tbs-row-ask {
+        grid-area: 1 / 3 / span 2;
       }
     }
     .tbs-row-pack {
       grid-column: auto;
     }
+    .tbs-row .tbs-pack {
+      grid-area: 1 / 3;
+    }
     .tbs-row-ask {
-      grid-area: auto;
+      grid-area: 1 / 4;
       text-align: right;
     }
     /* A row with notes under its size starts level: the name, the size and Ask on one line, the notes below. */
@@ -1793,15 +1962,15 @@ html:has([data-site="archway"] .tbs-drink) {
         display: flex;
         flex-direction: column;
         justify-content: center;
-        min-height: 196px;
-        padding: 26px 190px 30px 32px;
+        min-height: 150px;
+        padding: 22px 260px 28px 32px;
       }
     }
     .tbs-list-pack {
-      right: 34px;
-      bottom: 14px;
-      width: 112px;
-      height: 168px;
+      right: 44px;
+      bottom: 16px;
+      max-width: 200px;
+      height: 172px;
     }
     .tbs-footer-cup {
       right: var(--side);
@@ -1888,7 +2057,7 @@ html:has([data-site="archway"] .tbs-drink) {
       display: grid;
       --drink: clamp(330px, 46vw, 420px);
       --between: clamp(40px, 6vw, 72px);
-      --drink-top: 108px;
+      --drink-top: 52px;
       --panel: calc(100vw - 2 * var(--side) - var(--drink) - var(--between));
       grid-template-columns: var(--drink) minmax(0, 1fr);
       column-gap: var(--between);
@@ -1929,6 +2098,7 @@ html:has([data-site="archway"] .tbs-drink) {
     }
     .tbs-band {
       position: static;
+      will-change: auto;
       .tbs-band-button {
         position: relative;
         z-index: inherit;
@@ -1947,18 +2117,41 @@ html:has([data-site="archway"] .tbs-drink) {
       position: absolute;
       top: calc(var(--drink-top) * -1);
       left: calc(100% + var(--between));
-      display: block;
+      right: auto;
       width: var(--panel);
-      opacity: 0;
-      pointer-events: none;
+      margin-inline: 0;
     }
     .tbs-detail[data-open] {
-      opacity: 1;
-      pointer-events: auto;
-      transition: opacity 260ms ease;
+      position: absolute;
+      top: calc(var(--drink-top) * -1);
     }
-    .tbs-detail-clip {
-      transition: none;
+    .tbs-callout {
+      position: absolute;
+      top: var(--at);
+      left: calc(100% + 14px);
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+      transform: translateY(-50%);
+      pointer-events: auto;
+      transition: opacity 180ms ease;
+      b {
+        font: 800 1.375rem/1 var(--d-font-display);
+        font-variant-numeric: tabular-nums;
+      }
+      /* From the glass to the words. */
+      &::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        right: calc(100% + 8px);
+        width: calc(var(--drink) * (1 - var(--edge)));
+        border-top: 1.5px solid var(--espresso);
+      }
+    }
+    .tbs-drink[data-open] .tbs-callout {
+      opacity: 0;
+      visibility: hidden;
     }
     .tbs-detail-inner,
     .tbs-detail[data-for="cups"] .tbs-detail-inner {
@@ -1973,9 +2166,6 @@ html:has([data-site="archway"] .tbs-drink) {
       }
     }
 
-    .tbs-shelf-row li {
-      width: 84px;
-    }
     .tbs-print-grid {
       grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
       align-items: center;
@@ -2022,12 +2212,9 @@ html:has([data-site="archway"] .tbs-drink) {
       }
     }
     .tbs-machine-makers {
-      gap: 4px clamp(20px, 2.6vw, 40px);
-      margin-top: 32px;
-      padding-top: 26px;
-      border-top: 1px solid rgb(247 242 226 / 0.28);
-      white-space: nowrap;
-      font-size: clamp(1.1875rem, 1.9vw, 1.75rem) !important;
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(3, 1fr);
+      padding-block: 40px;
     }
     .tbs-deliver-grid {
       grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -2089,10 +2276,10 @@ html:has([data-site="archway"] .tbs-drink) {
 
     /* Three columns: the promise, the drink, what's in the layer you pulled out. */
     .tbs-hero-grid {
-      --drink: clamp(300px, min(33vw, calc(var(--screen-h) * 0.49)), 500px);
+      --drink: clamp(300px, min(33vw, calc((var(--screen-h) - 170px) / 1.41)), 500px);
       --between: clamp(28px, 3.6vw, 64px);
       /* Room for the straw, which grows with the drink. */
-      --drink-top: calc(var(--drink) * 0.167 + 16px);
+      --drink-top: calc(var(--drink) * 0.096 + 10px);
       --panel: calc((min(100vw, 1440px) - 2 * var(--side) - var(--drink) - 2 * var(--between)) / 2);
       grid-template-columns: minmax(0, 1fr) var(--drink) minmax(0, 1fr);
       grid-template-rows: auto 1fr;
@@ -2146,53 +2333,58 @@ html:has([data-site="archway"] .tbs-drink) {
     .tbs-pick-meta {
       font-size: 1rem;
     }
-    .tbs-prints,
-    .tbs-overview {
+    .tbs-prints {
       margin-top: 14px;
       font-size: 1.3125rem;
     }
     .tbs-prints a {
       min-height: 54px;
     }
-    .tbs-overview a {
-      min-height: 54px;
-    }
 
-    .tbs-shelf-head {
-      display: grid;
-      grid-template-columns: 1.1fr 1fr;
-      gap: 0 60px;
-      align-items: end;
-      h2 {
-        grid-row: span 2;
-      }
-      p {
-        margin: 0;
-      }
+    /* All fifteen originals at once, as large as that allows. */
+    .tbs-shelf {
+      --slot: clamp(72px, (min(100vw, 1440px) - 2 * var(--side)) / 15, 90px);
+      --tall: calc(var(--slot) * 3.6);
     }
-    .tbs-jumps {
-      display: none;
+    .tbs-shelf-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 40px;
     }
     .tbs-shelves {
-      container-type: inline-size;
+      margin-top: 32px;
+    }
+    .tbs-kinds {
+      justify-content: flex-start;
+      gap: 36px;
       max-width: 1440px;
-      margin: 56px auto 0;
-    }
-    .tbs-shelf-slide {
-      display: none;
-    }
-    .tbs-shelf-one + .tbs-shelf-one {
-      margin-top: 44px;
-    }
-    .tbs-shelf-row {
-      overflow: visible;
-      mask-image: none;
-      /* Same bottle size along a shelf: what's left after the gaps, split evenly. */
-      li {
-        width: calc((100cqw - 2 * var(--side) - 104px) / 15);
+      margin-inline: auto;
+      padding-inline: var(--side);
+      button {
+        font-size: 1.1875rem;
       }
-      &[data-sets="4"] li {
-        width: calc((100cqw - 2 * var(--side) - 165px) / 16);
+    }
+    .tbs-shelf-foot {
+      max-width: 1440px;
+      margin-inline: auto;
+    }
+    .tbs-rack {
+      padding-inline: max(var(--side), calc((100% - 1440px) / 2 + var(--side)));
+      ul {
+        justify-content: center;
+      }
+      li {
+        width: var(--slot);
+      }
+      .tbs-flavor {
+        padding-inline: 2px;
+        font-size: 0.875rem;
+        letter-spacing: -0.025em;
+      }
+      /* Fewer of them stand further apart. */
+      &:not(:has(li:nth-child(7))) li {
+        width: 148px;
       }
     }
     .tbs-print-grid {
@@ -2365,6 +2557,25 @@ html:has([data-site="archway"] .tbs-drink) {
     *::before,
     *::after {
       transition: none !important;
+      animation: none !important;
     }
+  }
+}
+
+@keyframes tbs-land {
+  from {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+}
+@keyframes tbs-show {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tbs-stand {
+  from {
+    opacity: 0;
+    transform: translateY(-26px);
   }
 }

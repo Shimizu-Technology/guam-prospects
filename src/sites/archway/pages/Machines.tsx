@@ -3,6 +3,7 @@ import { useLocation, useSearchParams } from "react-router";
 import { MachineDrawing } from "../art/Machine";
 import { ANOTHER, askMaker, makerId, NEEDS, useAsk, type Need } from "../ask";
 import { BUSINESS, MACHINE_BRANDS } from "../data";
+import { MakerLogo } from "../pics";
 
 /** The six makers, and a way to ask about anything else. */
 const ROWS = [...MACHINE_BRANDS.map((m) => ({ id: makerId(m), name: m, maker: m })), { id: "another", name: "Something else", maker: ANOTHER }];
@@ -12,6 +13,8 @@ const READY: Record<Need, string[]> = {
   Service: ["The model", "A photo of the machine", "What it’s doing"],
   Parts: ["The model", "A photo of the machine", "Which part you need"],
 };
+/** Before they've said, only what helps with any of the three. */
+const ANY = ["The model, if you know it", "A photo, if you have the machine", "What you need"];
 
 export function MachinesPage() {
   const ask = useAsk();
@@ -62,7 +65,7 @@ export function MachinesPage() {
             </div>
             <p>Then pick the maker. It helps to have ready:</p>
             <ul>
-              {READY[label ?? "Service"].map((thing) => (
+              {(label ? READY[label] : ANY).map((thing) => (
                 <li key={thing}>{thing}</li>
               ))}
             </ul>
@@ -71,7 +74,7 @@ export function MachinesPage() {
             {ROWS.filter((r) => !refused.includes(r.id)).map((r) => (
               <li key={r.id} id={r.id} data-found={r.id === found || undefined}>
                 <button type="button" onClick={() => ask(askMaker(r.maker, label, typed))}>
-                  <strong>{r.name}</strong>
+                  {r.maker === ANOTHER ? <strong>{r.name}</strong> : <MakerLogo name={r.name} />}
                   <em>{need?.row ?? "Ask"}</em>
                 </button>
               </li>

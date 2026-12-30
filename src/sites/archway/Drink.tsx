@@ -3,10 +3,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { Band } from "./art/Cup";
 import { MachineDrawing } from "./art/Machine";
-import { VIEW } from "./art/view";
+import { half } from "./art/geometry";
+import { LABEL_Y, VIEW } from "./art/view";
 import { askProduct, useAsk } from "./ask";
 import { countIn, ESPRESSO, LAYERS, MACHINE_BRANDS, PRODUCTS, product, warnings, type BandId, type Layer } from "./data";
+import { PackPhoto, packsToWarm } from "./pics";
 import { PRINTABLE } from "./print";
+import { warmPhotos } from "../../kit/warmPhotos";
+import { placesOf, slideFrom, stopSliding, type Places } from "./settle";
 
 const ORDER: BandId[] = ["cups", ...LAYERS.map((l) => l.id), "machines"];
 
@@ -20,8 +24,8 @@ function overlap(i: number): string {
   return here && above ? pct(VIEW[here].top - VIEW[above].bottom) : "0";
 }
 
-/** On wide screens the drink comes apart inside this much room, in pixels above and below where it stands shut. */
-const ROOM = { up: 36, down: 44 };
+/** On wide screens the drink comes apart inside this much room, in pixels above and below where it stands shut. Above, the straw stays clear of the words. */
+const ROOM = { up: 18, down: 44 };
 
 /** Where one layer sits when layer `at` is held at `y`: the rest move off it, and never past the room there is. */
 function place(i: number, at: number, y: number): number {
@@ -32,7 +36,6 @@ function place(i: number, at: number, y: number): number {
 /** Space added over the drink on a phone, by history entry, so Back finds the page the height it was. */
 const spaces = new Map<string, number>();
 
-const SHUT = "none";
 const WIDE = "(min-width: 768px)";
 
 function useWide() {
@@ -46,18 +49,56 @@ function useWide() {
   return wide;
 }
 
+/** Beside the drink there's only so much height, and a few products come with long notes. How many of them fit whole. */
+function useRoom(wide: boolean, all: number) {
+  const list = useRef<HTMLUListElement>(null);
+  const [fits, setFits] = useState(all);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const ul = list.current;
+      const inner = ul?.parentElement;
+      const hero = ul?.closest("section");
+      const drink = ul?.closest(".tbs-drink");
+      const more = hero?.querySelector(".tbs-hero-more");
+      if (!ul || !inner || !hero || !drink || !more) return;
+      if (!wide || screenHeight() <= 480) return setFits(all);
+      const rows = [...ul.children] as HTMLElement[];
+      const were = rows.map((li) => li.hidden);
+      rows.forEach((li) => (li.hidden = false));
+      const under = more.getBoundingClientRect().top;
+      const floor = under >= drink.getBoundingClientRect().bottom ? under : hero.getBoundingClientRect().bottom;
+      let over = inner.getBoundingClientRect().bottom + 12 - floor;
+      const tall = rows.map((li) => li.offsetHeight);
+      rows.forEach((li, i) => (li.hidden = were[i]!));
+      let n = all;
+      while (over > 0 && n > 1) over -= tall[--n]!;
+      setFits(n);
+    };
+    measure();
+    let here = true;
+    void document.fonts.ready.then(() => here && measure());
+    window.addEventListener("resize", measure);
+    return () => {
+      here = false;
+      window.removeEventListener("resize", measure);
+    };
+  }, [wide, all]);
+  return { list, fits };
+}
+
 function LayerDetail({ layer, wide }: { layer: Layer; wide: boolean }) {
   const ask = useAsk();
+  const { list, fits } = useRoom(wide, layer.first.length);
   const total = countIn(layer.id);
   const brands = [...new Set(PRODUCTS.filter((p) => p.layer === layer.id).map((p) => p.brand))];
   return (
     <>
       {wide && <p className="tbs-detail-line">{layer.line}</p>}
-      <ul className="tbs-picks">
-        {layer.first.map((id) => {
+      <ul className="tbs-picks" ref={list}>
+        {layer.first.map((id, i) => {
           const p = product(id);
           return (
-            <li key={id}>
+            <li key={id} hidden={i >= fits} style={{ "--i": i } as CSSProperties}>
               <button type="button" onClick={() => ask(askProduct(p))}>
                 <span className="tbs-pick-name">{p.name}</span>
                 <span className="tbs-pick-meta">
@@ -69,6 +110,7 @@ function LayerDetail({ layer, wide }: { layer: Layer; wide: boolean }) {
                     </span>
                   ))}
                 </span>
+                <PackPhoto p={p} />
                 <span className="tbs-pick-ask">Ask</span>
               </button>
             </li>
@@ -77,8 +119,8 @@ function LayerDetail({ layer, wide }: { layer: Layer; wide: boolean }) {
       </ul>
       {/* On a phone the items come first, so one is on the screen as soon as the layer opens. */}
       {!wide && <p className="tbs-detail-line">{layer.line}</p>}
-      {brands.length > 3 && <p className="tbs-detail-brands">{brands.join(", ")}</p>}
-      {total > layer.first.length ? (
+      {!wide && brands.length > 3 && <p className="tbs-detail-brands">{brands.join(", ")}</p>}
+      {total > fits ? (
         <Link className="tbs-go" to={`/archway/range?layer=${layer.id}`}>
           See all {total} {layer.noun}
         </Link>
@@ -88,34 +130,6 @@ function LayerDetail({ layer, wide }: { layer: Layer; wide: boolean }) {
         </Link>
       )}
     </>
-  );
-}
-
-/** Beside the closed cup on wide screens: the whole drink at a glance. */
-function Overview({ shown }: { shown: boolean }) {
-  return (
-    <div className="tbs-detail" data-for="all" data-open={shown || undefined} role="region" aria-label="The whole cup" inert={!shown}>
-      <div className="tbs-detail-clip">
-        <div className="tbs-detail-inner">
-          <h2>
-            The whole cup<span>{PRODUCTS.length}</span>
-          </h2>
-          <p className="tbs-detail-line">Everything we list, by layer. Pick one on the cup to pull it out.</p>
-          <ul className="tbs-overview">
-            {LAYERS.map((l) => (
-              <li key={l.id}>
-                <Link to={`/archway/range?layer=${l.id}`} style={{ "--layer": l.color } as CSSProperties}>
-                  {l.name} <span>{countIn(l.id)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link className="tbs-go" to="/archway/range">
-            See all {PRODUCTS.length} items
-          </Link>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -129,8 +143,8 @@ function detailFor(id: BandId, wide: boolean): { title: string; body: ReactNode 
         <>
           {wide && <p className="tbs-detail-line">{PRINTED}</p>}
           <ul className="tbs-prints">
-            {PRINTABLE.map(({ item, label }) => (
-              <li key={item}>
+            {PRINTABLE.map(({ item, label }, i) => (
+              <li key={item} style={{ "--i": i } as CSSProperties}>
                 <Link to={`/archway/printing?item=${item}`}>{label}</Link>
               </li>
             ))}
@@ -183,6 +197,19 @@ const LABELS = {
   ),
 } as Record<BandId, Lettering>;
 
+/** Beside the shut cup on wide screens: how many things are in each layer. It belongs to the layer, so it opens it too. */
+function Callout({ id }: { id: BandId }) {
+  const layer = LAYERS.find((l) => l.id === id);
+  if (!layer) return null;
+  const { top, bottom } = VIEW[id];
+  const y = LABEL_Y[layer.id] - 8;
+  return (
+    <span className="tbs-callout" aria-hidden="true" style={{ "--at": `${((y - top) / (bottom - top)) * 100}%`, "--edge": (240 + half(y) + 16) / 480 } as CSSProperties}>
+      <b>{countIn(layer.id)}</b> {layer.noun}
+    </span>
+  );
+}
+
 /** Up and Down step through the layers, whatever is open between them. */
 function step(e: KeyboardEvent<HTMLDivElement>) {
   const buttons = [...e.currentTarget.querySelectorAll<HTMLElement>(".tbs-band-button")];
@@ -194,27 +221,36 @@ function step(e: KeyboardEvent<HTMLDivElement>) {
   buttons[to]?.focus();
 }
 
+/** Everything on a phone that has to slide when a layer opens or shuts: the layers, and what's on either side of the drink. */
+function movers(drink: HTMLElement | null): HTMLElement[] {
+  const hero = drink?.closest("section");
+  if (!drink || !hero) return [];
+  return [...drink.querySelectorAll<HTMLElement>(".tbs-band"), ...hero.querySelectorAll<HTMLElement>(".tbs-hero-copy, .tbs-hero-more"), hero.nextElementSibling].filter((el) => el instanceof HTMLElement);
+}
+
 /** The opening: a drink that comes apart. Phones open the gap in place; wide screens pull the layer out. */
 export function Drink() {
   const wide = useWide();
   const [params, setParams] = useSearchParams();
   const root = useRef<HTMLDivElement>(null);
-  const tapped = useRef<{ button: HTMLElement; top: number } | null>(null);
+  const tapped = useRef<{ band: HTMLElement; top: number; places: Places } | null>(null);
+  // Whether they've moved the page themselves since the last tap.
+  const scrolled = useRef(false);
   // The open layer lives in the address, so Back puts the last one back.
-  const picked = ORDER.find((id) => id === params.get("layer"));
-  // Wide screens start with coffee pulled out, so a closed cup has to say so.
-  const open = picked ?? (wide && params.get("layer") !== SHUT ? "coffee" : null);
+  const open = ORDER.find((id) => id === params.get("layer")) ?? null;
   const at = open ? ORDER.indexOf(open) : -1;
   // The picked layer stays under the pointer, wherever the last pick had left it. The others move.
   const [stand, setStand] = useState({ at, y: 0 });
   if (stand.at !== at) setStand({ at, y: at < 0 ? stand.y : place(at, stand.at, stand.y) });
 
   function pick(id: BandId, button: HTMLElement) {
-    tapped.current = { button, top: button.getBoundingClientRect().top };
+    const band = button.parentElement!;
+    const places = placesOf(wide ? [band] : movers(root.current));
+    tapped.current = { band, top: places.get(band)!, places };
+    scrolled.current = false;
     // Tell the shell where this entry is scrolled to before leaving it; a busy phone may not have said yet.
     window.dispatchEvent(new Event("scroll"));
-    const shut: Record<string, string> = wide ? { layer: SHUT } : {};
-    setParams(id === open ? shut : { layer: id }, { preventScrollReset: true });
+    setParams(id === open ? {} : { layer: id }, { preventScrollReset: true });
   }
 
   // On wide screens the picked layer slides out from under the pointer's exact spot, and its neighbor can edge onto it.
@@ -274,10 +310,10 @@ export function Drink() {
     if (!wide && !held && space) drink.style.paddingTop = `${space}px`;
     if (before.open === open) return;
     if (!wide) {
-      // Settle at full height now, so Back can return to the right place on the page.
-      drink.dataset.swap = "";
+      // The page is at its full height at once, so Back can return to the right place on it. Then the layers slide there.
+      stopSliding();
       if (held || !space) drink.style.paddingTop = "";
-      const moved = () => (held?.button ?? drink).getBoundingClientRect().top - (held?.top ?? 0);
+      const moved = () => (held?.band ?? drink).getBoundingClientRect().top - (held?.top ?? 0);
       const by = moved();
       if (held && Math.abs(by) > 1) window.scrollBy({ top: by, behavior: "instant" });
       // The page can't scroll above its top, so there the lid comes down to the layer instead.
@@ -286,30 +322,21 @@ export function Drink() {
         drink.style.paddingTop = `${short}px`;
         spaces.set(key, short);
       }
-      // The page never moves after that. A second tap in the same place is the same layer, and what's below it is a scroll away.
-      delete drink.dataset.swap;
+      // A layer low on the screen would open under its edge. Then the drink comes up, just until the first thing in it shows.
+      const first = held && open ? drink.querySelector(`#tbs-detail-${open} :is(a, button)`) : null;
+      // It's still landing now, from 18px higher.
+      const under = first ? first.getBoundingClientRect().bottom + 30 - window.innerHeight : 0;
+      if (under > 12) window.scrollBy({ top: Math.ceil(under), behavior: "instant" });
+      // The page never moves after that. A second tap in the same place does nothing new (taps.ts).
+      const hero = drink.closest<HTMLElement>("section");
+      if (held && hero) {
+        hero.dataset.moving = "";
+        slideFrom(held.places, () => delete hero.dataset.moving);
+      }
     }
     // Back and Forward leave focus on the layer they changed.
     if (!held && how === "POP" && before.key !== key) drink.querySelector<HTMLElement>(`[data-band="${open ?? before.open}"] .tbs-band-button`)?.focus({ preventScroll: true });
   }, [open, wide, key, how]);
-
-  // Low on a phone, a layer can open with its contents still off the screen. Then the layer itself says where they are.
-  const [below, setBelow] = useState(false);
-  useEffect(() => {
-    if (wide || !open) return;
-    const look = () => {
-      const inner = root.current?.querySelector(`[data-band="${open}"] .tbs-detail-inner`);
-      setBelow(inner !== null && inner !== undefined && inner.getBoundingClientRect().top + 56 > window.innerHeight);
-    };
-    look();
-    window.addEventListener("scroll", look, { passive: true });
-    window.addEventListener("resize", look);
-    return () => {
-      setBelow(false);
-      window.removeEventListener("scroll", look);
-      window.removeEventListener("resize", look);
-    };
-  }, [open, wide]);
 
   // On its side, a phone shows the list from the layer they tapped. A long one from a low layer needs more page under it.
   useLayoutEffect(() => {
@@ -326,26 +353,58 @@ export function Drink() {
     return () => window.removeEventListener("resize", fit);
   }, [open, wide]);
 
-  // Once they've scrolled past it, trade that space for scroll. Nothing on screen moves.
+  // Once they've scrolled past that space, trade it for scroll: nothing on screen moves.
+  // If they scroll up and stop where it shows, the drink slides home under its heading instead.
   useEffect(() => {
     let idle = 0;
+    let touching = false;
     const settle = () => {
-      const space = parseFloat(root.current?.style.paddingTop || "0");
-      if (!root.current || space === 0 || window.scrollY < space) return;
-      root.current.style.paddingTop = "";
+      const drink = root.current;
+      const space = parseFloat(drink?.style.paddingTop || "0");
+      if (!drink || space === 0) return;
+      const home = window.scrollY < space;
+      if (home && (touching || !scrolled.current)) return;
+      const places = placesOf(home ? movers(drink) : []);
+      const y = Math.max(0, window.scrollY - space);
+      drink.style.paddingTop = "";
       spaces.delete(window.history.state?.key ?? "default");
-      window.scrollBy({ top: -space, behavior: "instant" });
+      window.scrollTo({ top: y, behavior: "instant" });
+      const hero = drink.closest<HTMLElement>("section");
+      if (!home || !hero) return;
+      stopSliding();
+      hero.dataset.moving = "";
+      slideFrom(places, () => delete hero.dataset.moving);
     };
     const later = () => {
       window.clearTimeout(idle);
       idle = window.setTimeout(settle, 180);
     };
-    window.addEventListener("scroll", later, { passive: true });
+    const theirs = () => void (scrolled.current = true);
+    const down = () => void (touching = true);
+    const up = () => {
+      touching = false;
+      later();
+    };
+    const quiet = { passive: true };
+    window.addEventListener("scroll", later, quiet);
+    window.addEventListener("wheel", theirs, quiet);
+    window.addEventListener("touchmove", theirs, quiet);
+    window.addEventListener("touchstart", down, quiet);
+    window.addEventListener("touchend", up, quiet);
+    window.addEventListener("touchcancel", up, quiet);
     return () => {
       window.clearTimeout(idle);
       window.removeEventListener("scroll", later);
+      window.removeEventListener("wheel", theirs);
+      window.removeEventListener("touchmove", theirs);
+      window.removeEventListener("touchstart", down);
+      window.removeEventListener("touchend", up);
+      window.removeEventListener("touchcancel", up);
     };
   }, []);
+
+  // What each layer opens on, here before the first tap.
+  useEffect(() => warmPhotos("archway", packsToWarm(LAYERS.flatMap((l) => l.first))), []);
 
   const detail = (id: BandId) => {
     const { title, body } = detailFor(id, wide);
@@ -361,14 +420,12 @@ export function Drink() {
         aria-label={title}
         inert={id !== open}
       >
-        <div className="tbs-detail-clip">
-          <div className="tbs-detail-inner">
-            <h2>
-              {title}
-              {count !== undefined && <span>{count}</span>}
-            </h2>
-            {body}
-          </div>
+        <div className="tbs-detail-inner">
+          <h2>
+            {title}
+            {count !== undefined && <span>{count}</span>}
+          </h2>
+          {body}
         </div>
       </div>
     );
@@ -396,14 +453,14 @@ export function Drink() {
               aria-label={hint}
               onClick={(e) => pick(id, e.currentTarget)}
             >
-              <Band id={id} label={label} on={on} open={isOpen} below={isOpen && below} />
+              <Band id={id} label={label} on={on} open={isOpen} />
+              {wide && <Callout id={id} />}
             </button>
             {/* Beside the drink on wide screens, but still next in line for Tab. */}
             {detail(id)}
           </div>
         );
       })}
-      {wide && <Overview shown={!open} />}
     </div>
   );
 }

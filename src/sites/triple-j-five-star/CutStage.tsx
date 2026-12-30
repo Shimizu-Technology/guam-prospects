@@ -53,7 +53,7 @@ export function CutStage({
   onAt,
   label,
   says,
-  hint = `Drag ${side === "left" ? "right" : "left"} for the raw cut`,
+  hint,
   dish,
   under,
   credit,
@@ -68,6 +68,7 @@ export function CutStage({
   label: string;
   /** What's showing at each end. Every stop between says how much of it is raw and how much is cooked. */
   says: [cooked: string, raw: string];
+  /** Which way the star goes. Left out where the words need its place. */
   hint?: string;
   dish: ReactNode;
   /** Painted on the second side, holding still while the line passes over it. */
@@ -80,6 +81,7 @@ export function CutStage({
   const rail = useRef<HTMLDivElement>(null);
   const hold = useRef<Hold | null>(null);
   const dragged = useRef(false);
+  const tapped = useRef(-1000);
   const [held, setHeld] = useState(false);
   const told = useKnown();
 
@@ -278,8 +280,10 @@ export function CutStage({
           onPointerUp={up}
           onPointerCancel={up}
           onKeyDown={key}
-          onClick={() => {
-            if (dragged.current) return;
+          onClick={(e) => {
+            // A double tap is one tap, even when the star hasn't left the finger yet.
+            if (dragged.current || (e.detail > 0 && e.timeStamp - tapped.current < 600)) return;
+            tapped.current = e.timeStamp;
             const next = at > 0.5 ? 0 : 1;
             go(next);
             follow(next);
@@ -288,7 +292,7 @@ export function CutStage({
           <Star />
         </div>
       </div>
-      {!told && (
+      {hint && !told && (
         <p className="fs-hint" aria-hidden="true">
           {hint}
         </p>
