@@ -5,9 +5,9 @@
  */
 
 /** How quickly it answers, per millisecond. Lower is heavier. */
-const PULL = 0.0061;
-/** Closer than this to its stop, in pixels, it has landed. */
-const LANDED = 0.35;
+const PULL = 0.0085;
+/** This close to its stop, in pixels, it has landed. Nobody sees the door creep up the last of it, only that it isn't done. */
+const LANDED = 1.5;
 
 export interface Swing {
   /** Where the door is and how fast it's going, `t` milliseconds in. */
@@ -21,13 +21,22 @@ export function swing(from: number, to: number, speed = 0): Swing {
   const a = from - to;
   const b = speed + PULL * a;
   const c = PULL * b - (PULL * PULL * a) / 2;
-  const at = (t: number) => {
+  const free = (t: number) => {
     const fade = Math.exp(-PULL * t);
     const reach = a + b * t + c * t * t;
     return { y: to + reach * fade, v: (b + 2 * c * t - PULL * reach) * fade };
   };
-  let time = 200;
-  while (time < 2400 && (Math.abs(at(time).y - to) > LANDED || Math.abs(at(time).v) > 0.02)) time += 20;
+  // Thrown hard enough to run past its stop, it's there when it reaches it.
+  const past = (t: number) => (free(t).y - to) * (a || -speed) < 0;
+  let time = 60;
+  while (time < 2400 && !past(time) && (Math.abs(free(time).y - to) > LANDED || Math.abs(free(time).v) > 0.02)) time += 10;
+  // What's left at the end is taken off a little at a time along the way, so it lands on the line and doesn't jump to it.
+  const left = free(time).y - to;
+  const at = (t: number) => {
+    const { y, v } = free(t);
+    const part = Math.min(1, t / time);
+    return { y: y - left * part ** 3, v: v - (3 * left * part ** 2) / time };
+  };
   return { at, time };
 }
 

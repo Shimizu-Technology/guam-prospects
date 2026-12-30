@@ -338,7 +338,7 @@ export function Cargo({ view, now, typing }: { view: View; now: () => string; /*
     if (held) return MISREAD;
     if (answer) return facts[0] ?? heading(answer);
     if (kind) return `${lines.length.toLocaleString("en-US")} of ${items(inPlace.length)}.`;
-    if (place?.id === "rest") return `${items(inPlace.length)} that don’t clearly fit another department.`;
+    if (place?.id === "rest") return `${items(inPlace.length)} with no clear department.`;
     return place ? `${items(inPlace.length)}.` : WHOLE_LIST(meta.total);
   }
 
