@@ -5,8 +5,8 @@ import { OLDER } from "./older";
 /*
  * What each photo's own label says, and the one rule for when a photo stands: only when it certainly is what was typed.
  * Every word that describes a product (a scent, a flavor, a size, a count, a kind) has to be on that pack. Otherwise the
- * brand's name stands on a plain tag, which is never wrong. Nothing here works out which brand a word belongs to, so in
- * "Skittles and Lysol lemon" both get a tag.
+ * brand's name stands on a plain tag, which is never wrong. Nothing here works out which brand a word belongs to. But in
+ * "Skittles and Lysol lemon" the Skittles stand by themselves, so they're drawn as if nothing else had been typed.
  */
 
 export interface Labeled {
@@ -80,13 +80,18 @@ const UNITS: [RegExp, string][] = [
   [/^(?:gal|gallons?)$/, "gal"],
   [/^(?:ct|count|pcs?|pieces?)$/, "pieces"],
 ];
+/** Short for the same word, as the search reads them. */
+const SHORT: [RegExp, string][] = [
+  [/\bmayo\b/g, "mayonnaise"],
+  [/\blite\b/g, "light"],
+  [/\bdeos?\b/g, "deodorant"],
+  [/\bchoco?s?\b/g, "chocolate"],
+  [/\bpb\b/g, "peanut butter"],
+];
 const stem = (word: string) => (word.length > 3 && !word.endsWith("ss") ? word.replace(/(?<=[xz]|ch|sh)es$|s$/, "") : word);
 /** Words as they'd be compared: no accents or marks, a number and its unit as one, and "bars" the same as "bar". */
 export function plain(text: string): string[] {
-  const words = text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f'’‘.](?!\d)/g, "")
-    .toLowerCase()
+  const words = SHORT.reduce((all, [from, to]) => all.replace(from, to), text.normalize("NFD").replace(/[\u0300-\u036f'’‘.](?!\d)/g, "").toLowerCase())
     .replace(/m\s*(?:&|and|n)\s*ms\b/g, "mms")
     .replace(/fl\s?oz/g, "oz")
     .replace(/(\d)[ -]?(?=(?:oz|ounces?|ml|l|liters?|g|gr|gm|grams?|kg|lbs?|gal|ct|count|pcs?)\b)/g, "$1 ")
@@ -118,11 +123,26 @@ const HELD = /^(?:bag|bar|stick|pack|piece|pieces|roll|cup|sachet|teabag|count|c
 const MONTH = /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december)$/;
 const NUMBER = /^\d+(?:\.\d+)?$/;
 
-/** The words of a search in order, with the search's own corrections. */
-const wordsOf = (text: string, readAs: string[] = []) =>
-  text
-    .split(/[\n,;+&/()]/)
-    .flatMap((part) => corrected(plain(part), readAs));
+/** Any of these, and what stands by itself may be what they don't want. */
+const DOUBT = /^(?:no|not|none|nothing|without|except|minus|never|but|skip|hold|cannot|(?:do|does|did|is|are|ca|wo|would|could|should|have|has)nt)$/;
+/** "Skittles, Trix, all family size". */
+const ALL = /^(?:all|both|each|every|everything)$/;
+
+/** The words of a search in order, with the search's own corrections, and which part of the line each is in: a comma, "and", "&", "+" or a new line starts another. */
+function wordsOf(text: string, readAs: string[] = []): { words: string[]; parts: number[] } {
+  const words: string[] = [];
+  const parts: number[] = [];
+  let part = 0;
+  for (const piece of text.split(/([\n,;+&/()])/)) {
+    if (/^[\n,+&]$/.test(piece)) part += 1;
+    for (const word of corrected(plain(piece), readAs)) {
+      if (word === "and") part += 1;
+      words.push(word);
+      parts.push(part);
+    }
+  }
+  return { words, parts };
+}
 const talk = new Set(plain(TALK));
 
 /** How many letters apart two words are. */
@@ -185,12 +205,14 @@ interface Reading {
   passed: boolean[];
   /** Inside a product's own name: which brand it's under. That name describes its own brand's pack, and no other. */
   own: (string | undefined)[];
+  /** Brands that stand by themselves: their part of the line has nothing in it but the name and how many. */
+  bare: Set<string>;
 }
 let last: { typed: string; key: string; reading: Reading } | undefined;
 function read(found: Found): Reading {
   const key = [...(found.readAs ?? []), ...found.brands.map(({ id }) => id)].join("|");
   if (last?.typed === found.typed && last.key === key) return last.reading;
-  const words = wordsOf(found.typed.normalize("NFD").replace(/\bm\s*(?:&|and|n)\s*m(?=[’'\s]?s?\b)/gi, "mm"), found.readAs);
+  const { words, parts } = wordsOf(found.typed.normalize("NFD").replace(/\bm\s*(?:&|and|n)\s*m(?=[’'\s]?s?\b)/gi, "mm"), found.readAs);
   const passed = words.map((word) => talk.has(word) || /^(?:x\d+|\d+x)$/.test(word));
   const own = words.map((): string | undefined => undefined);
   const nameAt = new Map<number, string>();
@@ -210,10 +232,38 @@ function read(found: Found): Reading {
     // "Dove, no Axe" says nothing about the Dove.
     if (NOT.test(word) && nameAt.has(i + 1) && !found.brands.some(({ id }) => id === nameAt.get(i + 1))) passed[i] = true;
   });
-  const reading = { words, passed, own };
+  const reading = { words, passed, own, bare: found.ruled || words.some((word) => DOUBT.test(word)) ? new Set<string>() : standing(words, parts, passed, nameAt) };
   last = { typed: found.typed, key, reading };
   return reading;
 }
+
+/** The brands with a part of the line to themselves. One that's also named beside a describing word isn't. */
+function standing(words: string[], parts: number[], passed: boolean[], nameAt: Map<number, string>): Set<string> {
+  const bare = new Set<string>();
+  const described = new Set<string>();
+  let before: string[] = [];
+  for (const part of new Set(parts)) {
+    const at = words.flatMap((_, i) => (parts[i] === part ? [i] : []));
+    const ids = [...new Set(at.flatMap((i) => nameAt.get(i) ?? []))];
+    // "2 Trix" is how many, whatever is counted in another part.
+    const plainly = at.every((i) => passed[i] || (NUMBER.test(words[i]!) && nameAt.has(i + 1) && parts[i + 1] === part && !at.some((k) => HELD.test(words[k]!))));
+    if (plainly) {
+      if (ids.length === 1) bare.add(ids[0]!);
+      else ids.forEach((id) => described.add(id));
+      before.push(...ids);
+    } else if (ids.length > 0) {
+      ids.forEach((id) => described.add(id));
+      before = [];
+    } else {
+      // "Trix, family size": words with no name of their own may be about the names before them. With no name before them, or with "all", about any of them.
+      if (bare.size + described.size === 0 || at.some((i) => ALL.test(words[i]!))) return new Set();
+      before.forEach((id) => described.add(id));
+    }
+  }
+  return new Set([...bare].filter((id) => !described.has(id)));
+}
+/** Whether a brand is only named, so it's drawn as it would be if that name were the whole search. */
+export const bareIn = (brand: Brand, found: Found) => found.typed !== "" && read(found).bare.has(brand.id);
 
 const printedOn = new Map<Labeled, Set<string>>();
 /** Every word on the pack, with the plain ones for what it is: "cereal", "shampoo". Not one that another of the brand's products goes by. */

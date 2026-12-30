@@ -1,5 +1,5 @@
 import type { Found } from "./found";
-import { certain, photosOf } from "./labels";
+import { bareIn, certain, photosOf } from "./labels";
 import type { Brand } from "./names";
 
 export interface Size {
@@ -91,5 +91,9 @@ export function drawingOf(brand: Brand, found: Found): string {
   // The older catalog's names have no photo of their own.
   if (asked === undefined && found.kind === "older") return SIGN;
   const posted = (found.posted.get(id) ?? brand.posted).slice(0, asked);
+  if (bareIn(brand, found)) {
+    const its = photosOf(id)[0];
+    return its && posted.some((item) => its.shows.test(item.name)) ? its.photo : SIGN;
+  }
   return photosOf(id).find((photo) => posted.some((item) => photo.shows.test(item.name) && certain(photo, brand, item, found)))?.photo ?? SIGN;
 }
