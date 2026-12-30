@@ -5,6 +5,7 @@ import { askAbout, askWholesale, useAsk, WHOLESALE_QUESTIONS } from "../ask";
 import { bread, BUSINESS } from "../data";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import site from "../site.json";
+import { useBreadAt } from "../useBreadAt";
 
 const TELL = [
   ["Which bread", "The name from our list, or what you’re serving it with."],
@@ -14,6 +15,7 @@ const TELL = [
 ];
 
 export function KitchensPage() {
+  const breadAt = useBreadAt();
   const ask = useAsk();
   const focaccia = bread("Focaccia");
   return (
@@ -99,7 +101,7 @@ export function KitchensPage() {
             <h2>Local, with the seal</h2>
             <p>Six of our breads are on the Guam Product Seal list: hot dog buns, Pullman enriched white bread, wheat bread, hamburger buns, pan de leche and Spanish rolls.</p>
             <p>
-              <Link to="/american-bakery/bread">See the whole list of bread</Link>
+              <Link to={breadAt()}>See the whole list of bread</Link>
             </p>
           </div>
         </div>

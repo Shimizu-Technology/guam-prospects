@@ -6,6 +6,7 @@ import { askAbout, askSearch, useAsk, type Ask } from "../ask";
 import { BREADS, BUSINESS, GROUPS, packLine, type Bread, type GroupId } from "../data";
 import { loadSearch, ready, refuses, soFar, type Find, type Found } from "../find";
 import site from "../site.json";
+import { ruleOut } from "../useBreadAt";
 
 const FIRST = 3;
 const DIET = "Allergies or a special diet? This list doesn’t show ingredients, so ask us.";
@@ -233,6 +234,10 @@ export function BreadPage() {
       window.clearTimeout(later);
     };
   }, [find, wanted]);
+  useEffect(() => {
+    if (!query.trim()) ruleOut("");
+    else if (find) ruleOut(BREADS.some((b) => refuses(query, b)) ? query : "");
+  }, [query, find]);
   const { found: anyKind, unsure, old } = useMemo(() => {
     if (!words || !find) return { found: null, unsure: false, old: false };
     const now = typing ? soFar(words, find) : find(words);

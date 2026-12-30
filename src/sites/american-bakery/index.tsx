@@ -15,6 +15,7 @@ import { reopener } from "./reopen";
 import { StillAsking } from "./StillAsking";
 import { StoresPage } from "./pages/Stores";
 import { Stripes } from "./Stripes";
+import { useBreadAt } from "./useBreadAt";
 import site from "./site.json";
 import "./theme.css";
 
@@ -22,13 +23,15 @@ import "./theme.css";
 const SLICE = "M8 29.5Q4.5 29.5 4.5 26V15.5Q1.5 13.5 1.5 9.5C1.5 4 7 2 16 2S30.5 4 30.5 9.5Q30.5 13.5 27.5 15.5V26Q27.5 29.5 24 29.5Z";
 const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="${SLICE}" fill="#b46427"/><path d="${SLICE}" fill="#fbe9c4" transform="translate(3.7 3.7) scale(.769)"/></svg>`;
 
+const LIST = "/american-bakery/bread";
 const NAV = [
-  { to: "/american-bakery/bread", label: "Our bread" },
+  { to: LIST, label: "Our bread" },
   { to: "/american-bakery/kitchens", label: "For kitchens" },
   { to: "/american-bakery/stores", label: "Stores" },
 ];
 
 function Header() {
+  const breadAt = useBreadAt();
   const { pathname } = useLocation();
   // The open menu is a step of its own, so Back closes it before it leaves the page.
   const [openAt, setOpenAt] = useState<string | null>(() => (window.history.state?.abMenu ? pathname : null));
@@ -68,7 +71,7 @@ function Header() {
           {NAV.map((n) => (
             <NavLink
               key={n.to}
-              to={n.to}
+              to={n.to === LIST ? breadAt() : n.to}
               // From the menu, the next page takes the menu's step in the history.
               replace={open}
               onClick={(e) => {
@@ -96,6 +99,7 @@ function Header() {
 }
 
 function Footer() {
+  const breadAt = useBreadAt();
   // The Stores page ends with both addresses and the phone number, so its footer doesn't start over.
   const short = useLocation().pathname.replace(/\/$/, "").endsWith("/stores");
   return (
@@ -125,7 +129,7 @@ function Footer() {
         ))}
         <nav aria-label="Footer">
           {NAV.map((n) => (
-            <Link key={n.to} to={n.to}>
+            <Link key={n.to} to={n.to === LIST ? breadAt() : n.to}>
               {n.label}
             </Link>
           ))}

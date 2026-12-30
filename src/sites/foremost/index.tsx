@@ -10,7 +10,7 @@ import "../../templates/distributor/useModalFocus";
 import { CowArt, Spot } from "./art/art";
 import cow from "./art/cow.json";
 import { contactsFor, GUAM, SAIPAN, SLUG, tel, whole } from "./places";
-import { useKeep, usePlace } from "./useAsk";
+import { useKeep, useKeepHome, usePlace } from "./useAsk";
 import { HomePage } from "./pages/HomePage";
 import { ProductsPage } from "./pages/ProductsPage";
 import { loadSearch } from "./pages/search";
@@ -89,9 +89,10 @@ function Dial() {
 
 function Header() {
   const keep = useKeep();
+  const home = useKeepHome();
   return (
     <header className="hd">
-      <Link to={`/${SLUG}`} className="hd-logo" aria-label="Foremost, home">
+      <Link to={home(`/${SLUG}`)} className="hd-logo" aria-label="Foremost, home">
         <SitePhoto slug={SLUG} name="logo" alt="Foremost" sizes="84px" priority fallback={<span className="hd-word">Foremost</span>} />
       </Link>
       <nav aria-label="Main">
@@ -171,6 +172,8 @@ function Page({ title, children, className }: { title?: string; children: ReactN
 }
 
 function NotFound() {
+  const keep = useKeep();
+  const home = useKeepHome();
   return (
     <section className="lost">
       <Spot shape="shoulder" />
@@ -178,10 +181,10 @@ function NotFound() {
         <h1>She’s not in this field.</h1>
         <p>That page doesn’t exist. Try the product list, or go back to the start.</p>
         <p className="btns">
-          <Link className="btn-red" to={`/${SLUG}/products`}>
+          <Link className="btn-red" to={keep(`/${SLUG}/products`)}>
             Find a product
           </Link>
-          <Link className="btn-line" to={`/${SLUG}`}>
+          <Link className="btn-line" to={home(`/${SLUG}`)}>
             Home
           </Link>
         </p>

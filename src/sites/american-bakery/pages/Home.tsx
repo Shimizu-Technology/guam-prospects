@@ -7,6 +7,7 @@ import { bread, BUSINESS, CUTS } from "../data";
 import { kept } from "../kept";
 import { Shelf } from "../Shelf";
 import { Flag } from "../Stripes";
+import { useBreadAt } from "../useBreadAt";
 
 /** Sandwich slices: their signature bread, in the middle of the story. */
 const OPENS_ON = CUTS.findIndex((c) => c.id === "sliced");
@@ -85,6 +86,7 @@ function Opening() {
 }
 
 export function HomePage() {
+  const breadAt = useBreadAt();
   return (
     <>
       <Opening />
@@ -111,7 +113,7 @@ export function HomePage() {
         <Buns>
           <h2>Buns for the grill</h2>
           <p>
-            Hamburger and hot dog buns, plain or wheat. <Link to="/american-bakery/bread?show=buns">See all ten buns</Link>
+            Hamburger and hot dog buns, plain or wheat. <Link to={breadAt("buns")}>See all ten buns</Link>
           </p>
         </Buns>
       </section>
@@ -121,7 +123,7 @@ export function HomePage() {
           <h2>Rolls by the pack</h2>
           <div>
             <p>Pan de sal for breakfast service, dinner rolls for the bread basket.</p>
-            <Link to="/american-bakery/bread?show=rolls">See all ten rolls</Link>
+            <Link to={breadAt("rolls")}>See all ten rolls</Link>
           </div>
         </div>
         <Shelf

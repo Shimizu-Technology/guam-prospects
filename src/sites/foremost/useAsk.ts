@@ -1,5 +1,7 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { onward, refused } from "./address";
+import { useSearch } from "./pages/search";
 import { islandFor, type Island, type Side } from "./places";
 
 /** The place picked on an inquiry, kept for the visit. It wins over the one in the address. An empty one means they cleared it. */
@@ -129,15 +131,25 @@ export function useAsk() {
   );
 }
 
-/** Once a buyer has picked a place, links to the other pages carry it, so their question can say it. */
+/** What they've ruled out: what the address already says, and the search they're on. */
+function useRefused() {
+  const { search: address } = useLocation();
+  const typed = new URLSearchParams(address).get("q")?.trim() ?? "";
+  const { search } = useSearch(typed !== "");
+  return useMemo(() => {
+    const no = refused(address);
+    return typed && !no.includes(typed) && search && search.refusedIn(typed).size > 0 ? [...no, typed] : no;
+  }, [address, typed, search]);
+}
+
+/** Every link to one of our pages goes through here. It carries what they've ruled out, and the place they picked, so their question can say it. */
 export function useKeep() {
   const place = usePlace();
-  return useCallback(
-    (to: string) => {
-      if (!place) return to;
-      const [path = "", hash] = to.split("#");
-      return `${path}${path.includes("?") ? "&" : "?"}place=${place.id}${hash ? `#${hash}` : ""}`;
-    },
-    [place],
-  );
+  const no = useRefused();
+  return useCallback((to: string) => onward(to, no, place?.id), [place, no]);
+}
+/** The same for a link home. There, a place in the address would open that place, so it stays behind. */
+export function useKeepHome() {
+  const no = useRefused();
+  return useCallback((to: string) => onward(to, no), [no]);
 }

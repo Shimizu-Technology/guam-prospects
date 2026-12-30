@@ -8,6 +8,7 @@ import { Cutout } from "../art/LazyCutout";
 import { hasPack, PACK_PHOTOS } from "../art/packs";
 import { brandOf, GROUPS, PRODUCTS, type Group, type Product } from "../data";
 import { SLUG, whole } from "../places";
+import { wholeList } from "../address";
 import { dropWaiting, pickPlace, sendNow, sendSoon, useAsk, useKeep, usePlace } from "../useAsk";
 import { Brand, Named, Office } from "./Rows";
 import { KEEP_GOING, retrySearch, useSearch } from "./search";
@@ -198,9 +199,9 @@ export function ProductsPage() {
   }
   const typed = q.trim();
   /** What they said no to stays out of the whole list, whatever filter they tap, until they clear it. */
-  const without = params.get("no") ?? "";
-  const { search, failed } = useSearch(typed !== "" || without !== "");
-  const off = !typed && without && search ? search.refusedIn(without) : undefined;
+  const without = params.getAll("no");
+  const { search, failed } = useSearch(typed !== "" || without.length > 0);
+  const off = !typed && without.length > 0 && search ? new Set(without.flatMap((words) => [...search.refusedIn(words)])) : undefined;
   const typing = typed !== settled;
   const answer = typed && search ? (typing ? search.whileTyping(typed) : search.onceTyped(typed)) : null;
   // A sentence we may have misread shows no item until they ask to see what matched. A new search closes it again.
@@ -391,7 +392,7 @@ export function ProductsPage() {
             ) : (
               <nav className="jump" aria-label="Jump to">
                 {HALVES.filter(sells).map((h) => (
-                  <Link key={h.id} to={keep(`${pathname}${without ? `?no=${encodeURIComponent(without)}` : ""}#${h.id}`)} replace aria-current={(show ? halves[0]?.id === h.id : dark === (h.side === "coke")) ? "true" : undefined}>
+                  <Link key={h.id} to={keep(`${pathname}#${h.id}`)} replace aria-current={(show ? halves[0]?.id === h.id : dark === (h.side === "coke")) ? "true" : undefined}>
                     {h.title}
                   </Link>
                 ))}
@@ -415,7 +416,7 @@ export function ProductsPage() {
       )}
       {!typed && off && off.size > 0 && (
         <p className="for">
-          We left out what you said no to in “{without}”.{" "}
+          We left out what you said no to in {without.map((words) => `“${words}”`).join(" and ")}.{" "}
           <button
             type="button"
             onClick={() => {
@@ -461,11 +462,7 @@ export function ProductsPage() {
             setQ("");
             dropWaiting();
             const refused = search.refusedIn(typed).size > 0;
-            change((next) => {
-              ["q", "show", "first"].forEach((name) => next.delete(name));
-              if (refused) next.set("no", typed);
-              else next.delete("no");
-            });
+            change((next) => wholeList(next, typed, refused));
           }}
           onSay={(words) => {
             set(words, true);
@@ -473,7 +470,7 @@ export function ProductsPage() {
             count.current?.focus({ preventScroll: true });
           }}
         />
-      ) : without && !off ? (
+      ) : without.length > 0 && !off ? (
         <div className="none" />
       ) : (
         halves.map((h) => (

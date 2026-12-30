@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Coke, Cow, Spot, type SpotShape } from "../art/art";
-import { pickPlace, useAsk, useKeep } from "../useAsk";
+import { pickPlace, useAsk, useKeep, useKeepHome } from "../useAsk";
 import site from "../site.json";
 import { aboutPlace, contactsFor, islandFor, ISLANDS, SLUG, tel, type Island } from "../places";
 
@@ -162,6 +162,7 @@ function useSplit() {
 /** The opening: her, what we supply, and one spot that opens into ten places. */
 export function HideMap() {
   const keep = useKeep();
+  const home = useKeepHome();
   const navigate = useNavigate();
   const { pathname, state, key: visit } = useLocation();
   const [params] = useSearchParams();
@@ -180,8 +181,9 @@ export function HideMap() {
     closing.current = false;
   }, [visit]);
   function go(search: string, replace: boolean) {
-    if (window.location.search === search) return;
-    void navigate(`${pathname}${search}`, { replace, state: { opened: !replace } satisfies Step, preventScrollReset: true });
+    const next = home(`${pathname}${search}`);
+    if (`${pathname}${window.location.search}` === next) return;
+    void navigate(next, { replace, state: { opened: !replace } satisfies Step, preventScrollReset: true });
   }
   function show(island: Island, button: HTMLButtonElement) {
     // The spot they touch now is their place, whatever an earlier inquiry said.
