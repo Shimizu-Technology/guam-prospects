@@ -4,8 +4,12 @@ import { painting } from "./light";
 
 const hidden: CSSProperties = { display: "none" };
 
+/** Safari answers the same address with the same failure, so a new ask ends in its own #. The kit's own tries do the same, with small numbers. */
+const anew = (set: string, ask: number | undefined) => (ask ? set.replace(/(^\s*|,\s+)((?!data:)[^\s,]+)/g, `$1$2#again-${1000 + ask}`) : set);
+
 export function Painting({
   name,
+  ask,
   alt = "",
   width,
   height,
@@ -17,6 +21,8 @@ export function Painting({
   narrow,
 }: {
   name: string;
+  /** Counts the times it was asked for again after the kit gave up on it. */
+  ask?: number;
   alt?: string;
   width: number;
   height: number;
@@ -33,7 +39,7 @@ export function Painting({
   const { src, srcSets } = painting(name);
   // A picture that never comes leaves the room behind it, not its description lettered over the headline.
   const [missing, setMissing] = useState(false);
-  const img = useInPlace(src);
+  const img = useInPlace(src && anew(src, ask));
   // The painted skies have no drawn version: Sky draws its own underneath.
   if (!src) return null;
   return (
@@ -43,7 +49,7 @@ export function Painting({
           <source key={`narrow-${s.type}`} style={hidden} type={s.type} srcSet={s.srcSet} sizes={sizes} media="(max-width: 899px)" />
         ))}
       {srcSets.map((s) => (
-        <source key={s.type} style={hidden} type={s.type} srcSet={s.srcSet} sizes={sizes} />
+        <source key={s.type} style={hidden} type={s.type} srcSet={anew(s.srcSet, ask)} sizes={sizes} />
       ))}
       <img
         ref={img}

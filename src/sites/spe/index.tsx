@@ -4,6 +4,7 @@ import "@fontsource-variable/jost/wght.css";
 import "./theme.css";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { useOneTap } from "../../kit/oneTap";
+import { ignoreSameSpot } from "../../kit/sameSpot";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { COMPANY, CONTACT, contact, home, missing, opening, range, store, ui, type Pair } from "./copy";
 import { SiteContext, useLanguage, useSite, type Subject } from "./lang";
@@ -102,8 +103,6 @@ function Header() {
   const [open, setOpen] = useState(menuOpen);
   const header = useRef<HTMLElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  /** The tap that closed the menu from outside it. */
-  const shut = useRef({ x: 0, y: 0, at: -Infinity });
 
   useEffect(() => {
     const pop = () => setOpen(menuOpen());
@@ -130,7 +129,8 @@ function Header() {
     };
     const away = (e: Event) => {
       if (header.current?.contains(e.target as Node)) return;
-      if (e instanceof PointerEvent) shut.current = { x: e.clientX, y: e.clientY, at: e.timeStamp };
+      // A tap beside the open menu only closes it, and a double tap there is still one tap: neither presses what's under it.
+      if (e instanceof PointerEvent) ignoreSameSpot({ x: e.clientX, y: e.clientY });
       close();
     };
     document.addEventListener("keydown", escape);
@@ -142,22 +142,6 @@ function Header() {
       document.removeEventListener("pointerdown", away);
     };
   }, [open]);
-
-  // A tap beside the open menu only closes it, and a double tap there is still one tap: neither presses what's under it.
-  useEffect(() => {
-    const spent = (e: MouseEvent) => {
-      const { x, y, at } = shut.current;
-      if (e.detail === 0 || e.timeStamp - at > 600 || Math.hypot(e.clientX - x, e.clientY - y) > 40) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    };
-    window.addEventListener("mousedown", spent, true);
-    window.addEventListener("click", spent, true);
-    return () => {
-      window.removeEventListener("mousedown", spent, true);
-      window.removeEventListener("click", spent, true);
-    };
-  }, []);
 
   return (
     <header ref={header} className="spe-header" data-open={open || undefined}>
