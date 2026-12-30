@@ -379,6 +379,23 @@
     outline-offset: 2px;
     z-index: 1;
   }
+  & .stops.on-brick {
+    & label:nth-child(n) > span {
+      min-height: 50px;
+      border: 1.5px solid rgb(255 255 255 / 0.7);
+      border-left-width: 0;
+    }
+    & label:first-child > span {
+      border-left-width: 1.5px;
+    }
+    & input:checked + span {
+      background: var(--white);
+      color: var(--brick);
+    }
+    & input:focus-visible + span {
+      outline-color: var(--white);
+    }
+  }
   & .stops-unit {
     align-self: center;
     padding-left: 10px;
@@ -591,6 +608,16 @@
     text-decoration: underline;
     text-decoration-thickness: 1.5px;
     text-underline-offset: 0.2em;
+  }
+  /* Beside a photo there's one column, so a long code has a line of its own. */
+  @container (max-width: 479.9px) {
+    & .row[data-photo] .row-main {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      & > * {
+        grid-area: auto;
+      }
+    }
   }
   @container (min-width: 480px) {
     & .row-main {
@@ -939,21 +966,6 @@
     & legend {
       position: absolute;
       clip-path: inset(50%);
-    }
-    & .stops label:nth-child(n) > span {
-      min-height: 50px;
-      border: 1.5px solid rgb(255 255 255 / 0.7);
-      border-left-width: 0;
-    }
-    & .stops label:first-child > span {
-      border-left-width: 1.5px;
-    }
-    & .stops input:checked + span {
-      background: var(--white);
-      color: var(--brick);
-    }
-    & .stops input:focus-visible + span {
-      outline-color: var(--white);
     }
     & :is(h2, .match-title p) {
       margin-top: 15px;
@@ -2221,55 +2233,23 @@
     font-weight: 800;
     letter-spacing: -0.02em;
   }
-  /* Three sizes to open on a phone, three columns on a wide screen. */
+  /* One size at a time on a phone, three columns on a wide screen. */
+  & .foil-pick {
+    margin-bottom: 16px;
+  }
   & .foil-kind {
-    border-top: 1.5px solid var(--white);
-    & h4 {
-      font-size: 1.1875rem;
-      font-weight: 700;
-    }
-    & h4 > span {
-      display: none;
-    }
-    & h4 button {
-      display: flex;
-      align-items: center;
-      width: 100%;
-      min-height: 54px;
-      font-weight: 700;
-      text-align: left;
-      & span {
-        margin-left: auto;
-        font-size: 1rem;
-        font-weight: 500;
-      }
-      &::after {
-        content: "";
-        width: 9px;
-        height: 9px;
-        margin: -5px 5px 0 14px;
-        border: solid currentColor;
-        border-width: 0 2.5px 2.5px 0;
-        transform: rotate(45deg);
-      }
-      &[aria-expanded="true"]::after {
-        margin-top: 5px;
-        transform: rotate(225deg);
-      }
-    }
     & .rows {
-      border-top: 1px solid var(--rule);
-    }
-    &:last-child {
+      border-top: 1.5px solid var(--white);
       border-bottom: 1.5px solid var(--white);
+    }
+    & .row:last-child {
+      border-bottom: 0;
     }
   }
   @media (max-width: 999px) {
-    & .foil-kind:not([data-open]) .rows {
+    & .foil-kind h4,
+    & .foil-kind:not([data-open]) {
       display: none;
-    }
-    & .foil-kind[data-open] .rows .row:last-child {
-      border-bottom: 0;
     }
   }
   & .dishers {
@@ -3230,6 +3210,12 @@
   }
 
   @media (max-width: 359px) {
+    & .items-list {
+      --size-col: 80px;
+      & .row-main {
+        column-gap: 8px;
+      }
+    }
     & #boxes .measure-list {
       --size-col: 94px;
     }
@@ -3568,19 +3554,18 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 48px;
     }
+    & .foil-pick {
+      display: none;
+    }
     & .foil-kind {
       --size-col: 108px;
-      &:last-child {
-        border-bottom: 0;
-      }
       & h4 {
-        padding: 12px 0 10px;
-        & button {
-          display: none;
-        }
-        & > span {
-          display: inline;
-        }
+        padding-bottom: 10px;
+        font-size: 1.1875rem;
+        font-weight: 700;
+      }
+      & .rows {
+        border-bottom: 0;
       }
     }
     & .finder {
