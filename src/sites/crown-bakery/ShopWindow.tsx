@@ -322,7 +322,8 @@ export function ShopWindow() {
       <div ref={stage} className="cb-stage" data-still={still || undefined} style={vars ?? undefined}>
         <div className="cb-glass">
           <span ref={lamp} className="cb-lamp" />
-          <div ref={trays} className="cb-trays">
+          {/* A mouse that slides off the handle would start dragging the photo, and the pull would be lost. */}
+          <div ref={trays} className="cb-trays" onDragStart={(e) => e.preventDefault()}>
             {TRAYS.map(({ page, name, alt, fallback }, i) => (
               <div key={name} className="cb-tray" data-tray={name} data-here={i === tray || undefined} data-was={(i === was && i !== tray) || undefined} data-new={(i === tray && was !== null) || undefined} data-come={come[i] || undefined} style={{ "--i": i } as CSSProperties}>
                 <div className="cb-stand cb-photo-art" aria-hidden="true">
