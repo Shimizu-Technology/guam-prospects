@@ -416,13 +416,13 @@
   .cb-tray[data-tray="bread"] {
     top: 0;
   }
-  .cb-tray[data-tray="bread"] :is(.cb-photo, picture, img) {
+  .cb-tray[data-tray="bread"] :is(.cb-photo, picture, picture img) {
     display: block;
     height: 100%;
     object-fit: cover;
     object-position: 50% 0;
   }
-  .cb-tray[data-tray="donuts"] {
+  .cb-tray[data-tray="donuts"] picture img {
     translate: 0 25%;
   }
   .cb-tray[data-tray="cakes"] {
@@ -443,8 +443,9 @@
   .cb-tray[data-tray="bread"] .cb-photo-art {
     height: 100%;
   }
-  .cb-tray[data-tray="donuts"] .cb-photo-art {
-    padding-bottom: 27%;
+  .cb-tray .cb-photo-art img {
+    width: 100%;
+    height: auto;
   }
   .cb-tray[data-tray="cakes"] .cb-photo-art {
     padding: 14px 3% 0;
@@ -563,13 +564,12 @@
       align-items: end;
       margin: 0;
       overflow: hidden;
-      translate: none;
       visibility: visible;
     }
     .cb-tray[data-tray="bread"] {
       align-items: stretch;
     }
-    .cb-tray[data-tray="donuts"] .cb-photo {
+    .cb-tray[data-tray="donuts"] picture img {
       translate: 0 3%;
     }
     .cb-tray[data-tray="cakes"] {
@@ -577,6 +577,8 @@
     }
     .cb-tray[data-tray] > .cb-stand {
       inset: auto 0 0;
+    }
+    .cb-tray[data-tray] .cb-photo-art {
       padding: 0 8% 16%;
     }
     /* The window's posts, one on each side of the middle tray. */
