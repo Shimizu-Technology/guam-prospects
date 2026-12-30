@@ -1314,7 +1314,7 @@ function printed() {
 function inItsPack() {
   part = "the right container";
   const of = (typed, id) => { const found = find(typed); return drawingOf(BRANDS.find((brand) => brand.id === id), found); };
-  for (const [typed, id, drawing] of [["Vaseline tube not jar", "vaseline", "vaseline-tube"], ["Vaseline tube only", "vaseline", "vaseline-tube"], ["Vaseline jar", "vaseline", "vaseline"], ["Vaseline", "vaseline", "vaseline"], ["M&M's Minis Tube", "mms", "sign"], ["Snickers Bites", "snickers", "sign"], ["Best Foods squeeze", "best-foods", "best-foods-squeeze"], ["Best Foods jar", "best-foods", "best-foods"], ["Dove no bars", "dove", "dove-pump"]])
+  for (const [typed, id, drawing] of [["Vaseline tube not jar", "vaseline", "sign"], ["Vaseline tube only", "vaseline", "vaseline-tube"], ["Vaseline jar", "vaseline", "vaseline"], ["Vaseline", "vaseline", "vaseline"], ["M&M's Minis Tube", "mms", "sign"], ["Snickers Bites", "snickers", "sign"], ["Best Foods squeeze", "best-foods", "best-foods-squeeze"], ["Best Foods jar", "best-foods", "best-foods"], ["Dove no bars", "dove", "sign"]])
     check(typed, () => of(typed, id) === drawing, `is drawn as ${drawing}, not ${of(typed, id)}`);
 }
 /** One brand of a kind left out, or two, in the ways buyers put it. */

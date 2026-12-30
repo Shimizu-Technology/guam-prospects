@@ -32,10 +32,10 @@ const GLIDE = { duration: 640, easing: "cubic-bezier(.32,.72,0,1)" };
 const SHELF = 24;
 /** Between the answer and the pack that stands under it. */
 const AIR = 40;
-/** A second tap this near the first one is the same tap again. */
-const SAME = 40;
-/** Nobody has seen what changed this soon after a tap. A second one is still aimed at what stood there before. */
-const UNSEEN = 350;
+/** For this long after a pack is tapped, a second tap is still aimed at the wall as it stood. */
+const AIMED = 600;
+/** How far a finger strays between the two halves of a double tap. */
+const STRAY = 16;
 
 interface Room {
   width: number;
@@ -128,46 +128,47 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   const [fieldWidth, setFieldWidth] = useState(320);
   const [answerHeight, setAnswerHeight] = useState(260);
 
-  /* ---------- a double tap counts once ---------- */
+  /* ---------- two packs tapped one after the other ---------- */
 
-  /** Where the finger last went down, and until when a tap there still means what it did the first time. */
+  /** Where the finger last went down, and when. */
   const down = useRef({ x: 0, y: 0, at: -Infinity });
-  const held = useRef({ x: 0, y: 0, until: 0 });
-  /** Where the packs stood when one was tapped, for a second tap that comes before the rest have moved away. */
-  const stoodAt = useRef<{ at: number; packs: { id: string; box: DOMRect }[]; counter?: DOMRect }>({ at: -Infinity, packs: [] });
+  /** The wall as it stood when a pack was tapped: which one, from where, and where they all were. */
+  const stoodAt = useRef<{ x: number; y: number; at: number; packs: { id: string; box: DOMRect }[] }>({ x: 0, y: 0, at: -Infinity, packs: [] });
   /** Something was pressed. Until then the page is still settling, and nothing slides. */
   const acted = useRef(false);
-  /** What they pressed is about to move away, and something else will stand under the finger. */
-  function hold() {
-    const { x, y, at } = down.current;
-    if (performance.now() - at < 1000) held.current = { x, y, until: performance.now() + GLIDE.duration };
-  }
+  // A second tap goes to the pack that was there, and never to one that has just slid in. Clear, Ask and links always do
+  // what they say. The field only gives way to a pack it has just slid over. The rest of a double tap is the kit's `useOneTap`.
   useEffect(() => {
     const press = (e: PointerEvent) => {
       acted.current = true;
-      down.current = { x: e.clientX, y: e.clientY, at: performance.now() };
+      down.current = { x: e.clientX, y: e.clientY, at: e.timeStamp };
+    };
+    const forget = () => {
+      stoodAt.current.at = -Infinity;
     };
     const again = (e: MouseEvent) => {
-      const { x, y, until } = held.current;
+      const { x, y, at, packs } = stoodAt.current;
       // A keyboard's click has no count, and always goes through.
-      if (e.detail === 0) return;
-      const inside = (box?: DOMRect) => box !== undefined && e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
-      const same = performance.now() <= until && Math.hypot(e.clientX - x, e.clientY - y) <= SAME;
-      // Another pack, tapped while it was still there: that one stands instead.
-      const { at, packs, counter: bar } = stoodAt.current;
+      if (e.detail === 0 || down.current.at === at || down.current.at - at > AIMED) return;
       const on = e.target as Element;
-      const soon = e.timeStamp - at < (on.closest("a, button:not(.cz-packs *), textarea") ? UNSEEN : GLIDE.duration);
-      const meant = !same && soon && !inside(bar) && !on.closest("header, [role='dialog']") ? packs.find(({ box }) => inside(box)) : undefined;
-      if (!same && !meant) return;
+      if (on.closest("header, [role='dialog']") || on.closest("a, button")?.matches(":not(.cz-packs *, .cz-items *)")) {
+        if (e.type === "click") forget();
+        return;
+      }
+      const near = Math.hypot(e.clientX - x, e.clientY - y) <= STRAY;
+      const meant = near ? undefined : packs.find(({ box }) => e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom);
+      if (!meant && !on.closest(".cz-packs, .cz-items")) return;
       e.preventDefault();
       e.stopPropagation();
       if (meant && e.type === "click") switchTo.current(meant.id);
     };
     window.addEventListener("pointerdown", press, true);
+    window.addEventListener("pointercancel", forget, true);
     window.addEventListener("mousedown", again, true);
     window.addEventListener("click", again, true);
     return () => {
       window.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("pointercancel", forget, true);
       window.removeEventListener("mousedown", again, true);
       window.removeEventListener("click", again, true);
     };
@@ -212,7 +213,6 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
 
   /** "Dove, no Axe, Lysol and OMO": their order again, said the way they meant it. */
   function choose(order: string) {
-    hold();
     write(typed, picked, false);
     flushSync(() => {
       setText(order);
@@ -224,14 +224,12 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
 
   /** One left standing. The words stay as they were typed, if there were any. */
   function pick(id: string) {
-    hold();
     stoodAt.current = {
-      at: performance.now(),
+      ...down.current,
       packs: order.flatMap((one, i) => {
         const button = list.current?.children[i]?.querySelector("button");
         return button && !button.closest("[inert]") ? [{ id: one, box: button.getBoundingClientRect() }] : [];
       }),
-      counter: counter.current?.getBoundingClientRect(),
     };
     // Back returns to what was typed, even if that was only a moment ago.
     const left = { pack: id, y: window.scrollY };
@@ -250,8 +248,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   useEffect(() => {
     switchTo.current = (id) => {
       if (id === picked) return;
-      hold();
-      stoodAt.current.at = performance.now();
+      stoodAt.current = { ...stoodAt.current, ...down.current };
       if (!typed) setText(byId.get(id)!.name);
       done(typed ? text : byId.get(id)!.name);
       setPicked(id);
@@ -278,7 +275,6 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
 
   /** The button goes once it's pressed, so the keyboard moves on to what it showed. */
   function show() {
-    hold();
     write(typed, picked, false);
     flushSync(() => setShowing(query));
     stage.current?.querySelector<HTMLElement>("[data-main]")?.focus({ preventScroll: true });
@@ -529,7 +525,6 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
 
   /** Opening is a step, so Back puts the shelves away before it leaves the page. */
   function toggleWall() {
-    hold();
     pressed.current = true;
     stood.current = counter.current?.getBoundingClientRect().top;
     setRestock(false);
@@ -639,7 +634,6 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
               className="cz-clear"
               aria-label="Clear and restock the wall"
               onClick={() => {
-                hold();
                 clear();
                 if (window.matchMedia("(pointer: fine)").matches) input.current?.focus({ preventScroll: true });
               }}
@@ -694,7 +688,7 @@ export function Stage({ onFound }: { onFound: (found: Found) => void }) {
                   style={{ width: w, height: h, paddingInline: slim, paddingTop: low, boxSizing: "content-box" }}
                   onClick={() => (only ? asking(main.question) : pick(id))}
                 >
-                  <Pack id={id} name={brand.name} drawing={drawing} wide={spot && clearing ? w * at.scale : undefined} priority={i < 4 || front.spots.has(id)} />
+                  <Pack name={brand.name} drawing={drawing} wide={spot && clearing ? w * at.scale : undefined} priority={i < 4 || front.spots.has(id)} />
                 </button>
               </li>
             );

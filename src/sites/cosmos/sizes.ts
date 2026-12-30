@@ -1,5 +1,5 @@
 import type { Found } from "./found";
-import { agrees, photosOf } from "./labels";
+import { certain, photosOf } from "./labels";
 import type { Brand } from "./names";
 
 export interface Size {
@@ -79,13 +79,17 @@ export function sizeOf(drawing: string): Size {
 /** The name in type, in the pack's place. */
 export const SIGN = "sign";
 
+/**
+ * What stands for a brand: its photo when that certainly is what was typed, and otherwise its name on a tag.
+ * Every picture of a brand's pack comes through here, after the search has been read, so nothing gets round the rule.
+ */
 export function drawingOf(brand: Brand, found: Found): string {
   const { id } = brand;
-  // What wasn't asked for leaves the wall as it stood.
-  if (found.kind === "all" || !found.brands.includes(brand)) return id;
+  // Nothing was asked for, or this one is off to the side while others are.
+  if (!found.brands.includes(brand) || (found.kind === "all" && !found.ruled)) return id;
   const asked = found.asked.get(id);
-  const posted = (found.posted.get(id) ?? brand.posted).slice(0, asked);
   // The older catalog's names have no photo of their own.
-  if ((asked === undefined && found.kind === "older") || posted.length === 0) return SIGN;
-  return photosOf(id).find((photo) => posted.some((item) => photo.shows.test(item.name) && agrees(photo, brand, item, found)))?.photo ?? SIGN;
+  if (asked === undefined && found.kind === "older") return SIGN;
+  const posted = (found.posted.get(id) ?? brand.posted).slice(0, asked);
+  return photosOf(id).find((photo) => posted.some((item) => photo.shows.test(item.name) && certain(photo, brand, item, found)))?.photo ?? SIGN;
 }

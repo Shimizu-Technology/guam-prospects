@@ -1,14 +1,17 @@
 /*
- *   node src/sites/cosmos/tests/photos.mjs    under a minute
+ *   node src/sites/cosmos/tests/photos.mjs              under a minute
+ *   node src/sites/cosmos/tests/photos.mjs --part 2/4   that quarter of it
  *
- * A photo shows one scent, flavor and size, so it only stands beside a line that names that one, or the brand alone.
- * Everything else gets the name tag.
+ * A photo stands only when every describing word typed is on that pack. Everything else gets the name tag.
+ * catalog.mjs holds the rule itself. This is each pack by name, checked by eye, and the ways people say it.
  */
 import { readFileSync } from "node:fs";
 import { site } from "./load.mjs";
 
 const { find, soFar, only, drawingOf, fullName, BRANDS, OLDER, LABELS, SIGN } = site;
 const config = JSON.parse(readFileSync(new URL("../images.config.json", import.meta.url), "utf8"));
+const [part, parts] = (process.argv[process.argv.indexOf("--part") + 1] ?? "").match(/^(\d+)\/(\d+)$/)?.slice(1).map(Number) ?? [1, 1];
+const mine = (_, i) => i % parts === part - 1;
 const brandOf = (id) => BRANDS.find((brand) => brand.id === id);
 const wrong = [];
 let count = 0;
@@ -78,7 +81,7 @@ const KNOWN = { starburst: "Sharing Size" };
 
 /* Every brand, every line, every scent and every size. */
 expect(BRANDS.length === 46 && BRANDS.every(({ id }) => PICTURED[id] && LABELS[id]), "every brand has a photo and its label");
-for (const brand of BRANDS) {
+for (const brand of BRANDS.filter(mine)) {
   const { id, name } = brand;
   for (const { photo } of LABELS[id]) expect(config[photo], `${photo} is in images.config.json`);
   for (const title of Object.keys(PICTURED[id])) expect(brand.posted.some((item) => item.name === title), `${name} lists ${title}`);
@@ -104,7 +107,7 @@ for (const brand of BRANDS) {
 
 /* What no pack here says, beside every brand. */
 const NOT_OURS = ["lemon", "vanilla", "coconut", "blueberry", "unscented", "sour", "dark chocolate", "caramel", "honey", "garlic", "family size", "giant size", "mega size", "king size", "large box", "small", "large", "travel size", "minis", "99 oz", "3 oz", "1 gallon", "750 ml", "5 lb", "48 ct"];
-for (const { id, name, posted } of BRANDS)
+for (const { id, name, posted } of BRANDS.filter(mine))
   for (const other of NOT_OURS) {
     const words = [name, ...posted.map((item) => item.name), ...LABELS[id].map(({ label }) => label)].join(" ").toLowerCase();
     if (words.includes(other.split(" ")[0].replace(/s$/, ""))) continue;
@@ -114,7 +117,7 @@ for (const { id, name, posted } of BRANDS)
     }
   }
 /* The older catalog has no photos. */
-for (const { name, under } of OLDER) if (brandOf(under) && find(name).kind === "older" && drawn(name, under)) expect(drawn(name, under) === SIGN, `${name}: ${drawn(name, under)}`);
+for (const { name, under } of OLDER.filter(mine)) if (brandOf(under) && find(name).kind === "older" && drawn(name, under)) expect(drawn(name, under) === SIGN, `${name}: ${drawn(name, under)}`);
 
 /* By hand: what was typed, whose pack, what stands there. */
 const HAND = `
@@ -123,7 +126,7 @@ air wick fresh water | air-wick | sign
 air wick mango | air-wick | sign
 air wick fresh linen and mango | air-wick | sign
 air wick lavendar | air-wick | air-wick
-air wick lavender and fresh waters | air-wick | air-wick
+air wick lavender and fresh waters | air-wick | sign
 air wick chamomile | air-wick | air-wick
 airwik | air-wick | air-wick
 air freshener | air-wick | air-wick
@@ -133,7 +136,7 @@ trix 10.7 oz | trix | trix
 trix 16.1 oz | trix | sign
 trix family size | trix | sign
 2 trix, family size | trix | sign
-trix and golden grahams family size | trix | trix
+trix and golden grahams family size | trix | sign
 trix and golden grahams family size | golden-grahams | golden-grahams
 golden grahams | golden-grahams | golden-grahams
 golden grahams 12 oz | golden-grahams | sign
@@ -149,7 +152,7 @@ lysol crisp linen spray | lysol | lysol
 lysol lemon | lysol | sign
 lysol spray no crisp linen | lysol | sign
 lysol hand soap | lysol | lysol-pump
-snickers and lysol lemon | snickers | snickers
+snickers and lysol lemon | snickers | sign
 snickers and lysol lemon | lysol | sign
 sunlight lime | sunlight | sunlight
 sunlight lemon | sunlight | sign
@@ -169,7 +172,7 @@ kinder bueno mini | kinder | sign
 milky way midnight | mars | sign
 milky way | mars | milky-way
 omo lavender | omo | sign
-omo no lavender | omo | omo
+omo no lavender | omo | sign
 omo 98.15 oz | omo | omo
 lipton 100 bags | lipton | sign
 lipton yellow label 50 bags | lipton | sign
@@ -177,7 +180,7 @@ lipton yellow label | lipton | lipton
 m&ms peanut | mms | sign
 m&ms king size | mms | sign
 mentos strawberry | mentos | sign
-mentos no strawberry | mentos | mentos
+mentos no strawberry | mentos | sign
 trident watermelon | trident | sign
 dentyne ice peppermint | dentyne | sign
 dove shea butter bar | dove | sign
@@ -196,32 +199,54 @@ OMO Lavender, Air Wick Fresh Waters | air-wick | sign
 Air Wick Fresh Waters OMO Lavender | air-wick | sign
 Fresh Waters Air Wick Lavender OMO | air-wick | sign
 Fresh Waters Air Wick Lavender OMO | omo | sign
-Lavender Air Wick Fresh Waters OMO | air-wick | air-wick
+Lavender Air Wick Fresh Waters OMO | air-wick | sign
 Air Wick and OMO lavender | air-wick | air-wick
 Air Wick Lavender and OMO | air-wick | air-wick
-Air Wick Lavender and OMO | omo | omo
+Air Wick Lavender and OMO | omo | sign
 Air Wick and OMO, Fresh Waters | air-wick | sign
 OMO Fresh Waters Air Wick | air-wick | sign
 airwik fresh watters and omo lavendar | air-wick | sign
 omo lavendar and airwik fresh watters | air-wick | sign
 airwik lavendar and omo | air-wick | air-wick
-airwik lavendar and omo | omo | omo
+airwik lavendar and omo | omo | sign
 Air Wick Fresh Waters and Downy lavender | air-wick | sign
 Downy lavender and Air Wick Fresh Waters | air-wick | sign
 Air Wick Fresh Waters Downy lavender | air-wick | sign
 Air Wick mango and lavender soap | air-wick | sign
 mango air freshener and lavender detergent | air-wick | sign
-lavender and mango air freshener | air-wick | air-wick
-Air Wick Mango & Hibiscus Dentyne Ice Arctic Chill | dentyne | dentyne
-Skittles Tropical and Starburst | starburst | starburst
-Skittles and Starburst Tropical | skittles | skittles
+lavender and mango air freshener | air-wick | sign
+Air Wick Mango & Hibiscus Dentyne Ice Arctic Chill | dentyne | sign
+Skittles Tropical and Starburst | starburst | sign
+Skittles and Starburst Tropical | skittles | sign
 Skittles and Starburst Tropical | starburst | sign
+Lysol lavender Air Wick Fresh Waters | air-wick | sign
+Lysol lavender Air Wick Fresh Waters | lysol | sign
+Trix 12 oz Cinnamon Toast Crunch 12 oz | trix | sign
+Trix 12 oz Cinnamon Toast Crunch 12 oz | cinnamon-toast-crunch | cinnamon-toast-crunch
+Lysol toilet bowl cleaner | lysol | sign
+Lysol toilet bowl cleaner and Lime-A-Way trigger spray | lysol | sign
+Lysol toilet bowl cleaner and Lime-A-Way trigger spray | lime-a-way | sign
+Honey Nut Cheerios and Trix | cheerios | sign
+Honey Nut Cheerios and Trix | trix | sign
+Lipton Yellow Label 100 tea bags and Trix | lipton | sign
+100 Lipton tea bags | lipton | sign
+Lipton 25 tea bags | lipton | lipton
+Air Wick and OMO | air-wick | air-wick
+Air Wick and OMO | omo | omo
+20 cases of Air Wick and 5 cases OMO by Jan 5 | air-wick | air-wick
+20 cases of Air Wick and 5 cases OMO by Jan 5 | omo | omo
+Trix bars | trix | sign
+Milky Way and Skittles | skittles | skittles
+Milky Way and Skittles | mars | milky-way
+everything but Lysol | skittles | skittles
+Hershey’s Kisses and Comfort | comfort | sign
+Fruity Cheerios and eFrutti | efrutti | sign
 `;
-for (const line of HAND.trim().split("\n")) {
+for (const line of HAND.trim().split("\n").filter(mine)) {
   const [typed, id, right] = line.split(" | ");
   expect(drawn(typed, id) === right, `${typed}: ${drawn(typed, id)}, not ${right}`);
 }
 
 for (const line of wrong) console.error(line);
-console.log(`photos: ${count - wrong.length} of ${count}`);
+console.log(`photos${parts > 1 ? ` ${part}/${parts}` : ""}: ${count - wrong.length} of ${count}`);
 if (wrong.length > 0) process.exitCode = 1;

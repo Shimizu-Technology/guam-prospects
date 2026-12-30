@@ -6,6 +6,7 @@ import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { useSiteIcon } from "../../kit/useSiteIcon";
+import { useOneTap } from "../../kit/oneTap";
 import { warmPhotos } from "../../kit/warmPhotos";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loose, mainAsk, otherTitle, plainAsk, said, SHOW, status, unmatched, useAsk, type Question } from "./ask";
@@ -62,6 +63,7 @@ function Frame({ children }: { children: ReactNode }) {
   const [question, setQuestion] = useState<Question | null>(null);
   const ask = useCallback((next: Question) => setQuestion(next), []);
   useFocusClear();
+  useOneTap();
   // The next page's pictures, so a tap finds them there.
   useEffect(() => warmPhotos("cosmos", page === "" ? FLOOR_PHOTOS : wallPhotos(BRANDS.map(({ id }) => id))), [page]);
   return (
@@ -119,13 +121,15 @@ const spanOf = (ids: string[]) => ids.reduce((sum, id) => sum + packSize(id, nam
 /** The widest aisle fills its shelf, and the others keep to the same scale, so a pack is as big here as it is there. */
 const WIDEST = Math.max(...AISLES.map(({ packs }) => spanOf(packs)));
 
-function PackRow({ ids }: { ids: string[] }) {
-  const all = Math.max(WIDEST, spanOf(ids));
+function PackRow({ ids, found }: { ids: string[]; found?: Found }) {
+  const drawn = (id: string) => (found ? drawingOf(byId.get(id)!, found) : id);
+  const wide = (id: string) => packSize(drawn(id), nameOf(id)).w;
+  const all = Math.max(WIDEST, ids.reduce((sum, id) => sum + wide(id), 0) / 0.9);
   return (
     <span className="cz-row" aria-hidden="true">
       {ids.map((id) => (
-        <span key={id} style={{ width: `${(packSize(id, nameOf(id)).w / all) * 100}%` }}>
-          <Pack id={id} name={nameOf(id)} />
+        <span key={id} style={{ width: `${(wide(id) / all) * 100}%` }}>
+          <Pack name={nameOf(id)} drawing={drawn(id)} />
         </span>
       ))}
     </span>
@@ -153,7 +157,7 @@ function Home() {
             <Link key={aisle.id} to={`${HOME}/brands?${limited ? `q=${encodeURIComponent(limited.typed)}&` : ""}aisle=${aisle.id}`} data-aisle={aisle.id}>
               <h2>{aisle.title}</h2>
               {!limited && <p>{aisle.line}</p>}
-              <PackRow ids={limited ? packsLeft(limited, aisle) : aisle.packs} />
+              <PackRow ids={limited ? packsLeft(limited, aisle) : aisle.packs} found={limited} />
             </Link>
           ))}
         </section>
@@ -231,7 +235,7 @@ function BrandEntry(group: Group) {
   return (
     <li className="cz-entry">
       <span className="cz-thumb" aria-hidden="true">
-        <Pack id={brand.id} name={brand.name} drawing={drawingOf(brand, found)} />
+        <Pack name={brand.name} drawing={drawingOf(brand, found)} />
       </span>
       <div>
         <h3>
@@ -262,7 +266,7 @@ function BrandRow(group: Group) {
         <h3>
           <button type="button" onClick={() => ask(askItem(brand, items[0]!, group.found))}>
             <span className="cz-thumb" aria-hidden="true">
-              <Pack id={brand.id} name={brand.name} />
+              <Pack name={brand.name} drawing={drawingOf(brand, group.found)} />
             </span>
             <span>{brand.name}</span>
             <em>Ask</em>
@@ -275,7 +279,7 @@ function BrandRow(group: Group) {
       <h3>
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="cz-thumb" aria-hidden="true">
-            <Pack id={brand.id} name={brand.name} />
+            <Pack name={brand.name} drawing={drawingOf(brand, group.found)} />
           </span>
           <span>{brand.name}</span>
           <ChevronDown size={22} strokeWidth={2.5} aria-hidden="true" />

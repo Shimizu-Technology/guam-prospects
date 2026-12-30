@@ -26,9 +26,10 @@ export function Tag({ name }: { name: string }) {
 
 /**
  * A real pack, photographed. Its name in small type holds the place until the photo is in, and stays if it never comes.
+ * `drawing` is always what `drawingOf` says.
  * `wide` is how many pixels across it stands, so the file fits. Left out, it's the size it has on the wall.
  */
-export function Pack({ id, name, drawing = id, wide, priority }: { id: string; name: string; drawing?: string; wide?: number; priority?: boolean }) {
+export function Pack({ name, drawing, wide, priority }: { name: string; drawing: string; wide?: number; priority?: boolean }) {
   const pack = useRef<HTMLSpanElement>(null);
   const photo = photoOf(drawing);
   useLayoutEffect(() => {
