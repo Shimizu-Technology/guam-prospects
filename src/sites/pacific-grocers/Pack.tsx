@@ -72,7 +72,7 @@ export const hasPhoto = (id: string) => getPrivateImage(SLUG, `pack-${id}`) !== 
 /** The one they picked, small, where its row in the Ask sheet would say "Item". */
 export function Thumb({ id }: { id: string }) {
   return (
-    <span className="pg-thumb" style={{ "--cm": thumbScale(id) } as CSSProperties}>
+    <span className="pg-thumb" style={{ "--fit": thumbScale(id) } as CSSProperties}>
       <Pack id={id} priority />
     </span>
   );

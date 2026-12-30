@@ -402,6 +402,7 @@
   & .pg-thumb {
     display: grid;
     place-items: center start;
+    --cm: var(--fit);
     height: 58px;
     & .pg-plain {
       display: none;
@@ -1524,24 +1525,29 @@
     font: 500 1rem/1.3 var(--d-font-sans);
     color: var(--ink);
   }
-  /* It stands on the bottom of a phone, so any change in height would lift Guam and Saipan from under the finger. It's as
-     tall from the start as it gets, or as the screen allows, and the box they write in takes the room that's over. */
-  @media (max-width: 699px) {
-    & .kit-panel:has(.pg-where) {
-      height: 734px;
-      &:has(.pg-thumb) {
-        height: 870px;
+  /* It stands on the bottom of a phone and in the middle of a laptop, so any change in height would move Guam and Saipan
+     from under the finger. It's as tall from the start as it gets, or as the screen allows, and the box they write in takes
+     the room that's over. */
+  & .kit-panel:has(.pg-where) {
+    height: 734px;
+    &:has(form[data-about="true"]) {
+      height: 870px;
+    }
+    @media (min-width: 700px) {
+      height: 640px;
+      &:has(form[data-about="true"]) {
+        height: 748px;
       }
-      & :is(.kit-panel-body, form, .kit-field:has(textarea)) {
-        display: flex;
-        flex-direction: column;
-      }
-      & .kit-panel-body {
-        flex: 1;
-      }
-      & :is(form, .kit-field:has(textarea), textarea) {
-        flex: 1 0 auto;
-      }
+    }
+    & :is(.kit-panel-body, form, .kit-field:has(textarea)) {
+      display: flex;
+      flex-direction: column;
+    }
+    & .kit-panel-body {
+      flex: 1;
+    }
+    & :is(form, .kit-field:has(textarea), textarea) {
+      flex: 1 0 auto;
     }
   }
   & .pg-where {
@@ -1663,6 +1669,24 @@
       line-height: 1.02;
     }
   }
+  /* Every title it could have, unseen behind the one it has. */
+  & .kit-panel-head:has(> .pg-title-room) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    & h2,
+    & .pg-title-room {
+      grid-area: 1 / 1;
+    }
+  }
+  & .pg-title-room {
+    display: grid;
+    visibility: hidden;
+    font: 400 1.75rem/1.02 var(--k-font-display);
+    overflow-wrap: anywhere;
+    & > span {
+      grid-area: 1 / 1;
+    }
+  }
   /* On a laptop the whole sheet stands on one screen, Preview and all. */
   @media (min-width: 700px) {
     & .kit-panel-head {
@@ -1690,6 +1714,10 @@
     }
     & .pg-where-phone {
       margin-block: -4px;
+    }
+    & .pg-thumb {
+      --cm: calc(var(--fit) * 0.76);
+      height: 44px;
     }
     & .kit-field {
       margin-bottom: 8px;

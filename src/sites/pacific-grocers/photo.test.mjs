@@ -7,6 +7,7 @@ import { answerTo } from "./answer.ts";
 import { PUBLISHED_ITEMS } from "./data.ts";
 import { rulesOut } from "./answer.ts";
 import { isOnlyClose, photoFits, shelfIsBare } from "./photo.ts";
+import { PRINTED, SPELLED, sizesIn } from "./printed.ts";
 import { loadReading } from "./reading.ts";
 
 await loadReading();
@@ -25,6 +26,46 @@ test("another flavor, type, size or package than ours has no photo", () => {
     "clorox bleach", "clorox wipes", "clorox toilet bowl cleaner lavender", "clorox toilet bowl cleaner 2 pack",
   ])
     assert.deepEqual(shown(typed), [], typed);
+});
+
+const SHORT = { "arizona-fruit-punch": "fruit punch", "arizona-watermelon": "arizona watermelon", "arizona-mucho-mango": "mucho mango", "arizona-golden-bear": "golden bear", "clorox-toilet-bowl-bleach": "clorox toilet bowl cleaner" };
+/** The four ways a number and its unit are written. */
+const written = (n, unit) => [`${n} ${unit}`, `${n}${unit}`, `${n}-${unit}`, `${n} ${unit.toUpperCase()}`];
+
+test("a photo needs the number and the unit on its label, however the unit is spelled", () => {
+  assert.deepEqual(Object.keys(PRINTED).sort(), PUBLISHED_ITEMS.filter((item) => /oz/.test(item.unitShown)).map((item) => item.id).sort());
+  let checked = 0;
+  for (const [id, own] of Object.entries(PRINTED)) {
+    const item = PUBLISHED_ITEMS.find((each) => each.id === id);
+    assert.ok(own.some(({ n, unit }) => unit === "floz" && item.unitShown.startsWith(`${n} fl oz`)), id);
+    // Every printed number, and a few more, with every spelling of every unit, before the name and after it.
+    for (const n of new Set([...own.map((size) => size.n), 1, 2, 20])) {
+      for (const [unit, ways] of Object.entries(SPELLED)) {
+        const ours = own.some((size) => size.n === n && (size.unit === unit || (unit === "oz" && size.unit === "floz")));
+        for (const line of ways.flatMap((way) => written(n, way)).flatMap((size) => [`${SHORT[id]} ${size}`, `${size} ${SHORT[id]}`])) {
+          assert.deepEqual(sizesIn(line), [{ n, unit }], line);
+          assert.equal(photoFits({ kind: "found", items: [item] }, line), ours, line);
+          checked += 1;
+        }
+      }
+    }
+    for (const line of [`${SHORT[id]} ${own[0].n} oz`, `${SHORT[id]} ${own[0].n} fl oz`, `${own[0].n}oz ${SHORT[id]}`]) assert.deepEqual(shown(line), [id], line);
+  }
+  assert.ok(checked > 10_000, `${checked}`);
+});
+
+test("what Search finds for a wrong unit has no photo either", () => {
+  for (const [unit, ways] of Object.entries(SPELLED)) {
+    if (unit === "oz" || unit === "floz") continue;
+    for (const way of ways) for (const line of [`fruit punch 20 ${way}`, `mucho mango 1 ${way}`]) assert.deepEqual(shown(line), [], line);
+  }
+});
+
+test("a size in words, a fraction or a case count is read for what it is", () => {
+  const read = { "half a litre": [0.5, "l"], "1/2 liter": [0.5, "l"], "1\u00bd \u2113": [1.5, "l"], "twenty-five ml": [25, "ml"], "one litre": [1, "l"], "a litre of punch": [null, "l"], "1,5 L": [1.5, "l"], ".5l": [0.5, "l"], "500\u3396": [500, "ml"], "2x1l": [1, "l"], "24/20 oz": [20, "oz"], "12/20 oz": [20, "oz"], "1\u2011litre": [1, "l"], "20 FL. OZ.": [20, "floz"] };
+  for (const [line, [n, unit]] of Object.entries(read)) assert.deepEqual(sizesIn(line), [{ n, unit }], line);
+  for (const line of ["20 cases", "6-pack", "5 pm", "20 large", "size L", "20 people", "2 lots", "3 glasses", "treet"]) assert.deepEqual(sizesIn(line), [], line);
+  for (const line of ["mucho mango 1 litre", "fruit punch 20 L", "arizona 1 litre", "fruit punch one litre", "a litre of fruit punch", "fruit punch 20 oz or 1 litre"]) assert.deepEqual(shown(line), [], line);
 });
 
 test("what they name exactly has its own photo and no other", () => {

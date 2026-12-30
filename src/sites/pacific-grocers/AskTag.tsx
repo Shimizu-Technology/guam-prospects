@@ -1,4 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FocusEvent, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { Sheet } from "../../kit/AskSheet";
 import { follow, messageFor, withoutItem, withoutOurs, type AskDraft } from "./ask";
 import { BRANCHES, CONTACT, telHref, type BranchInfo } from "./data";
@@ -10,6 +11,35 @@ import { kept as unbroken } from "./Tag";
 
 /** What to say on the phone when they have named nothing yet. It names nothing either. */
 const EXAMPLE = "I’m looking for an item. Can I give you its name, the size, and how many cases?";
+
+/** "Ask about Beef Stew", then "Ask Guam about Beef Stew" or "Call Saipan about Beef Stew". */
+function titleOf(ask: AskDraft, branch: BranchInfo | null): string {
+  const verb = branch && !branch.email ? "Call" : "Ask";
+  return ask.title ?? (ask.subject ? `${verb} ${branch ? `${branch.island} ` : ""}about ${ask.subject}` : ask.question && !branch ? "Ask a question" : `${verb} ${branch?.island ?? CONTACT.businessName}`);
+}
+
+/**
+ * The title changes with the office, and goes from two lines to one. Every title it could have stands unseen in the same
+ * place, so there's always room for the longest and nothing below it moves under a finger.
+ */
+function TitleRoom({ ask }: { ask: AskDraft }) {
+  const [head, setHead] = useState<Element | null>(null);
+  const titles = new Set([ask, withoutItem(ask)].flatMap((each) => [null, ...BRANCHES].map((branch) => titleOf(each, branch))));
+  return (
+    <>
+      <span hidden ref={(el) => setHead((now) => el?.closest("[role=dialog]")?.querySelector(".kit-panel-head") ?? now)} />
+      {head &&
+        createPortal(
+          <span className="pg-title-room" aria-hidden="true">
+            {[...titles].map((title) => (
+              <span key={title}>{title}</span>
+            ))}
+          </span>,
+          head,
+        )}
+    </>
+  );
+}
 
 interface Draft {
   office?: BranchInfo["id"];
@@ -116,18 +146,9 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   // The item is in nobody's message from the letter that raised it, and back from the letter that settled it.
   const inDoubt = left(theirs);
   const byPhone = branch !== null && !branch.email;
-  const verb = byPhone ? "Call" : "Ask";
   // While they haven't said whether they still want it, the title doesn't name it either.
   const titled = unsure ? withoutItem(opened) : ask;
-  const title = titled.title ?? (titled.subject ? `${verb} ${branch ? `${branch.island} ` : ""}about ${titled.subject}` : opened.question && !branch ? "Ask a question" : `${verb} ${branch?.island ?? CONTACT.businessName}`);
-  // The shorter title keeps the longer one's room, so the box doesn't move under their hands.
-  const room = useRef(0);
-  useLayoutEffect(() => {
-    const heading = officesRef.current?.closest("[role=dialog]")?.querySelector("h2");
-    if (!heading) return;
-    heading.style.minHeight = unsure ? `${room.current}px` : "";
-    if (!unsure) room.current = heading.offsetHeight;
-  }, [unsure, title]);
+  const title = titleOf(titled, branch);
   const office = `${CONTACT.businessName} ${branch?.island ?? ""}`.trim();
   const message = messageFor(branch?.island ?? "", inDoubt ? [] : ask.about, text, `${business} · ${reply}`);
 
@@ -290,7 +311,8 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
 
   return (
     <Sheet title={title} onClose={onClose} step={false} onStepBack={() => setPreview(false)}>
-      <form onSubmit={submit} noValidate>
+      <form onSubmit={submit} noValidate data-about={opened.about.length > 0}>
+        <TitleRoom ask={opened} />
         <fieldset ref={officesRef} className="pg-where" data-missing={unchosen && !branch} aria-labelledby={officesId} aria-describedby={unchosen && !branch ? missingId : undefined}>
           <div>
             <p id={officesId}>Which office?</p>
