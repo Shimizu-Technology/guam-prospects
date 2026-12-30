@@ -4,21 +4,31 @@ import { SHEETS, SLUG, TALL, TALL_SIZES, type Sheet } from "./data";
 import { lightFor } from "./peel/light";
 import { STICKERS } from "./peel/stickers";
 
+/** Longer than the kit's second pause. A picture that failed and isn't being asked for again by then won't be: the kit counts by address, and may have stopped already. */
+const NO_MORE = 8_000;
+
 /**
  * Resolves once every picture in here is down and unpacked, so showing it can't flash. The kit asks again for one that failed, and this waits for that.
- * After `tries` failures of the same picture it rejects and stops listening.
+ * After `tries` failures of the same picture, or once nobody asks for it any more, it rejects and stops listening.
  */
 export async function whole(inside: Element, tries = Infinity): Promise<void> {
   const off = new AbortController();
   const one = (img: HTMLImageElement) =>
     new Promise<void>((done, fail) => {
       let failed = 0;
+      let timer = 0;
+      off.signal.addEventListener("abort", () => window.clearTimeout(timer));
       const look = () => {
         if (img.complete && img.naturalWidth) img.decode().then(done, () => done());
       };
       const miss = () => {
         failed += 1;
-        if (failed >= tries) fail(new Error("A picture didn't load"));
+        const lost = () => fail(new Error("A picture didn't load"));
+        if (failed >= tries) return lost();
+        if (tries === Infinity) return;
+        window.clearTimeout(timer);
+        // While it's being fetched it isn't complete, however slow that is.
+        timer = window.setTimeout(() => img.complete && !img.naturalWidth && lost(), NO_MORE);
       };
       img.addEventListener("load", look, { signal: off.signal });
       img.addEventListener("error", miss, { signal: off.signal });

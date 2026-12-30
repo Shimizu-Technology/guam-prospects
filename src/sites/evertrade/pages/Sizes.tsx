@@ -133,19 +133,20 @@ const DEPTHS = [
 ];
 
 /** Aluminum pans by size, shallow to deep. */
-const FOIL: [id: string, name: string, items: number[]][] = [
-  ["full", "Full size", [235, 89, 91, 95]],
-  ["half", "Half size", [86, 87, 90, 92]],
-  ["other", "Other sizes", [94, 85, 88]],
+const FOIL: [size: string, name: string, items: number[]][] = [
+  ["Full", "Full size", [235, 89, 91, 95]],
+  ["Half", "Half size", [86, 87, 90, 92]],
+  ["Other", "Other sizes", [94, 85, 88]],
 ];
+const FOIL_SIZES = FOIL.map(([size]) => size);
 
 function Pans() {
   const ask = useAsk();
   const steam = item(406);
   const code = (label: string) => steam.codes!.find(([l]) => l === label)?.[1];
   const about = (label: string, found: string) => ask(variantOf(steam, label, found));
-  // Closed on a phone until they're wanted. Opening one leaves the others as they are, so nothing moves under the finger.
-  const [foil, setFoil] = useState<string[]>([]);
+  // A phone shows one size at a time under a row of choices that never moves. A wide screen shows all three.
+  const [foil, setFoil] = useKept("foil", FOIL_SIZES, "Full");
   const share = (f: (typeof FRACTIONS)[number]) => (
     <>
       <svg viewBox="-1 -1 106 66" aria-hidden="true">
@@ -243,16 +244,12 @@ function Pans() {
           A dash means that size isn't on Evertrade's list.
         </p>
         <h3 className="foil-head" id="foil">Aluminum pans</h3>
+        <Stops label="Size" className="on-brick foil-pick" name="foil" options={FOIL_SIZES.map((size) => ({ value: size, text: size }))} value={foil} onChange={setFoil} />
         <div className="foil">
-          {FOIL.map(([id, name, ids]) => (
-            <div key={id} className="foil-kind" data-open={foil.includes(id) ? "" : undefined}>
-              <h4>
-                <button type="button" aria-expanded={foil.includes(id)} aria-controls={`foil-${id}`} onClick={() => setFoil(foil.includes(id) ? foil.filter((one) => one !== id) : [...foil, id])}>
-                  {name} <span>{ids.length} codes</span>
-                </button>
-                <span>{name}</span>
-              </h4>
-              <ul className="rows" id={`foil-${id}`}>
+          {FOIL.map(([size, name, ids]) => (
+            <div key={size} className="foil-kind" data-open={foil === size ? "" : undefined}>
+              <h4>{name}</h4>
+              <ul className="rows">
                 {ids.map(item).map((p) => (
                   <ItemRow key={p.id} one={p} size={p.size ?? "Oval"} name={p.size ? p.title.replace(/^Aluminum (pan, (full|half), |pan |rectangle )/, "").replace(", full", "").replace(/^./, (c) => c.toUpperCase()) : "Pan"} />
                 ))}

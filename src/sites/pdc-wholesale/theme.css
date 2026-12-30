@@ -481,9 +481,9 @@
       )
       scale(var(--close));
   }
-  /* Their photo of this door is a small one */
+  /* Their photo of this room is a small one, and closer in it goes soft */
   .doors[data-open="bananas"] {
-    --close: 1.95;
+    --close: 1.45;
   }
   .bay,
   .posts,
@@ -2677,7 +2677,7 @@
       --close: 2;
     }
     .doors[data-open="bananas"] {
-      --close: 1.7;
+      --close: 1.6;
     }
     .doors .scene-in {
       --w: max(112cqw, 100cqh * var(--ar));

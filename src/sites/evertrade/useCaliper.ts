@@ -44,6 +44,8 @@ export function useCaliper({ rim, arrive, onRim, onDrop, onCancel }: { rim: numb
   const held = useRef(false);
   const frame = useRef(0);
   const said = useRef(rim);
+  /** The rim picked when the slide was taken hold of. */
+  const start = useRef(rim);
 
   const tools = useMemo(() => {
     let numbers: { el: SVGTextElement; n: number; reach: readonly [number, number]; under: boolean }[] | null = null;
@@ -136,9 +138,9 @@ export function useCaliper({ rim, arrive, onRim, onDrop, onCancel }: { rim: numb
     if (!on) lid.current!.removeAttribute("data-between");
   };
   const scale = () => plan.current!.getBoundingClientRect().width / 121;
-  const move = (raw: number) => {
+  const move = (raw: number, home: boolean) => {
     const mm = feel(raw);
-    const near = nearest(mm);
+    const near = home ? start.current : nearest(mm);
     tools.paint(mm);
     lid.current!.toggleAttribute("data-between", Math.round(mm) !== near);
     if (near !== said.current) {
@@ -150,6 +152,7 @@ export function useCaliper({ rim, arrive, onRim, onDrop, onCancel }: { rim: numb
     take: () => {
       tools.stop();
       mark(true);
+      start.current = said.current;
       return { at: at.current, scale: scale() };
     },
     move,

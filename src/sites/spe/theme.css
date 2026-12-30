@@ -902,8 +902,10 @@ html:has([data-site="spe"]) {
     font-size: 0.9375rem;
     line-height: 1.4;
   }
+  /* As tall as its own tiles, however far the note beside it runs, so the yellow one ends with the shelf. */
   .spe-pick ul {
     grid-area: shelf;
+    align-self: start;
     padding: 0;
     overflow: visible;
   }
@@ -1345,14 +1347,6 @@ html:has([data-site="spe"]) {
   font-size: clamp(1.625rem, 1.2rem + 2vw, 2.75rem);
 }
 @media (max-width: 899px) {
-  /* The real warehouse stands right below, so on a phone the drawn one steps aside. */
-  .spe-mast:has(.spe-bigphone) {
-    padding-bottom: 36px;
-
-    & .spe-mast-art {
-      display: none;
-    }
-  }
   /* The same goods stand on the shelf right below, so on a phone the search comes sooner. */
   .spe-mast[data-low] {
     padding-bottom: 14px;
@@ -2010,9 +2004,12 @@ html:has([data-site="spe"]) {
   margin-top: 18px;
   font: 600 1.5rem/1.2 "Jost Variable", "Jost Stand-in", sans-serif;
 }
+/* The real warehouse on a card. The file is 380 pixels wide, and it's never shown wider. */
 .spe-door-photo {
-  /* The file is 380 pixels wide, so it stays small enough to look sharp. */
-  max-width: 300px;
+  max-width: 404px;
+  margin-inline: auto;
+  padding: 12px 12px 10px;
+  background: #fff;
 
   & img,
   & .spe-photo-drawn {
@@ -2020,18 +2017,16 @@ html:has([data-site="spe"]) {
     min-height: 0;
   }
 }
-/* The two places side by side, with every row level across them. */
 @media (min-width: 720px) {
+  .spe-doors > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(591px, 52%);
+    gap: 0 clamp(32px, 6vw, 88px);
+    align-items: start;
+  }
   .spe-doors {
-    grid-template: repeat(6, auto) / repeat(2, minmax(0, 1fr));
-    gap: 0 clamp(32px, 7vw, 112px);
-    padding-block: 72px 88px;
-
-    & > div {
-      display: grid;
-      grid-row: span 6;
-      grid-template-rows: subgrid;
-    }
+    gap: 72px;
+    padding-block: 64px 80px;
   }
 }
 /* One line each, so the two headings match. */
@@ -2042,44 +2037,12 @@ html:has([data-site="spe"]) {
 }
 @media (min-width: 720px) {
   :lang(ja) .spe-doors h2 {
-    font-size: 1.5rem;
+    font-size: clamp(1.1875rem, 2.75vw, 1.5rem);
   }
 }
 @media (min-width: 1024px) {
   :lang(ja) .spe-doors h2 {
     font-size: 2rem;
-  }
-}
-/* Each photo at its own size, with the address and the map beside it. */
-@media (min-width: 1280px) {
-  .spe-doors {
-    grid-template-rows: repeat(5, auto);
-    column-gap: clamp(56px, 5vw, 96px);
-
-    & > div {
-      grid-row: span 5;
-      grid-template-columns: 380px minmax(0, 1fr);
-      column-gap: 24px;
-    }
-    & > div > *:not(.spe-door-photo, .spe-door-visit) {
-      grid-column: 1 / -1;
-    }
-    & .spe-door-visit dl > div {
-      grid-template-columns: 1fr;
-      gap: 0;
-      padding-top: 0;
-      border: 0;
-    }
-    & .spe-door-visit dl {
-      margin-top: 0;
-    }
-    & .spe-door-visit + p {
-      margin-top: 16px;
-    }
-    & .spe-company {
-      margin: 0 0 8px;
-      font-size: 1.125rem;
-    }
   }
 }
 

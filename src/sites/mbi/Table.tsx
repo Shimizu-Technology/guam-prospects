@@ -14,6 +14,9 @@ export interface Shown {
   painted: boolean;
 }
 
+/** Every time a painting is asked for: at first, and the kit's four tries after that. */
+const TRIES = 5;
+
 /** The hours either side of `at` that have arrived without a gap: as far as the light may go. */
 function reach(ready: readonly number[], at: number): [number, number] {
   let lo = at;
@@ -24,13 +27,15 @@ function reach(ready: readonly number[], at: number): [number, number] {
 }
 
 /**
- * The table by the window. Dragging the sun, or changing `hour`, moves the light and what's on the table.
+ * The table by the window. Dragging the sun, or asking for another `hour`, moves the light and what's on the table.
  *
  * Two clocks, kept apart. The light follows the finger, or glides for a moment after a tap, and is written straight to
- * the page. What's on the table is one hour or another: it changes in one crossfade, and `onScene` tells the lettering
- * and the packs to change from the same frame, at the same pace.
+ * the page. What's on the table is one hour or another: it changes in one crossfade. `onScene` tells the lettering to
+ * change from the same frame, and `onTurn` hands the packs how much of each hour shows, every frame of the way.
+ *
+ * Everything goes by the hour that is `shown`, never by one whose painting is still on its way.
  */
-export function Table({ hour, shown, painted, onHour, onScene }: { hour: number; onHour: (hour: number) => void; onScene: (scene: Shown) => void } & Shown) {
+export function Table({ hour, shown, painted, onHour, onScene, onTurn }: { hour: number; onHour: (hour: number) => void; onScene: (scene: Shown) => void; onTurn: (parts: readonly number[]) => void } & Shown) {
   const picture = usePicture();
   const { w, h } = PICTURES[picture];
   const still = useMedia("(prefers-reduced-motion: reduce)");
@@ -38,7 +43,7 @@ export function Table({ hour, shown, painted, onHour, onScene }: { hour: number;
   const [touched, setTouched] = useState(false);
   const [loaded, setLoaded] = useState<ReadonlySet<string>>(new Set());
   const light = useRef<Light>(null);
-  const at = useRef(hour);
+  const at = useRef(shown);
   const moveTo = useCallback((t: number) => {
     at.current = t;
     light.current?.(t);
@@ -47,24 +52,47 @@ export function Table({ hour, shown, painted, onHour, onScene }: { hour: number;
   // How much of each painting shows. Together they always make one whole, however often the hour changes on the way.
   const tables = useRef<(HTMLDivElement | null)[]>([]);
   const parts = useRef(HOURS.map((_, i) => Number(i === shown)));
-  const settle = useCallback(() => tables.current.forEach((table, i) => table && (table.style.opacity = String(parts.current[i]))), []);
+  const settle = useCallback(() => {
+    tables.current.forEach((table, i) => table && (table.style.opacity = String(parts.current[i])));
+    onTurn(parts.current);
+  }, [onTurn]);
   useLayoutEffect(settle);
 
   const ready = HOURS.map((_, i) => i).filter((i) => loaded.has(`${picture}-${i}`));
-  const first = ready.length === 0;
   const here = ready.includes(hour);
+  /** Nothing is painted for the hour on screen, so there's nothing to keep and the next hour needn't wait. */
+  const bare = !ready.includes(shown);
 
   // A beat after the first painting is up, everything else may start to load.
+  const some = ready.length > 0;
   useEffect(() => {
-    if (first || painted) return;
+    if (!some || painted) return;
     const timer = window.setTimeout(() => onScene({ shown, painted: true }), 200);
     return () => window.clearTimeout(timer);
-  }, [first, painted, shown, onScene]);
+  }, [some, painted, shown, onScene]);
 
-  // The table changes the moment its painting is ready, and never before. Until then the last hour stays whole, words and all.
+  // The table changes the moment its painting is ready, and never before. Until then the last hour stays whole, light, words and all.
   useLayoutEffect(() => {
-    if (!dragging && (here || first) && shown !== hour) onScene({ shown: hour, painted });
-  }, [dragging, here, first, shown, hour, painted, onScene]);
+    if (!dragging && (here || bare) && shown !== hour) onScene({ shown: hour, painted });
+  }, [dragging, here, bare, shown, hour, painted, onScene]);
+
+  // A painting that never comes leaves the last good one up. Asking for its hour again asks for it again.
+  const failed = useRef(new Map<string, number>());
+  const [again, setAgain] = useState<Readonly<Record<string, number>>>({});
+  function fail(i: number, name: string) {
+    const times = (failed.current.get(name) ?? 0) + 1;
+    failed.current.set(name, times);
+    // The first one must not hold the rest of the day back.
+    if (!painted) onScene({ shown, painted: true });
+    if (times >= TRIES && i === hour && i !== shown) onHour(shown);
+  }
+  useEffect(() => {
+    const name = `${picture}-${hour}`;
+    if ((failed.current.get(name) ?? 0) < TRIES) return;
+    // Once the kit's tries are used up, each new ask gets one.
+    failed.current.set(name, TRIES - 1);
+    setAgain((was) => ({ ...was, [name]: (was[name] ?? 0) + 1 }));
+  }, [picture, hour]);
 
   // One table gives way to the next: the new one grows by the clock and the rest share what's left.
   useLayoutEffect(() => {
@@ -81,22 +109,22 @@ export function Table({ hour, shown, painted, onHour, onScene }: { hour: number;
     return () => cancelAnimationFrame(next);
   }, [shown, dragging, still, settle]);
 
-  // The light catches up with the hour. A new drag stops it at once, before a frame of it can land under the finger.
+  // The light catches up with the table. A new drag stops it at once, before a frame of it can land under the finger.
   const frame = useRef(0);
   useEffect(() => {
-    if (dragging || at.current === hour || !(here || first)) return;
+    if (dragging || at.current === shown) return;
     const start = at.current;
-    if (still || first) return moveTo(hour);
-    const span = 380 + 60 * Math.abs(hour - start);
+    if (still || bare) return moveTo(shown);
+    const span = 380 + 60 * Math.abs(shown - start);
     let began = 0;
     frame.current = requestAnimationFrame(function step(now) {
       began ||= now;
       const f = Math.min(1, (now - began) / span);
-      moveTo(f === 1 ? hour : start + (hour - start) * (f < 0.5 ? 2 * f * f : 1 - 2 * (1 - f) ** 2));
+      moveTo(f === 1 ? shown : start + (shown - start) * (f < 0.5 ? 2 * f * f : 1 - 2 * (1 - f) ** 2));
       if (f < 1) frame.current = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame.current);
-  }, [hour, here, first, dragging, still, moveTo]);
+  }, [shown, bare, dragging, still, moveTo]);
 
   // A finger that lands on the window may be scrolling the page. It drags the sun after 10 px sideways, or picks an hour with a clean tap.
   const finger = useRef<{ x: number; y: number } | null>(null);
@@ -117,9 +145,8 @@ export function Table({ hour, shown, painted, onHour, onScene }: { hour: number;
   function follow(e: PointerEvent<HTMLDivElement>) {
     const asked = timeUnder(e);
     onHour(Math.round(asked));
-    if (first) return;
     // The sun waits at the last painting that has arrived.
-    const [lo, hi] = reach(ready, shown);
+    const [lo, hi] = bare ? [0, LAST] : reach(ready, shown);
     const t = Math.min(hi, Math.max(lo, asked));
     moveTo(still ? Math.round(t) : t);
     // Under a finger the table changes at halfway, and stays changed however long the sun is held there.
@@ -144,14 +171,19 @@ export function Table({ hour, shown, painted, onHour, onScene }: { hour: number;
             (item, i) =>
               // The hour on screen comes first. Once it's up, the rest of the day follows, so every tap finds its painting waiting.
               (i === hour || painted || loaded.has(`${picture}-${i}`)) && (
-                <div key={`${picture}-${item.id}`} ref={(el) => void (tables.current[i] = el)} data-on={i === shown || undefined}>
+                <div key={`${picture}-${item.id}-${again[`${picture}-${i}`] ?? 0}`} ref={(el) => void (tables.current[i] = el)} data-on={i === shown || undefined}>
                   <Painting
                     name={`${picture}-${i}`}
+                    ask={again[`${picture}-${i}`]}
                     alt={i === shown ? item.picture : ""}
                     width={w}
                     height={h}
                     priority={i === hour ? "high" : "low"}
-                    onReady={() => setLoaded((was) => new Set(was).add(`${picture}-${i}`))}
+                    onReady={() => {
+                      failed.current.delete(`${picture}-${i}`);
+                      setLoaded((was) => new Set(was).add(`${picture}-${i}`));
+                    }}
+                    onFail={() => fail(i, `${picture}-${i}`)}
                   />
                 </div>
               ),
@@ -171,8 +203,9 @@ export function Table({ hour, shown, painted, onHour, onScene }: { hour: number;
           aria-label="Time of day"
           aria-valuemin={0}
           aria-valuemax={LAST}
-          aria-valuenow={hour}
-          aria-valuetext={`${hourAt(hour).name}, ${hourAt(hour).time}`}
+          aria-valuenow={shown}
+          aria-valuetext={`${hourAt(shown).name}, ${hourAt(shown).time}`}
+          aria-busy={hour !== shown || undefined}
           data-dragging={dragging || undefined}
           style={paneStyle(picture)}
           onKeyDown={step}

@@ -5,6 +5,7 @@ import { ConceptShell } from "../../kit/ConceptShell";
 import { useOneTap } from "../../kit/oneTap";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { loadFinder, turnsDown } from "./finder";
+import { useNeighbors } from "./useNeighbors";
 import { AskContext, CONTACT, glue, PLAIN, type Subject } from "./lib";
 import { Code, Footer, Header } from "./parts";
 import { Contact, NotHere } from "./pages/Contact";
@@ -58,6 +59,7 @@ const keyOf = (subject: Subject) => JSON.stringify([subject.title ?? subject.nam
 
 export default function Evertrade() {
   useSiteIcon(ICON);
+  useNeighbors();
   useOneTap();
   const [subject, setSubject] = useState<Subject | null>(null);
   /** The one picked from a list of codes, asked about on top of that list. */

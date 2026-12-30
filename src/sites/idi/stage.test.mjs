@@ -28,7 +28,7 @@ after(async () => {
 });
 
 /** Home, settled. `hold` names pictures that wait for `release()`; `block` names pictures that fail until `unblock()`. */
-async function open(engine, { width = 390, height = 664, still = false, hold, block } = {}) {
+async function open(engine, { width = 390, height = 664, still = false, hold, block, sheet = "produce", ready = true } = {}) {
   const context = await engines[engine].newContext({ viewport: { width, height }, hasTouch: width < 1000, reducedMotion: still ? "reduce" : "no-preference" });
   const page = await context.newPage();
   let release = () => {};
@@ -36,9 +36,11 @@ async function open(engine, { width = 390, height = 664, still = false, hold, bl
   let blocked = true;
   if (hold) await page.route(hold, (r) => held.then(() => r.continue()));
   if (block) await page.route(block, (r) => (blocked ? r.abort() : r.continue()));
-  await page.goto(`${base}/idi/`, { waitUntil: "commit" });
-  await page.locator('.print[data-sheet="produce"][data-ready]').waitFor();
-  await page.waitForTimeout(900);
+  await page.goto(`${base}/idi/${sheet === "produce" ? "" : `?sheet=${sheet}`}`, { waitUntil: "commit" });
+  if (ready) {
+    await page.locator(`.print[data-sheet="${sheet}"][data-ready]`).waitFor();
+    await page.waitForTimeout(900);
+  }
   const choose = (name) => page.locator(".tray-row button", { hasText: name }).evaluate((b) => b.click());
   const onTop = (id) => page.locator(`.print[data-sheet="${id}"]:not([inert])`).waitFor();
   return { page, context, choose, onTop, release, unblock: () => (blocked = false) };
@@ -119,6 +121,41 @@ for (const engine of ["webkit", "chromium"]) {
     await choose("Cheese");
     await onTop("cheese");
     assert.match(await page.locator(".pick").innerText(), /Cheese and sour cream/);
+    await context.close();
+  });
+
+  // The kit asks for a failed picture five times in 45 seconds and then stops, so by then only a tap can bring it.
+  test(`${engine}: the first picture is given up the same way, and choosing it again brings it with its sticker`, { skip }, async () => {
+    const { page, context, choose, unblock } = await open(engine, { sheet: "cheese", ready: false, block: /cheese-(phone|wide)/ });
+    await page.locator(".pick", { hasText: "didn’t load" }).waitFor({ timeout: 20_000 });
+    await page.waitForTimeout(39_000);
+    // Tapped with the signal still gone: it says so again and doesn't stay on "Loading".
+    await choose("Cheese");
+    await page.locator(".pick", { hasText: "didn’t load" }).waitFor({ state: "hidden" });
+    await page.locator(".pick", { hasText: "didn’t load" }).waitFor({ timeout: 20_000 });
+    unblock();
+    await page.waitForTimeout(1500);
+    assert.equal(await page.locator(".print[data-ready]").count(), 0);
+    await choose("Cheese");
+    await page.locator('.print[data-sheet="cheese"][data-ready]').waitFor();
+    await page.waitForTimeout(900);
+    const at = await page.evaluate(() => ({ prints: document.querySelectorAll(".print").length, spot: getComputedStyle(document.querySelector(".spot")).visibility, late: document.querySelectorAll(".pick-late, [data-late]").length }));
+    assert.deepEqual(at, { prints: 1, spot: "visible", late: 0 });
+    assert.match(await page.locator(".pick").innerText(), /Cheese and sour cream/);
+    await page.locator('.print[data-sheet="cheese"] .peel-hit').evaluate((b) => b.click());
+    await page.locator(".pick .press", { hasText: "Put it back" }).waitFor();
+    await context.close();
+  });
+
+  test(`${engine}: the first picture still lands by itself if the signal returns`, { skip }, async () => {
+    const { page, context, choose, onTop, unblock } = await open(engine, { sheet: "cheese", ready: false, block: /cheese-(phone|wide)/ });
+    await page.locator(".pick", { hasText: "didn’t load" }).waitFor({ timeout: 20_000 });
+    unblock();
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await page.locator('.print[data-sheet="cheese"][data-ready]').waitFor();
+    assert.match(await page.locator(".pick").innerText(), /Cheese and sour cream/);
+    await choose("Freeze");
+    await onTop("freeze");
     await context.close();
   });
 }

@@ -38,7 +38,7 @@
   "pack-digiorno": {"file": "pack-digiorno.webp", "kind": "photo", "quality": 64, "widths": [300, 600]},
   "pack-fiesta": {"file": "pack-fiesta.webp", "kind": "photo", "quality": 64, "widths": [240, 480]},
   "pack-heinz": {"file": "pack-heinz.webp", "kind": "photo", "quality": 64, "widths": [110, 220]},
-  "pack-lays": {"file": "pack-lays.webp", "kind": "photo", "quality": 64, "widths": [171]},
+  "pack-lays": {"file": "pack-lays.webp", "kind": "photo", "quality": 64, "widths": [166]},
   "pack-tea": {"file": "pack-tea.webp", "kind": "photo", "quality": 64, "widths": [70, 140]},
   "pack-reese": {"file": "pack-reese.webp", "kind": "photo", "quality": 64, "widths": [180, 360]},
   "pack-lasagna": {"file": "pack-lasagna.webp", "kind": "photo", "quality": 64, "widths": [300, 584]},
@@ -46,5 +46,11 @@
   "pack-drumstick": {"file": "pack-drumstick.webp", "kind": "photo", "quality": 64, "widths": [260, 393]},
   "pack-fabuloso": {"file": "pack-fabuloso.webp", "kind": "photo", "quality": 64, "widths": [120, 240]},
   "pack-palmolive": {"file": "pack-palmolive.webp", "kind": "photo", "quality": 64, "widths": [110, 220]},
-  "pack-dial": {"file": "pack-dial.webp", "kind": "photo", "quality": 64, "widths": [280, 560]}
+  "pack-dial": {"file": "pack-dial.webp", "kind": "photo", "quality": 64, "widths": [280, 560]},
+  "brand-heinz": {"file": "logo-heinz.png", "kind": "logo", "widths": [180, 360]},
+  "brand-oxpalm": {"file": "logo-oxpalm.png", "kind": "logo", "widths": [230, 460]},
+  "brand-fonterra": {"file": "logo-fonterra.png", "kind": "logo", "widths": [255]},
+  "brand-nestle": {"file": "logo-nestle.png", "kind": "logo", "widths": [120, 240]},
+  "brand-colgate": {"file": "logo-colgate.png", "kind": "logo", "widths": [250, 500]},
+  "brand-abbott": {"file": "logo-abbott.png", "kind": "logo", "widths": [200, 400]}
 }

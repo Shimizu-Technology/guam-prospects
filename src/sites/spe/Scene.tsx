@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useLocation } from "react-router";
 import { home as copy } from "./copy";
 import { line } from "./goods";
@@ -45,13 +45,13 @@ export function Scene() {
     visits.set(key, visit.current);
   }, [key, picked]);
 
-  /** The picked line again takes the pick back, but not as the second half of a double tap. */
-  const last = useRef(-Infinity);
+  /** The picked line again takes the pick back. A double tap is one tap, whichever way it went. */
+  const last = useRef<{ id?: GoodsId; at: number }>({ at: 0 });
   const pick = (id: GoodsId) => {
-    const now = performance.now();
-    const soon = now - last.current < 600;
-    last.current = now;
-    setPicked((was) => (was === id && !soon ? null : id));
+    const at = performance.now();
+    if (last.current.id === id && at - last.current.at < 600) return;
+    last.current = { id, at };
+    setPicked((was) => (was === id ? null : id));
   };
 
   /** Picked in a hold: its line on the shelf slides into view, sideways only. */
@@ -73,6 +73,8 @@ export function Scene() {
     e.preventDefault();
     across.current = true;
     askButton.current?.focus({ preventScroll: true });
+    // Only as far as it takes to clear the header.
+    askButton.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
   };
   const pressAsk = (e: KeyboardEvent) => {
     if (e.key !== "Tab" || !across.current) return;
@@ -185,13 +187,6 @@ const pc = (part: number, whole: number) => `${(part / whole) * 100}%`;
  */
 function Load({ hold: { width, height, bays }, base, picked, pick }: { hold: typeof PLANE_HOLD; base: GoodsId[]; picked: GoodsId | null; pick: (id: GoodsId) => void }) {
   const cargo = picked && !base.includes(picked) ? base.map((id, i) => (i === 1 ? picked : id)) : base;
-  const [first, last] = [bays[0]!, bays.at(-1)!];
-  const across = last[0] + last[2] - first[0];
-  const tap = (e: MouseEvent<HTMLButtonElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    const at = first[0] + ((e.clientX - box.left) / box.width) * across;
-    pick(cargo[Math.max(0, bays.filter(([x]) => at >= x).length - 1)]!);
-  };
   return (
     <div className="spe-load" aria-hidden="true" data-picked={picked ? "" : undefined}>
       {bays.map(([x, y, w, h], i) => {
@@ -203,7 +198,10 @@ function Load({ hold: { width, height, bays }, base, picked, pick }: { hold: typ
           </span>
         );
       })}
-      <button type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={tap} style={{ left: pc(first[0], width), width: pc(across, width), top: pc(first[1] + first[3] / 2, height) }} />
+      {/* A button for each food in its bay: when the food changes so does the button, and a double tap can't pick what took its place. */}
+      {bays.map(([x, y, w, h], i) => (
+        <button key={`${i}-${cargo[i]}`} type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(cargo[i]!)} style={{ left: pc(x, width), width: pc((bays[i + 1]?.[0] ?? x + w) - x, width), top: pc(y + h / 2, height) }} />
+      ))}
     </div>
   );
 }

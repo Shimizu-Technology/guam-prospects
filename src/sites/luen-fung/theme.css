@@ -529,16 +529,13 @@
     outline-offset: 4px;
   }
 }
-/* The count and the number to call read as one line. */
+/* The count, and under it the number to call. Each has its line, there from the start, so the filters never move under a finger. */
 .lf .lf-cargo:not([data-asked="true"]) .lf-cargo-says {
-  max-width: 44ch;
+  min-height: 2lh;
   margin-top: 6px;
 }
 .lf .lf-cargo:not([data-asked="true"]) :is(.lf-cargo-note, .lf-cargo-call) {
-  display: inline;
-}
-.lf .lf-cargo:not([data-asked="true"]) .lf-cargo-note::after {
-  content: " ";
+  margin: 0;
 }
 .lf :is(.lf-cargo-call a, .lf-cargo-end button, .lf-cargo-ask, .lf-show-it, .lf-aside button) {
   color: var(--blue);
@@ -1368,8 +1365,15 @@
   .lf .lf-where-list {
     display: none !important;
   }
+  /* Here there's room for both on one line, whatever the count. */
   .lf .lf-cargo:not([data-asked="true"]) .lf-cargo-says {
-    max-width: none;
+    min-height: 1lh;
+  }
+  .lf .lf-cargo:not([data-asked="true"]) :is(.lf-cargo-note, .lf-cargo-call) {
+    display: inline;
+  }
+  .lf .lf-cargo:not([data-asked="true"]) .lf-cargo-note::after {
+    content: " ";
   }
 }
 @media (min-width: 1160px) {
