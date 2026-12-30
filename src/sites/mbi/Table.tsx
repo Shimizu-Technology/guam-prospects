@@ -79,21 +79,20 @@ export function Table({ hour, shown, painted, onHour, onScene, onTurn }: { hour:
   // A painting that never comes leaves the last good one up. Asking for its hour again asks for it again.
   const failed = useRef(new Map<string, number>());
   const [again, setAgain] = useState<Readonly<Record<string, number>>>({});
-  // Once those tries are used up, each new ask gets one.
-  const tries = (name: string) => (again[name] ? 1 : TRIES);
   function fail(i: number, name: string) {
     const times = (failed.current.get(name) ?? 0) + 1;
     failed.current.set(name, times);
     // The first one must not hold the rest of the day back.
     if (!painted) onScene({ shown, painted: true });
-    if (times >= tries(name) && i === hour && i !== shown) onHour(shown);
+    if (times >= TRIES && i === hour && i !== shown) onHour(shown);
   }
   useEffect(() => {
     const name = `${picture}-${hour}`;
-    if ((failed.current.get(name) ?? 0) < (again[name] ? 1 : TRIES)) return;
-    failed.current.delete(name);
+    if ((failed.current.get(name) ?? 0) < TRIES) return;
+    // Once the kit's tries are used up, each new ask gets one.
+    failed.current.set(name, TRIES - 1);
     setAgain((was) => ({ ...was, [name]: (was[name] ?? 0) + 1 }));
-  }, [picture, hour, again]);
+  }, [picture, hour]);
 
   // One table gives way to the next: the new one grows by the clock and the rest share what's left.
   useLayoutEffect(() => {

@@ -4,8 +4,9 @@ import { painting } from "./light";
 
 const hidden: CSSProperties = { display: "none" };
 
-/** Safari answers the same address with the same failure, so a new ask ends in its own #. The kit's own tries do the same, with small numbers. */
-const anew = (set: string, ask: number | undefined) => (ask ? set.replace(/(^\s*|,\s+)((?!data:)[^\s,]+)/g, `$1$2#again-${1000 + ask}`) : set);
+/** After a dropped connection Safari keeps the failure for that file, whatever its # says. Only a new address goes back to the network, so each new ask has its own. */
+const anew = (set: string, ask: number | undefined) =>
+  ask ? set.replace(/(^\s*|,\s+)((?!data:)[^\s,]+)/g, (_, before: string, url: string) => `${before}${url}${url.includes("?") ? "&" : "?"}again=${ask}`) : set;
 
 export function Painting({
   name,
