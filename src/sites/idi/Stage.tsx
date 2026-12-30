@@ -1,30 +1,29 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as Press } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as Press } from "react";
 import { useGuamNow } from "../../kit/guam-clock";
-import { warmPhotos } from "../../kit/warmPhotos";
+import { fetchAhead, whole } from "./ahead";
 import { useAsk } from "./ask";
 import { askSheet } from "./asks";
-import { AS_OF, dateLine, SHEETS, shorter, TALL, type Sheet } from "./data";
+import { dateLine, isOver, onIt, SHEETS, shorter, type Sheet } from "./data";
 import { SheetDate, Surface, useStill } from "./parts";
 import { ROOM, type PeelEngine, type Rest } from "./peel/engine";
 import { lightFor } from "./peel/light";
 import { borrow, release } from "./peel/shared";
 import { SmallSticker, Sticker } from "./peel/Sticker";
 import { STICKERS } from "./peel/stickers";
+import { letGo, rollBack, rollIn, rollTo, slap } from "./roll";
 import shapes from "./stickers/shapes.json";
 
 /** What is printed under the sticker, cut to the same shape. */
-function Label({ sheet, hidden, still }: { sheet: Sheet; hidden: boolean; still: boolean }) {
+function Label({ sheet, hidden }: { sheet: Sheet; hidden: boolean }) {
   const ask = useAsk();
   const today = useGuamNow().date;
   const [first, rest] = sheet.id === "lechef" ? ["Le Chef", "bakery price sheet"] : [sheet.name, "price sheet"];
   return (
-    <div className="label" data-still={still || undefined} data-sheet={sheet.id} inert={hidden} style={{ "--print": sheet.print, "--shape": `url("${STICKERS[sheet.id]}")` } as CSSProperties}>
-      {!still && (
-        <svg viewBox="0 0 1000 1000" aria-hidden="true">
-          <path d={shapes[sheet.id]} transform="translate(8 8) scale(.984)" fill="#fffdf6" />
-          <path d={shapes[sheet.id]} transform="translate(45 45) scale(.91)" fill="none" stroke="var(--print)" strokeWidth="5" strokeDasharray="3 15" strokeLinecap="round" />
-        </svg>
-      )}
+    <div className="label" data-sheet={sheet.id} inert={hidden} style={{ "--print": sheet.print, "--shape": `url("${STICKERS[sheet.id]}")` } as CSSProperties}>
+      <svg viewBox="0 0 1000 1000" aria-hidden="true">
+        <path d={shapes[sheet.id]} transform="translate(8 8) scale(.984)" fill="#fffdf6" />
+        <path d={shapes[sheet.id]} transform="translate(45 45) scale(.91)" fill="none" stroke="var(--print)" strokeWidth="5" strokeDasharray="3 15" strokeLinecap="round" />
+      </svg>
       <div className="label-text">
         <h2>
           {first}
@@ -122,28 +121,37 @@ function holdStill(button: HTMLButtonElement | null) {
   };
 }
 
-function Peel({ sheet, loose, onLoose, onGone, onFlat }: { sheet: Sheet; loose: boolean; onLoose: (byKeyboard: boolean) => void; onGone: () => void; onFlat: (flat: boolean) => void }) {
+/** `awake` once it has landed and until another sheet covers it. Before and after that it's a flat picture, which costs nothing to move. */
+function Peel({ sheet, awake, loose, onLoose, onGone }: { sheet: Sheet; awake: boolean; loose: boolean; onLoose: (byKeyboard: boolean) => void; onGone: () => void }) {
   const holder = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const engine = useRef<PeelEngine | null>(null);
-  const [live, setLive] = useState(false);
+  const [drawn, setDrawn] = useState(false);
+  const live = drawn && awake;
+  /** They tapped before the sheet could move. It comes off as soon as it can. */
+  const early = useRef(0);
   const press = useRef<{ x: number; y: number; moved: boolean; way: "" | "pull" | "scroll" } | null>(null);
   const byKeyboard = useRef(false);
-  const say = useRef({ onLoose, onGone, onFlat });
+  const say = useRef({ onLoose, onGone });
   useEffect(() => {
-    say.current = { onLoose, onGone, onFlat };
+    say.current = { onLoose, onGone };
   });
   const light = lightFor(sheet.art);
 
   useEffect(() => {
-    if (!holder.current) return;
+    if (!awake || !holder.current) return;
     const lent = borrow(holder.current, {
       onLoose: () => say.current.onLoose(byKeyboard.current),
       onGone: () => say.current.onGone(),
-      onDrawn: () => setLive(true),
-      onLost: () => setLive(false),
+      onDrawn: () => {
+        setDrawn(true);
+        if (!early.current) return;
+        clearTimeout(early.current);
+        early.current = 0;
+        engine.current?.pull();
+      },
+      onLost: () => setDrawn(false),
     });
-    say.current.onFlat(!lent);
     if (!lent) return;
     const { canvas: node, engine: made } = lent;
     canvas.current = node;
@@ -164,8 +172,14 @@ function Peel({ sheet, loose, onLoose, onGone, onFlat }: { sheet: Sheet; loose: 
       watch.disconnect();
       release(made);
       engine.current = null;
+      clearTimeout(early.current);
+      early.current = 0;
+      setDrawn(false);
     };
-  }, [sheet.id, light]);
+  }, [sheet.id, light, awake]);
+
+  // Whatever takes this sticker off the page also calls off the peel it was waiting for, whether or not the graphics had started.
+  useEffect(() => () => clearTimeout(early.current), []);
 
   const place = (e: Press) => {
     const box = canvas.current?.getBoundingClientRect();
@@ -177,11 +191,16 @@ function Peel({ sheet, loose, onLoose, onGone, onFlat }: { sheet: Sheet; loose: 
     byKeyboard.current = keyboard;
     // From here it always comes off, so Back already means "put it back".
     noteStep(sheet.id);
-    if (engine.current && live) engine.current.pull();
-    else {
-      onLoose(keyboard);
-      onGone();
-    }
+    if (engine.current && live) return engine.current.pull();
+    if (early.current) return;
+    const lift = () => {
+      early.current = 0;
+      say.current.onLoose(keyboard);
+      say.current.onGone();
+    };
+    // No graphics here: it's simply gone.
+    if (awake && !engine.current) lift();
+    else early.current = window.setTimeout(lift, 1200);
   };
   const handlers = {
     onPointerDown: (e: Press<HTMLElement>) => {
@@ -243,188 +262,397 @@ function Peel({ sheet, loose, onLoose, onGone, onFlat }: { sheet: Sheet; loose: 
 }
 
 /** A peeled sticker is one step in the visit's history, so Back puts it back before it leaves the page. */
-const bare = (id: string) => ((window.history.state as { peeled?: string } | null)?.peeled === id ? id : null);
+const peeledStep = () => (window.history.state as { peeled?: string } | null)?.peeled;
+const bare = (id: string) => peeledStep() === id;
 
 const noteStep = (id: string) => {
   if (!bare(id)) window.history.pushState({ ...window.history.state, peeled: id }, "");
 };
 
+/** Takes that step back once. The browser only moves a moment later, so a second press before then must not leave the page. */
+let stepping = false;
+const stepBack = () => {
+  if (stepping) return;
+  stepping = true;
+  window.addEventListener("popstate", () => (stepping = false), { once: true, capture: true });
+  window.history.back();
+};
+
+/** One food with its sticker. They're laid on one another like prints, and the last one down is the one to use. */
+interface Print {
+  key: number;
+  sheet: Sheet;
+  /** Which side it comes from: 1 is the right. */
+  side: 1 | -1;
+}
+interface Deck {
+  down: Print[];
+  /** Chosen, and not shown until its picture and sticker are both ready. */
+  coming: Print | null;
+}
+
+/** The first sticker of a visit lands too. Coming back to the page, it's simply there. */
+let landed = false;
+
 /** The opening: one food surface edge to edge, one sticker on it. */
 export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet) => void }) {
   const still = useStill();
-  /** The sticker that has come loose, and the one that has left the picture. */
-  const [peeled, setPeeled] = useState<string | null>(() => bare(sheet.id));
-  const [gone, setGone] = useState<string | null>(() => bare(sheet.id));
-  const [last, setLast] = useState<Sheet | null>(null);
-  /** No graphics here: the sticker comes off with a tap, and there's nothing to drag. */
-  const [flat, setFlat] = useState(false);
-  const spot = useRef<HTMLDivElement>(null);
-  const swipe = useRef<{ x: number; y: number } | null>(null);
-  const off = peeled === sheet.id;
+  const ask = useAsk();
+  const today = useGuamNow().date;
+  const [deck, setDeck] = useState<Deck>(() => ({ down: [{ key: 0, sheet, side: 1 }], coming: null }));
+  const top = deck.down[deck.down.length - 1] as Print;
+  /** The last one that finished moving. Its sticker can be pulled. */
+  const [settled, setSettled] = useState(-1);
+  /** The sheet they chose. Its name and date show at once, also while its picture is still on the way. */
+  const [wanted, setWanted] = useState(sheet);
+  /** The print whose sticker has come loose, and the one whose sticker has left the picture. */
+  const [peeled, setPeeled] = useState<number | null>(() => (bare(sheet.id) ? 0 : null));
+  const [gone, setGone] = useState<number | null>(peeled);
+  const off = peeled === top.key;
+  /** They chose it and its picture isn't here: still on its way, or it never came. */
+  const late = wanted.id !== top.sheet.id && deck.coming?.sheet.id === wanted.id;
+  const lost = wanted.id !== top.sheet.id && !deck.coming;
+  /** Counts the times a sticker was put back. Each gets a new one, so an old peel still playing can't take it away again. */
+  const [round, setRound] = useState(0);
+  const prints = useRef(new Map<number, HTMLDivElement>());
+  const rail = useRef<HTMLDivElement>(null);
+  const count = useRef(0);
   /** A sheet chosen while one was peeled: its address waits until that step has been taken back. */
   const waiting = useRef<Sheet | null>(null);
   /** They used the button or Escape, so focus goes to the sticker. Safari doesn't focus a button it's tapping, so this keeps where focus was then. */
   const asked = useRef<Element | null | undefined>(undefined);
-  /** Counts the times a sticker was put back. Each gets a new one, so an old peel still playing can't take it away again. */
-  const [round, setRound] = useState(0);
+  /** The print that takes over focus from the sticker it covers. */
+  const heir = useRef<number | null>(null);
+  /** A finger moving the food sideways. `far` is how much of the next one shows, 0 to 1. */
+  const swipe = useRef<{ x: number; y: number; at: number; far: number; key: number | null; side: 1 | -1 } | null>(null);
+  const live = useRef({ deck, top, wanted, still, onSheet });
+  useLayoutEffect(() => {
+    live.current = { deck, top, wanted, still, onSheet };
+  });
+
+  useEffect(() => fetchAhead(() => live.current.wanted), []);
+
+  /** Lays the print on top and tells the page. */
+  const lay = useCallback((print: Print, from = 0) => {
+    const { deck: now, top: old, still: quiet } = live.current;
+    const node = prints.current.get(print.key);
+    const over = now.down.map((p) => prints.current.get(p.key)).filter((n) => n !== undefined);
+    if (over.some((n) => n.contains(document.activeElement))) heir.current = print.key;
+    setDeck({ down: [...now.down, print], coming: null });
+    const settle = () => {
+      setSettled((k) => Math.max(k, print.key));
+      setDeck((d) => ({ ...d, down: d.down.filter((p) => p.key >= print.key) }));
+    };
+    if (quiet || !node) {
+      if (node) letGo(node, over.at(-1));
+      settle();
+    } else rollIn(node, over, print.side, from).then(settle, () => {});
+    // Its address replaces the one below it, never the step for a peeled sticker.
+    if (bare(old.sheet.id)) {
+      waiting.current = print.sheet;
+      stepBack();
+    } else live.current.onSheet(print.sheet);
+  }, []);
+
+  // Once the old sticker is out of reach, focus would fall off the page.
+  useLayoutEffect(() => {
+    if (heir.current !== top.key) return;
+    heir.current = null;
+    prints.current.get(top.key)?.querySelector<HTMLElement>(".peel-hit, .still-sticker")?.focus({ preventScroll: true });
+  }, [top.key]);
+
+  const comingKey = deck.coming?.key;
+  useEffect(() => {
+    const node = comingKey === undefined ? undefined : prints.current.get(comingKey);
+    if (!node) return;
+    let dropped = false;
+    void whole(node, 3).then(
+      () => {
+        const print = live.current.deck.coming;
+        if (dropped || !print || print.key !== comingKey) return;
+        const hand = swipe.current;
+        node.dataset.ready = "";
+        // Still under a finger: it follows, and is laid when they let go. With less motion it only waits for that.
+        if (!hand || hand.key !== print.key) lay(print);
+        else if (!live.current.still) rollTo(node, prints.current.get(live.current.top.key), hand.side, hand.far);
+      },
+      // It won't come. Taken away, so choosing it again starts afresh.
+      () => {
+        if (!dropped) setDeck((d) => (d.coming?.key === comingKey ? { ...d, coming: null } : d));
+      },
+    );
+    return () => {
+      dropped = true;
+    };
+  }, [comingKey, lay]);
+
+  // The first one: its sticker lands once the food is there, never before.
+  useEffect(() => {
+    const node = prints.current.get(0);
+    if (!node) return;
+    let dropped = false;
+    void whole(node).then(() => {
+      if (dropped) return;
+      node.dataset.ready = "";
+      const spot = node.querySelector(".spot");
+      const done = () => setSettled((k) => Math.max(k, 0));
+      if (landed || live.current.still || !spot) done();
+      else slap(spot, 1, 60).then(done, () => {});
+      landed = true;
+    });
+    return () => {
+      dropped = true;
+    };
+  }, []);
 
   useEffect(() => {
     const onPop = () => {
-      const id = (window.history.state as { peeled?: string } | null)?.peeled ?? null;
+      const id = peeledStep() ?? null;
       const next = waiting.current;
       waiting.current = null;
-      if (next) return onSheet(next);
-      setPeeled(id);
-      setGone(id);
+      if (next) return live.current.onSheet(next);
+      const at = live.current.top;
+      const key = id === at.sheet.id ? at.key : null;
+      setPeeled(key);
+      setGone(key);
       if (id !== null) return;
       setRound((n) => n + 1);
-      // The way back leaves with the label, so focus has nowhere to be. By the time the new sticker is there they may have chosen something else, and that keeps it.
+      // By the time the new sticker is there they may have chosen something else, and that keeps focus.
       const from = asked.current;
       asked.current = undefined;
       requestAnimationFrame(() => {
-        const at = document.activeElement;
-        const free = at === null || at === document.body || spot.current?.contains(at) || at === from;
-        if (free) spot.current?.querySelector<HTMLElement>(".peel-hit")?.focus({ preventScroll: true });
+        const now = document.activeElement;
+        const spot = prints.current.get(at.key);
+        const free = now === null || now === document.body || spot?.contains(now) || now === from;
+        if (free) spot?.querySelector<HTMLElement>(".peel-hit")?.focus({ preventScroll: true });
       });
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [onSheet]);
+  }, []);
 
-  const go = useCallback(
-    (next: Sheet) => {
-      setPeeled(null);
-      setGone(null);
-      const undo = (window.history.state as { peeled?: string } | null)?.peeled !== undefined;
-      if (next.id !== sheet.id) {
-        setLast(sheet);
-        if (undo) waiting.current = next;
-        else onSheet(next);
-      }
-      if (undo) window.history.back();
-    },
-    [sheet, onSheet],
-  );
   const putBack = useCallback(() => {
     asked.current = document.activeElement;
-    if (bare(sheet.id)) return window.history.back();
+    if (bare(top.sheet.id)) return stepBack();
     setPeeled(null);
     setGone(null);
     setRound((n) => n + 1);
-  }, [sheet.id]);
+  }, [top.sheet.id]);
+
+  const go = (next: Sheet, side?: 1 | -1) => {
+    if (next.id === wanted.id && !lost) {
+      // Tapping the one that's peeled puts its sticker back.
+      if (off && next.id === top.sheet.id) putBack();
+      return;
+    }
+    setWanted(next);
+    if (next.id === top.sheet.id) return setDeck((d) => ({ ...d, coming: null }));
+    count.current += 1;
+    const coming: Print = { key: count.current, sheet: next, side: side ?? (SHEETS.indexOf(next) > SHEETS.indexOf(top.sheet) ? 1 : -1) };
+    setDeck((d) => ({ ...d, coming }));
+  };
+  const beside = (from: Sheet, by: number) => SHEETS[(SHEETS.indexOf(from) + by + SHEETS.length) % SHEETS.length] ?? from;
+
   useEffect(() => {
     if (still) return;
     // It works while the sticker is still coming off too. Caught on the way in: an open question box takes Escape for itself, and closes before the key gets back out here.
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape" && (off || bare(sheet.id)) && !document.querySelector("dialog[open], [role=dialog]")) putBack();
+      if (e.key === "Escape" && (off || bare(top.sheet.id)) && !document.querySelector("dialog[open], [role=dialog]")) putBack();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [off, still, sheet.id, putBack]);
-  const step = (by: number) => go(SHEETS[(SHEETS.indexOf(sheet) + by + SHEETS.length) % SHEETS.length] ?? sheet);
+  }, [off, still, top.sheet.id, putBack]);
 
   const onArrow = (e: KeyboardEvent<HTMLElement>) => {
     const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (by === undefined || e.altKey || e.metaKey || e.ctrlKey) return;
     e.preventDefault();
-    const at = (SHEETS.indexOf(sheet) + by + SHEETS.length) % SHEETS.length;
-    go(SHEETS[at] ?? sheet);
-    (e.currentTarget.children[at] as HTMLElement | undefined)?.focus();
+    const next = beside(wanted, by);
+    go(next, by > 0 ? 1 : -1);
+    (e.currentTarget.children[SHEETS.indexOf(next)] as HTMLElement | undefined)?.focus({ preventScroll: true });
   };
 
-  const onLoose = useCallback(
-    (keyboard: boolean) => {
-      setPeeled(sheet.id);
-      noteStep(sheet.id);
-      if (keyboard) requestAnimationFrame(() => spot.current?.querySelector<HTMLElement>(".label button")?.focus());
-    },
-    [sheet.id],
-  );
-
-  // Every sheet's picture is on the phone before anyone taps its sticker.
-  useEffect(() => warmPhotos("idi", SHEETS.map((s) => ({ name: `${s.art}-wide`, mobileName: `${s.art}-phone`, tall: TALL }))), []);
-
-  // The big stickers and their light are ready before anyone chooses one, but after everything the page opens with.
+  // The chosen sticker sits in the middle of the row, with the next ones showing on both sides.
+  const first = useRef(true);
   useEffect(() => {
-    let wait = 0;
-    const fetchAll = () => (wait = window.setTimeout(() => SHEETS.flatMap((s) => [STICKERS[s.id], lightFor(s.art) ?? []].flat()).forEach((src) => (new Image().src = src)), 600));
-    if (document.readyState === "complete") fetchAll();
-    else window.addEventListener("load", fetchAll);
+    const row = rail.current;
+    const it = row?.children[SHEETS.indexOf(wanted)] as HTMLElement | undefined;
+    const smooth = !first.current && !still;
+    first.current = false;
+    if (row && it) row.scrollTo({ left: it.offsetLeft + it.offsetWidth / 2 - row.clientWidth / 2, behavior: smooth ? "smooth" : "instant" });
+  }, [wanted, still]);
+
+  // Which side of the row has more to scroll to.
+  useEffect(() => {
+    const row = rail.current;
+    if (!row) return;
+    const look = () => {
+      row.toggleAttribute("data-before", row.scrollLeft > 6);
+      row.toggleAttribute("data-after", row.scrollLeft < row.scrollWidth - row.clientWidth - 6);
+    };
+    look();
+    const size = new ResizeObserver(look);
+    size.observe(row);
+    row.addEventListener("scroll", look, { passive: true });
     return () => {
-      window.clearTimeout(wait);
-      window.removeEventListener("load", fetchAll);
+      size.disconnect();
+      row.removeEventListener("scroll", look);
     };
   }, []);
 
-  // On phones it ends the tray's line; on wide screens it's under the card. Only one shows.
-  const back = off && !still && gone === sheet.id && (
-    <button type="button" className="put-back" onClick={putBack}>
-      Put sticker back
-    </button>
-  );
+  /** The food follows a sideways finger, and the next one comes in with it. */
+  const onDrag = (e: Press) => {
+    const hand = swipe.current;
+    if (!hand || e.pointerType !== "touch") return;
+    const dx = e.clientX - hand.x;
+    if (hand.key === null) {
+      if (Math.abs(dx) < 10 || Math.abs(dx) < 1.4 * Math.abs(e.clientY - hand.y)) return;
+      hand.side = dx < 0 ? 1 : -1;
+      hand.x = e.clientX;
+      count.current += 1;
+      hand.key = count.current;
+      const coming: Print = { key: hand.key, sheet: beside(top.sheet, hand.side), side: hand.side };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      return setDeck((d) => ({ ...d, coming }));
+    }
+    hand.far = Math.min(1, Math.max(0, (-dx * hand.side) / e.currentTarget.clientWidth));
+    const node = prints.current.get(hand.key);
+    if (node?.dataset.ready !== undefined && !still) rollTo(node, prints.current.get(top.key), hand.side, hand.far);
+  };
+  const onDrop = (e: Press) => {
+    const hand = swipe.current;
+    swipe.current = null;
+    const print = deck.coming;
+    if (!hand || !print || print.key !== hand.key) return;
+    const node = prints.current.get(print.key);
+    const ready = node?.dataset.ready !== undefined;
+    const speed = hand.far / Math.max(e.timeStamp - hand.at, 1);
+    if (e.type === "pointerup" && (hand.far > 0.3 || (hand.far > 0.05 && speed > 0.0005))) {
+      setWanted(print.sheet);
+      if (ready) lay(print, hand.far);
+      return;
+    }
+    setWanted(top.sheet);
+    const drop = () => setDeck((d) => (d.coming?.key === print.key ? { ...d, coming: null } : d));
+    if (ready && node && !still) rollBack(node, prints.current.get(top.key), hand.side, hand.far).then(drop, drop);
+    else drop();
+  };
+
+  const over = isOver(wanted, today);
+  /** For a moment after it changes what it does, the button doesn't take the second half of a double tap. */
+  const turned = useRef(0);
+  const canPutBack = off && !still && gone === top.key && wanted.id === top.sheet.id;
+  useEffect(() => {
+    turned.current = performance.now();
+  }, [canPutBack]);
 
   return (
     <section
       className="stage"
       aria-label="Price sheets"
-      data-still={still || undefined}
       onPointerDown={(e) => {
         const on = e.target as Element;
-        swipe.current = e.pointerType === "touch" && !on.closest("button, a") ? { x: e.clientX, y: e.clientY } : null;
+        swipe.current = e.pointerType === "touch" && e.isPrimary && !on.closest("button, a, .tray") ? { x: e.clientX, y: e.clientY, at: e.timeStamp, far: 0, key: null, side: 1 } : null;
       }}
-      onPointerUp={(e) => {
-        const from = swipe.current;
-        swipe.current = null;
-        if (!from) return;
-        const dx = e.clientX - from.x;
-        if (Math.abs(dx) > 48 && Math.abs(dx) > 2 * Math.abs(e.clientY - from.y)) step(dx < 0 ? 1 : -1);
-      }}
+      onPointerMove={onDrag}
+      onPointerUp={onDrop}
+      onPointerCancel={onDrop}
     >
-      <div className="stage-art">
-        {last && last.id !== sheet.id && (
-          <div className="stage-was" style={{ background: last.ground }} key={`was-${last.id}`}>
-            <Surface sheet={last} priority />
-          </div>
-        )}
-        <div className="stage-now" data-sheet={sheet.id} data-turn={last ? "" : undefined} style={{ background: sheet.ground }} key={sheet.id}>
-          <Surface sheet={sheet} priority />
-        </div>
-      </div>
-
       <div className="stage-words">
         <h1>
           Your local food <br className="wide-only" />
           wholesaler.
         </h1>
-        {/* Both lines keep their place, so the headline above doesn't move when the sticker comes off. */}
-        <div className="stage-intro">
-          <p data-off={(off && !still) || undefined}>{`Seven price sheets. Choose one below${still ? " and ask for it." : `, then tap ${flat ? "" : "or drag "}the big sticker to ask for it.`}`}</p>
-          <p data-off={!off || still || undefined}>Ask for it, or choose another.</p>
-        </div>
       </div>
 
       <div className="tray">
-        <p aria-live="polite" data-off={(off && !still) || undefined}>
-          <b>{sheet.tag}.</b> <SheetDate sheet={sheet} />
-        </p>
-        {back}
+        <div className="pick">
+          <div aria-live="polite" aria-atomic="true">
+            <h2>{wanted.name}</h2>
+            <p className="pick-date" data-over={over || undefined}>
+              <SheetDate sheet={wanted} />
+            </p>
+            <p>{lost ? "It didn’t load. Tap it again below." : onIt(wanted)}</p>
+          </div>
+          {/* Only for the eye: the name, the date and the button already work */}
+          {late && (
+            <span className="pick-late" aria-hidden="true">
+              Loading
+            </span>
+          )}
+          <button
+            type="button"
+            className="press press-small"
+            data-quiet={canPutBack ? "" : undefined}
+            onClick={() => {
+              if (performance.now() - turned.current < 450) return;
+              if (canPutBack) putBack();
+              else ask(askSheet(wanted));
+            }}
+          >
+            {canPutBack ? "Put it back" : "Ask for it"}
+          </button>
+        </div>
         {/* One stop for Tab, before the sticker it changes. Arrow keys move between the seven. */}
-        <div className="tray-row" role="radiogroup" aria-label="Choose a price sheet" onKeyDown={onArrow}>
+        <div className="tray-row" ref={rail} role="radiogroup" aria-label="Choose a price sheet" onKeyDown={onArrow}>
           {SHEETS.map((s) => (
-            <button key={s.id} type="button" role="radio" aria-label={s.name} aria-checked={s.id === sheet.id} tabIndex={s.id === sheet.id ? 0 : -1} onClick={() => go(s)}>
+            <button key={s.id} type="button" role="radio" aria-label={s.name} aria-checked={s.id === wanted.id} data-late={(late && s.id === wanted.id) || undefined} tabIndex={s.id === wanted.id ? 0 : -1} onClick={() => go(s)}>
               <SmallSticker id={s.id} />
               <span>{s.tag}</span>
             </button>
           ))}
         </div>
-        <p className="tray-note">Dates checked {AS_OF}.</p>
       </div>
 
-      <div className="spot" ref={spot} key={sheet.id} data-turn={last ? "" : undefined}>
-        <Label sheet={sheet} hidden={!still && !off} still={still} />
-        {back}
-        {still ? <Sticker id={sheet.id} light={lightFor(sheet.art)} className="still-sticker" /> : gone !== sheet.id && <Peel key={round} sheet={sheet} loose={off} onLoose={onLoose} onGone={() => setGone(sheet.id)} onFlat={setFlat} />}
-      </div>
+      {[...deck.down, ...(deck.coming ? [deck.coming] : [])].map((print) => {
+        const isTop = print.key === top.key;
+        const loose = peeled === print.key;
+        return (
+          <div
+            key={print.key}
+            className="print"
+            data-sheet={print.sheet.id}
+            data-coming={print === deck.coming || undefined}
+            inert={!isTop}
+            ref={(node) => {
+              if (node) prints.current.set(print.key, node);
+              else prints.current.delete(print.key);
+            }}
+          >
+            <div className="print-out">
+              <div className="print-food" style={{ background: print.sheet.ground }}>
+                <Surface sheet={print.sheet} priority />
+              </div>
+              <div className="spot">
+                {still ? (
+                  <button type="button" className="still-sticker" aria-label={`Ask for the ${print.sheet.name} price sheet`} onClick={() => ask(askSheet(print.sheet))}>
+                    <Sticker id={print.sheet.id} light={lightFor(print.sheet.art)} />
+                  </button>
+                ) : (
+                  <>
+                    <Label sheet={print.sheet} hidden={!loose} />
+                    {gone !== print.key && (
+                      <Peel
+                        key={round}
+                        sheet={print.sheet}
+                        awake={isTop && settled >= print.key}
+                        loose={loose}
+                        onLoose={(keyboard) => {
+                          setPeeled(print.key);
+                          noteStep(print.sheet.id);
+                          if (keyboard) requestAnimationFrame(() => prints.current.get(print.key)?.querySelector<HTMLElement>(".label button")?.focus());
+                        }}
+                        onGone={() => setGone(print.key)}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+              <div className="print-shade" />
+            </div>
+          </div>
+        );
+      })}
     </section>
   );
 }

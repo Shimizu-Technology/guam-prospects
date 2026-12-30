@@ -43,7 +43,7 @@ export const SHEET_FOODS: Partial<Record<SheetId, string>> = {
   specialty: "chocolate cocoa marmalade puree cranberry apricot pistachio almond pecan walnut nut macaroon gelatin granola mustard almond-flour chocolate-chip sundried-tomato",
 };
 
-type Says = "Prices" | "Effective" | "Orders due";
+type Says = "Prices" | "Effective" | "Orders due" | "Special orders due";
 
 export interface Sheet {
   id: SheetId;
@@ -55,7 +55,7 @@ export interface Sheet {
   inline: string;
   /** What the sheet is for, never what's in stock: "The Freeze sheet covers frozen meat and seafood." */
   covers: string;
-  /** The date IDI prints on the sheet. Cheese and Air-flown print no price date, only the day orders are due. */
+  /** The date IDI prints on the sheet. Air-flown prints no price date, only the day orders are due, and Cheese only the day special orders are. */
   dated: [word: Says, day: string];
   /** The last day those prices or orders run. The page says so by itself from the next day on, Guam time. */
   ends?: string;
@@ -72,7 +72,7 @@ export interface Sheet {
 
 const SEVEN: Omit<Sheet, "dated" | "ends">[] = [
   { id: "produce", name: "Produce", tag: "Produce", inline: "produce", covers: "fresh fruit, vegetables and eggs", art: "orange", picture: "An orange, close up, with its stem scar", ink: "#180600", ground: "#EFA451", print: "#17307C" },
-  { id: "air", name: "Air-flown produce", tag: "Air-flown", inline: "air-flown produce", covers: "berries, herbs and vegetables", art: "grapes", picture: "Green grapes on the stem", ink: "#172200", ground: "#DFE6A0", print: "#1B4FD1" },
+  { id: "air", name: "Air-flown produce", tag: "Air-flown", inline: "air-flown produce", covers: "berries, herbs and vegetables", art: "blueberries", picture: "Fresh blueberries with their pale bloom", ink: "#172200", ground: "#DFE6A0", print: "#1B4FD1" },
   { id: "cheese", name: "Cheese", tag: "Cheese", inline: "cheese", covers: "cheese and sour cream", art: "cheese", picture: "A block of cheese with round holes and its rind, close up", ink: "#2B1600", ground: "#F0E0C2", print: "#A50F1A" },
   { id: "freeze", name: "Freeze", tag: "Freeze", inline: "freeze", covers: "frozen meat and seafood", art: "ice", picture: "Clear ice cubes", ink: "#04193A", ground: "#B2DCEB", print: "#C22A05" },
   { id: "specialty", name: "Specialty", tag: "Specialty", inline: "specialty", covers: "chocolate, nuts and fruit puree", art: "chocolate", picture: "A broken slab of dark chocolate with almonds and pistachios", ink: "#140A00", ground: "#EFB241", print: "#3A1050" },
@@ -91,15 +91,20 @@ export const SHEETS: Sheet[] = SEVEN.map((s) => {
 export const isOver = (s: Sheet, today: string) => s.ends !== undefined && today > s.ends;
 /** The last day in it: "December 24 to 30" ends on "December 30". */
 const lastDay = (s: Sheet) => (s.ends ? monthDay(s.ends) : s.dated[1]);
+/** "Orders due" as "Orders were due", once the day is past. */
+const were = (says: Says) => (says === "Prices" ? "Prices ended" : says.replace("due", "were due"));
 /** "Prices December 24 to 30", and once that's past, "Prices ended December 30". */
-export const dateLine = (s: Sheet, today: string) => (!isOver(s, today) ? `${s.dated[0]} ${s.dated[1]}` : `${s.dated[0] === "Prices" ? "Prices ended" : "Orders were due"} ${lastDay(s)}`);
+export const dateLine = (s: Sheet, today: string) => (!isOver(s, today) ? `${s.dated[0]} ${s.dated[1]}` : `${were(s.dated[0])} ${lastDay(s)}`);
 /** The same beside a question to Sales. */
 export const dateRow = (s: Sheet, today: string): [string, string] => [s.dated[0], !isOver(s, today) ? s.dated[1] : s.dated[0] === "Prices" ? `Ended ${lastDay(s)}` : `${lastDay(s)}, now past`];
 /** What to ask for once it's past. */
-const NEXT = { Prices: "Ask for the current sheet.", "Orders due": "Ask about the next order.", Effective: "" };
+const NEXT = { Prices: "Ask for the current sheet.", "Orders due": "Ask about the next order.", "Special orders due": "Ask about the next order.", Effective: "" };
 /** The sheet's own date. The day we read it is said once, above the seven, and again beside each question. */
 export const dated = (s: Sheet, today: string) => `${shorter(dateLine(s, today))}${isOver(s, today) ? "." : ""}`.replace(/(\bto|\b[A-Z][a-z]{2}|[Pp]rices|Effective|\bdue|ended|\d+(?= to)) /g, "$1\u00a0");
 export const askNext = (s: Sheet, today: string) => (isOver(s, today) ? NEXT[s.dated[0]] : "");
+
+/** "Fresh fruit, vegetables and eggs" */
+export const onIt = (s: Sheet) => s.covers.charAt(0).toUpperCase() + s.covers.slice(1);
 
 export const sheetById = (id: string | null) => SHEETS.find((s) => s.id === id);
 
@@ -134,3 +139,5 @@ export const BREAD_GROUPS = [...new Set(BREADS.map((b) => b.group))];
 
 /** Screens that get the upright picture of a sheet. */
 export const TALL = "(max-width: 699px), (max-width: 1100px) and (orientation: portrait)";
+/** The upright pictures at about twice a phone's own pixels: more can't be seen under a sticker, and it's what a weak signal waits for. The same words are in site.json, for the first one. */
+export const TALL_SIZES = "(max-width: 699px) 72vw, 100vw";

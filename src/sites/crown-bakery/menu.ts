@@ -304,20 +304,20 @@ export const pages: Record<Page, { label: string; noun: string; example: string;
 
 const pick = (page: Page, full: string) => pages[page].items.find((item) => item.full === full)!;
 
-const shelf = (entries: [full: string, short: string, art: BreadArtName][]) => entries.map(([full, short, art]) => ({ item: pick("breads", full), short, art }));
+const shelf = (entries: [full: string, short: string][]) => entries.map(([full, short]) => ({ item: pick("breads", full), short }));
 
 export const everydayShelf = shelf([
-  ["Pullman White", "Pullman White", "pullman"],
-  ["Pan de Sal", "Pan de Sal", "pandesal"],
-  ["Hamburger Buns", "Hamburger Buns", "buns"],
-  ["Rye", "Rye", "rye"],
+  ["Pullman White", "Pullman white"],
+  ["Pan de Sal", "Pan de sal"],
+  ["Hamburger Buns", "Hamburger buns"],
+  ["Rye", "Rye"],
 ]);
 
 export const artisanShelf = shelf([
-  ["French Baguette", "Baguette", "baguette"],
-  ["Sourdough Boule", "Boule", "boule"],
-  ["Ciabatta", "Ciabatta", "ciabatta"],
-  ["Bagels (Plain)", "Plain Bagels", "bagels"],
+  ["French Baguette", "Baguette"],
+  ["Sourdough Boule", "Sourdough boule"],
+  ["Ciabatta", "Ciabatta"],
+  ["Bagels (Plain)", "Plain bagels"],
 ]);
 
 /** What a kitchen usually buys by the bag, from the bread list. */

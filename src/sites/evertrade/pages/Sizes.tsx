@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
+import { SitePhoto } from "../../../kit/SitePhoto";
+import { getPrivateImage } from "../../../lib/privateAssets";
 import { bagGap, codeOf, item, ITEMS, packOf, subjectOf, useAsk, variantOf, type Item } from "../lib";
 import { BagNest, BoardNest, BoxNest } from "../Nest";
 import { Code, ItemRow, Row, Stops, Tap } from "../parts";
@@ -130,15 +132,20 @@ const DEPTHS = [
   { text: "6″", inches: 6 },
 ];
 
-/** Full, half, then the odd shapes, shallow to deep. */
-const FOIL = [235, 89, 91, 95, 86, 87, 90, 92, 94, 85, 88];
+/** Aluminum pans by size, shallow to deep. */
+const FOIL: [id: string, name: string, items: number[]][] = [
+  ["full", "Full size", [235, 89, 91, 95]],
+  ["half", "Half size", [86, 87, 90, 92]],
+  ["other", "Other sizes", [94, 85, 88]],
+];
 
 function Pans() {
   const ask = useAsk();
   const steam = item(406);
   const code = (label: string) => steam.codes!.find(([l]) => l === label)?.[1];
   const about = (label: string, found: string) => ask(variantOf(steam, label, found));
-  const foil = FOIL.map(item);
+  // Closed on a phone until they're wanted. Opening one leaves the others as they are, so nothing moves under the finger.
+  const [foil, setFoil] = useState<string[]>([]);
   const share = (f: (typeof FRACTIONS)[number]) => (
     <>
       <svg viewBox="-1 -1 106 66" aria-hidden="true">
@@ -236,11 +243,23 @@ function Pans() {
           A dash means that size isn't on Evertrade's list.
         </p>
         <h3 className="foil-head" id="foil">Aluminum pans</h3>
-        <ul className="rows two">
-          {foil.map((p) => (
-            <ItemRow key={p.id} one={p} size={p.size ?? "Oval"} name={p.size ? p.title.replace(/^Aluminum (pan, (full|half), |pan |rectangle )/, "").replace(", full", "").replace(/^./, (c) => c.toUpperCase()) : "Pan"} />
+        <div className="foil">
+          {FOIL.map(([id, name, ids]) => (
+            <div key={id} className="foil-kind" data-open={foil.includes(id) ? "" : undefined}>
+              <h4>
+                <button type="button" aria-expanded={foil.includes(id)} aria-controls={`foil-${id}`} onClick={() => setFoil(foil.includes(id) ? foil.filter((one) => one !== id) : [...foil, id])}>
+                  {name} <span>{ids.length} codes</span>
+                </button>
+                <span>{name}</span>
+              </h4>
+              <ul className="rows" id={`foil-${id}`}>
+                {ids.map(item).map((p) => (
+                  <ItemRow key={p.id} one={p} size={p.size ?? "Oval"} name={p.size ? p.title.replace(/^Aluminum (pan, (full|half), |pan |rectangle )/, "").replace(", full", "").replace(/^./, (c) => c.toUpperCase()) : "Pan"} />
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </div>
       </div>
     </section>
   );
@@ -248,14 +267,17 @@ function Pans() {
 
 /* ---------- Dishers ---------- */
 
-const DISHERS: { id: number; no: number; ounces: number; color: string }[] = [
-  { id: 273, no: 30, ounces: 1.25, color: "#1d1d1f" },
-  { id: 277, no: 24, ounces: 1.75, color: "#c3271b" },
-  { id: 276, no: 12, ounces: 3.25, color: "#2f7d4b" },
-  { id: 274, no: 10, ounces: 3.75, color: "#f3e7c6" },
-  { id: 278, no: 8, ounces: 4, color: "#8d949b" },
-  { id: 275, no: 6, ounces: 4.667, color: "#ffffff" },
+/** Small scoop to large, and how much of the largest one's height each stands at in the same photograph. */
+const DISHERS: [id: number, no: number, tall: number][] = [
+  [273, 30, 0.852],
+  [277, 24, 0.862],
+  [276, 12, 0.92],
+  [274, 10, 0.934],
+  [278, 8, 0.968],
+  [275, 6, 1],
 ];
+/** Evertrade's own picture shows them all together, so they share one scale. */
+const DISHER_TALL = 132;
 
 function Dishers() {
   const ask = useAsk();
@@ -266,22 +288,21 @@ function Dishers() {
         <p>The smaller the number, the bigger the scoop. The handle color tells you which is which. <Tap up /> one to ask.</p>
       </div>
       <div className="dishers-row wide">
-        {DISHERS.map((d) => {
-          const r = 21 * Math.cbrt(d.ounces / 4.667) * 1.25;
-          const one = item(d.id);
+        {DISHERS.map(([id, no, tall]) => {
+          const one = item(id);
+          const name = `disher-${codeOf(id)}`;
+          const picture = getPrivateImage("evertrade", name);
+          const high = Math.round(DISHER_TALL * tall);
+          const wide = picture ? Math.round((high * picture.width) / picture.height) : 0;
           return (
-            <button key={d.id} type="button" onClick={() => ask(subjectOf(one))}>
-              <svg viewBox="-30 -130 60 131" aria-hidden="true">
-                <path className="disher-steel" d={`M-2.4 ${-r - 30}H2.4V${-r}H-2.4Z`} />
-                <path className="disher-steel" d={`M2.4 ${-r - 26}H8.4V${-r - 7}Q8.4 ${-r - 2} ${r * 0.5} ${-r - 2}`} fill="none" />
-                <rect x="-6.5" y={-r - 82} width="13" height="54" rx="5" style={{ fill: d.color }} className="disher-grip" />
-                <path className="disher-lever" d={`M6.5 ${-r - 68}Q14 ${-r - 62} 11 ${-r - 44}L7 ${-r - 32}`} />
-                <path className="disher-bowl" d={`M${-r} ${-r}A${r} ${r} 0 0 0 ${r} ${-r}Z`} />
-                <path className="disher-lip" d={`M${-r - 1.5} ${-r}H${r + 1.5}`} />
-                <path className="disher-shine" d={`M${-r * 0.7} ${-r * 0.86}A${r * 0.74} ${r * 0.74} 0 0 0 ${-r * 0.2} ${-r * 0.3}`} />
-              </svg>
+            <button key={id} type="button" onClick={() => ask(subjectOf(one))}>
+              {picture && (
+                <span className="disher-photo" style={{ width: wide, height: high }}>
+                  <SitePhoto slug="evertrade" name={name} alt="" sizes={`${wide}px`} />
+                </span>
+              )}
               <span className="disher-tag">
-                <b>#{d.no}</b> <span>{one.size}</span> <span>{one.title.split(", ")[1]!.replace(/^./, (c) => c.toUpperCase())}</span> <strong>{codeOf(d.id)}</strong> <i>Ask</i>
+                <b>#{no}</b> <span>{one.size}</span> <span>{one.title.split(", ")[1]!.replace(/^./, (c) => c.toUpperCase())}</span> <strong>{codeOf(id)}</strong> <i>Ask</i>
               </span>
             </button>
           );
@@ -300,7 +321,7 @@ function Boards() {
   const boards = [43, 46, 47, 48, 49].map(item);
   const code = (b: Item) => b.codes!.find(([label]) => label === color)?.[1];
   return (
-    <section id="boards" className="measure narrow" data-ground="white">
+    <section id="boards" className="measure narrow" data-ground="slate">
       <div className="wide measure-grid">
         <div className="measure-say">
           <h2>Cutting boards</h2>

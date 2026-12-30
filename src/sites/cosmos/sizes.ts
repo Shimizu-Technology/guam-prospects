@@ -1,109 +1,91 @@
 import type { Found } from "./found";
+import { agrees, photosOf } from "./labels";
 import type { Brand } from "./names";
 
-/** Each pack drawing's width and height. A tall pack is about 200 high. */
-const SIZES: Record<string, [w: number, h: number]> = {
-  carton: [220, 190],
-  lysol: [80, 198],
-  "air-wick": [80, 198],
-  omo: [140, 192],
-  "lime-a-way": [98, 198],
-  tresemme: [74, 198],
-  sunsilk: [80, 192],
-  "cream-silk": [78, 194],
-  suave: [80, 196],
-  dove: [164, 196],
-  "dove-pump": [164, 196],
-  "lysol-pump": [80, 198],
-  "best-foods-squeeze": [124, 172],
-  comfort: [104, 196],
-  persil: [130, 194],
-  sunlight: [68, 198],
-  rexona: [80, 180],
-  "lever-2000": [160, 128],
-  vaseline: [124, 183],
-  "vaseline-bottle": [124, 183],
-  "vaseline-tube": [124, 183],
-  axe: [60, 198],
-  "st-ives": [78, 194],
-  lifebuoy: [90, 198],
-  snickers: [188, 194],
-  "best-foods": [124, 172],
-  nutella: [118, 172],
-  lipton: [194, 182],
-  skyflakes: [188, 186],
-  "betty-crocker": [132, 194],
-  cheerios: [132, 198],
-  "lucky-charms": [132, 198],
-  trix: [132, 198],
-  "cocoa-puffs": [132, 198],
-  "golden-grahams": [132, 198],
-  "cinnamon-toast-crunch": [132, 198],
-  "chex-mix": [130, 188],
-  mms: [126, 184],
-  skittles: [126, 184],
-  trolli: [126, 184],
-  "sour-patch-kids": [126, 184],
-  efrutti: [126, 184],
-  "efrutti-plain": [126, 184],
-  "tropigo-hawaii": [130, 193],
-  "tropigo-plain": [130, 193],
-  hersheys: [188, 194],
-  mars: [188, 194],
-  "milky-way": [188, 194],
-  kinder: [188, 194],
-  reeses: [140, 194],
-  mentos: [187, 183],
-  starburst: [126, 184],
-  trident: [158, 192],
-  dentyne: [162, 192],
-  "ferrero-rocher": [164, 172],
-};
-
-export function sizeOf(id: string): { w: number; h: number } {
-  const [w, h] = SIZES[id] ?? [1, 1];
-  return { w, h };
+export interface Size {
+  w: number;
+  h: number;
 }
 
-/**
- * Which drawing goes with which products. The first line whose products are all among those shown is drawn.
- * When none is, the brand's name stands on the shelf in type instead: "Dove, no bars" is no place for a stack of bars,
- * and "Vaseline tube" none for two jars.
- */
-const DRAWN: Record<string, [shows: RegExp[], drawing: string][]> = {
-  dove: [[[/\bbar\b/i], "dove"], [[/wash|sanitizer|shampoo/i], "dove-pump"]],
-  lysol: [[[/disinfectant spray/i], "lysol"], [[/hand soap/i], "lysol-pump"]],
-  "best-foods": [[[/^(?!.*squeeze)/i], "best-foods"], [[/squeeze/i], "best-foods-squeeze"]],
-  nutella: [[[/hazelnut/i], "nutella"]],
-  vaseline: [[[/jelly, jar/i], "vaseline"], [[/tube/i], "vaseline-tube"], [[/shampoo|lotion|moisture|strength/i], "vaseline-bottle"]],
-  mars: [[[/mars bar/i], "mars"], [[/milky way(?! bites)/i], "milky-way"]],
-  "ferrero-rocher": [[[/rocher|collection/i], "ferrero-rocher"]],
-  axe: [[[/spray/i], "axe"]],
-  suave: [[[/shampoo|conditioner|wash|lotion|kids/i], "suave"]],
-  tresemme: [[[/shampoo/i], "tresemme"]],
-  "lime-a-way": [[[/bowl/i], "lime-a-way"]],
-  efrutti: [[[/burger/i], "efrutti"], [[], "efrutti-plain"]],
-  "tropigo-hawaii": [[[/pineapple/i, /mango/i], "tropigo-hawaii"], [[], "tropigo-plain"]],
-  trolli: [[[/bears/i], "trolli"]],
-  hersheys: [[[/chocolate bar|milk chocolate/i], "hersheys"]],
-  reeses: [[[/cups/i], "reeses"]],
-  mms: [[[/^(?!.*(?:chocolate bar|tube))/i], "mms"]],
-  snickers: [[[/^(?!.*bites)/i], "snickers"]],
-  "lever-2000": [[[/\bbar\b/i], "lever-2000"]],
-  skyflakes: [[[/^crackers$/i], "skyflakes"]],
-  lipton: [[[/^(?!.*iced)/i], "lipton"]],
-  "betty-crocker": [[[/pancake/i], "betty-crocker"]],
+/** Each picture in centimeters, as it stands on the shelf: a bottle, a box, or a few bars in a pile. One scale for the whole wall keeps them true to each other. */
+const CM: Record<string, [w: number, h: number]> = {
+  lysol: [7.1, 26.0],
+  skittles: [13.8, 15.1],
+  "best-foods": [10.5, 17.5],
+  tresemme: [8.7, 24.5],
+  "cinnamon-toast-crunch": [19.5, 28.0],
+  omo: [18.2, 31.0],
+  mentos: [15.0, 9.8],
+  nutella: [8.8, 11.4],
+  sunsilk: [6.0, 21.5],
+  cheerios: [16.7, 24.5],
+  dove: [10.0, 19.7],
+  mms: [14.1, 16.0],
+  axe: [12.3, 15.6],
+  lipton: [15.9, 12.7],
+  snickers: [13.7, 15.5],
+  persil: [16.6, 29.5],
+  trolli: [12.6, 17.5],
+  "st-ives": [7.5, 17.4],
+  kinder: [14.9, 15.3],
+  trix: [18.0, 26.5],
+  rexona: [10.3, 10.8],
+  starburst: [17.0, 17.0],
+  vaseline: [14.0, 7.4],
+  suave: [8.0, 25.5],
+  sunlight: [9.4, 25.5],
+  skyflakes: [19.5, 18.8],
+  "sour-patch-kids": [15.6, 22.5],
+  "air-wick": [5.8, 22.5],
+  dentyne: [9.0, 10.3],
+  comfort: [12.5, 31.0],
+  hersheys: [15.1, 19.7],
+  lifebuoy: [7.6, 17.0],
+  "lucky-charms": [18.3, 26.5],
+  "cream-silk": [7.7, 19.5],
+  "ferrero-rocher": [19.4, 9.5],
+  "lever-2000": [13.0, 11.0],
+  "golden-grahams": [18.6, 31.0],
+  "lime-a-way": [10.1, 25.0],
+  reeses: [13.5, 13.8],
+  "chex-mix": [14.9, 22.0],
+  trident: [9.0, 10.2],
+  "cocoa-puffs": [18.0, 26.5],
+  "betty-crocker": [18.3, 26.0],
+  mars: [13.7, 13.3],
+  "lysol-pump": [8.4, 16.8],
+  "dove-pump": [13.9, 24.5],
+  "best-foods-squeeze": [9.9, 20.5],
+  "vaseline-tube": [5.5, 15.2],
+  "vaseline-bottle": [6.3, 18.5],
+  "efrutti-burger": [11.4, 7.6],
+  "milky-way": [12.9, 11.7],
+  "efrutti-hot-dog": [13.0, 9.6],
+  "tropigo-plum": [14.9, 18.0],
+  "tropigo-pineapple": [14.6, 18.0],
 };
+/** How far a photo can be enlarged when its pack stands alone, for the two whose best photo is a soft one. */
+export const LARGEST: Record<string, number | undefined> = { rexona: 1.9, lifebuoy: 2 };
+/** The wall's own unit. The tallest bottle is about 200 high. */
+export const UNIT = 6.4;
+/** Which photo a pack stands for until something is searched. */
+const USUAL: Record<string, string> = { efrutti: "efrutti-hot-dog", "tropigo-hawaii": "tropigo-plum" };
+export const usual = (drawing: string) => USUAL[drawing] ?? drawing;
+export function sizeOf(drawing: string): Size {
+  const [w, h] = CM[usual(drawing)] ?? [15, 12];
+  return { w: w * UNIT, h: h * UNIT };
+}
+
 /** The name in type, in the pack's place. */
 export const SIGN = "sign";
 
 export function drawingOf(brand: Brand, found: Found): string {
   const { id } = brand;
-  const lines = DRAWN[id];
-  if (!lines || found.kind === "all") return id;
+  // What wasn't asked for leaves the wall as it stood.
+  if (found.kind === "all" || !found.brands.includes(brand)) return id;
   const asked = found.asked.get(id);
-  const posted = (found.posted.get(id) ?? brand.posted).slice(0, asked).map(({ name }) => name);
-  const names = (asked === undefined && found.kind === "older") || posted.length === 0 ? found.older : posted;
-  if (names.length === 0) return id;
-  return lines.find(([shows]) => shows.every((one) => names.some((name) => one.test(name))))?.[1] ?? SIGN;
+  const posted = (found.posted.get(id) ?? brand.posted).slice(0, asked);
+  // The older catalog's names have no photo of their own.
+  if ((asked === undefined && found.kind === "older") || posted.length === 0) return SIGN;
+  return photosOf(id).find((photo) => posted.some((item) => photo.shows.test(item.name) && agrees(photo, brand, item, found)))?.photo ?? SIGN;
 }

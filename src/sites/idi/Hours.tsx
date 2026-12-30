@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { useGuamNow } from "../../kit/guam-clock";
 import { HOME } from "./data";
-import { askedDay, comingUp, DAY_NAMES, deskStatus, longDate, OFFICE, PICKUP, pickupUnsaid, type Posted } from "./time";
+import { askedDay, comingUp, DAY_NAMES, deskStatus, longDate, nextPickup, OFFICE, PICKUP, pickupUnsaid, type Posted } from "./time";
 
 /** Office and pick-up, each with what to expect right now on Guam's clock. */
 export function Desks() {
@@ -83,9 +83,11 @@ export function DesksFor({ typed, children }: { typed: string; children?: ReactN
   );
 }
 
-/** "Come after 9", unless the next pick-up day is one IDI hasn't given pick-up hours for. */
+/** The next pick-up window, or a call first when it falls on a day IDI hasn't given pick-up hours for. */
 export function PickupLead() {
-  const unsaid = pickupUnsaid(useGuamNow());
+  const now = useGuamNow();
+  const unsaid = pickupUnsaid(now);
+  const next = nextPickup(now);
   return unsaid ? (
     <>
       <h2>Picking up? Call first.</h2>
@@ -93,8 +95,11 @@ export function PickupLead() {
     </>
   ) : (
     <>
-      <h2>Picking up? Come after 9.</h2>
-      <p>The office opens at 7, but pick-up keeps its own hours. Call Sales to confirm where to collect your order.</p>
+      <h2>Picking up?</h2>
+      <p className="slip-window">
+        {next.day}, usually <b>{next.hours}</b>
+      </p>
+      <p>The office opens earlier than pick-up. Call Sales to confirm where to collect your order.</p>
     </>
   );
 }

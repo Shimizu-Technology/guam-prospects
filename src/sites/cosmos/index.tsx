@@ -6,16 +6,17 @@ import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { useSiteIcon } from "../../kit/useSiteIcon";
+import { warmPhotos } from "../../kit/warmPhotos";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loose, mainAsk, otherTitle, plainAsk, said, SHOW, status, unmatched, useAsk, type Question } from "./ask";
 import { Choice } from "./Choice";
-import { DetergentDisplay, Endcap } from "./Displays";
 import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
 import { only, refused, shownIf, useEntered, useFind, type Found } from "./found";
 import { BRANDS, AISLES, byId, CONTACT, type AisleId, type Brand, type Posted } from "./names";
-import { NumberShelf, Pack, PackDefs } from "./Packs";
-import { drawingOf, sizeOf } from "./sizes";
+import { NumberShelf, Pack } from "./Packs";
+import { packSize, photoOf, wallPhotos } from "./photos";
+import { drawingOf } from "./sizes";
 import { Stage } from "./Stage";
 import { useFocusClear } from "./useFocusClear";
 import site from "./site.json";
@@ -61,6 +62,8 @@ function Frame({ children }: { children: ReactNode }) {
   const [question, setQuestion] = useState<Question | null>(null);
   const ask = useCallback((next: Question) => setQuestion(next), []);
   useFocusClear();
+  // The next page's pictures, so a tap finds them there.
+  useEffect(() => warmPhotos("cosmos", page === "" ? FLOOR_PHOTOS : wallPhotos(BRANDS.map(({ id }) => id))), [page]);
   return (
     <AskContext.Provider value={ask}>
       <ConceptShell
@@ -91,11 +94,11 @@ function Frame({ children }: { children: ReactNode }) {
               <Link to={`${HOME}/displays`}>Displays</Link>
               <Link to={`${HOME}/contact`}>Contact</Link>
             </nav>
+            <p className="cz-owners">Brand names, logos and packages belong to their owners.</p>
             <ShimizuCredit slug="cosmos" className="cz-credit" />
           </footer>
         }
       >
-        <PackDefs />
         {children}
       </ConceptShell>
       {question && (
@@ -110,19 +113,26 @@ function Frame({ children }: { children: ReactNode }) {
 
 /* ---------- home ---------- */
 
+const nameOf = (id: string) => byId.get(id)?.name ?? id;
+/** How much shelf a row of packs takes. A tenth of it is the air between them. */
+const spanOf = (ids: string[]) => ids.reduce((sum, id) => sum + packSize(id, nameOf(id)).w, 0) / 0.9;
+/** The widest aisle fills its shelf, and the others keep to the same scale, so a pack is as big here as it is there. */
+const WIDEST = Math.max(...AISLES.map(({ packs }) => spanOf(packs)));
+
 function PackRow({ ids }: { ids: string[] }) {
+  const all = Math.max(WIDEST, spanOf(ids));
   return (
     <span className="cz-row" aria-hidden="true">
       {ids.map((id) => (
-        <span key={id} style={{ flex: `${sizeOf(id).w} 1 0`, maxWidth: `${sizeOf(id).w * 0.1}rem` }}>
-          <Pack id={id} />
+        <span key={id} style={{ width: `${(packSize(id, nameOf(id)).w / all) * 100}%` }}>
+          <Pack id={id} name={nameOf(id)} />
         </span>
       ))}
     </span>
   );
 }
 
-/** A pack stands for the whole brand, so one with something left out isn't drawn. */
+/** A pack stands for the whole brand, so one with something left out isn't shown. */
 const allThere = (found: Found, id: string) => found.brands.some((brand) => brand.id === id && (found.posted.get(id) ?? brand.posted).length === brand.posted.length);
 
 /** The aisle's own packs where they're still in, then others of the same aisle. */
@@ -133,7 +143,7 @@ function Home() {
   // Once they've turned something down, nothing under the wall shows it, and an aisle narrows their search.
   const limited = found?.typed && found.ruled && found.kind !== "all" ? found : undefined;
   const aisles = limited ? AISLES.filter(({ id }) => limited.brands.some((brand) => brand.aisle === id)) : AISLES;
-  const stores = !limited || !["Unilever OMO detergent", "Unilever Best Foods mayonnaise"].some((name) => refused(limited.typed, [name]));
+  const stores = !limited || !["Unilever OMO detergent", "Unilever Best Foods mayonnaise", "SkyFlakes crackers"].some((name) => refused(limited.typed, [name]));
   return (
     <>
       <Stage onFound={setFound} />
@@ -148,14 +158,16 @@ function Home() {
           ))}
         </section>
       )}
-      {stores && <section className="cz-stores">
-        <figure>
-          <DetergentDisplay className="cz-detergent" />
-          <figcaption>OMO at Don Don Donki, April 2025</figcaption>
-        </figure>
+      {stores && <section className="cz-stores" data-photo={hasPhoto("payless") || undefined}>
+        {hasPhoto("payless") && (
+          <figure>
+            <SitePhoto slug="cosmos" name="payless" alt={PHOTOS.payless.alt} sizes="(min-width: 760px) 46vw, 92vw" />
+            <figcaption>Mangilao’s, with SkyFlakes up the middle</figcaption>
+          </figure>
+        )}
         <div>
-          <h2>{"Seen at Don\u00a0Don\u00a0Donki"}</h2>
-          <p>OMO went on display at <span className="cz-keep">Don Don Donki</span> in April 2025. Best Foods was at four <span className="cz-keep">Pay-Less</span> stores the month before.</p>
+          <h2>{"On display at four Pay\u2011Less stores"}</h2>
+          <p>Best Foods went up in Mangilao, Micromall, Sumay and Yigo in March 2025. A month later, OMO was on display at <span className="cz-keep">Don Don Donki</span>.</p>
           <p>In 2023, an earlier Best Foods campaign, “Make Taste Not Waste”, won Cosmos an award from Unilever.</p>
           <Link className="cz-button" to={`${HOME}/displays`}>
             See the displays and the award
@@ -250,7 +262,7 @@ function BrandRow(group: Group) {
         <h3>
           <button type="button" onClick={() => ask(askItem(brand, items[0]!, group.found))}>
             <span className="cz-thumb" aria-hidden="true">
-              <Pack id={brand.id} />
+              <Pack id={brand.id} name={brand.name} />
             </span>
             <span>{brand.name}</span>
             <em>Ask</em>
@@ -263,7 +275,7 @@ function BrandRow(group: Group) {
       <h3>
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="cz-thumb" aria-hidden="true">
-            <Pack id={brand.id} />
+            <Pack id={brand.id} name={brand.name} />
           </span>
           <span>{brand.name}</span>
           <ChevronDown size={22} strokeWidth={2.5} aria-hidden="true" />
@@ -510,7 +522,7 @@ function Brands() {
         </div>
       </div>
       </div>
-      <div id="cz-list" className="cz-list" ref={answers}>
+      <div id="cz-list" className="cz-list" data-bare={!photoOf("lysol") || undefined} ref={answers}>
         <p className="cz-sr" role="status">
           {status(found)}
         </p>
@@ -540,11 +552,6 @@ function Brands() {
         )}
         {answer && (
           <div className="cz-none">
-            {found.brands.length === 0 && (
-              <span aria-hidden="true">
-                <Pack id="carton" />
-              </span>
-            )}
             <div>
               <h2>{answer.title}</h2>
               {unmatched(found) ? <p>{unmatched(found)}</p> : answer.line && answer.line !== `${main.button}.` && <p>{answer.line}</p>}
@@ -610,16 +617,19 @@ function Brands() {
 
 /* ---------- displays ---------- */
 
-/** Two displays as they stood. The photos are cropped to what Cosmos put there; without one, a drawing stands in for it. */
+/** Two displays as they stood. The photos are cropped to what Cosmos put there. */
 const PHOTOS = {
   payless: { caption: "Pay-Less Mangilao, March 2025", alt: "Tubs of SkyFlakes stacked between rows of Best Foods jars, under a bamboo sign that says Biba Mes CHamoru!" },
   donki: { caption: "Don Don Donki, April 2025", alt: "Rows of red OMO bottles beside a white washing machine, under an arch of red, white and blue balloons" },
 };
-function Floor({ photo, tone, heading, like, drawing, children }: { photo: keyof typeof PHOTOS; tone: string; heading: ReactNode; like: string; drawing: ReactNode; children: ReactNode }) {
+const FLOOR_SIZES = "(min-width: 1330px) 700px, (min-width: 1000px) 52vw, (min-width: 760px) 700px, 92vw";
+const FLOOR_PHOTOS = Object.keys(PHOTOS).map((name) => ({ name, sizes: FLOOR_SIZES }));
+/** A build without the photos keeps the words. */
+const hasPhoto = (photo: keyof typeof PHOTOS) => Boolean(getPrivateImage("cosmos", photo));
+function Floor({ photo, tone, heading, like, children }: { photo: keyof typeof PHOTOS; tone: string; heading: ReactNode; like: string; children: ReactNode }) {
   const ask = useAsk();
-  const stood = Boolean(getPrivateImage("cosmos", photo));
   return (
-    <section className="cz-floor" data-floor={tone} data-photo={stood || undefined}>
+    <section className="cz-floor" data-floor={tone} data-photo={hasPhoto(photo) || undefined}>
       <div className="cz-said">
         {heading}
         <div>
@@ -629,13 +639,11 @@ function Floor({ photo, tone, heading, like, drawing, children }: { photo: keyof
           </button>
         </div>
       </div>
-      {stood ? (
+      {hasPhoto(photo) && (
         <figure>
-          <SitePhoto slug="cosmos" name={photo} alt={PHOTOS[photo].alt} sizes="(min-width: 1330px) 700px, (min-width: 1000px) 52vw, (min-width: 760px) 700px, 92vw" />
+          <SitePhoto slug="cosmos" name={photo} alt={PHOTOS[photo].alt} sizes={FLOOR_SIZES} />
           <figcaption>{PHOTOS[photo].caption}</figcaption>
         </figure>
-      ) : (
-        drawing
       )}
     </section>
   );
@@ -645,10 +653,10 @@ function Displays() {
   const ask = useAsk();
   return (
     <>
-      <Floor photo="payless" tone="blue" heading={<h1>On the floor at Pay-Less</h1>} like="Best Foods at Pay-Less Mangilao, March 2025" drawing={<Endcap className="cz-endcap" />}>
+      <Floor photo="payless" tone="white" heading={<h1>On the floor at Pay-Less</h1>} like="Best Foods at Pay-Less Mangilao, March 2025">
         In March 2025, Best Foods went on display at Pay-Less in Mangilao, Micromall, Sumay and Yigo. This is Mangilao’s, with SkyFlakes stacked up the middle.
       </Floor>
-      <Floor photo="donki" tone="pale" heading={<h2>{"And at Don\u00a0Don\u00a0Donki"}</h2>} like="OMO at Don Don Donki, April 2025" drawing={<DetergentDisplay className="cz-detergent" />}>
+      <Floor photo="donki" tone="pale" heading={<h2>{"And at Don\u00a0Don\u00a0Donki"}</h2>} like="OMO at Don Don Donki, April 2025">
         OMO liquid detergent went on display in April 2025. Buying a bottle gave shoppers a chance to win a washing machine.
       </Floor>
       <section className="cz-award">
@@ -811,12 +819,8 @@ function Contact() {
 function Lost() {
   return (
     <section className="cz-lost">
-      <span aria-hidden="true">
-        <Pack id="carton" />
-      </span>
       <div>
-        <h1>Nothing in this one</h1>
-        <p>That page isn’t here.</p>
+        <h1>That page isn’t here.</h1>
         <Link className="cz-button" to={HOME}>
           Back to the wall
         </Link>
@@ -825,9 +829,9 @@ function Lost() {
   );
 }
 
-/** One jar off the wall. */
+/** Three packs on a shelf. */
 const ICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="5" fill="#24337A"/><rect x="8" y="4" width="16" height="6" rx="1.500" fill="#FADB05"/><path d="M9 11.500h14l2.500 4V25a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3v-9.500z" fill="#fff"/><path d="M6.500 17.500h19v6h-19z" fill="#D3222F"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="5" fill="#24337A"/><path d="M6 11h5v11H6zM13 6h7v16h-7zM22 14h4v8h-4z" fill="#fff"/><path d="M4 23.500h24V26H4z" fill="#FADB05"/></svg>';
 
 export default function CosmosSite() {
   useSiteIcon(ICON);

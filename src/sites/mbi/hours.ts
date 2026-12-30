@@ -1,4 +1,4 @@
-import productList from "./products.json";
+import productList from "./products.json" with { type: "json" };
 
 export interface Product {
   id: string;
@@ -24,11 +24,9 @@ export interface Hour {
   time: string;
   /** Wall behind the header is dark at this hour, so type on it goes light. */
   dark: boolean;
-  /** What stands on the table: the product, what to call it, and where it is across the desktop picture. `at` is where its name stands, when that has to make room for the next one. `also` is asked about with it, `kind` is the one shown. */
-  on: { id: string; label: string; x: number; at?: number; by?: string; also?: string; kind?: string }[];
+  /** What's named for the hour: the product, what to call it, its real pack and how tall that stands beside the hour's others, in percent. `also` is asked about with it. When the pack is one flavor or type of several, `kind` is that one, and the label says so. */
+  on: { id: string; label: string; pack: string; tall: number; by?: string; also?: string; kind?: string }[];
   picture: string;
-  /** Three or four words for what this hour holds. */
-  gist: string;
   /** The painted wall's own color, under the picture while it loads. */
   wall: string;
 }
@@ -42,12 +40,11 @@ export const HOURS: Hour[] = [
     time: "5 am",
     dark: true,
     on: [
-      { id: "anchor-pure-new-zealand-butter-unsalted", label: "Unsalted butter", x: 0.19 },
-      { id: "anchor-food-professionals-lamination-butter-sheets-unsalted", label: "Butter sheets for croissants", x: 0.49, by: "Anchor Food Professionals" },
-      { id: "anchor-whipping-cream", label: "Whipping cream", x: 0.79 },
+      { id: "anchor-pure-new-zealand-butter-unsalted", label: "Unsalted butter", pack: "butter", tall: 50 },
+      { id: "anchor-food-professionals-lamination-butter-sheets-unsalted", label: "Butter sheets for croissants", pack: "sheet", tall: 74, by: "Anchor Food Professionals" },
+      { id: "anchor-whipping-cream", label: "Whipping cream", pack: "cream", tall: 100 },
     ],
     picture: "A block of butter half out of its paper with two pats cut and a knife, a flaky croissant on a plate and a small cup of whipped cream under a lamp before dawn",
-    gist: "Butter, cream, baking",
     wall: "#744c00",
   },
   {
@@ -56,12 +53,11 @@ export const HOURS: Hour[] = [
     time: "7 am",
     dark: false,
     on: [
-      { id: "quaker-old-fashioned-oats", label: "Old Fashioned oats", x: 0.308 },
-      { id: "sunkist-premium-juice", label: "Premium orange juice", x: 0.523, kind: "Orange" },
-      { id: "tasters-choice-instant-coffee", label: "Instant coffee", x: 0.8 },
+      { id: "quaker-old-fashioned-oats", label: "Old Fashioned oats", pack: "oats", tall: 74 },
+      { id: "sunkist-premium-juice", label: "Premium orange juice", pack: "juice", tall: 100, kind: "Orange" },
+      { id: "tasters-choice-instant-coffee", label: "Instant coffee", pack: "coffee", tall: 76 },
     ],
     picture: "A red bowl of oatmeal, a tall glass of orange juice among oranges, and cups of black coffee in low morning sun",
-    gist: "Milk, oats, juice, coffee",
     wall: "#f0b412",
   },
   {
@@ -70,12 +66,11 @@ export const HOURS: Hour[] = [
     time: "Noon",
     dark: false,
     on: [
-      { id: "digiorno-rising-crust-pizza-pepperoni", label: "Pepperoni pizza", x: 0.32 },
-      { id: "fiesta-spaghetti", label: "Spaghetti and sweet sauce", x: 0.668, also: "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese" },
-      { id: "heinz-tomato-ketchup", label: "Tomato ketchup", x: 0.897 },
+      { id: "digiorno-rising-crust-pizza-pepperoni", label: "Pepperoni pizza", pack: "digiorno", tall: 100 },
+      { id: "fiesta-spaghetti", label: "Spaghetti and sweet sauce", pack: "fiesta", tall: 92, also: "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese" },
+      { id: "heinz-tomato-ketchup", label: "Tomato ketchup", pack: "heinz", tall: 72 },
     ],
     picture: "A pepperoni pizza, a plate of spaghetti with hot dog slices and cubes of white cheese, and a small dish of ketchup at noon",
-    gist: "Pizza, pasta, corned beef",
     wall: "#f3cf14",
   },
   {
@@ -84,12 +79,11 @@ export const HOURS: Hour[] = [
     time: "3 pm",
     dark: false,
     on: [
-      { id: "lays-potato-chips", label: "Potato chips", x: 0.465 },
-      { id: "t-grand-assam-black-tea", label: "Assam black tea", x: 0.69 },
-      { id: "reeses-everyday-reeses", label: "Peanut butter cups", x: 0.872 },
+      { id: "lays-potato-chips", label: "Potato chips", pack: "lays", tall: 100 },
+      { id: "t-grand-assam-black-tea", label: "Bottled Assam black tea", pack: "tea", tall: 88, kind: "Bottle" },
+      { id: "reeses-everyday-reeses", label: "Peanut butter cups", pack: "reese", tall: 30 },
     ],
-    picture: "A white bowl of potato chips, a bottle and glass of black tea and a plate with one whole peanut butter cup and one cut open, in late, orange sun",
-    gist: "Chips, tea, nuts, chocolate",
+    picture: "A white bowl of potato chips, a glass of black tea and a plate with one whole peanut butter cup and one cut open, in late, orange sun",
     wall: "#ee9a10",
   },
   {
@@ -98,12 +92,11 @@ export const HOURS: Hour[] = [
     time: "7 pm",
     dark: true,
     on: [
-      { id: "stouffers-lasagna-with-meat-sauce-party-size", label: "Party-size lasagna", x: 0.278 },
-      { id: "magnolia-gold-label-ube-ice-cream", label: "Ube ice cream", x: 0.739, at: 0.7 },
-      { id: "drumstick-variety-pack", label: "Variety pack of cones", x: 0.882, at: 0.895 },
+      { id: "stouffers-lasagna-with-meat-sauce-party-size", label: "Party-size lasagna", pack: "lasagna", tall: 92 },
+      { id: "magnolia-gold-label-ube-ice-cream", label: "Ube Macapuno ice cream", pack: "ube", tall: 62, kind: "Ube Macapuno", by: "Gold Label" },
+      { id: "drumstick-variety-pack", label: "Variety pack of cones", pack: "drumstick", tall: 72 },
     ],
     picture: "A red baking dish of lasagna with one square on a plate, a bowl of purple ube ice cream and a frozen cone with a nutty chocolate top on a plate under a warm lamp",
-    gist: "Lasagna, fish, beef, ice cream",
     wall: "#7c4000",
   },
   {
@@ -112,12 +105,11 @@ export const HOURS: Hour[] = [
     time: "11 pm",
     dark: true,
     on: [
-      { id: "fabuloso-multi-purpose-cleaner", label: "Multi-purpose cleaner", x: 0.405 },
-      { id: "palmolive-dish-liquid", label: "Dish liquid", x: 0.566 },
-      { id: "dial-bar-soap", label: "Bar soap", x: 0.869 },
+      { id: "fabuloso-multi-purpose-cleaner", label: "Lavender multi-purpose cleaner", pack: "fabuloso", tall: 100, kind: "Lavender" },
+      { id: "palmolive-dish-liquid", label: "Ultra Strength dish liquid", pack: "palmolive", tall: 88, kind: "Ultra Strength" },
+      { id: "dial-bar-soap", label: "Bar soap", pack: "dial", tall: 50 },
     ],
-    picture: "The table wiped down after closing: a spray bottle of violet cleaner, a pump bottle of green dish liquid, a bar of soap in its dish and a folded yellow cloth by a lit lamp",
-    gist: "Dish liquid, laundry, soap",
+    picture: "The table wiped down after closing: a bar of soap in its dish and a folded yellow cloth by a lit lamp",
     wall: "#6e3e00",
   },
 ];
@@ -126,7 +118,7 @@ export const hourAt = (index: number): Hour => HOURS[Math.max(0, Math.min(HOURS.
 export const productById = (id: string): Product | undefined => PRODUCTS.find((p) => p.id === id);
 export const countFor = (id: HourId): number => PRODUCTS.filter((p) => p.hour === id).length;
 
-export { KINDS } from "./kinds";
+export { KINDS } from "./kinds.ts";
 
 export const EMAIL = "info@servingtheislands.com";
 export const GUAM = { label: "MBI Guam", phone: "(671) 477-0970", tel: "tel:+16714770970", fax: "(671) 477-8418" };

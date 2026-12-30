@@ -58,22 +58,11 @@ export const home = {
   search: p("Search products", "品目を検索"),
   /** Under a pick. We don't know how each line travels, so it says to ask. */
   picked: p("Our Tokyo parent exports this line. Ask our Harmon warehouse how it ships.", "東京の親会社が|輸出している|品目です。|輸送方法については、|お問い合わせください。"),
-  /** After a tap on a hold too small to choose from. */
-  outlined: p("Tap the outlined item to load it.", "下の棚で|枠の付いた品目を|タップすると、|飛行機と船に|積み込まれます。"),
   ask: p("Ask us", "お問い合わせ"),
-  /** Beside a picked line, whose own button already says "Ask us". */
-  askOther: p("General question", "その他のお問い合わせ"),
 
   shelfTitle: p("See it on the shelf.\nAsk about buying wholesale.", "店頭で実物を|ご確認ください。"),
   shelfBody: p("Tokyo Mart in Tamuning is our own grocery store. It opened in 1974. If something on the shelf belongs on your menu, ask our Harmon warehouse about buying it wholesale.", "TOKYO MART（東京マート）は、|当社が|タムニングで|運営する|日本食料品店です。|1974年に|開店しました。|店頭で|気になる商品が|ございましたら、|業務用の|仕入れについて、|当社（ハーモン倉庫）まで|お気軽に|お問い合わせください。"),
   shelfLink: p("About Tokyo Mart", "TOKYO MART について"),
-
-  past: p("In the early days: two air shipments a week and one ship a month.", "創業当初の|定期便は、|航空便が週2回、|船便が月1回でした。"),
-  pastBody: p(
-    "S.P.E. (Guam) Inc. was set up in April 1972, when Japanese hotels were opening in Guam and Saipan and their kitchens wanted Japanese vegetables. Exports to Guam started that June. In those early days our Tokyo parent, Sun Pacific Enterprise, ran its own regular shipments by air and by sea.",
-    "S.P.E. (Guam) Inc. は、|1972年4月に|設立されました。|グアムや|サイパンに|日系ホテルが|相次いで開業し、|日本の野菜を|はじめとする|食材が|求められていた|時代です。|同年6月には、|グアム向けの|輸出が|始まりました。|当時は、|東京の親会社|サン・パシフィック・|エンタープライズが、|航空便と船便で|独自に|定期輸送を|行っておりました。",
-  ),
-  pastNow: p("For today’s shipments, ask Harmon.", "現在の|輸送スケジュールについては、|お問い合わせください。"),
 
   openTitle: p("Opening a restaurant?", "日本食レストランを|開業される方へ"),
   openBody: p("The S.P.E. group helps new Japanese restaurants, mainly in Guam and Saipan, get the fixtures and equipment they need to open.", "S.P.E. グループでは、|グアム・サイパンを|中心に、|日本食レストランなどの|新規開店に|必要な|什器・備品の|手配を|お手伝いしております。"),
@@ -168,6 +157,8 @@ export const store = {
     "The sign in this early photo reads SPE Tokyo Mart. S.P.E. (Guam) Inc. has two sides: the store in Tamuning and the wholesale warehouse in Harmon.",
     "この古い写真の|看板には|「SPE TOKYO MART」と|記されています。|S.P.E. (Guam) Inc. は、|タムニングで|小売店を運営し、|ハーモンの倉庫を|拠点に|卸売を|行っております。",
   ),
+  /** One line of the early days, after the old sign. */
+  past: p("In the early days: two air shipments a week and one ship a month.", "創業当初の|定期便は、|航空便が週2回、|船便が月1回でした。"),
   visit: p("Visit the store", "店舗のご案内"),
   hours: p("Call the store for today’s hours.", "営業時間は、|お電話で|ご確認ください。"),
   callStore: p("Call Tokyo Mart", "TOKYO MART に|電話する"),

@@ -9,6 +9,9 @@ export interface WarmPhoto {
   tall?: string;
 }
 
+/** They've asked their phone to use less data. */
+export const savingData = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
+
 /** Kept, or the browser may drop a picture nobody holds before it has arrived. */
 const held = new Map<string, HTMLImageElement>();
 
@@ -18,7 +21,7 @@ const held = new Map<string, HTMLImageElement>();
  * finish opening, and does nothing for someone saving data. Returns the effect's clean-up.
  */
 export function warmPhotos(slug: string, photos: readonly WarmPhoto[]): () => void {
-  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return () => {};
+  if (savingData()) return () => {};
   let timer = 0;
   const go = () => {
     timer = window.setTimeout(() => {
@@ -39,6 +42,8 @@ export function warmPhotos(slug: string, photos: readonly WarmPhoto[]): () => vo
         image.srcSets.forEach((s) => add(s.type, s.srcSet, sizes));
         const img = document.createElement("img");
         img.fetchPriority = "low";
+        // The next visit to the page may try again.
+        img.onerror = () => held.delete(key);
         picture.append(img);
         img.src = image.src;
         held.set(key, img);

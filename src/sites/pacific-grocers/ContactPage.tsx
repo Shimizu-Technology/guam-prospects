@@ -1,4 +1,3 @@
-import { Art } from "./Art";
 import { makeOfficeAsk, type AskDraft } from "./ask";
 import { BRANCHES, telHref } from "./data";
 import { useWarehouseStatus } from "./hours";
@@ -29,7 +28,6 @@ export function ContactPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
 
       <section className="pg-week" aria-label="Opening hours">
         <div className="pg-week-shelf">
-          <Art name="week-wide" mobileName="week-phone" priority />
           <ol>
             {WEEK.map((d, i) => (
               <li key={d.day} data-day={i} data-today={i === today}>

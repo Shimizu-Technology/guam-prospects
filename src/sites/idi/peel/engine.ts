@@ -83,7 +83,8 @@ void main() {
     color = lay(color);
     /* where the sheet starts to lift it catches the light */
     color += 0.10 * smoothstep(0.10, 0.0, -u) * step(0.02, line);
-    gl_FragColor = vec4(color, 1.0) * a; return;
+    /* never brighter than its own edge is solid, or some screens show it as black specks */
+    gl_FragColor = vec4(min(color, 1.0), 1.0) * a; return;
   }
   vec3 n = vec3(-dir * sin(turned), cos(turned));
   if (pass < 3.5) {
@@ -92,7 +93,7 @@ void main() {
     float shine = pow(max(dot(n, normalize(L + vec3(0, 0, 1))), 0.0), 38.0);
     /* it leaves the surface in the surface's light and turns into its own */
     vec3 off = color * (0.62 + 0.36 * d) + shine * 0.55;
-    gl_FragColor = vec4(mix(lay(color) + 0.10 * step(0.02, line), off, smoothstep(0.0, 0.9, turned)), 1.0) * a; return;
+    gl_FragColor = vec4(min(mix(lay(color) + 0.10 * step(0.02, line), off, smoothstep(0.0, 0.9, turned)), 1.0), 1.0) * a; return;
   }
   if (turned <= 1.5708) discard;
   n = -n;
@@ -100,7 +101,7 @@ void main() {
   float g = fibre(uv * vec2(240.0, 90.0)) * 0.5 + fibre(uv * 420.0) * 0.5;
   vec3 paper = vec3(0.985, 0.970, 0.930) - 0.045 * g;
   paper = mix(paper, paper * (0.55 + 0.45 * color), 0.17);
-  gl_FragColor = vec4(paper * (mix(0.66, 0.44, smoothstep(0.14, 0.36, line)) * (1.0 - min(d, 1.0)) + min(d, 1.08)), 1.0) * a;
+  gl_FragColor = vec4(min(paper * (mix(0.66, 0.44, smoothstep(0.14, 0.36, line)) * (1.0 - min(d, 1.0)) + min(d, 1.08)), 1.0), 1.0) * a;
 }`;
 
 /** Strips across the pull, and how far they reach: the corner of the picture, whichever way it turns. */
@@ -280,8 +281,11 @@ export class PeelEngine {
     this.loose = this.flick = false;
     this.rest = rest;
     this.dir = { x: rest.x, y: rest.y };
-    this.line = this.want = rest.line;
+    // Drawn flat, exactly over the flat picture it takes over from. Then the corner comes up by itself, which says it peels.
+    this.line = 0;
+    this.want = rest.line;
     this.draw();
+    this.settle("back");
     this.hooks.onDrawn?.();
   }
 

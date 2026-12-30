@@ -1910,7 +1910,17 @@ function twoWays(said: string): Found | undefined {
 }
 
 /** Until they say which, the two they joined aren't listed, and nothing they said is lost. */
-export const find = (said: string): Found => twoWays(said) ?? findOne(said);
+/** "Strip loin, kalbi style? No thanks": the comma is in the dish's own name, so the no is about all of it. */
+const NAMES_WITH_COMMA = CUTS.flatMap((c) => c.dishes.map((d) => d.name)).filter((name) => name.includes(","));
+const ASKED_THEN_NO = /^([^?.!;\n]+)\?+\s*(?:no,? (?:thanks|thank (?:you|u))|not for us)(?: for us)?[\s.!]*$/i;
+export function find(said: string): Found {
+  const item = ASKED_THEN_NO.exec(said)?.[1]?.trim().toLowerCase();
+  if (item && NAMES_WITH_COMMA.some((name) => name.toLowerCase() === item)) {
+    const found = findOne(said.replace(",", ""));
+    return { ...found, typed: { ...found.typed, raw: said.trim() } };
+  }
+  return twoWays(said) ?? findOne(said);
+}
 function findOne(said: string): Found {
   const first = answer(said);
   const typed = checked(first.typed, said, first.cooking || first.bare ? [] : first.start ? CUTS : [...first.named, ...first.closest]);

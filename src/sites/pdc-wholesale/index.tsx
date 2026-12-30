@@ -1,10 +1,9 @@
 import "@fontsource-variable/overpass";
 import "@fontsource-variable/overpass-mono";
-import { useCallback, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell } from "../../kit/ConceptShell";
-import { getPrivateImage } from "../../lib/privateAssets";
 import { ContactPage } from "./Contact";
 import { CutPage } from "./Cut";
 import { BASE, NAME, OFFICE, SLUG } from "./data";
@@ -16,6 +15,7 @@ import { KeepDraft } from "./KeepDraft";
 import { isTyped, opensWith } from "./ourWords";
 import { PickCheck } from "./PickCheck";
 import { SheetCut } from "./SheetCut";
+import { useOneTap } from "../../kit/oneTap";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import "./theme.css";
 
@@ -25,14 +25,6 @@ const TITLES: Record<string, string | undefined> = {
   cut: "Cut to order",
   contact: "Contact",
 };
-
-/** Their own floor, as a texture behind the painted sections. Plain concrete without it. */
-const FLOOR = (() => {
-  const image = getPrivateImage(SLUG, "floor");
-  if (!image) return undefined;
-  const options = image.srcSets.map(({ srcSet, type }) => `url("${srcSet.split(" ")[0]}") type("${type}")`);
-  return { "--floor-photo": `image-set(${options.join(", ")})` } as CSSProperties;
-})();
 
 function NoRoom() {
   return (
@@ -56,6 +48,7 @@ const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path 
 
 export default function PdcWholesale() {
   useSiteIcon(ICON);
+  useOneTap();
   const page = useLocation().pathname.slice(BASE.length).replace(/^\/|\/$/g, "");
   const [asking, setAsking] = useState<(Ask & { on: string }) | null>(null);
   const ask = useCallback((next: Ask) => setAsking({ ...next, on: page }), [page]);
@@ -74,7 +67,7 @@ export default function PdcWholesale() {
   return (
     <AskContext.Provider value={ask}>
       <MenuContext.Provider value={menu}>
-      <ConceptShell slug={SLUG} businessName={NAME} themeColor="#0F2327" style={FLOOR} title={page in TITLES ? TITLES[page] : "Page not found"} header={<Header />} footer={<Footer />}>
+      <ConceptShell slug={SLUG} businessName={NAME} themeColor="#0F2327" title={page in TITLES ? TITLES[page] : "Page not found"} header={<Header />} footer={<Footer />}>
         <Routes>
           <Route index element={<HomePage />} />
           <Route path="items" element={<ItemsPage />} />

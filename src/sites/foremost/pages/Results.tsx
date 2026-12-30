@@ -2,7 +2,7 @@
 import { Link } from "react-router";
 import { Spot } from "../art/art";
 import type { Product } from "../data";
-import { CANT_TELL, deliveryLine, firstOf, headline, MISREAD, NOT_LISTED, sideOf, sideOfItem, UNSORTED, WE_SUPPLY, type Found } from "../find";
+import { CANT_TELL, deliveryLine, firstOf, headline, MISREAD, NOT_LISTED, notOurs, sideOf, sideOfItem, UNSORTED, WE_SUPPLY, type Found } from "../find";
 import { aboutPlace, GUAM, ISLANDS, SAIPAN, SLUG, tel, whole, type Island, type Office as OfficeAddress } from "../places";
 import { useAsk, useKeep } from "../useAsk";
 import { Office, Rows } from "./Rows";
@@ -69,12 +69,13 @@ function Grouped({ items: all, close: closest, parts }: { items: Product[]; clos
   );
 }
 
-export function Results({ found: f, typed, typing, place, onAll, onShow, onSay }: { found: Found; typed: string; typing: boolean; place?: Island; onAll: () => void; onShow: () => void; /** Their order said the way they meant it. It goes in the box, where they can see it. */ onSay: (words: string) => void }) {
+export function Results({ found: f, typed, typing, place, first, onAll, onShow, onSay }: { found: Found; typed: string; typing: boolean; place?: Island; /** The pack they tapped on Home, which goes at the top. */ first?: string; onAll: () => void; onShow: () => void; /** Their order said the way they meant it. It goes in the box, where they can see it. */ onSay: (words: string) => void }) {
   const ask = useAsk();
   const cow = useKeep()(`/${SLUG}/chamoorita`);
   const { parts, missing } = f.held ?? f;
   // A place picked earlier counts as given.
   const say = f.delivery ? deliveryLine(typed, place?.name) : f.say;
+  const rival = f.held ? undefined : notOurs(typed, f);
   const several = parts.length + missing.length > 1 || typed.includes("\n");
   const askThis = (
     <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
@@ -190,13 +191,13 @@ export function Results({ found: f, typed, typing, place, onAll, onShow, onSay }
       {either}
       {(f.sister || (f.say && f.say !== CANT_TELL && f.say !== UNSORTED)) && (
         <p className="hits-say">
-          {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {f.say !== CANT_TELL && f.say !== UNSORTED && say}
+          {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {rival} {f.say !== CANT_TELL && f.say !== UNSORTED && say}
         </p>
       )}
       {chips && <p className="hits-say">We don’t list {chips}.</p>}
       {others.length > 0 && <p className="hits-say">Also in your question: {others.join(", ")}.</p>}
       {(onlyClose || several) && <div className="btns">{askThis}</div>}
-      <Grouped items={f.items} close={f.close} parts={f.parts} />
+      <Grouped items={[...f.items].sort((a, b) => Number(b.id === first) - Number(a.id === first))} close={f.close} parts={f.parts} />
       {[...f.items, ...f.close].some(ordered) && <p>{SUPPLIED}</p>}
       {!onlyClose && !several && (
         <p>

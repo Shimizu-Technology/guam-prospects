@@ -27,8 +27,17 @@ function Rows({ foods, found }: { foods: Food[]; found: Found }) {
   );
 }
 
+/** Where the names without drawings are open: right under the hold's own heading, or under its drawings. */
+type Open = "top" | "below" | undefined;
+interface Fold {
+  id: HoldId;
+  label: string;
+  open: Open;
+  toggle: () => void;
+}
+
 /** Drawn foods stand on shelves. The rest are names on the same white boards, folded away when `fold` says so. */
-function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { id: HoldId; label: string; open: boolean; toggle: () => void } }) {
+function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: Fold }) {
   const ask = useAsk();
   const drawn = foods.filter(isGood);
   const named = foods.filter((food) => !isGood(food));
@@ -42,8 +51,30 @@ function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { 
       </div>
     );
   }
+  // Folded away on the screen, and all there on paper, where nothing opens.
+  const names = (grouped ? groups : named.length > 0 ? [undefined] : []).map((group) => (
+    <div key={group ?? "all"} className={fold && !fold.open ? "qd-names qd-on-paper" : "qd-names"}>
+      {grouped && <h3 className="qd-h3">{group}</h3>}
+      {searched ? (
+        <Rows foods={named.filter((food) => !grouped || food.group === group)} found={searched} />
+      ) : (
+        <ul>
+          {named
+            .filter((food) => !grouped || food.group === group)
+            .map((food) => (
+              <li key={food.id}>
+                <button type="button" onClick={() => ask(askFood(food, found))} aria-label={`Ask about ${said(food.name)}`}>
+                  {food.name}
+                </button>
+              </li>
+            ))}
+        </ul>
+      )}
+    </div>
+  ));
   return (
     <div className="qd-foods">
+      {fold?.open === "top" && names}
       {drawn.length > 0 && (
         <ul className="qd-shelves" data-odd={drawn.length > 1 && drawn.length % 2 ? "" : undefined} style={{ "--n": Math.min(6, drawn.length), "--m": drawn.length > 5 ? 4 : drawn.length } as CSSProperties}>
           {drawn.map((good) => (
@@ -56,32 +87,12 @@ function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { 
           ))}
         </ul>
       )}
-      {fold && (
-        <button type="button" className="qd-more" id={`qd-more-${fold.id}`} aria-expanded={fold.open} onClick={fold.toggle}>
+      {fold && fold.open !== "top" && (
+        <button type="button" className="qd-more" aria-expanded={fold.open === "below"} onClick={fold.toggle}>
           {fold.open ? "Show fewer" : `Show ${named.length} more in ${fold.label}`}
         </button>
       )}
-      {/* Folded away on the screen, and all there on paper, where nothing opens. */}
-      {(grouped ? groups : named.length > 0 ? [undefined] : []).map((group) => (
-        <div key={group ?? "all"} className={fold && !fold.open ? "qd-names qd-on-paper" : "qd-names"}>
-          {grouped && <h3 className="qd-h3">{group}</h3>}
-          {searched ? (
-            <Rows foods={named.filter((food) => !grouped || food.group === group)} found={searched} />
-          ) : (
-            <ul>
-              {named
-                .filter((food) => !grouped || food.group === group)
-                .map((food) => (
-                  <li key={food.id}>
-                    <button type="button" onClick={() => ask(askFood(food, found))} aria-label={`Ask about ${said(food.name)}`}>
-                      {food.name}
-                    </button>
-                  </li>
-                ))}
-            </ul>
-          )}
-        </div>
-      ))}
+      {fold?.open !== "top" && names}
     </div>
   );
 }
@@ -164,7 +175,12 @@ export function HoldsPage() {
   const [params, setParams] = useSearchParams();
   const wanted = params.get("hold");
   const only = isHold(wanted) ? wanted : null;
-  const opened = (params.get("more") ?? "").split(".").filter(isHold);
+  // "frozen.dry-top": the frozen names are open under their drawings, and the dry ones over theirs.
+  const opened: Partial<Record<HoldId, Open>> = {};
+  for (const one of (params.get("more") ?? "").split(".")) {
+    const id = one.replace(/-top$/, "");
+    if (isHold(id)) opened[id] = one === id ? "below" : "top";
+  }
   // What's in the box, and the same for anything that can't wait for the page to draw. The address follows after a pause:
   // a letter at a time, Safari would stop the page for changing it too often.
   const [query, setQuery] = useState(params.get("q") ?? "");
@@ -193,7 +209,7 @@ export function HoldsPage() {
   /** True from a visitor's own change until the page has shown it. Back and Forward keep their old place. */
   const changed = useRef(false);
 
-  function change(next: { hold?: HoldId | null; q?: string; more?: HoldId[] }, replace = false) {
+  function change(next: { hold?: HoldId | null; q?: string; more?: Partial<Record<HoldId, Open>> }, replace = false) {
     window.clearTimeout(later.current);
     later.current = 0;
     if (next.q !== undefined) {
@@ -206,8 +222,11 @@ export function HoldsPage() {
     else if (next.hold === null) to.delete("hold");
     if (latest.current) to.set("q", latest.current);
     else to.delete("q");
-    if (next.more?.length) to.set("more", next.more.join("."));
-    else if (next.more) to.delete("more");
+    if (next.more) {
+      const more = Object.entries(next.more).flatMap(([id, open]) => (open ? [open === "top" ? `${id}-top` : id] : []));
+      if (more.length > 0) to.set("more", more.join("."));
+      else to.delete("more");
+    }
     setQuery(latest.current);
     if (!next.more) changed.current = true;
     setParams(to, { replace });
@@ -280,15 +299,9 @@ export function HoldsPage() {
     if (tab !== id) change({ hold: id });
   }
 
-  /** Opens the names under the drawings and goes to them. */
-  function goToRest(id: HoldId) {
-    if (!opened.includes(id)) change({ more: [...opened, id] }, true);
-    window.requestAnimationFrame(() => {
-      const more = document.getElementById(`qd-more-${id}`);
-      if (!more || !bar.current) return;
-      more.focus({ preventScroll: true });
-      window.scrollBy({ top: more.getBoundingClientRect().top - bar.current.getBoundingClientRect().height, behavior: "instant" });
-    });
+  /** Opens the names right under whichever button was pressed, or folds them away. The page never moves. */
+  function unfold(id: HoldId, at: "top" | "below") {
+    change({ more: { ...opened, [id]: opened[id] === at ? undefined : at } }, true);
   }
 
   const holds = HOLDS.filter((hold) => !tab || hold.id === tab).map((hold) => {
@@ -307,9 +320,8 @@ export function HoldsPage() {
             </h2>
             {folds && (
               <p className="qd-count">
-                {foods.length - rest} drawn,{" "}
-                <button type="button" className="qd-link" aria-label={`${rest} more in ${hold.name}`} onClick={() => goToRest(hold.id)}>
-                  {rest} more
+                <button type="button" className="qd-link" aria-expanded={opened[hold.id] === "top"} aria-label={`See all ${foods.length} in ${hold.name}`} onClick={() => unfold(hold.id, "top")}>
+                  See all {foods.length}
                 </button>
               </p>
             )}
@@ -326,8 +338,8 @@ export function HoldsPage() {
                   : {
                       id: hold.id,
                       label: hold.name,
-                      open: opened.includes(hold.id),
-                      toggle: () => change({ more: opened.includes(hold.id) ? opened.filter((id) => id !== hold.id) : [...opened, hold.id] }, true),
+                      open: opened[hold.id],
+                      toggle: () => unfold(hold.id, "below"),
                     }
               }
             />

@@ -18,12 +18,13 @@
     "hero": {
       "image": "orange-phone",
       "media": "(max-width: 699px), (max-width: 1100px) and (orientation: portrait)",
+      "sizes": "(max-width: 699px) 72vw, 100vw",
       "alt": "An orange, close up, with its stem scar."
     }
   },
   "signatureMoment": {
     "heading": "Peel the sticker",
-    "story": "Seven food surfaces, one for each price sheet, each wearing a fruit sticker with the day that sheet last changed. Peel it and the request for the current sheet is underneath. With reduced motion the request sits beside the sticker."
+    "story": "Seven food surfaces, one for each price sheet, each wearing a fruit sticker with the day that sheet last changed. Peel it and the request for the current sheet is underneath. Choosing another sheet rolls its food in over the last one, and its sticker lands on it. With reduced motion the food changes at once and the request is beside the sheet's name."
   },
   "system": {
     "name": "Twelve stickers",

@@ -4,7 +4,7 @@ import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { useInPlace } from "../../kit/useInPlace";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { useGuamNow } from "../../kit/guam-clock";
-import { ACCOUNTING, ADDRESS, askNext, COMPANY, dated, HOME, SALES, SLUG, TALL, type Sheet } from "./data";
+import { ACCOUNTING, ADDRESS, AS_OF, askNext, COMPANY, dated, HOME, SALES, SLUG, TALL, TALL_SIZES, type Sheet } from "./data";
 import site from "./site.json";
 
 const motion = "(prefers-reduced-motion: reduce)";
@@ -75,7 +75,11 @@ function Footer() {
         </p>
       </div>
       <div className="id-wrap id-footer-base">
-        <p>The food pictures are illustrations, not photos of our stock.</p>
+        <p>
+          The food pictures are illustrations, not photos of our stock. Sheet dates checked {AS_OF.replace(" ", "\u00a0")}.
+          <br />
+          Brand names, logos and packages belong to their owners.
+        </p>
         <ShimizuCredit slug={SLUG} />
       </div>
     </footer>
@@ -112,15 +116,17 @@ export function SheetDate({ sheet }: { sheet: Sheet }) {
 }
 
 /** One of the seven food pictures. `tall` says which screens get the upright one. `away` hides it and keeps its place, so nothing moves while they type. Without the private files, its flat color stands in. */
-export function Surface({ sheet, wideOnly = false, priority = false, away = false, sizes = "100vw", tall = TALL, onDone }: { sheet: Sheet; wideOnly?: boolean; priority?: boolean; away?: boolean; sizes?: string; tall?: string; onDone?: () => void }) {
+export function Surface({ sheet, wideOnly = false, priority = false, away = false, sizes = "100vw", tall = TALL }: { sheet: Sheet; wideOnly?: boolean; priority?: boolean; away?: boolean; sizes?: string; tall?: string }) {
   const wide = getPrivateImage(SLUG, `${sheet.art}-wide`);
   const phone = wideOnly ? null : getPrivateImage(SLUG, `${sheet.art}-phone`);
   const img = useInPlace(wide?.src);
   if (!wide) return null;
+  // The first food on the site is there from the start, out of focus.
+  const soft = priority && wide.placeholder && phone?.placeholder ? ({ "--soft-wide": `url("${wide.placeholder}")`, "--soft-tall": `url("${phone.placeholder}")` } as CSSProperties) : undefined;
   return (
     <picture>
       {phone?.srcSets.map((s) => (
-        <source key={s.type} media={tall} type={s.type} srcSet={s.srcSet} sizes="100vw" />
+        <source key={s.type} media={tall} type={s.type} srcSet={s.srcSet} sizes={TALL_SIZES} />
       ))}
       {wide.srcSets.map((s) => (
         <source key={s.type} type={s.type} srcSet={s.srcSet} sizes={sizes} />
@@ -128,16 +134,15 @@ export function Surface({ sheet, wideOnly = false, priority = false, away = fals
       <img
         ref={img}
         className="surface"
+        style={soft}
         data-away={away || undefined}
         alt={sheet.picture}
         width={wide.width}
         height={wide.height}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
-        decoding="async"
+        decoding={priority ? "sync" : "async"}
         draggable={false}
-        onLoad={onDone}
-        onError={onDone}
       />
     </picture>
   );
