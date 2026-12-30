@@ -16,7 +16,7 @@ import * as cases from "./searches.mjs";
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const contents = 'export * from "./find"; export * from "./asks"; export { fullName } from "./data"; export { startCut, withDraft } from "./cutting"; export { asksForAnother } from "./picked";';
 const { outputFiles } = await build({ stdin: { contents, resolveDir: site }, bundle: true, format: "esm", write: false, external: ["react", "react-router"] });
-const { askBrand, asksForAnother, askCut, askItem, askSource, BLANK, findItems: search, fullName, isClosest, namedBrand, outOf, startCut, withDraft } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { askBrand, asksForAnother, askCut, askItem, askSource, BLANK, findItems: search, fullName, isClosest, namedBrand, outOf, startCut, whileTyping, withDraft } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 const { items } = JSON.parse(fs.readFileSync(path.join(site, "catalog.json"), "utf8"));
 
 const rows = (ask) => ask.about.map(([label, value]) => `${label}: ${value}`).join("\n");
@@ -455,7 +455,25 @@ else {
       const typed = one(list, no);
       const found = findItems(items, typed);
       const shown = onScreen(found);
-      report([...list.filter((thing) => !findItems(items, thing).list.some((item) => shown.includes(item))).map((thing) => `doesn't list ${thing}`), found.unsure && "asks first", !/Nothing we list is called/.test(found.going ?? "") && "doesn't say so", (found.also ?? []).length > 0 && `also: ${found.also}`, ...everyWay(typed, found)].filter(Boolean), typed);
+      report([...list.filter((thing) => !findItems(items, thing).list.some((item) => shown.includes(item))).map((thing) => `doesn't list ${thing}`), found.unsure && "asks first", (i === 5 ? !found.without?.includes(no) || found.going : !/Nothing we list is called/.test(found.going ?? "")) && "doesn't say so", (found.also ?? []).length > 0 && `also: ${found.also}`, ...everyWay(typed, found)].filter(Boolean), typed);
+    }
+    // Something we do list, cancelled: the others are listed, it isn't, and picking one of the others asks nothing
+    for (const [no, ...list] of [["eggs", "ribeye", "romaine"], ["bananas", "tilapia", "eggs"], ["ribeye", "eggs", "garlic"], ["romaine", "brisket", "limes", "cilantro"], ["tilapia", "bananas", "iceberg"]]) for (const [cancel, keep] of [["cancel", "keep"], ["skip", "but keep"], ["no", "please keep"]]) {
+      const typed = `${cancel} the ${no}, ${keep} the ${list.join(" and ")}`;
+      const found = findItems(items, typed);
+      const shown = [...onScreen(found), ...(found.doubt ? onScreen(found.doubt) : [])];
+      const those = (thing) => findItems(items, thing).list;
+      report([...(keep === "keep" ? list.filter((thing) => !those(thing).some((item) => shown.includes(item))).map((thing) => `doesn't list ${thing}`) : []), those(no).some((item) => shown.includes(item)) && `shows ${no}`, ...(keep === "keep" ? list.filter((thing) => asksForAnother(items, { id: those(thing)[0]?.id }, typed)).map((thing) => `asks about the ${thing} they picked`) : [])].filter(Boolean), typed);
+    }
+    // Cancelled names of two words, letter by letter: no piece of one is ever wanted, listed or missing
+    for (const [no, ...list] of [["ice cream", "butter", "mangoes"], ["orange juice", "apples", "eggs"], ["potato chips", "potatoes", "eggs"], ["sour cream", "limes", "cilantro"], ["hot sauce", "rice", "garlic"]]) for (const cancel of ["cancel", "remove"]) {
+      const typed = `${cancel} the ${no}, keep the ${list.join(" and ")}`;
+      const pieces = new RegExp(`\\b(?:${no.replace(" ", "|")})\\b`, "i");
+      for (let end = `${cancel} the ${no}`.length; end <= typed.length; end++) {
+        const found = whileTyping(items, typed.slice(0, end));
+        const kept = typed.slice(typed.indexOf("keep"), end);
+        report([!pieces.test(kept) && [...(found.also ?? []), found.going ?? "", ...(found.lines ?? []).map((line) => line.said)].some((one) => pieces.test(one)) && "names a piece of it", found.doubt && "guesses", onScreen(found).some((item) => label(item).toLowerCase().includes(no)) && `shows ${no}`, end < typed.indexOf("keep") + 5 && onScreen(found).length > 0 && `lists ${label(onScreen(found)[0])}`].filter(Boolean), typed.slice(0, end));
+      }
     }
     // What could be in it is still a question
     for (const [want, no] of [["cookies", "nuts"], ["cookies", "raisins"], ["cookies", "walnuts"], ["cookies", "oatmeal"], ["candy", "cashews"], ["ice cream", "pistachios"], ["bread", "sesame"], ["bagels", "raisins"], ["chocolate", "pecans"], ["sausage", "pork"], ["franks", "veal"], ["corned beef", "goat"], ["chips", "squid"], ["hot sauce", "vinegar"], ["caesar dressing", "anchovies"], ["mayo", "mustard"], ["juice", "cucumbers"], ["yogurt", "granola"]]) for (const typed of [`${want}, no ${no}`, `2 cs eggs, 2 cs ${want}, no ${no}`, `${want} without ${no}`]) {

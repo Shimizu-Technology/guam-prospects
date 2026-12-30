@@ -3,7 +3,7 @@
   "slug": "crown-bakery",
   "businessName": "Crown Bakery",
   "shortName": "Crown Bakery",
-  "structure": "awning-and-counter",
+  "structure": "awning-over-the-window",
   "theme": {
     "crown": "#114734",
     "awning": "#3f9c7e",
@@ -17,12 +17,12 @@
   "imagery": {
     "hero": {
       "kind": "typographic",
-      "reason": "The bakery's own bread photos are 600 px wide, too small to fill a page, so one loaf sits on the counter under an original drawing of its striped awning. The opening line carries the answer."
+      "reason": "The bakery's own photos are 600 px wide, too small to fill a page, so its bread, donuts and cakes stand in a drawn shop window, under the striped awning its shop is known by."
     }
   },
   "signatureMoment": {
-    "heading": "Order by two",
-    "story": "The opening reads Guam's clock and leads with the day you'd pick up your bread. Slide the order time past the 2 pm cutoff and every ticket on the shelves below moves to its next pickup day."
+    "heading": "The bakery under the green stripes",
+    "story": "The shop's striped awning goes up off its window, and there's the bread. On a phone, pull the handle and the awning drops over the window, then goes up off the next tray: bread, then donuts, then cakes. A wide window has all three, and each is the way to its page."
   },
   "system": {
     "name": "Bread days",

@@ -2288,8 +2288,15 @@ const lastCheck = (typed: string, found: Found): Found => {
   const line = !breads.length && found.breads.length ? CLOSEST : found.line.replace(/^\d+ items?/, counted(breads));
   return { ...found, line, breads, near };
 };
+/** "Brioche? No thanks": they asked about it, turned it down and named nothing else. A comma is fine only inside a name we print: "Pullman, Regular? No thanks." */
+const ASKED_THEN_NO = /^([^?.!;\n]*\p{L}[^?.!;\n]*)\?+\s*(?:no,? (?:thanks|thank (?:you|u))|not for us)(?: for us)?[\s.!]*$/iu;
+const turnedDown = (asked: string): boolean => {
+  const item = ASKED_THEN_NO.exec(asked)?.[1]?.trim().toLowerCase();
+  return item !== undefined && (!item.includes(",") || BREADS.some((b) => b.name.toLowerCase() === item));
+};
 /** A search the page can stand behind. A piece that isn't clear is named beside the breads that are, and one that could be about any of them holds everything back. */
 export const find = (asked: string): Found => {
+  if (turnedDown(asked)) return { line: MISREAD, unsure: true, breads: [], near: [] };
   const typed = saidPlainly(noRuns(asked)), after = afterNo(typed);
   if (!after) return lastCheck(typed, withoutUnlisted(typed));
   const { start, not, items, sure } = after;

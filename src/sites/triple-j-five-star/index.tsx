@@ -3,6 +3,7 @@ import "@fontsource-variable/hanken-grotesk/wght.css";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { useOneTap } from "../../kit/oneTap";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { AskContext, askSearch, useAsk, type Ask } from "./ask";
 import { AskSales } from "./AskSales";
@@ -84,6 +85,7 @@ function Footer() {
 }
 
 function Page({ title, children }: { title?: string; children: ReactNode }) {
+  useOneTap();
   return (
     <ConceptShell slug={SLUG} businessName={site.shortName} themeColor={site.theme.deep} title={title} header={<Header />} footer={<Footer />}>
       {children}

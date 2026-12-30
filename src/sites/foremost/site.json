@@ -19,13 +19,13 @@
     }
   },
   "signatureMoment": {
-    "name": "Ten spots, ten places",
-    "still": "All ten places are named on the hide",
+    "name": "One spot, ten places",
+    "still": "One spot opens into all ten places, each named on its own patch",
     "stops": ["Guam", "Saipan", "Tinian", "Rota", "Palau", "Yap", "Chuuk", "Pohnpei", "Kosrae", "Majuro"]
   },
   "system": {
     "name": "Chamoorita’s patches",
     "shapes": ["shoulder", "flank", "rump", "cheek", "knee"]
   },
-  "structure": "hide-map"
+  "structure": "statue-and-spot"
 }

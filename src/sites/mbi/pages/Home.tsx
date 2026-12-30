@@ -1,10 +1,12 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
 import { useAsk } from "../ask";
-import { countFor, hourAt, HOURS, productById, PRODUCTS } from "../hours";
+import { SitePhoto } from "../../../kit/SitePhoto";
+import { getPrivateImage } from "../../../lib/privateAssets";
+import { countFor, hourAt, HOURS, productById, PRODUCTS, type Hour } from "../hours";
 import { Painting } from "../Painting";
 import { askAbout, askAboutBoth } from "../message";
-import { StillTable, Table, type Shown } from "../Table";
+import { Table, type Shown } from "../Table";
 
 /** What the list shows from each. */
 const BRANDS: { name: string; what: string }[] = [
@@ -15,6 +17,41 @@ const BRANDS: { name: string; what: string }[] = [
   { name: "Colgate-Palmolive", what: "Toothpaste, dish liquid and hand wash" },
   { name: "Abbott Nutrition", what: "Infant formula and nutrition shakes" },
 ];
+
+const TITLE = "From first bake to last mop.";
+const INTRO = "Wholesale food and cleaning supplies for hotels, restaurants and stores on Guam and in the Northern Marianas.";
+
+/** The hour's three products in their real packs. Without a photo, the brand is lettered where its pack would stand. */
+function Packs({ hour, on }: { hour: Hour; on: boolean }) {
+  const ask = useAsk();
+  return (
+    <ul data-on={on || undefined} inert={!on} aria-label={hour.name}>
+      {hour.on.map(({ id, label, pack, tall, by, also, kind }) => {
+        const p = productById(id);
+        const second = also && productById(also);
+        const photo = getPrivateImage("mbi", `pack-${pack}`);
+        return (
+          p && (
+            <li key={id}>
+              <button type="button" onClick={() => ask(second ? askAboutBoth(label, p, second) : askAbout(p, undefined, kind))}>
+                <span className="mbi-pack" style={photo ? ({ "--tall": tall / 100, aspectRatio: `${photo.width} / ${photo.height}` } as CSSProperties) : undefined}>
+                  {photo ? <SitePhoto slug="mbi" name={`pack-${pack}`} alt="" sizes={`${Math.round((photo.width / photo.height) * 1.36 * tall)}px`} priority /> : <b aria-hidden="true">{p.brand}</b>}
+                </span>
+                <span className="mbi-named">
+                  <strong>{label}</strong>
+                  <span>{by ?? p.brand}</span>
+                </span>
+                <em>
+                  Ask<span className="mbi-visually-hidden"> about {label}</span>
+                </em>
+              </button>
+            </li>
+          )
+        );
+      })}
+    </ul>
+  );
+}
 
 interface HomeProps {
   /** The hour asked for, and what the picture is showing. They differ only while a painting is on its way. */
@@ -28,16 +65,16 @@ interface HomeProps {
 
 export function HomePage({ hour, now, onHour, scene, onScene }: HomeProps) {
   const ask = useAsk();
-  // The names are for the hour they asked for, at once. The light takes its own time.
-  const showing = hourAt(hour);
+  // Everything beside the picture goes by what the picture shows, so no hour's words ever stand by another hour's table.
+  const showing = hourAt(scene.shown);
 
   return (
     <>
-      <section className="mbi-hero" data-dark={scene.dark || undefined} aria-label="The table, hour by hour">
-        <Table hour={hour} onHour={onHour} onScene={onScene} />
+      <section className="mbi-hero" data-dark={showing.dark || undefined} aria-label="The table, hour by hour">
+        <Table hour={hour} {...scene} onHour={onHour} onScene={onScene} />
         <div className="mbi-wall">
-          <h1>From first bake to last mop.</h1>
-          <p>Wholesale food and cleaning supplies for hotels, restaurants and stores on Guam and in the Northern Marianas.</p>
+          <h1 data-pale={TITLE}>{TITLE}</h1>
+          <p data-pale={INTRO}>{INTRO}</p>
           <div className="mbi-hours" role="group" aria-label="Pick an hour">
             {HOURS.map((h, i) => (
               <button key={h.id} type="button" aria-pressed={i === hour} onClick={() => onHour(i)}>
@@ -47,32 +84,15 @@ export function HomePage({ hour, now, onHour, scene, onScene }: HomeProps) {
           </div>
         </div>
         <div className="mbi-apron">
-          <h2>
-            <span>{showing.name}</span>
-            {hour === now && <small> Now on Guam</small>}
-          </h2>
-          <p className="mbi-apron-how">Pick a name to ask if it’s in.</p>
-          <ul key={showing.id}>
-            {showing.on.map(({ id, label, x, at = x, by, also, kind }) => {
-              const p = productById(id);
-              const second = also && productById(also);
-              return (
-                p && (
-                  <li key={id} style={{ "--x": at, "--tick": x - at } as CSSProperties}>
-                    <button type="button" onClick={() => ask(second ? askAboutBoth(label, p, second) : askAbout(p, undefined, kind))}>
-                      <strong>{label}</strong>
-                      <span>{by ?? p.brand}</span>
-                      <em>
-                        Ask<span className="mbi-visually-hidden"> about {label}</span>
-                      </em>
-                    </button>
-                  </li>
-                )
-              );
-            })}
-          </ul>
+          {/* All six rows stand in the same place and take turns, so the packs change with the painting and nothing below moves. */}
+          <div className="mbi-rows">
+            {HOURS.map((h, i) => (scene.painted || i === scene.shown) && <Packs key={h.id} hour={h} on={i === scene.shown} />)}
+          </div>
           <p>
-            <span>Pick a name to ask if it’s in. </span>
+            <span>
+              {scene.shown === now && <b>Now on Guam. </b>}
+              Pick a name to ask if it’s in.
+            </span>
             <Link to={`/mbi/range?hour=${showing.id}`}>
               See all {countFor(showing.id)}
               <span> for {showing.name.toLowerCase()}</span>
@@ -112,28 +132,6 @@ export function HomePage({ hour, now, onHour, scene, onScene }: HomeProps) {
             })}
           </ul>
         </div>
-      </section>
-
-      <section className="mbi-day" aria-labelledby="mbi-day">
-        <div className="mbi-wrap">
-          <h2 id="mbi-day">What we carry, by the hour you need it</h2>
-          <Link to="/mbi/range" state={{ search: true }}>
-            Search the full list
-          </Link>
-        </div>
-        <ol>
-          {HOURS.map((h, i) => (
-            <li key={h.id} data-dark={h.dark || undefined}>
-              <Link to={`/mbi/range?hour=${h.id}`}>
-                <StillTable hour={i} picture="phone" painted={scene.painted} sizes="(max-width: 759px) 50vw, (max-width: 1199px) 33vw, 17vw" />
-                <span>
-                  <strong>{h.name}</strong>
-                  <span>{h.gist}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ol>
       </section>
 
       <section className="mbi-brands">

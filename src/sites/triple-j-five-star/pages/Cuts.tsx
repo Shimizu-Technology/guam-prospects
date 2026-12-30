@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Still, type StillName } from "../Art";
 import { askAbout, askFor, clear, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
-import { BASE, BRANDS, CAB, CUTS, dishesFor, HEAD_OFFICE, SERIES, type Brand, type Cut, type Episode, type Item } from "../data";
+import { anotherDish, BASE, BRANDS, CAB, CUTS, dishesFor, HEAD_OFFICE, SERIES, type Brand, type Cut, type Episode, type Item } from "../data";
 import type { Found, Typed } from "../find";
 import { keep, kept, SEARCH } from "../kept";
 import { useSearch } from "../search";
@@ -21,7 +21,7 @@ function CutRow({ cut, typed, near, alone }: { cut: Cut } & From) {
   const ask = useAsk();
   // A dish they turned down goes, and so does the picture when it's of that dish.
   const dishes = dishesFor(cut, typed?.undish, alone);
-  const pictured = dishes.length > 0 && dishes[0] === cut.dishes[0];
+  const pictured = dishes.length > 0 && dishes[0] === cut.dishes[0] && !anotherDish(cut, typed?.pieces);
   return (
     <li className="fs-cut">
       {pictured && <Still name={`row-${cut.id}` as StillName} className="fs-thumb" sizes="(min-width: 700px) 170px, 104px" />}

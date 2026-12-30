@@ -137,8 +137,8 @@ const waiting = (why: Found["waiting"]): Find => (typed) => (typed ? { ...START,
 const both = (find: Find): Reader => ({ find, soFar: find, refuses: () => false });
 const wait = both(waiting("loading"));
 const failed = both(waiting("failed"));
-/** This long without a new letter, and they've stopped typing. */
-const STILL = 800;
+/** This long without a new letter, and they've stopped typing. Between the words of a sentence people take a little longer. */
+const STILL = (typed: string) => (/\S\s/.test(typed) ? 600 : 350);
 
 /**
  * The search, as soon as it's in. Words that are already there fetch it at once.
@@ -148,7 +148,7 @@ export function useFind(typed: string): { find: Find; done: (typed?: string) => 
   const [reader, setReader] = useState<Reader>(() => loaded ?? wait);
   const [still, setStill] = useState(typed);
   useEffect(() => {
-    const stopped = window.setTimeout(() => setStill(typed), STILL);
+    const stopped = window.setTimeout(() => setStill(typed), STILL(typed));
     return () => window.clearTimeout(stopped);
   }, [typed]);
   useEffect(() => {

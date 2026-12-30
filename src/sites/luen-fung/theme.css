@@ -16,68 +16,37 @@
   size-adjust: 92%;
 }
 
+/*
+ * Two colors, both off their building. Blue is the top of it, and everything you can press.
+ * Pink is the wall. The rest is white and one gray. The only red is in their own logo.
+ */
 [data-site="luen-fung"].lf {
   --d-font-display: "Francois One", "Francois Fallback", "Arial Narrow", sans-serif;
   --d-font-sans: "Asap Variable", "Asap Fallback", Arial, sans-serif;
 
-  --panel: #f3f5f6;
+  --blue: #124f80;
+  --pink: #f3b5cb;
+  --blush: #fcf1f5;
   --ink: #1b2233;
-  --soft: #4b5468;
-  --blue: #23339b;
-  --red: #c4242f;
-  --pink: #f0a6c2;
-  --office: #1c6ba8;
-  --office-deep: #124f80;
-  --eave: #4fbfaf;
-  --butter: #f6e9a6;
-  --navy: #1b2541;
+  --soft: #566073;
+  --line: #e2e6eb;
   --gutter: 20px;
-  --cap: 34px;
-
-  --chrome: linear-gradient(
-    90deg,
-    #7d8690 0,
-    #c3cad0 14%,
-    #dde2e6 30%,
-    #b3bbc2 46%,
-    #d0d6db 62%,
-    #a3acb4 82%,
-    #747d87 100%
-  );
-  --rivet: radial-gradient(
-    circle at 42% 38%,
-    #fff 0 0.9px,
-    #cbd3d9 1.4px,
-    #98a3ad 2px,
-    rgb(70 82 98 / 0.22) 2.8px,
-    transparent 3.4px
-  );
-  /* Blue ribbed siding, sampled from the upper floor of their building. */
-  --ribs: repeating-linear-gradient(
-    90deg,
-    #1a659f 0 2px,
-    #2273ae 3px 5px,
-    #1e6ca8 7px 19px,
-    #195f98 22px,
-    #134f82 25px 26px
-  );
-  /* Painted block wall: two courses, with a hairline of light on each block's top edge. */
-  --blocks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='116' height='76'%3E%3Cg fill='none' stroke='%23b95f86' stroke-opacity='.17' stroke-width='1.5'%3E%3Cpath d='M0 .75h116M0 38.75h116M30 1v37M88 39v37'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.16'%3E%3Cpath d='M0 2.5h116M0 40.5h116M31.5 2v36M89.5 40v36'/%3E%3C/g%3E%3C/svg%3E");
+  --room: 56px;
 
   --k-bg: #fff;
   --k-ink: var(--ink);
   --k-muted: var(--soft);
-  --k-line: rgb(35 51 155 / 0.2);
-  --k-accent: var(--red);
+  --k-line: var(--line);
+  --k-accent: var(--blue);
   --k-on-accent: #fff;
   --k-focus: var(--blue);
-  --k-radius: 3px;
+  --k-radius: 8px;
   --k-font: var(--d-font-sans);
   --k-font-display: var(--d-font-display);
-  --k-notice-bg: var(--navy);
+  --k-notice-bg: var(--blue);
   --k-notice-ink: #fff;
 
-  background: #3a3f47;
+  background: #fff;
   color: var(--ink);
   font: 400 1.0625rem/1.5 var(--d-font-sans);
 }
@@ -101,11 +70,14 @@
 :where(.lf) :where(h1, h2) {
   font-family: var(--d-font-display);
   font-weight: 400;
-  line-height: 1.1;
+  line-height: 1.12;
   text-wrap: balance;
 }
+:where(.lf) :where(h1) {
+  font-size: clamp(2.375rem, 1.9rem + 2vw, 3.5rem);
+}
 :where(.lf) :where(h2) {
-  font-size: clamp(1.875rem, 1.35rem + 2.2vw, 3rem);
+  font-size: clamp(1.75rem, 1.5rem + 1.1vw, 2.375rem);
 }
 :where(.lf) :where(p) {
   text-wrap: pretty;
@@ -122,7 +94,7 @@
 .lf :is(a, button, input, textarea):focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 3px;
-  border-radius: 2px;
+  border-radius: 4px;
 }
 .lf [hidden] {
   display: none !important;
@@ -133,385 +105,333 @@
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+  /* Keeps the space after "Sold" and "Item", which is read out with what follows. */
+  white-space: pre;
+}
+.lf .lf-whole {
   white-space: nowrap;
 }
 .lf .lf-wrap {
-  max-width: 1240px;
+  max-width: 1160px;
   margin-inline: auto;
   padding-inline: var(--gutter);
-}
-.lf .lf-painted {
-  display: block;
-  flex: none;
-  max-width: 100%;
-  overflow: visible;
-}
-.lf .lf-wide-only {
-  display: none;
 }
 .lf .lf-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 52px;
+  min-height: 50px;
   padding: 10px 24px;
   border: 0;
-  border-radius: 3px;
-  background: var(--red);
+  border-radius: 8px;
+  background: var(--blue);
   color: #fff;
-  font: 400 1.25rem/1.15 var(--d-font-display);
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.2);
+  font-weight: 650;
+  line-height: 1.2;
 }
 .lf .lf-button:active {
-  transform: translateY(1px);
-  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.2);
-}
-.lf .lf-photo img {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-inline: auto;
-}
-/* The originals are small. None is ever drawn wider than it is. */
-.lf .lf-home-place .lf-photo img {
-  max-width: 698px;
-}
-.lf .lf-racks-photo img {
-  max-width: 960px;
-}
-.lf .lf-since-photo img {
-  max-width: 1094px;
-}
-.lf .lf-find-us .lf-photo img {
-  max-width: 1242px;
+  opacity: 0.86;
 }
 
-/* ---------- the building's blue top, with the way around ---------- */
-.lf .lf-eave {
-  display: flow-root;
-  position: relative;
-  background: var(--ribs);
-  border-top: 7px solid var(--eave);
-  box-shadow: inset 0 5px 5px -2px rgb(6 34 60 / 0.55);
+/* ---------- the blue top ---------- */
+.lf .lf-top {
+  background: var(--blue);
   color: #fff;
 }
-.lf .lf-eave-row {
+.lf .lf-top .lf-wrap {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  max-width: 1320px;
-  margin-inline: auto;
-  padding-inline: 10px;
+  padding-inline: calc(var(--gutter) - 10px);
 }
-.lf .lf-eave nav {
+.lf .lf-top nav {
   display: flex;
 }
-.lf .lf-eave-row a {
-  white-space: nowrap;
+.lf .lf-top a {
   display: flex;
   align-items: center;
   min-height: 46px;
   padding: 0 10px;
-  font-weight: 650;
-  text-shadow: 0 1px 2px rgb(5 30 55 / 0.7);
+  font-weight: 550;
+  white-space: nowrap;
 }
-.lf .lf-eave nav a[aria-current] {
+.lf .lf-top nav a[aria-current] {
   text-decoration: underline;
-  text-decoration-color: var(--butter);
-  text-decoration-thickness: 3px;
+  text-decoration-thickness: 2px;
   text-underline-offset: 7px;
 }
-.lf .lf-eave-phone {
+.lf .lf-top a.lf-top-phone {
   font-variant-numeric: tabular-nums;
 }
-.lf .lf-eave a:focus-visible {
+.lf .lf-top a:focus-visible {
   outline-color: #fff;
   outline-offset: -4px;
 }
-/* Their corporate office sign: a white plate riveted to the siding, like the one over the truck's door. */
-.lf .lf-board {
-  display: block;
-  width: min(330px, calc(100% - 40px));
-  margin: 14px auto 20px;
-  padding: 18px;
-  background:
-    var(--rivet) 0 1px / 26px 9px repeat-x,
-    var(--rivet) 0 calc(100% - 1px) / 26px 9px repeat-x,
-    #f1f4f6;
-  box-shadow: 0 2px 0 #7b8791;
+/* The last slat of the door, with the name on it. */
+.lf .lf-mast {
+  display: flex;
+  justify-content: center;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.lf .lf-mast a {
+  display: flex;
+  align-items: center;
+  width: min(272px, 74vw);
+  min-height: 68px;
 }
 .lf .lf-wordmark {
   display: block;
   width: 100%;
   height: auto;
 }
-
-/* ---------- the truck ---------- */
-.lf .lf-yard {
-  position: relative;
-  z-index: 1;
-  background:
-    var(--blocks) 0 0 / 116px 76px,
-    linear-gradient(#f3b0c9, #eb9dbb);
-}
-.lf .lf-truck {
-  --post: 9px;
-  position: relative;
-  max-width: 1180px;
-  margin-inline: auto;
-  padding-inline: var(--post);
-  background:
-    var(--chrome) 0 0 / var(--post) 100% no-repeat,
-    var(--chrome) 100% 0 / var(--post) 100% no-repeat,
-    #2a2f38;
-}
-.lf .lf-lintel {
-  position: relative;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 76px;
-  padding: 8px 10px 10px;
-  background:
-    var(--rivet) 0 1px / 26px 9px repeat-x,
-    var(--rivet) 0 calc(100% - 1px) / 26px 9px repeat-x,
-    linear-gradient(#fff, #f1f4f6 55%, #d5dce1 92%, #b4bec6);
-  box-shadow:
-    0 2px 0 #7b8791,
-    0 8px 12px rgb(20 28 44 / 0.32);
-}
-.lf .lf-lamp {
-  display: none;
-}
-.lf .lf-name {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  width: min(100%, 336px);
-}
-.lf .lf-wordmark-painted {
-  --cap: calc(min(100vw - 40px, 336px) / 10.5);
-  margin-inline: auto;
-  color: var(--blue);
-}
-
-.lf .lf-opening {
-  container-type: inline-size;
-  position: relative;
-}
-/* The panel is made of slats, and every painted line sits on its own slat, so no joint cuts through a word.
-   Each slat has a lit top edge, a soft belly, a dark joint, and a pair of rivets into the hinge at either end. */
-.lf .lf-sign {
-  --slats: 11;
-  --row: clamp(44px, min(12.9vw, calc(var(--screen-h) * 0.056)), 56px);
-  display: grid;
-  grid-template-rows: auto 1fr var(--row);
-  justify-items: center;
-  height: calc(var(--row) * var(--slats));
-  text-align: center;
-  background:
-    var(--rivet) 3px 0 / 10px calc(var(--row) / 2) repeat-y,
-    var(--rivet) calc(100% - 3px) 0 / 10px calc(var(--row) / 2) repeat-y,
-    linear-gradient(
-        rgb(255 255 255 / 0.95) 0 1.5px,
-        rgb(255 255 255 / 0.35) 6%,
-        transparent 40%,
-        rgb(40 60 84 / 0.05) 80%,
-        rgb(40 60 84 / 0.13) 96%,
-        rgb(30 44 66 / 0.42) 98.5%,
-        rgb(30 44 66 / 0.5)
-      )
-      0 0 / 100% var(--row),
-    linear-gradient(100deg, #eef2f5 0, #fafbfc 22%, #e9eef1 46%, #f8fafb 70%, #e2e8ec 100%);
-}
-.lf .lf-sign-top {
-  display: grid;
-  grid-auto-rows: var(--row);
-  place-items: center;
-}
-.lf .lf-sign-top > div {
-  display: contents;
-}
-.lf .lf-roman {
-  --cap: min(3.95vw, 16px);
-  color: var(--red);
-}
-.lf .lf-line-one {
-  font: 650 min(1rem, 4.05vw)/1.25 var(--d-font-sans);
-  font-stretch: 88%;
-  color: var(--ink);
-}
-.lf .lf-specializing {
-  --cap: 17px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  color: var(--blue);
-}
-/* Right over the words it's about. A short screen has no room for this slat, so there it's said by the search. */
-.lf .lf-tap {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font: 650 1.0625rem/1 var(--d-font-sans);
-  color: var(--ink);
-}
-.lf .lf-tap svg {
-  width: 12px;
-  height: 14px;
-  fill: none;
-  stroke: var(--red);
-  stroke-width: 2.4;
-}
-.lf .lf-short {
-  display: none;
-}
-.lf .lf-menu {
-  --cap: min(calc(var(--row) * 0.71), 9.1vw);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-content: start;
+.lf .lf-wordmark-type {
+  display: block;
   width: 100%;
-  color: var(--red);
-}
-.lf .lf-menu li {
-  display: flex;
-  align-items: center;
-}
-.lf .lf-menu .lf-break[data-end="wide"] {
-  display: none;
-}
-.lf .lf-menu .lf-break {
-  flex-basis: 100%;
-  height: 0;
-}
-/* A dot is painted wherever a line runs on. */
-.lf .lf-menu li:not(.lf-break, [data-end="phone"], [data-end="both"])::after {
-  content: "";
-  width: calc(var(--cap) * 0.25);
-  height: calc(var(--cap) * 0.25);
-  margin-inline: calc(var(--cap) * 0.15);
-  border-radius: 48% 52% 55% 45%;
-  background: currentColor;
-}
-.lf .lf-menu a {
-  display: flex;
-  align-items: center;
-  height: var(--row);
-  padding-inline: calc(var(--cap) * 0.17);
-}
-.lf .lf-menu .lf-phone-only {
-  --cap: min(calc(var(--row) * 0.67), 8.6vw);
-}
-.lf .lf-menu a > .lf-painted {
-  transition: transform 160ms var(--ease-out);
-}
-.lf .lf-menu a:active > .lf-painted {
-  transform: scale(0.97);
-}
-/* With a mouse, the slat under the pointer lights up and its word is underlined, so it reads as something to press. */
-@media (hover: hover) and (pointer: fine) {
-  .lf .lf-touch-only {
-    display: none;
-  }
-  .lf .lf-menu a:hover {
-    color: var(--blue);
-    background: linear-gradient(currentColor, currentColor) 50% calc(50% + var(--cap) * 0.66) / calc(100% - var(--cap) * 0.5) 3px no-repeat;
-  }
-}
-@media not ((hover: hover) and (pointer: fine)) {
-  .lf .lf-mouse-only {
-    display: none;
-  }
-}
-.lf .lf-call {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-content: center;
-  justify-content: center;
-  gap: 4px 10px;
-  color: var(--blue);
-}
-/* On the same slat, under the offer it belongs to. */
-.lf .lf-call-who {
-  flex-basis: 100%;
-  font: 650 0.9375rem/1 var(--d-font-sans);
-  font-stretch: 88%;
-  color: var(--ink);
-}
-.lf .lf-call-words {
-  --cap: min(4.1vw, 20px);
-}
-.lf .lf-call-number {
-  --cap: min(4.75vw, 25px);
+  color: #23339b;
+  font: 400 1.75rem/1.2 var(--d-font-display);
+  text-align: center;
+  white-space: nowrap;
 }
 
-/* The door's bottom rail: extruded aluminium with a card holder riveted to it. */
+/* ---------- the pink wall and the door in it ---------- */
+.lf .lf-yard[data-listing="false"] {
+  background: var(--pink);
+}
+.lf .lf-wall {
+  padding: 16px 16px 0;
+}
+.lf .lf-opening {
+  --name: 134px;
+  /* The joints between slats fall above and below the words, never through them. */
+  --slat: 36px;
+  position: relative;
+  max-width: 1088px;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #fff;
+  /* Safari clips a moving layer to a rounded corner only when the box is a layer of its own. */
+  isolation: isolate;
+}
+.lf .lf-inside {
+  padding: calc(var(--name) + 14px) 20px 12px;
+}
+.lf .lf-door {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  transform: translate3d(0, calc(var(--name) - 100%), 0);
+  will-change: transform;
+  backface-visibility: hidden;
+  /* Slats, counted from the sill. Each has a lit top edge and a soft joint under it. */
+  background:
+    linear-gradient(90deg, rgb(27 34 51 / 0.045), transparent 8% 92%, rgb(27 34 51 / 0.045)),
+    repeating-linear-gradient(0deg, #e1e6ea 0 1px, #f3f5f7 1px, #f9fafb 10px, #fdfdfe calc(var(--slat) - 1px), #fff var(--slat));
+}
+.lf .lf-door[data-shut="true"] {
+  transform: none;
+  cursor: pointer;
+}
+/* Its shadow on what's behind it goes with it. */
+.lf .lf-door::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 18px;
+  background: linear-gradient(rgb(27 34 51 / 0.16), rgb(27 34 51 / 0.05) 40%, transparent);
+  pointer-events: none;
+}
+.lf .lf-door-name {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: var(--name);
+  /* Hung from the sill like the slats, so the two keep their distance at any width. */
+  padding-bottom: 43px;
+}
+.lf .lf-door-name .lf-wordmark,
+.lf .lf-door-name .lf-wordmark-type {
+  width: min(326px, 84%);
+}
+.lf .lf-door-name p {
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: min(0.9375rem, 3.7vw);
+  line-height: 1.3;
+  text-align: center;
+}
+.lf .lf-rail {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  height: 14px;
+  background: linear-gradient(#c3cbd3, #dfe4e8 3px, #ccd3da);
+}
+.lf .lf-handle {
+  position: absolute;
+  bottom: 0;
+  display: grid;
+  place-items: end center;
+  width: 128px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  /* It's pulled up and down, so a finger here moves the door and not the page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.lf .lf-handle i {
+  width: 64px;
+  height: 6px;
+  margin-bottom: 4px;
+  border-radius: 3px;
+  background: var(--blue);
+}
+.lf .lf-handle:active {
+  cursor: grabbing;
+}
+.lf .lf-handle:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ---------- departments ---------- */
+.lf .lf-depts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 24px;
+}
+.lf .lf-depts a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 1.0625rem;
+  font-weight: 550;
+  line-height: 1.2;
+}
+.lf .lf-depts li:not(:nth-last-child(-n + 2)) {
+  border-bottom: 1px solid var(--line);
+}
+.lf .lf-inside .lf-dept-all a {
+  color: var(--blue);
+  font-weight: 700;
+}
+.lf .lf-depts a[aria-current] {
+  color: var(--blue);
+  font-weight: 750;
+}
+@media (hover: hover) {
+  .lf .lf-depts a:hover {
+    color: var(--blue);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+/* ---------- the search ---------- */
 .lf .lf-bar {
   position: sticky;
   top: 0;
   z-index: 3;
-  padding: 9px 12px 12px;
-  background: linear-gradient(#f9fbfc, #cfd6dc 7%, #dfe5e9 14%, #c3ccd3 62%, #a5b0b9 90%, #7d8993);
-  box-shadow:
-    0 1px 0 #5d6873,
-    0 9px 12px rgb(16 24 40 / 0.34);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+/* Truck.tsx keeps room at the top of the page so a focused row isn't under the bar. The search is in that room
+   itself, and without this the page moves a little each time a letter is typed. */
+:root:has(.lf #lf-find:focus) {
+  scroll-padding-top: 0 !important;
+}
+.lf .lf-yard[data-listing="false"] .lf-bar {
+  position: relative;
+  padding: 14px 16px 24px;
+  border: 0;
+  background: none;
 }
 .lf .lf-bar form {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 5px 10px;
-  max-width: 1000px;
+  max-width: 1088px;
   margin-inline: auto;
 }
 .lf .lf-bar label {
-  grid-column: 1 / -1;
-  font-weight: 700;
-  font-size: 1rem;
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 650;
   line-height: 1.25;
 }
-.lf .lf-placard {
+.lf .lf-yard[data-listing="true"] .lf-bar label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.lf .lf-box {
   position: relative;
   display: block;
-  padding: 4px;
-  background: linear-gradient(#8e9aa4, #dfe5e9 40%, #f5f7f8);
-  box-shadow:
-    0 1px 0 #fff,
-    inset 0 1px 2px rgb(20 30 45 / 0.5);
 }
-.lf .lf-placard textarea {
+.lf .lf-box textarea {
   display: block;
   width: 100%;
-  min-height: 46px;
+  min-height: 52px;
   /* Six whole lines, then it scrolls. */
-  max-height: 145px;
-  padding: 12px;
+  max-height: 160px;
+  padding: 14px 16px 14px 48px;
   overflow: hidden auto;
   resize: none;
-  border: 0;
-  border-radius: 0;
-  background: #fffef8;
-  box-shadow: inset 0 2px 4px rgb(20 30 45 / 0.28);
+  border: 1px solid #fff;
+  border-radius: 8px;
+  background: #fff;
   color: var(--ink);
-  font: 600 1.125rem/22px var(--d-font-sans);
+  font: 500 1.125rem/22px var(--d-font-sans);
   appearance: none;
 }
-.lf .lf-placard textarea::placeholder {
+.lf .lf-yard[data-listing="true"] .lf-box textarea {
+  min-height: 48px;
+  padding-block: 12px;
+  border-color: #f1f3f5;
+  background: #f1f3f5;
+}
+.lf .lf-box textarea::placeholder {
   color: #5d667a;
   font-weight: 400;
   opacity: 1;
   white-space: nowrap;
 }
-.lf .lf-placard:has(.lf-clear) textarea {
+.lf .lf-box textarea:focus-visible {
+  outline-offset: -1px;
+  border-radius: 8px;
+}
+.lf .lf-box:has(.lf-clear) textarea {
   padding-right: 48px;
+}
+.lf .lf-box svg {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.lf .lf-glass {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  width: 20px;
+  height: 20px;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.lf .lf-box:has(.lf-clear) .lf-glass {
+  top: 24px;
 }
 .lf .lf-clear {
   position: absolute;
-  inset: 4px 4px auto auto;
+  inset: 1px 1px auto auto;
   display: grid;
   place-items: center;
   width: 46px;
@@ -521,246 +441,83 @@
   background: none;
 }
 .lf .lf-clear:focus-visible {
-  outline-offset: -4px;
+  outline-offset: -5px;
 }
 .lf .lf-clear svg {
-  width: 20px;
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 2.6;
-  stroke-linecap: round;
-}
-/* Both labels are always there, one of them unseen, so the wider one sets the width for good. */
-.lf .lf-either {
-  display: grid;
-}
-.lf .lf-either > span {
-  grid-area: 1 / 1;
-}
-.lf .lf-either > [data-off] {
-  visibility: hidden;
-}
-.lf .lf-handle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 84px;
-  /* The box beside it grows with a long order. This doesn't. */
-  align-self: start;
-  min-height: 54px;
-  padding: 0 14px;
-  background: linear-gradient(#d63641, var(--red) 40%, #a81a25);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.4) inset,
-    0 2px 0 #6f1018,
-    0 4px 6px rgb(16 24 40 / 0.4);
-  border-radius: 3px;
-  color: #fff;
-  font: 400 1.1875rem/1.1 var(--d-font-display);
-  text-align: center;
-  white-space: nowrap;
-  /* It can be pulled up or down, so a finger here moves the door and not the page. */
-  position: relative;
-  touch-action: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-/* Finger grooves along its lower edge. */
-.lf .lf-handle::after {
-  content: "";
-  position: absolute;
-  bottom: 6px;
-  left: 50%;
-  width: 26px;
-  height: 5px;
-  translate: -50%;
-  border-block: 1.5px solid rgb(255 255 255 / 0.6);
-}
-/* Shut, it's the bottom of the door and stays there. */
-.lf .lf-yard[data-shut="true"] .lf-bar {
-  position: relative;
-}
-/* Reflective tape and lights along the sill, as on the truck. */
-.lf .lf-bumper {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 40px;
-  margin-inline: calc(var(--post) * -1);
-  padding-inline: 14px;
-  background: linear-gradient(#59636e, #2a3038 18%, #1d2229);
-}
-/* While the door moves, the bumper and the page below it come out of the page and ride off together. */
-.lf .lf-bumper[data-moving] {
-  position: absolute;
-  inset-inline: 0;
-  margin-inline: 0;
-}
-.lf .lf-below[data-moving] {
-  position: absolute;
-  z-index: 2;
-  inset-inline: 0;
-}
-.lf .lf-bumper b {
-  flex: 1;
-  height: 11px;
-  margin-inline: 14px;
-  background: repeating-linear-gradient(90deg, #cf2b36 0 44px, #f3f4f4 44px 72px);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
-}
-.lf .lf-bumper i {
-  width: 34px;
-  height: 16px;
-  border-radius: 8px;
-  background: linear-gradient(#cf2b36 50%, #b9202c 50%);
-  box-shadow: 0 0 0 2px #4b545d;
+  width: 18px;
 }
 
-/* The slats while the door is moving. */
-.lf .lf-roll {
-  position: absolute;
-  z-index: 2;
-  inset: 0 0 auto;
-  overflow: clip;
-  perspective-origin: 50% 70%;
-  pointer-events: none;
-}
-.lf .lf-roll-dark {
-  position: absolute;
-  inset: 0;
-  background: #2a2f38;
-}
-.lf .lf-slat {
-  position: absolute;
-  inset: 0 0 auto;
-  overflow: hidden;
-  transform-origin: 50% 0;
-  backface-visibility: hidden;
-  will-change: transform;
-}
-.lf .lf-slat > .lf-slat-face {
-  position: absolute;
-  inset: 0 0 auto;
-  visibility: visible !important;
-}
-.lf .lf-slat > i {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(#0c1424, #26344c);
-  opacity: 0;
-}
-
-/* ---------- what's behind the door ---------- */
+/* ---------- the list ---------- */
 .lf .lf-cargo {
-  position: relative;
   /* Results come and go above the rows. The page stays put when they do. */
   overflow-anchor: none;
   min-height: calc(var(--screen-h) * 0.8);
-  padding: 14px 12px 40px;
-  background: linear-gradient(#dfe4e8, #f8f9fa 90px, #fff 260px);
+  max-width: 1160px;
+  margin-inline: auto;
+  padding: 24px var(--gutter) 56px;
 }
-/* Rows that run on past the edge fade out under an arrow, which brings more of them along. */
-.lf .lf-strip {
-  position: relative;
+.lf .lf-cargo[data-asked="true"] {
+  min-height: calc(var(--screen-h) * 0.62);
+  padding-top: 18px;
 }
-.lf .lf-along {
+/* Nothing to list, so nothing to leave room for. Not on a phone: there it would close up and open again
+   between one letter and the next, and take the search box with it. */
+@media (min-width: 760px) {
+  .lf .lf-cargo[data-bare] {
+    min-height: 0;
+  }
+}
+.lf .lf-side {
   display: none;
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  color: var(--blue);
-  font: 400 1.875rem/1 var(--d-font-display);
-  width: 44px;
-  height: 44px;
-  padding: 0 0 5px;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  translate: 0 -50%;
 }
-.lf .lf-strip[data-before] .lf-along-back {
-  display: block;
-  left: -12px;
-  text-align: left;
-  padding-left: 4px;
-}
-.lf .lf-strip[data-after] .lf-along-on {
-  display: block;
-  right: -12px;
-  text-align: right;
-  padding-right: 4px;
-}
-.lf .lf-words,
-.lf .lf-kinds {
-  mask-image: linear-gradient(
-    90deg,
-    transparent var(--from, 0),
-    #000 calc(var(--from, 0px) + var(--soft-from, 0px)) calc(var(--to, 100%) - var(--soft-to, 0px)),
-    transparent var(--to, 100%)
-  );
+.lf .lf-where {
   display: flex;
-  gap: 2px;
-  margin-inline: -12px;
-  padding-inline: 12px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  position: relative;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
-.lf .lf-words a {
+.lf .lf-where h1 {
+  font-size: clamp(2rem, 1.7rem + 1.4vw, 2.75rem);
+}
+.lf .lf-where-more {
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-width: 44px;
+  gap: 8px;
   min-height: 44px;
-  padding: 0 9px;
-  font: 400 1.125rem/1 var(--d-font-display);
-  color: var(--red);
-}
-.lf .lf-words a[aria-current] {
-  color: var(--blue);
-  background: linear-gradient(var(--blue), var(--blue)) 50% 100% / calc(100% - 18px) 4px no-repeat;
-}
-.lf .lf-cargo-head {
-  margin: 18px 0 14px;
-}
-.lf .lf-cargo-title {
-  --cap: clamp(38px, 11vw, 62px);
-  color: var(--red);
-  font-size: clamp(2.25rem, 1.8rem + 2.4vw, 3.75rem);
-  overflow-wrap: anywhere;
-}
-.lf .lf-cargo-note {
-  max-width: 62ch;
-  margin-top: 8px;
-  color: var(--soft);
-}
-.lf .lf-cargo-ask {
-  margin-block: -11px;
-  padding: 11px 10px;
-  color: var(--blue);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.lf .lf-cargo-fact {
-  max-width: 62ch;
-  margin-top: 6px;
-}
-.lf .lf-cargo-says .lf-button {
-  margin-top: 12px;
-}
-.lf .lf-show-it {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--blue);
   font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+}
+.lf .lf-where-more svg {
+  width: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lf .lf-where-more[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.lf .lf-where-list {
+  margin: 8px 0 14px;
+  padding: 2px 16px;
+  border-radius: 8px;
+  background: var(--blush);
+}
+.lf .lf-where-list li {
+  border-color: #f0dbe4 !important;
+}
+.lf .lf-where-list .lf-dept-all {
+  grid-column: 1 / -1;
+}
+.lf .lf-cargo-note,
+.lf .lf-cargo-call {
+  margin-top: 6px;
+  color: var(--soft);
 }
 .lf .lf-cargo-note:focus {
   outline: none;
@@ -772,112 +529,99 @@
     outline-offset: 4px;
   }
 }
-.lf .lf-cargo-call {
-  margin-top: 4px;
-  color: var(--ink);
+/* The count and the number to call read as one line. */
+.lf .lf-cargo:not([data-asked="true"]) .lf-cargo-says {
+  max-width: 44ch;
+  margin-top: 6px;
+}
+.lf .lf-cargo:not([data-asked="true"]) :is(.lf-cargo-note, .lf-cargo-call) {
+  display: inline;
+}
+.lf .lf-cargo:not([data-asked="true"]) .lf-cargo-note::after {
+  content: " ";
+}
+.lf :is(.lf-cargo-call a, .lf-cargo-end button, .lf-cargo-ask, .lf-show-it, .lf-aside button) {
+  color: var(--blue);
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 .lf .lf-cargo-call a {
   display: inline-block;
-  margin-block: -10px;
-  padding-block: 10px;
-  color: var(--blue);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  margin-block: -12px;
+  padding-block: 12px;
 }
-.lf .lf-beside {
-  margin-top: 34px;
+.lf .lf-cargo-ask {
+  margin-block: -11px;
+  padding: 11px 10px;
 }
-.lf .lf-beside h2 {
-  color: var(--blue);
-  font-size: 1.5rem;
-  overflow-wrap: anywhere;
+.lf .lf-cargo-fact {
+  max-width: 62ch;
+  margin-top: 6px;
 }
-.lf .lf-beside .lf-lines {
+.lf .lf-cargo-says .lf-button {
+  margin-top: 14px;
+}
+.lf .lf-show-it {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   margin-top: 8px;
 }
-.lf .lf-cargo[data-asked="true"] {
-  min-height: calc(var(--screen-h) * 0.62);
-}
-/* Nothing to list, so nothing to leave room for. */
-.lf .lf-cargo[data-bare] {
-  min-height: 0;
-}
-/* One part of an order. */
-.lf .lf-part {
-  margin-top: 30px;
-}
-.lf .lf-part h2 {
-  color: var(--blue);
-  /* The text face, whose slash can't be taken for a line in "16/20". */
-  font: 750 1.3125rem/1.2 var(--d-font-sans);
-  font-stretch: 88%;
+.lf .lf-cargo[data-asked="true"] .lf-cargo-note {
+  margin: 0;
+  color: var(--ink);
+  font: 400 1.5rem/1.25 var(--d-font-display);
   overflow-wrap: anywhere;
 }
 .lf .lf-cargo[data-asked="true"] .lf-cargo-count {
   margin-top: 8px;
 }
-.lf .lf-part > p {
-  margin-top: 4px;
-  color: var(--soft);
-}
-.lf .lf-part .lf-lines {
-  margin-top: 8px;
-}
-.lf .lf-part .lf-more {
-  min-height: 46px;
-  margin-top: 0;
-  border-width: 0 0 1px;
-  border-color: #cdd4dc;
-  border-radius: 0;
-  padding-inline: 2px;
-  background: none;
-  font: 700 1rem/1.2 var(--d-font-sans);
-  text-align: left;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
-/* Named, with nothing under it but what happens to it. */
-.lf .lf-part[data-found="false"] {
-  margin-top: 26px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #cdd4dc;
-}
-.lf .lf-cols {
-  display: none;
-}
-.lf .lf-cargo[data-asked="true"] .lf-cargo-note {
-  margin: 0;
-  color: var(--ink);
-  font: 400 1.5rem/1.2 var(--d-font-display);
-  overflow-wrap: anywhere;
-}
+
+/* Narrow it down. */
 .lf .lf-kinds {
+  display: flex;
   gap: 8px;
-  padding-block: 4px;
+  margin: 14px calc(var(--gutter) * -1) 0;
+  padding: 4px var(--gutter);
+  overflow-x: auto;
+  scroll-padding-inline: 48px;
+  scrollbar-width: none;
+}
+.lf .lf-kinds[data-after] {
+  mask-image: linear-gradient(270deg, transparent, #000 44px);
+}
+.lf .lf-kinds[data-before] {
+  mask-image: linear-gradient(90deg, transparent, #000 44px);
+}
+.lf .lf-kinds[data-before][data-after] {
+  mask-image: linear-gradient(90deg, transparent, #000 44px calc(100% - 44px), transparent);
 }
 .lf .lf-kinds button {
   flex: none;
   min-height: 44px;
-  padding: 0 15px;
-  border: 1.5px solid var(--blue);
-  border-radius: 3px;
-  background: #fff;
-  color: var(--blue);
-  font-weight: 650;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #f1f3f5;
+  font-weight: 550;
 }
 .lf .lf-kinds button[aria-pressed="true"] {
   background: var(--blue);
   color: #fff;
 }
+.lf .lf-kinds button:focus-visible {
+  outline-offset: 1px;
+}
 .lf .lf-kinds .lf-kinds-more {
   display: none;
 }
-.lf .lf-aside {
-  margin-top: 14px;
-  padding: 12px 14px;
-  background: var(--butter);
+.lf :is(.lf-aside, .lf-none) {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--blush);
 }
 .lf .lf-aside button {
   min-height: 44px;
@@ -885,132 +629,100 @@
   padding: 0;
   border: 0;
   background: none;
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
 }
 .lf .lf-none {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 20px;
-  margin-block: 4px 18px;
-  padding: 16px;
-  background: var(--butter);
+}
+
+/* One line of the list. */
+.lf .lf-cols {
+  display: none;
+}
+.lf .lf-lines {
+  margin-top: 10px;
 }
 /* The words changed and the new rows aren't in yet. */
 .lf .lf-cargo[data-old] .lf-lines {
   opacity: 0.4;
 }
-.lf .lf-lines {
-  margin-top: 14px;
-  border-top: 2px solid var(--ink);
-}
 .lf .lf-line {
   display: grid;
-  grid-template: "what pack" 1fr "foot foot" auto / 1fr auto;
-  gap: 0 14px;
+  grid-template: "what pack" auto "how how" auto "whose ask" auto / minmax(0, 1fr) auto;
+  gap: 3px 16px;
   width: 100%;
-  padding: 13px 2px 14px;
+  padding: 16px 0;
   border: 0;
-  border-bottom: 1px solid #cdd4dc;
+  border-bottom: 1px solid var(--line);
   background: none;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  line-height: 1.35;
   text-align: left;
 }
 .lf .lf-line-what {
   grid-area: what;
   min-width: 0;
 }
-.lf .lf-whole {
-  white-space: nowrap;
-}
 .lf .lf-line-name {
   display: block;
-  font-size: 1.125rem;
-  font-weight: 700;
-  font-stretch: 84%;
-  line-height: 1.2;
-  letter-spacing: 0.005em;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  font-stretch: 88%;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .lf .lf-line-plain {
   display: block;
-  margin-top: 3px;
-  color: var(--blue);
-  font-size: 1rem;
-  line-height: 1.3;
+  margin-top: 2px;
 }
 .lf .lf-line-pack {
   grid-area: pack;
-  justify-self: end;
-  max-width: 128px;
-  text-align: right;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
+  line-height: 1.3;
 }
-.lf .lf-line-pack b {
-  display: block;
-  font: 700 1.125rem/1.2 var(--d-font-sans);
+.lf .lf-line-how {
+  grid-area: how;
   font-variant-numeric: tabular-nums;
-}
-.lf .lf-line-pack > span,
-.lf .lf-line-read span {
-  display: block;
-  line-height: 1.35;
-  color: var(--soft);
-  font-size: 0.9375rem;
-}
-.lf .lf-line-sold {
-  grid-area: sold;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1.35;
-  white-space: nowrap;
-}
-.lf .lf-line-foot {
-  grid-area: foot;
-  display: flex;
-  align-items: last baseline;
-  gap: 14px;
-  margin-top: 4px;
 }
 .lf .lf-line-whose {
-  flex: 1;
+  grid-area: whose;
   min-width: 0;
-  color: var(--soft);
-  font-size: 0.9375rem;
-  font-stretch: 88%;
-}
-.lf .lf-line-brand:not(:empty)::after {
-  content: " · ";
-}
-.lf .lf-line-no {
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .lf .lf-line-ask {
   grid-area: ask;
-  align-self: end;
-  color: var(--red);
-  font: 400 1.125rem/1.25 var(--d-font-display);
-  text-align: right;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+  place-self: end;
+  color: var(--blue);
+  font-size: 1.0625rem;
+  font-weight: 700;
 }
-/* Ruled lines that hold the rows' places while the list loads. */
+@media (hover: hover) {
+  .lf .lf-line:hover .lf-line-ask {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+/* Pale lines that hold the rows' places while the list loads. */
 .lf .lf-coming li {
   display: flex;
   justify-content: space-between;
   gap: 24px;
-  height: 78px;
-  padding-top: 16px;
-  border-bottom: 1px solid #cdd4dc;
+  height: 98px;
+  padding-top: 20px;
+  border-bottom: 1px solid var(--line);
 }
 .lf .lf-coming i {
   flex: 0 0 18%;
-  height: 15px;
-  background: #e3e8ed;
+  height: 14px;
+  border-radius: 4px;
+  background: #edf0f3;
 }
 .lf .lf-coming i:first-child {
   flex-basis: 52%;
@@ -1021,248 +733,208 @@
 .lf .lf-coming li:nth-child(4n) i:first-child {
   flex-basis: 41%;
 }
-@media (hover: hover) {
-  .lf .lf-line:hover {
-    background: #eef2fb;
-  }
-}
 .lf .lf-more {
   display: block;
   width: 100%;
-  min-height: 54px;
-  margin-top: 18px;
-  border: 2px solid var(--blue);
-  border-radius: 3px;
-  background: #fff;
+  min-height: 52px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 8px;
+  background: #f1f3f5;
   color: var(--blue);
-  font: 400 1.1875rem/1.1 var(--d-font-display);
+  font-weight: 650;
 }
 .lf .lf-cargo-end {
-  margin-top: 18px;
+  margin-top: 20px;
 }
 .lf .lf-cargo-end button {
   min-height: 44px;
   padding: 0 4px;
-  color: var(--blue);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  border: 0;
+  background: none;
 }
 .lf .lf-cargo-foot {
-  margin-top: 22px;
+  max-width: 62ch;
+  margin-top: 12px;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.lf .lf-beside {
+  margin-top: 40px;
+}
+.lf .lf-beside h2 {
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
+}
+/* One part of an order. */
+.lf .lf-part {
+  margin-top: 32px;
+}
+.lf .lf-part h2 {
+  /* The text face, whose slash can't be taken for a line in "16/20". */
+  font: 700 1.25rem/1.25 var(--d-font-sans);
+  overflow-wrap: anywhere;
+}
+.lf .lf-part > p {
+  margin-top: 4px;
   color: var(--soft);
 }
+.lf .lf-part .lf-lines {
+  margin-top: 4px;
+}
+.lf .lf-part .lf-more {
+  min-height: 46px;
+  margin-top: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+/* Named, with nothing under it but what happens to it. */
+.lf .lf-part[data-found="false"] {
+  margin-top: 26px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
 
-/* ---------- free delivery, painted on the wall ---------- */
-.lf .lf-free {
-  position: relative;
-  overflow: clip;
-  background:
-    linear-gradient(#141c33, #23305a 8px, #1b2541 14px, transparent 14px),
-    linear-gradient(rgb(84 22 52 / 0.35) 14px, transparent 34px),
-    var(--blocks) 0 14px / 116px 76px,
-    linear-gradient(#f3b0c9, #eb9dbb);
+/* ---------- the rest of the pages: one thing at a time ---------- */
+.lf .lf-part-of {
+  padding-block: var(--room);
 }
-.lf .lf-free-say {
-  padding: 52px var(--gutter) 30px;
-}
-.lf .lf-free h2 {
-  --cap: min(33.5vw, 170px);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  color: var(--blue);
-}
-.lf .lf-free h2 .lf-painted + .lf-painted {
-  --cap: min(19.8vw, 100px);
-  /* Deeper than on the white panel, and with less of the brush showing, so it holds against the pink. */
-  color: #9e1620;
-}
-.lf .lf-free h2 path + path,
-.lf .lf-since h1 path + path {
-  opacity: 0.35;
-}
-.lf .lf-free p {
-  max-width: 22ch;
-  margin: 22px 0 20px;
-  font-size: 1.5rem;
-  font-weight: 650;
-  line-height: 1.25;
-}
-.lf .lf-free-truck img {
+.lf .lf-photo img {
   display: block;
   width: 100%;
   height: auto;
+  border-radius: 8px;
+  background: #e8ecef;
 }
-
-/* ---------- say it your way ---------- */
-.lf .lf-said {
-  padding-block: 56px 60px;
-  background: var(--butter);
+/* Without the photos (a fresh clone, or CI) each part closes up around its words. */
+.lf .lf-photo:empty {
+  display: none;
 }
-.lf .lf-said-head p {
-  max-width: 34ch;
-  margin-top: 10px;
+.lf .lf-pair {
+  display: grid;
+  gap: 28px;
+}
+.lf .lf-say :is(h1, h2) + p {
+  max-width: 44ch;
+  margin-top: 12px;
+}
+.lf .lf-say p + h2 {
+  margin-top: 36px;
+}
+.lf .lf-say :is(p, address) {
   font-size: 1.125rem;
 }
-.lf .lf-said-list {
-  margin-top: 24px;
-  border-top: 2px solid var(--ink);
+.lf .lf-say .lf-button {
+  margin-top: 22px;
 }
-.lf .lf-said-list a {
-  display: block;
-  padding: 14px 0 15px;
-  border-bottom: 1px solid rgb(27 34 51 / 0.35);
+.lf .lf-place {
+  background: var(--pink);
 }
-.lf .lf-said-word {
-  display: block;
-  font: 400 1.875rem/1.1 var(--d-font-display);
-  color: var(--red);
-}
-.lf .lf-said-item {
-  display: block;
-  margin-top: 3px;
-  font-size: 1.0625rem;
-  font-stretch: 86%;
-  font-weight: 600;
-}
-.lf .lf-said-item b {
-  white-space: nowrap;
-  margin-left: 6px;
-  color: var(--blue);
-}
-
-/* ---------- the building ---------- */
-.lf .lf-home-place {
-  background: var(--ribs);
-  border-top: 8px solid var(--eave);
-  color: #fff;
-}
-.lf .lf-home-place-grid {
-  padding-inline: 0;
-}
-.lf .lf-home-place-say {
-  padding: 34px var(--gutter) 52px;
-  text-shadow: 0 1px 2px rgb(5 30 55 / 0.6);
-}
-.lf .lf-home-place-say p {
-  max-width: 36ch;
-  margin: 14px 0 22px;
-  font-size: 1.1875rem;
-}
-.lf .lf-button {
-  text-shadow: none;
-}
-
-/* ---------- about ---------- */
-.lf .lf-since {
-  background:
-    var(--blocks) 0 0 / 116px 76px,
-    linear-gradient(#f3b0c9 0, #eb9dbb 100%);
-}
-.lf .lf-since-grid {
-  padding-block: 44px 32px;
-}
-.lf .lf-since h1 {
-  --cap: min(14.4vw, 118px);
-  color: var(--blue);
-}
-.lf .lf-lead {
-  max-width: 40ch;
-  margin-top: 20px;
-  font-size: 1.25rem;
-  line-height: 1.42;
-  font-weight: 500;
-}
-/* Each fact sits on a beam of the orange racks in the photo beside it. */
-.lf .lf-racks {
-  background: linear-gradient(#eef1f3, #dde3e7);
-}
-@media (max-width: 999px) {
-  /* On a phone the first shelf comes between the two photos. */
-  .lf .lf-racks {
-    display: flex;
-    flex-direction: column;
+@media (max-width: 759px) {
+  /* The photo before this one is right above it, so here the words come first. */
+  .lf .lf-stock {
+    padding-top: 0;
   }
-  .lf .lf-shelves {
-    display: contents;
-  }
-  .lf .lf-shelves > div:first-child {
+  .lf .lf-stock .lf-say {
     order: -1;
   }
 }
-.lf .lf-shelves > div {
-  padding: 26px var(--gutter) 24px;
+/* On a phone the truck runs edge to edge, right under the wall it's parked by. */
+@media (max-width: 999px) {
+  .lf .lf-free {
+    padding-top: 0;
+  }
+  .lf .lf-free .lf-photo {
+    margin-inline: calc(var(--gutter) * -1);
+  }
+  .lf .lf-free .lf-photo img {
+    border-radius: 0;
+  }
+  .lf .lf-free:has(.lf-photo:empty) {
+    padding-top: var(--room);
+  }
 }
-.lf .lf-shelves > div::after {
-  content: "";
-  display: block;
-  height: 18px;
-  margin: 24px calc(var(--gutter) * -1) -24px;
-  background:
-    radial-gradient(ellipse 5px 3px at 50% 50%, rgb(60 18 8 / 0.75) 90%, transparent) 0 50% / 58px 18px repeat-x,
-    linear-gradient(#e98b62, #cf5a34 3px, #bd4a28 13px, #7f2c16);
-  box-shadow: 0 7px 9px rgb(30 24 22 / 0.28);
+
+.lf .lf-said {
+  padding-top: 0;
 }
-.lf .lf-shelves h2 {
+.lf .lf-said ul {
+  margin-top: 16px;
+}
+.lf .lf-said a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.lf .lf-said-word {
   color: var(--blue);
-}
-.lf .lf-shelves p {
-  max-width: 46ch;
-  margin-top: 8px;
-  font-size: 1.125rem;
-}
-.lf .lf-three {
-  padding-block: 52px 60px;
-  background: var(--ribs);
-  border-top: 8px solid var(--eave);
-  color: #fff;
-  text-shadow: 0 1px 2px rgb(5 30 55 / 0.6);
-}
-.lf .lf-three-say {
-  margin-top: 10px;
   font-size: 1.1875rem;
+  font-weight: 650;
+  white-space: nowrap;
 }
+.lf .lf-said-item {
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-stretch: 88%;
+  text-align: right;
+}
+
 .lf .lf-three ul {
-  margin: 22px 0 30px;
+  margin-top: 24px;
 }
 .lf .lf-three li {
   padding: 16px 0;
-  border-top: 2px solid rgb(255 255 255 / 0.55);
+  border-top: 1px solid rgb(27 34 51 / 0.22);
+}
+.lf .lf-three li:last-child {
+  padding-bottom: 0;
 }
 .lf .lf-three h3 {
-  font: 400 1.5rem/1.15 var(--d-font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.lf .lf-three h2 + p {
+  margin-top: 12px;
 }
 
-/* ---------- contact ---------- */
-.lf .lf-reach {
-  padding-block: 44px 46px;
-  background:
-    var(--rivet) 50% 6px / 43px 10px repeat-x,
-    var(--rivet) 50% calc(100% - 6px) / 43px 10px repeat-x,
-    linear-gradient(100deg, #eef2f5 0, #fafbfc 22%, #e9eef1 46%, #f8fafb 70%, #e2e8ec 100%);
-}
 .lf .lf-reach h1 {
-  max-width: 16ch;
-  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+  max-width: 15ch;
+  font-size: clamp(2rem, 1.7rem + 1.4vw, 2.75rem);
 }
 .lf .lf-big-number {
-  --cap: min(15.6vw, 170px);
   display: block;
-  margin-top: 26px;
+  width: fit-content;
+  margin-top: 14px;
   color: var(--blue);
+  font: 400 clamp(3.75rem, 2.6rem + 5.4vw, 6.5rem) / 1.15 var(--d-font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.lf .lf-today {
-  margin-top: 26px;
-  padding-top: 16px;
-  border-top: 6px solid var(--red);
+.lf .lf-reach .lf-say > p {
+  margin-top: 6px;
+  color: var(--soft);
+}
+.lf .lf-reach .lf-say > p a {
+  padding-block: 13px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  white-space: nowrap;
 }
 .lf .lf-today h2 {
-  font-size: 1.25rem;
-  color: var(--red);
+  font-size: 1.5rem;
 }
-.lf .lf-today-time {
-  font: 400 2rem/1.15 var(--d-font-display);
+.lf .lf-today > p {
+  margin-top: 2px;
+  color: var(--soft);
 }
 .lf .lf-hours {
   margin-top: 14px;
@@ -1271,111 +943,69 @@
   display: flex;
   justify-content: space-between;
   gap: 4px 16px;
-  padding-block: 7px;
-  border-top: 1px solid rgb(27 34 51 / 0.25);
+  padding-block: 11px;
+  border-top: 1px solid var(--line);
 }
-.lf .lf-hours :is(dt, dd),
-.lf .lf-whole {
+.lf .lf-hours :is(dt, dd) {
   white-space: nowrap;
 }
 .lf .lf-hours [data-today] {
   font-weight: 700;
 }
-.lf .lf-lead a {
-  white-space: nowrap;
-  padding-block: 11px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.lf .lf-say address {
+  margin-top: 12px;
+  font-weight: 650;
 }
-.lf .lf-details {
-  padding-block: 48px;
-  background: var(--butter);
+.lf .lf-say address + p {
+  margin-top: 8px;
 }
-.lf .lf-details-grid {
-  display: grid;
-  gap: 14px;
+.lf .lf-mail dl {
+  margin-top: 14px;
 }
-.lf .lf-details dl {
-  border-top: 2px solid var(--ink);
-}
-.lf .lf-details dl > div {
+.lf .lf-mail dl > div {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0 16px;
-  min-height: 52px;
-  border-bottom: 1px solid rgb(27 34 51 / 0.35);
+  min-height: 54px;
+  border-bottom: 1px solid var(--line);
 }
-.lf .lf-details dt {
-  font-weight: 700;
-}
-.lf .lf-emails a {
+.lf .lf-mail a {
   display: flex;
   align-items: center;
   min-height: 44px;
   color: var(--blue);
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.lf .lf-find-us {
-  background: var(--ribs);
-  color: #fff;
-}
-.lf .lf-find-us-say {
-  padding: 32px var(--gutter) 48px;
-  text-shadow: 0 1px 2px rgb(5 30 55 / 0.6);
-}
-.lf .lf-find-us address {
-  margin-top: 14px;
-  font-size: 1.375rem;
-  font-weight: 650;
-  line-height: 1.35;
-}
-.lf .lf-find-us p {
-  margin: 10px 0 22px;
-}
-.lf .lf-missing .lf-wrap {
-  display: block;
-}
-.lf .lf-missing .lf-button {
-  margin-top: 24px;
 }
 
-/* ---------- the yard's asphalt ---------- */
+/* ---------- the foot of the page ---------- */
 .lf .lf-ground {
-  padding-block: 40px calc(26px + env(safe-area-inset-bottom));
-  background:
-    linear-gradient(#e7b93f, #e7b93f) max(var(--gutter), calc((100vw - 1240px) / 2 + var(--gutter))) 0 / 120px 6px
-      no-repeat,
-    #3a3f47;
+  padding-block: 44px calc(28px + env(safe-area-inset-bottom));
+  background: var(--blue);
   color: #fff;
 }
-/* Contact has just said all of it, so this is one row where there's room. */
 .lf .lf-ground[data-brief] {
-  padding-block: 24px calc(18px + env(safe-area-inset-bottom));
-}
-.lf .lf-ground[data-brief] .lf-ground-base {
-  margin-top: 0;
-}
-.lf .lf-ground[data-brief] .lf-ground-phone {
-  font-size: 1.875rem;
+  padding-block: 28px calc(20px + env(safe-area-inset-bottom));
 }
 .lf .lf-ground-grid {
   display: grid;
-  gap: 24px;
+  gap: 22px;
 }
 .lf .lf-ground-phone {
-  display: block;
-  font: 400 2.75rem/1.1 var(--d-font-display);
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  font: 400 2.25rem/1.2 var(--d-font-display);
+}
+.lf .lf-ground[data-brief] .lf-ground-phone {
+  font-size: 1.75rem;
 }
 .lf .lf-ground-mail {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .lf .lf-ground dl > div {
   display: flex;
@@ -1390,6 +1020,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 28px;
+}
+.lf .lf-ground-grid + .lf-ground-base {
   margin-top: 26px;
 }
 .lf .lf-ground-base nav {
@@ -1400,8 +1032,11 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+.lf .lf-ground :is(.lf-ground-mail, .lf-ground-base span a) {
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 .lf .lf-ground a:focus-visible {
   outline-color: #fff;
@@ -1409,17 +1044,18 @@
 
 /* ---------- the slip you ask on ---------- */
 .lf .kit-panel {
-  border-top: 12px solid;
-  border-image: repeating-linear-gradient(90deg, #cf2b36 0 44px, #f3f4f4 44px 72px) 12;
+  border-radius: 14px 14px 0 0;
 }
 .lf .kit-panel h2 {
-  color: var(--blue);
-  font-size: 1.75rem;
+  font-size: 1.625rem;
   font-weight: 400;
 }
 .lf .kit-close {
   border: 0;
   background: none;
+}
+.lf .kit-field :is(input, select, textarea) {
+  border-color: #858e9c;
 }
 /* That it's a demo is the first thing on the slip, so it's in view on any screen. */
 .lf .kit-panel-body > form {
@@ -1434,7 +1070,7 @@
 }
 @media (max-width: 639px) {
   .lf .kit-panel-head {
-    padding: 12px 20px 8px;
+    padding: 14px 20px 8px;
   }
   .lf .kit-panel-body {
     padding: 10px 20px 14px;
@@ -1461,10 +1097,12 @@
     margin-bottom: 2px;
   }
 }
-
 @media (min-width: 640px) {
+  .lf .kit-panel {
+    border-radius: 14px;
+  }
   .lf .kit-panel-head {
-    padding: 12px 20px 10px;
+    padding: 16px 20px 10px;
   }
   .lf .kit-panel-body {
     padding-block: 12px 16px;
@@ -1485,18 +1123,23 @@
     height: 68px;
   }
 }
-@media (max-width: 759px) {
-  .lf .lf-cargo[data-asked="true"] .lf-words {
-    display: none;
+@media (max-width: 429px) {
+  /* "Dry food & ice cream" on one line. */
+  .lf .lf-depts {
+    column-gap: 16px;
   }
-  .lf .lf-cargo[data-asked="true"] .lf-cargo-head {
-    margin-top: 4px;
+  .lf .lf-depts a {
+    font-stretch: 88%;
   }
-}
-.lf .lf-tiny-only {
-  display: none;
+  .lf .lf-inside {
+    padding-inline: 16px;
+  }
 }
 @media (max-width: 359px) {
+  .lf .lf-depts a {
+    font-size: 0.9375rem;
+    font-stretch: 78%;
+  }
   /* Room for the address on one line. */
   .lf .kit-rows > div:not([data-remove]) {
     grid-template-columns: 76px minmax(0, 1fr);
@@ -1505,174 +1148,12 @@
   .lf .kit-rows dd {
     font-stretch: 80%;
   }
-  .lf .lf-cargo-says .lf-button {
-    padding-inline: 14px;
-    font-size: 1.0625rem;
-  }
-  .lf .lf-tiny-hide {
-    display: none;
-  }
-  .lf .lf-tiny-only {
-    display: inline;
-  }
-  .lf .lf-ground dl {
+  .lf .lf-top a {
+    padding-inline: 8px;
     font-size: 1rem;
   }
   .lf .lf-ground dt {
-    width: 7.75rem;
-  }
-  .lf .lf-roman {
-    --cap: 11.5px;
-  }
-  .lf .lf-menu {
-    --cap: min(calc(var(--row) * 0.71), 8.6vw);
-  }
-  .lf .lf-menu .lf-phone-only {
-    --cap: min(calc(var(--row) * 0.67), 7.7vw);
-  }
-  .lf .lf-details .lf-emails > div {
-    display: block;
-    padding-top: 10px;
-  }
-  .lf .lf-hours {
-    font-size: 1rem;
-    font-stretch: 88%;
-  }
-  .lf .lf-line-one {
-    font-size: 0.8125rem;
-    font-stretch: 80%;
-  }
-  .lf .lf-eave-row {
-    padding-inline: 4px;
-  }
-  .lf .lf-eave-row a {
-    padding-inline: 8px;
-    font-size: 1rem;
-  }
-  .lf .lf-placard textarea {
-    padding-inline: 8px;
-    font-size: 1rem;
-  }
-}
-@screen-layout (max-width: 759px) and (max-height: 740px) {
-  /* A short screen gives up this line to keep the search in view. */
-  .lf .lf-sign {
-    --slats: 10;
-  }
-  .lf :is(.lf-specializing, .lf-low) {
-    display: none;
-  }
-  .lf .lf-short {
-    display: inline;
-  }
-  .lf .lf-lintel {
-    min-height: 64px;
-    padding-block: 5px 7px;
-  }
-  .lf .lf-bar {
-    padding-block: 6px 8px;
-  }
-  .lf .lf-bar form {
-    row-gap: 3px;
-  }
-  .lf .lf-bar label {
-    font-size: 0.875rem;
-    line-height: 1.1;
-  }
-}
-
-@screen-layout (max-width: 759px) and (max-height: 688px) {
-  /* The smallest phones: the two small lines share a slat. Every word keeps its own 44px, and the bumper goes below the screen. */
-  .lf .lf-sign {
-    --slats: 9;
-    --row: 44px;
-    /* The slat with the small lines on it is this much taller than the rest. */
-    --more: 12px;
-    height: calc(var(--row) * var(--slats) + var(--more));
-    background-position:
-      3px var(--more),
-      calc(100% - 3px) var(--more),
-      0 var(--more),
-      0 0;
-  }
-  .lf .lf-sign-top {
-    justify-self: stretch;
-    height: calc(var(--row) + var(--more));
-    grid-auto-rows: auto;
-    align-content: center;
-    row-gap: 6px;
-    background:
-      var(--rivet) 3px 0 / 10px 50% repeat-y,
-      var(--rivet) calc(100% - 3px) 0 / 10px 50% repeat-y,
-      linear-gradient(rgb(255 255 255 / 0.95) 0 1.5px, rgb(255 255 255 / 0.35) 6%, transparent 40%, rgb(40 60 84 / 0.05) 80%, rgb(40 60 84 / 0.13) 96%, rgb(30 44 66 / 0.42) 98.5%, rgb(30 44 66 / 0.5)),
-      linear-gradient(100deg, #eef2f5 0, #fafbfc 22%, #e9eef1 46%, #f8fafb 70%, #e2e8ec 100%);
-  }
-  .lf .lf-roman {
-    --cap: 12px;
-  }
-  .lf .lf-line-one {
-    font-size: 0.875rem;
-    line-height: 1.15;
-  }
-  .lf .lf-bar {
-    padding-block: 3px 5px;
-  }
-  .lf .lf-bar form {
-    row-gap: 2px;
-  }
-}
-
-@screen-layout (max-width: 359px) and (max-height: 688px) {
-  .lf .lf-line-one {
-    font-size: 0.8125rem;
-  }
-  .lf .lf-lintel {
-    min-height: 54px;
-    padding-block: 2px 4px;
-  }
-}
-@screen-layout (max-width: 359px) and (max-height: 600px) {
-  /* 320 by 568. Three words share the first slat, so the search and the handle are on the screen too. */
-  .lf .lf-sign {
-    --slats: 8;
-    --more: 8px;
-  }
-  .lf .lf-sign-top {
-    row-gap: 4px;
-  }
-  .lf .lf-menu [data-word="seafood"],
-  .lf .lf-menu [data-word="beef"],
-  .lf .lf-menu [data-word="poultry"] {
-    --cap: 5.75vw;
-  }
-  .lf .lf-menu .lf-break:is([data-word="beef"], [data-word="pork"]) {
-    display: none;
-  }
-  .lf .lf-menu .lf-break[data-word="poultry"] {
-    display: block;
-  }
-  .lf .lf-menu li:is([data-word="beef"], [data-word="pork"]):not(.lf-break)::after {
-    content: "";
-    width: calc(var(--cap) * 0.25);
-    height: calc(var(--cap) * 0.25);
-    margin-inline: calc(var(--cap) * 0.15);
-    border-radius: 48% 52% 55% 45%;
-    background: currentColor;
-  }
-  .lf .lf-menu li[data-word="poultry"]:not(.lf-break)::after {
-    content: none;
-  }
-  .lf .lf-lintel {
-    min-height: 48px;
-    padding-block: 1px 3px;
-  }
-  /* The box still says what to type. */
-  .lf .lf-bar label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    width: 8.5rem;
   }
 }
 
@@ -1680,152 +1161,62 @@
 @media (min-width: 760px) {
   [data-site="luen-fung"].lf {
     --gutter: 36px;
+    --room: 80px;
   }
-  .lf .lf-wide-only {
-    display: block;
+  .lf .lf-top a {
+    min-height: 54px;
   }
-  .lf .lf-handle .lf-wide-only {
-    display: inline;
+  .lf .lf-mast a {
+    width: 340px;
+    min-height: 84px;
   }
-  .lf .lf-phone-only {
-    display: none;
+  .lf .lf-wall {
+    padding: 36px 36px 0;
   }
-  .lf .lf-eave-row {
-    padding-inline: calc(var(--gutter) - 14px);
+  .lf .lf-opening {
+    --name: 188px;
+    --slat: 44px;
   }
-  .lf .lf-eave-row a {
-    min-height: 52px;
-    padding-inline: 14px;
-    font-size: 1.125rem;
+  .lf .lf-inside {
+    padding: calc(var(--name) + 36px) 44px 32px;
   }
-  .lf .lf-board {
-    width: 486px;
-    margin-block: 18px 26px;
-    padding: 22px 26px;
+  .lf .lf-door-name {
+    padding-bottom: 54px;
   }
-  .lf .lf-truck {
-    --post: 30px;
-    width: calc(100% - 2 * clamp(20px, 6vw, 110px));
+  .lf .lf-door-name .lf-wordmark,
+  .lf .lf-door-name .lf-wordmark-type {
+    width: 440px;
   }
-  .lf .lf-lamp {
-    display: block;
-    width: 34px;
-    height: 13px;
-    border-radius: 7px;
-    background: linear-gradient(#e99233 50%, #d97f20 50%);
-    box-shadow: 0 0 0 2px #97a2ab;
+  .lf .lf-door-name .lf-wordmark-type {
+    font-size: 2.75rem;
   }
-  .lf .lf-lintel {
+  .lf .lf-door-name p {
+    margin-top: 12px;
+    font-size: 1.0625rem;
+  }
+  .lf .lf-inside .lf-depts {
+    grid-template-columns: repeat(5, auto);
     justify-content: space-between;
-    min-height: 116px;
-    padding: 14px 40px 16px;
   }
-  .lf .lf-name {
-    width: min(68%, 620px);
+  .lf .lf-inside .lf-depts li {
+    border: 0;
   }
-  .lf .lf-wordmark-painted {
-    --cap: 54px;
-  }
-  .lf .lf-sign {
-    --slats: 7;
-    --row: clamp(44px, min(5.9cqw, calc(var(--screen-h) * 0.077)), 72px);
-  }
-  .lf .lf-roman {
-    --cap: min(2.5cqw, 24px);
-  }
-  .lf .lf-line-one {
-    font-size: clamp(1rem, 1.9cqw, 1.25rem);
-  }
-  .lf .lf-specializing {
-    --cap: min(2.3cqw, 22px);
-  }
-  .lf .lf-menu {
-    --cap: min(3.75cqw, calc(var(--row) * 0.74));
-  }
-  .lf .lf-menu .lf-break[data-end="wide"] {
-    display: block;
-  }
-  .lf .lf-menu .lf-break[data-end="phone"] {
-    display: none;
-  }
-  .lf .lf-menu li[data-end="phone"]:not(.lf-break)::after {
-    content: "";
-    width: calc(var(--cap) * 0.25);
-    height: calc(var(--cap) * 0.25);
-    margin-inline: calc(var(--cap) * 0.15);
-    border-radius: 48% 52% 55% 45%;
-    background: currentColor;
-  }
-  .lf .lf-menu li[data-end="wide"]::after {
-    display: none;
-  }
-  .lf .lf-call-words {
-    --cap: min(2.7cqw, 29px);
-  }
-  .lf .lf-call-number {
-    --cap: min(3.3cqw, 38px);
-  }
-  .lf .lf-call {
-    gap: 5px 18px;
+  .lf .lf-inside .lf-depts a {
+    min-height: 64px;
+    font-size: 1.1875rem;
   }
   .lf .lf-bar {
-    padding: 14px 24px 18px;
+    padding: 12px 36px;
   }
-  .lf .lf-placard textarea {
-    min-height: 48px;
-    max-height: 157px;
-    font-size: 1.25rem;
-    line-height: 24px;
+  .lf .lf-yard[data-listing="false"] .lf-bar {
+    padding: 22px 36px 44px;
   }
-  .lf .lf-handle {
-    min-height: 56px;
-    padding-inline: 20px;
+  .lf .lf-yard[data-listing="false"] .lf-box textarea {
+    min-height: 60px;
+    padding-block: 18px;
   }
   .lf .lf-cargo {
-    padding: 20px 32px 56px;
-  }
-  .lf .lf-words,
-  .lf .lf-kinds {
-    margin-inline: -32px;
-    padding-inline: 32px;
-  }
-  .lf .lf-words {
-    justify-content: space-between;
-    padding-inline: 24px;
-  }
-  .lf .lf-words a {
-    padding-inline: 5px;
-  }
-  .lf .lf-kinds button {
-    padding-inline: 12px;
-  }
-  .lf .lf-strip[data-before] .lf-along-back {
-    left: -28px;
-  }
-  .lf .lf-strip[data-after] .lf-along-on {
-    right: -28px;
-  }
-  .lf .lf-kinds {
-    flex-wrap: wrap;
-  }
-  .lf .lf-kinds[data-long="true"] .lf-kinds-more {
-    display: block;
-    border-color: transparent;
-    background: none;
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
-  }
-  .lf .lf-kinds[data-long="true"][data-all="false"] button:nth-child(n + 6):not(.lf-kinds-more, [aria-pressed="true"]) {
-    display: none;
-  }
-  /* The count, and beside it the number to call. */
-  .lf .lf-cargo-says {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 2px 32px;
+    padding-block: 36px 72px;
   }
   .lf .lf-more {
     width: auto;
@@ -1833,67 +1224,33 @@
   }
   .lf .lf-part .lf-more {
     width: 100%;
-    padding-inline: 6px;
   }
-  /* The heading and the five examples share one grid, so nothing beside them sits empty. */
-  .lf .lf-said .lf-wrap {
+  .lf .lf-kinds {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .lf .lf-kinds[data-long="true"] .lf-kinds-more {
+    display: block;
+    background: none;
+    color: var(--blue);
+    font-weight: 650;
+  }
+  .lf .lf-kinds[data-long="true"][data-all="false"] button:nth-child(n + 6):not(.lf-kinds-more, [aria-pressed="true"]) {
+    display: none;
+  }
+  .lf .lf-said ul {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 30px 40px;
+    column-gap: 56px;
   }
-  .lf .lf-said-list {
-    display: contents;
-  }
-  .lf .lf-said-list li {
-    display: grid;
-    align-self: start;
-    border-top: 2px solid var(--ink);
-  }
-  .lf .lf-said-list a {
-    padding-bottom: 4px;
-    border: 0;
-  }
-  .lf .lf-free {
-    display: grid;
-    grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
-    padding-top: 14px;
-  }
-  .lf .lf-free-say {
-    align-self: center;
-    padding: 40px 20px 40px max(var(--gutter), calc((100vw - 1240px) / 2 + 36px));
-  }
-  .lf .lf-free h2 {
-    --cap: min(10vw, 150px);
-  }
-  .lf .lf-free h2 .lf-painted + .lf-painted {
-    --cap: min(5.9vw, 88px);
-  }
-  .lf .lf-home-place-grid {
-    display: grid;
-    grid-template-columns: 50fr 50fr;
-    align-items: center;
-    max-width: none;
-  }
-  .lf .lf-ground address {
-    white-space: nowrap;
-  }
-  .lf .lf-three ul {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 28px;
-  }
-  /* The four addresses, two by two. */
-  .lf .lf-details {
-    padding-block: 34px 38px;
-  }
-  .lf .lf-details .lf-emails {
+  .lf .lf-mail dl {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    column-gap: 48px;
-    border-top: 0;
+    column-gap: 56px;
   }
-  .lf .lf-details .lf-emails > div:nth-child(-n + 2) {
-    border-top: 2px solid var(--ink);
+  .lf .lf-mail dl > div {
+    flex-wrap: nowrap;
   }
   .lf .lf-ground-grid {
     grid-template-columns: 1.4fr 1fr auto;
@@ -1901,315 +1258,154 @@
   }
 }
 @media (min-width: 760px) and (max-width: 999px) {
-  .lf .lf-call {
-    row-gap: 3px;
+  .lf .lf-inside {
+    padding-inline: 32px;
   }
-  .lf .lf-call-words {
-    --cap: 2.35cqw;
+  .lf .lf-inside .lf-depts {
+    column-gap: 16px;
   }
-  .lf .lf-call-number {
-    --cap: 2.8cqw;
+  .lf .lf-inside .lf-depts a {
+    font-size: 1.0625rem;
+    font-stretch: 90%;
   }
-  /* Accounting's address fits beside its name. */
-  .lf .lf-details .lf-emails {
+  /* A photo this wide would push its words off the screen, so they sit side by side here too. */
+  .lf .lf-pair:not(:has(.lf-photo:empty)) {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 40px;
+  }
+  .lf .lf-free {
+    padding-top: var(--room);
+  }
+  .lf .lf-free .lf-photo {
+    margin-inline: 0;
+  }
+  .lf .lf-free .lf-photo img {
+    border-radius: 8px;
+  }
+  .lf .lf-mail dl {
     column-gap: 28px;
     font-stretch: 90%;
   }
-  .lf .lf-details .lf-emails > div {
-    flex-wrap: nowrap;
-    gap: 10px;
-  }
-  /* The date beside what it's about. */
-  .lf .lf-since-grid {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 36px;
-  }
-  .lf .lf-since h1 {
-    --cap: 7.4vw;
-  }
-  .lf .lf-since .lf-lead {
-    margin-top: 0;
-  }
-  /* The words run on under the edge, and the last one fades into it. */
-  .lf .lf-words {
-    mask-image: none;
-  }
-  .lf .lf-strip[data-before] .lf-words {
-    mask-image: linear-gradient(90deg, transparent 22px, #000 74px);
-  }
-  .lf .lf-strip[data-after] .lf-words {
-    mask-image: linear-gradient(270deg, transparent 22px, #000 74px);
-  }
-  .lf .lf-strip[data-before][data-after] .lf-words {
-    mask-image: linear-gradient(90deg, transparent 22px, #000 74px calc(100% - 74px), transparent calc(100% - 22px));
-  }
-  /* Short enough to stand beside the truck without a band left over under the photo. */
-  .lf .lf-free-say {
-    padding-block: 22px;
-  }
-  .lf .lf-free p {
-    margin-block: 16px 14px;
-    font-size: 1.1875rem;
-  }
-  .lf :is(.lf-free-truck, .lf-home-place .lf-photo) {
-    align-self: stretch;
-    display: grid;
-  }
-  .lf :is(.lf-free-truck, .lf-home-place .lf-photo) img {
-    height: 100%;
-    object-fit: cover;
-  }
-  .lf .lf-ground-grid {
-    grid-template-columns: 1fr auto;
-  }
-  .lf .lf-ground-grid > :first-child {
-    grid-row: span 2;
-  }
 }
 @media (min-width: 1000px) {
-  .lf .lf-call-who {
-    flex-basis: auto;
-    font-size: clamp(1rem, 1.9cqw, 1.25rem);
+  .lf .lf-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 72px;
   }
-  .lf .lf-line {
-    grid-template: "what pack sold brand no ask" auto / var(--cols);
-    align-items: baseline;
-    gap: 16px;
-    padding: 14px 6px;
+  .lf .lf-pair:has(.lf-photo:empty) {
+    grid-template-columns: 1fr;
   }
+  .lf .lf-free .lf-pair:not(:has(.lf-photo:empty)) {
+    grid-template-columns: 1.35fr 1fr;
+  }
+  .lf .lf-stock .lf-photo img {
+    aspect-ratio: 1;
+    object-fit: cover;
+    object-position: 50% 78%;
+  }
+  .lf .lf-place .lf-photo img {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+  .lf .lf-say :is(p, address) {
+    font-size: 1.1875rem;
+  }
+  /* The five in one row. */
+  .lf .lf-said ul {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+  .lf .lf-said a {
+    display: block;
+    padding-block: 16px 4px;
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+  }
+  .lf .lf-said-item {
+    display: block;
+    margin-top: 2px;
+    text-align: left;
+  }
+  .lf .lf-three {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 72px;
+  }
+  .lf .lf-three ul {
+    margin: 0;
+  }
+  .lf .lf-three li:first-child {
+    padding-top: 0;
+    border: 0;
+  }
+  /* The departments stand beside the rows, so there's nothing to unfold. */
   .lf .lf-cargo {
-    --cols: minmax(0, 1fr) 11.5rem 6rem 11rem 4.75rem 2.75rem;
+    display: grid;
+    grid-template-columns: 172px minmax(0, 1fr);
+    gap: 56px;
+  }
+  .lf .lf-main {
+    grid-column: 2;
+  }
+  .lf .lf-side {
+    display: block;
+    position: sticky;
+    top: calc(var(--bar, 72px) + 24px);
+    align-self: start;
+  }
+  .lf .lf-side .lf-depts {
+    display: block;
+  }
+  .lf .lf-side li {
+    border: 0 !important;
+  }
+  .lf .lf-side a {
+    min-height: 44px;
+  }
+  .lf .lf-where-more,
+  .lf .lf-where-list {
+    display: none !important;
+  }
+  .lf .lf-cargo:not([data-asked="true"]) .lf-cargo-says {
+    max-width: none;
+  }
+}
+@media (min-width: 1160px) {
+  .lf .lf-cargo {
+    --cols: minmax(0, 1fr) 16.5rem 9.5rem 2.5rem;
   }
   .lf .lf-cols {
     display: grid;
     grid-template-columns: var(--cols);
-    gap: 16px;
-    margin-top: 14px;
-    padding: 0 6px 6px;
+    gap: 24px;
+    margin-top: 22px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
     color: var(--soft);
     font-size: 0.9375rem;
-    font-weight: 600;
   }
   .lf .lf-cols + .lf-lines {
     margin-top: 0;
   }
-  .lf .lf-line-name {
-    font-size: 1.1875rem;
+  .lf .lf-line {
+    grid-template: "what pack whose ask" auto "what how whose ask" 1fr / var(--cols);
+    gap: 2px 24px;
   }
-  .lf .lf-line-foot,
   .lf .lf-line-whose {
-    display: contents;
-  }
-  .lf .lf-line-brand {
-    grid-area: brand;
-    color: var(--soft);
-    font-size: 0.9375rem;
-    font-stretch: 88%;
-  }
-  .lf .lf-line-brand:not(:empty)::after {
-    content: none;
-  }
-  .lf .lf-line-pack {
-    justify-self: start;
-    max-width: none;
-    text-align: left;
-  }
-  .lf .lf-line-sold {
-    align-self: baseline;
-    justify-self: start;
-    font-size: 1rem;
-  }
-  .lf .lf-line-read span {
-    display: inline-block;
-  }
-  .lf .lf-line-read span + span::before {
-    content: "\00a0· ";
-    white-space: pre;
-  }
-  .lf .lf-line-no {
-    grid-area: no;
-    color: var(--soft);
-    font-size: 1rem;
-    font-stretch: 100%;
-  }
-  .lf .lf-line-ask {
-    align-self: baseline;
-    font-size: 1.1875rem;
-    line-height: 1;
-  }
-  .lf .lf-kinds[data-long="true"][data-all="false"] button:nth-child(-n + 6) {
-    display: block !important;
-  }
-  .lf .lf-bar form {
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-    gap: 16px;
-  }
-  .lf .lf-bar label {
-    grid-column: auto;
-    font-size: 1.125rem;
-    text-align: right;
-  }
-  .lf .lf-said .lf-wrap {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 34px 28px;
-  }
-  /* The heading over one row of the five. */
-  .lf .lf-said-head {
-    display: grid;
-    grid-template-columns: 1fr calc((100% - 112px) / 5 * 2 + 28px);
-    grid-column: 1 / -1;
-    align-items: end;
-    gap: 0 28px;
-  }
-  .lf .lf-said-word {
-    font-size: clamp(1.75rem, 0.8rem + 1.5vw, 2.125rem);
-  }
-  .lf .lf-said-item b {
-    display: block;
-    margin: 2px 0 0;
-  }
-  .lf .lf-since {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) min(46vw, 600px);
-    align-items: center;
-  }
-  .lf .lf-since-grid {
-    max-width: none;
-    margin: 0;
-    padding: 40px 48px 44px max(var(--gutter), calc((100vw - 1240px) / 2 + 36px));
-  }
-  .lf .lf-since h1 {
-    --cap: min(6.6vw, 104px);
-  }
-  .lf .lf-racks {
-    display: grid;
-    grid-template-columns: min(46vw, 640px) minmax(0, 1fr);
-  }
-  /* Set into the siding, like a window. */
-  .lf .lf-home-place-grid {
-    grid-template-columns: min(42vw, 540px) minmax(0, 1fr);
-    max-width: 1240px;
-    margin-inline: auto;
-    padding: 48px var(--gutter);
-  }
-  .lf .lf-home-place .lf-photo {
-    border: 7px solid var(--eave);
-  }
-  /* The photo is as tall as the two shelves beside it. */
-  .lf .lf-racks-photo {
-    position: relative;
-  }
-  .lf .lf-racks-photo img {
-    position: absolute;
-    inset: 0;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 78%;
-  }
-  .lf .lf-shelves {
-    display: grid;
-    grid-auto-rows: minmax(220px, auto);
-  }
-  .lf .lf-shelves p {
-    max-width: 52ch;
-    font-size: 1.25rem;
-  }
-  .lf .lf-shelves > div {
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
-    padding-inline: clamp(36px, 5vw, 80px);
-    padding-bottom: 0;
+    padding-top: 2px;
   }
-  .lf .lf-shelves > div::after {
-    margin: 24px calc(clamp(36px, 5vw, 80px) * -1) 0;
+  .lf .lf-line-brand {
+    overflow-wrap: anywhere;
   }
-  .lf .lf-since .lf-lead {
-    margin-top: 28px;
-    font-size: clamp(1.25rem, 0.9rem + 0.75vw, 1.5rem);
+  .lf .lf-line-dot {
+    display: none;
   }
-  .lf .lf-reach:not(.lf-missing) .lf-wrap {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 23rem;
-    align-items: end;
-    gap: 0 56px;
-  }
-  .lf .lf-big-number {
-    --cap: min(9.9vw, 142px);
-  }
-  .lf .lf-today {
-    margin: 0;
-    padding: 6px 0 6px 28px;
-    border-top: 0;
-    border-left: 6px solid var(--red);
-  }
-  .lf .lf-home-place-say,
-  .lf .lf-find-us-say {
-    padding-inline: clamp(36px, 5vw, 80px);
-  }
-  .lf .lf-find-us {
-    display: grid;
-    grid-template-columns: min(56vw, 860px) minmax(0, 1fr);
-    align-items: center;
-  }
-}
-@media (min-width: 1200px) {
-  .lf .lf-kinds[data-long="true"][data-all="false"] button:nth-child(-n + 8) {
-    display: block !important;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lf .lf-menu a > .lf-painted {
-    transition: none;
-  }
-}
-
-/* On a sharp desktop screen every pixel of it counts: 698 across is 349 at two to one. */
-@media (min-width: 1000px) and (min-resolution: 1.5dppx) {
-  .lf .lf-home-place-grid:not(:has(> :empty)) {
-    grid-template-columns: 363px minmax(0, 1fr);
-  }
-}
-
-/* Without the photos (a fresh clone, or CI) each section closes up around its words. */
-.lf :is(.lf-free-truck, .lf-photo):empty {
-  display: none;
-}
-@media (min-width: 760px) {
-  .lf :is(.lf-free, .lf-home-place-grid):has(> :empty) {
-    grid-template-columns: 1fr;
-  }
-  .lf .lf-free:has(> :empty) h2 {
-    flex-direction: row;
-    align-items: end;
-    gap: 40px;
-    --cap: min(14vw, 200px);
-  }
-  .lf .lf-free:has(> :empty) h2 .lf-painted + .lf-painted {
-    --cap: min(9vw, 128px);
-  }
-  .lf .lf-free:has(> :empty) p {
-    max-width: none;
-  }
-}
-@media (min-width: 1000px) {
-  .lf :is(.lf-find-us, .lf-since, .lf-racks):has(> :empty) {
-    grid-template-columns: 1fr;
-  }
-  .lf .lf-racks:has(> :empty) .lf-shelves {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .lf .lf-racks:has(> :empty) .lf-shelves > div {
-    justify-content: flex-start;
-  }
-  .lf .lf-racks:has(> :empty) .lf-shelves > div::after {
-    margin-top: auto;
-  }
-  .lf .lf-racks:has(> :empty) .lf-shelves p {
-    margin-bottom: 24px;
+  .lf .lf-line-ask {
+    place-self: start end;
   }
 }
 
@@ -2218,94 +1414,78 @@
   display: none;
 }
 @media print {
+  .lf .lf-door {
+    transform: translate3d(0, calc(var(--name) - 100%), 0) !important;
+  }
   /* The list. The other pages print as they are. */
-  .lf:has([data-shut="false"]) :is(.lf-eave nav, .lf-bar, .lf-lamp, .lf-strip:not(:has(.lf-kinds)), .lf-along, .lf-kinds-more, .lf-more, .lf-button, .lf-show-it, .lf-cargo-ask, .lf-cargo-end, .lf-aside button, .lf-line-ask, .lf-ground nav),
-  .lf:has([data-shut="false"]) .lf-kinds button:is(:first-child, [aria-pressed="false"]) {
+  .lf:has([data-listing="true"]) :is(.lf-top nav, .lf-bar, .lf-side, .lf-where-more, .lf-where-list, .lf-kinds-more, .lf-more, .lf-button, .lf-show-it, .lf-cargo-ask, .lf-cargo-end, .lf-aside button, .lf-line-ask, .lf-ground nav),
+  .lf:has([data-listing="true"]) .lf-kinds button:is(:first-child, [aria-pressed="false"]) {
     display: none !important;
   }
-  .lf:has([data-shut="false"]) .lf-paper {
+  .lf:has([data-listing="true"]) .lf-paper {
     display: block;
     margin-top: 12px;
     font-weight: 700;
   }
-  .lf:has([data-shut="false"]) :is(.kit-notice, .lf-eave-phone, .lf-ground, .lf-ground a, .lf-ground dt, .lf-ground dd, .lf-ground address) {
+  .lf:has([data-listing="true"]) :is(.kit-notice, .lf-top-phone, .lf-ground, .lf-ground a) {
     color: #000;
-    text-shadow: none;
   }
-  .lf:has([data-shut="false"]) :is(.kit-notice, .lf-eave, .lf-ground),
-  .lf:has([data-shut="false"]) {
+  .lf:has([data-listing="true"]) :is(.kit-notice, .lf-top, .lf-ground),
+  .lf:has([data-listing="true"]) {
     background: none;
   }
   /* The kind they picked is what the page is a list of, so it stays, as words. */
-  .lf:has([data-shut="false"]) .lf-kinds button[aria-pressed="true"] {
+  .lf:has([data-listing="true"]) .lf-kinds {
+    margin-inline: 0;
     padding: 0;
-    border: 0;
+  }
+  .lf:has([data-listing="true"]) .lf-kinds button[aria-pressed="true"] {
+    padding: 0;
     background: none;
     color: #000;
   }
-  /* The truck is only for the screen. The list takes the width of the sheet. */
-  .lf:has([data-shut="false"]) :is(.lf-yard, .lf-truck, .lf-opening, .lf-cargo, .lf-lintel) {
-    width: auto;
+  .lf:has([data-listing="true"]) .lf-top .lf-wrap {
     max-width: none;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    box-shadow: none;
-    background: none;
-  }
-  .lf:has([data-shut="false"]) :is(.lf-cargo, .lf-lintel) {
     padding-inline: 20px;
   }
-  .lf:has([data-shut="false"]) .lf-cargo-head {
-    margin-top: 14px;
+  .lf:has([data-listing="true"]) .lf-mast {
+    justify-content: flex-start;
+    padding-inline: 20px;
+    border: 0;
   }
-  .lf:has([data-shut="false"]) .lf-ground {
-    break-inside: avoid;
-  }
-  .lf:has([data-shut="false"]) .lf-cargo {
-    --cols: minmax(0, 1fr) 9rem 5.25rem 8rem 3.5rem;
-  }
-  .lf:has([data-shut="false"]) .lf-cols,
-  .lf:has([data-shut="false"]) .lf-line {
-    display: grid;
-    grid-template: none / var(--cols);
-    gap: 10px;
-    padding: 4px 0 5px;
-    font-size: 0.8125rem;
-  }
-  .lf:has([data-shut="false"]) .lf-line {
-    grid-template-areas: "what pack sold brand no";
-    align-items: baseline;
-  }
-  .lf:has([data-shut="false"]) .lf-lines li {
-    break-inside: avoid;
-  }
-  .lf:has([data-shut="false"]) :is(.lf-line-foot, .lf-line-whose) {
-    display: contents;
-  }
-  .lf:has([data-shut="false"]) .lf-line-brand {
-    grid-area: brand;
-  }
-  .lf:has([data-shut="false"]) .lf-line-brand:not(:empty)::after {
-    content: none;
-  }
-  .lf:has([data-shut="false"]) .lf-line-no {
-    grid-area: no;
-  }
-  .lf:has([data-shut="false"]) .lf-line-pack {
-    justify-self: start;
+  .lf:has([data-listing="true"]) .lf-cargo {
+    --cols: minmax(0, 1fr) 11rem 9rem;
+    display: block;
     max-width: none;
-    text-align: left;
+    min-height: 0;
+    padding: 0 20px;
   }
-  .lf:has([data-shut="false"]) .lf-line-sold {
-    justify-self: start;
+  .lf:has([data-listing="true"]) .lf-ground {
+    break-inside: avoid;
   }
-  .lf:has([data-shut="false"]) :is(.lf-line-name, .lf-line-pack b) {
-    font-size: 0.875rem;
-  }
-  .lf:has([data-shut="false"]) :is(.lf-line-plain, .lf-line-pack > span, .lf-line-read span, .lf-line-brand, .lf-line-no, .lf-line-sold) {
+  .lf:has([data-listing="true"]) .lf-cols {
+    display: grid;
+    grid-template-columns: var(--cols);
+    gap: 10px;
     font-size: 0.8125rem;
+  }
+  .lf:has([data-listing="true"]) .lf-line {
+    grid-template: "what pack whose" auto "what how whose" 1fr / var(--cols);
+    gap: 0 10px;
+    padding: 4px 0 5px;
     color: #333;
+    font-size: 0.8125rem;
+  }
+  .lf:has([data-listing="true"]) .lf-line-whose {
+    display: block;
+  }
+  .lf:has([data-listing="true"]) .lf-line-dot {
+    display: inline;
+  }
+  .lf:has([data-listing="true"]) .lf-lines li {
+    break-inside: avoid;
+  }
+  .lf:has([data-listing="true"]) :is(.lf-line-name, .lf-line-pack) {
+    font-size: 0.875rem;
   }
 }

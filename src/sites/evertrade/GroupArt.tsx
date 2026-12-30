@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
+import { SitePhoto } from "../../kit/SitePhoto";
+import { getPrivateImage } from "../../lib/privateAssets";
 import { CupSide, LidTop } from "./Caliper";
 import { cupShape, RIMS } from "./fit";
-import { sketch } from "./glasses";
+import { inchesOf, pictureOf } from "./glasses";
+import { item } from "./lib";
 import { BAGS } from "./Nest";
 
 /** One listed size, drawn at its own measurements. Everything in one drawing shares a scale. */
@@ -172,22 +175,6 @@ const cup = (rimAt: number, cupAt: number): Piece => {
     ),
   };
 };
-const glass = (shape: Parameters<typeof sketch>[0], oz: number, label: string): Piece => {
-  const s = sketch(shape, oz);
-  return {
-    w: s.width,
-    h: s.height,
-    label,
-    draw: (_x, y, k) => (
-      <g transform={`translate(0 ${y}) scale(${k})`}>
-        {s.handle && <path className="glass-handle" d={s.handle} />}
-        {s.stand && <path className="glass-body" d={s.stand} />}
-        <path className="glass-body" d={s.body} />
-        <path className="glass-line" d={s.lines} />
-      </g>
-    ),
-  };
-};
 /** A plain tumbler or a pitcher, sized by its ounces. */
 const plastic = (oz: number, pitcher = false): Piece => {
   const at = Math.cbrt(oz / (pitcher ? 60 : 16));
@@ -251,13 +238,35 @@ const ART: Record<string, { say: string; of: Piece[] }> = {
   paper: { say: "Napkins by listed size", of: [napkin(8, 6.5, "8 × 6.5″"), napkin(12, 13, "12 × 13″"), napkin(15, 17, "15 × 17″")] },
   tumblers: { say: "Sizes worked out from the ounces", of: [plastic(10), plastic(12), plastic(16), plastic(22), plastic(60, true)] },
   bags2: { say: "T-shirt bags", of: [shopping(8, 16, "S"), shopping(10, 19, "M"), shopping(11, 21, "L"), shopping(12, 22, "XL"), shopping(14, 29, "XXL")] },
-  glass: { say: "Sizes worked out from the ounces", of: [glass("shot", 2, "2 oz"), glass("cocktail", 6, "6 oz"), glass("flute", 8, "8 oz"), glass("mug", 12, "12 oz"), glass("pint", 16, "16 oz")] },
 };
+
+/** Real glasses, all at one scale. Without their pictures the list starts right away. */
+const SHOWN = [314, 307, 309, 295, 304];
+function Glasses() {
+  if (!SHOWN.every((id) => getPrivateImage("evertrade", pictureOf(id)))) return null;
+  return (
+    <ul className="group-glasses">
+      {SHOWN.map((id) => {
+        const { width, height } = getPrivateImage("evertrade", pictureOf(id))!;
+        const wide = (inchesOf(id) * width) / height;
+        return (
+          <li key={id}>
+            <span style={{ ["--tall" as string]: inchesOf(id), ["--wide" as string]: wide.toFixed(3) }}>
+              <SitePhoto slug="evertrade" name={pictureOf(id)} alt={`Libbey ${item(id).codes![0]![1]}, ${item(id).title}`} sizes={`${Math.round(wide * 14)}px`} />
+            </span>
+            <b>{item(id).size}</b>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 const TALL = 92;
 /** The drawing at the head of a kind: a few of its listed sizes on one line, all at one scale. */
 export function GroupArt({ group }: { group: string }) {
   const art = ART[group];
+  if (group === "glass") return <Glasses />;
   if (!art) return null;
   const gap = 12;
   // As tall as the space allows, and never wider than a phone.

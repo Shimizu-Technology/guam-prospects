@@ -1,16 +1,4 @@
 {
-  "doorsPhone": [
-    {"text": "INSIDE", "near": 1700, "far": 1380, "left": 90, "right": 1270}
-  ],
-  "doorsWide": [
-    {"text": "INSIDE", "near": 1760, "far": 1420, "left": 90, "right": 1270}
-  ],
-  "cold": [
-    {"text": "COLD", "along": [2700, 790], "away": [312, 790], "from": [368, 1354], "to": 935, "depth": 0.345}
-  ],
-  "dry": [
-    {"text": "DRY", "quad": [[143, 1597], [511, 1571], [963, 1861], [154, 2007]]}
-  ],
   "fleet": [
     {"text": "FLEET", "vp": [690, 773], "near": 1268, "far": 1080, "left": 130, "right": 1240}
   ],

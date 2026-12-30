@@ -176,62 +176,50 @@ export function Shrimp() {
   );
 }
 
-/** A lobster from above. 230 x 230. */
-export function Lobster() {
-  const claw = "M54 74C34 76 10 58 8 32C7 12 22 0 36 4C28 16 32 28 42 36C42 22 50 10 62 12C76 28 74 58 62 72Z";
-  const arm = "M94 104C78 102 66 94 60 78L70 68C76 80 86 86 100 88Z";
-  const legs = many(4, (_, i) => `M94 ${114 + i * 9}C70 ${106 + i * 11} 56 ${116 + i * 13} 38 ${130 + i * 17}`);
-  const body = "M115 58C104 62 94 78 91 100C88 124 94 142 102 150L128 150C136 142 142 124 139 100C136 78 126 62 115 58Z";
-  const half = (
-    <>
-      <Line d={legs} s={ICE} w={9} />
-      <Rim d={claw} />
-      <Rim d={arm} />
-      <Line d={legs} w={5.8} />
-      <Line d={legs} s={RED} w={3} />
-      <Shape d={arm} f={RED} />
-      <Line d="M76 84L84 96M88 88L92 102" w={1.6} />
-      <Shape d={claw} f={RED} w={2.6} />
-      <Fill d="M62 14C74 28 74 56 62 70C56 74 46 74 38 70C54 66 62 44 62 14Z" f={DEEPS} />
-      <Fill d={flecks(3, 9, 32, 48, 12, 10, 5, 1.4)} f={DEEP} />
-      <Line d="M14 28C15 18 20 12 27 9M50 22C52 18 56 16 60 16" s={WHITE} w={2.8} />
-      <Line d="M42 36C44 44 50 48 56 50M34 24L38 22M35 30L39 28" w={1.6} />
-    </>
-  );
-  const tail = [0, 1, 2, 3, 4, 5].map((i) => {
-    const y = 146 + i * 9.5;
-    const w = 25 - i * 2;
-    return `M${115 - w} ${y}C${115 - w - 5} ${y + 5} ${115 - w - 3} ${y + 12} ${115 - w + 3} ${y + 13}C${115 - 8} ${y + 17} ${115 + 8} ${y + 17} ${115 + w - 3} ${y + 13}C${115 + w + 3} ${y + 12} ${115 + w + 5} ${y + 5} ${115 + w} ${y}Z`;
+/** One raw lobster tail from above: the fan at the top, six plates, and the meat showing where it was cut from the rest. */
+function Tail({ x, y, r, s = 1 }: { x: number; y: number; r: number; s?: number }) {
+  const plates = [0, 1, 2, 3, 4, 5].map((i) => {
+    const [w, y] = [19 + i * 4.4 - i * i * 0.15, 66 + i * 17];
+    return { w, y, d: `M${-w} ${y}C${-w - 7} ${y - 5} ${-w - 6} ${y - 17} ${-w + 3} ${y - 21}C${-w / 2} ${y - 29} ${w / 2} ${y - 29} ${w - 3} ${y - 21}C${w + 6} ${y - 17} ${w + 7} ${y - 5} ${w} ${y}C${w / 2} ${y + 8} ${-w / 2} ${y + 8} ${-w} ${y}Z` };
   });
-  const fan = "M106 206C92 204 80 212 76 226C90 230 102 226 108 214M124 206C138 204 150 212 154 226C140 230 128 226 122 214M104 208C96 214 94 226 98 236C108 236 114 224 115 212M126 208C134 214 136 226 132 236C122 236 116 224 115 212";
+  const outer = "M-12 50C-32 50 -50 38 -53 20C-54 8 -42 4 -31 9C-19 15 -12 28 -8 42ZM12 50C32 50 50 38 53 20C54 8 42 4 31 9C19 15 12 28 8 42Z";
+  const inner = "M-9 48C-28 36 -36 16 -31 0C-28 -11 -14 -10 -8 0C-2 12 0 28 0 42ZM9 48C28 36 36 16 31 0C28 -11 14 -10 8 0C2 12 0 28 0 42Z";
+  const middle = "M-11 48C-16 28 -17 10 -13 -2C-9 -13 9 -13 13 -2C17 10 16 28 11 48Z";
+  const meat = "M-37 150C-38 164 -22 178 0 178C22 178 38 164 37 150C24 140 -24 140 -37 150Z";
   return (
-    <>
-      <Line d="M110 66C96 44 98 18 84 -10M120 66C134 44 132 18 146 -10" s={ICE} w={5} />
-      <Line d="M110 66C96 44 98 18 84 -10M120 66C134 44 132 18 146 -10" s={RED} w={2.6} />
-      {half}
-      <g transform="translate(230 0) scale(-1 1)">{half}</g>
-      <Rim d={fan} />
-      {tail.map((d) => (
+    <At x={x} y={y} r={r} s={s}>
+      <Rim d={outer} />
+      <Rim d={inner} />
+      <Rim d={middle} />
+      <Rim d={meat} />
+      {plates.map(({ d }) => (
         <Rim key={d} d={d} />
       ))}
-      <Rim d={body} />
-      <Shape d={fan} f={RED} />
-      <Line d="M84 222L104 212M146 222L126 212M103 230L111 214M127 230L119 214" s={BLUSH} w={2} />
-      {[...tail].reverse().map((d) => (
-        <Shape key={d} d={d} f={RED} w={2.2} />
+      <Shape d={outer} f={RED} />
+      <Shape d={inner} f={RED} />
+      <Line d="M-16 44C-26 36 -36 24 -42 12M16 44C26 36 36 24 42 12M-9 40C-16 26 -20 12 -21 0M9 40C16 26 20 12 21 0" s={BLUSH} w={2.2} />
+      <Shape d={middle} f={RED} />
+      <Fill d="M4 -9C13 -6 15 14 9 46H2C6 28 8 8 4 -9Z" f={DEEPS} />
+      <Shape d={meat} w={2.6} />
+      <Fill d="M-30 160C-20 174 20 174 32 158C34 168 18 176 0 176C-16 176 -30 170 -30 160Z" f={BLUSH} />
+      <Line d="M-22 158C-16 164 -12 167 -8 169M-6 157C-4 163 -2 166 0 170M10 157C10 163 10 166 9 169M24 156C22 162 20 165 17 168" s={RED} w={1.6} />
+      {plates.map(({ d, w, y }) => (
+        <g key={d}>
+          <Shape d={d} f={RED} w={2.5} />
+          <Fill d={`M${w * 0.42} ${y - 25}C${w * 0.8} ${y - 23} ${w + 4} ${y - 17} ${w} ${y - 1}C${w * 0.8} ${y + 3} ${w * 0.6} ${y + 4} ${w * 0.42} ${y + 5}C${w * 0.6} ${y - 6} ${w * 0.6} ${y - 16} ${w * 0.42} ${y - 25}Z`} f={DEEPS} />
+          <Line d={`M${-w + 5} ${y - 15}C${-w * 0.6} ${y - 21} ${-w * 0.3} ${y - 22} 0 ${y - 22.5}`} s={BLUSH} w={2.4} />
+        </g>
       ))}
-      <Fill d={many(6, (t) => swell(121, 150 + t * 48, 134 - t * 8, 150 + t * 48, 136 - t * 9, 158 + t * 48, 3))} f={DEEP} />
-      <Line d={many(6, (t) => `M${100 + t * 6} ${151 + t * 48}C${106 + t * 4} ${154 + t * 48} 112 ${155 + t * 48} 116 ${155 + t * 48}`)} s={BLUSH} w={2} />
-      <Shape d={body} f={RED} w={2.8} />
-      <Fill d="M118 62C132 72 138 96 137 112C136 132 132 142 126 148H112C126 132 126 92 118 62Z" f={DEEPS} />
-      <Line d="M96 116C104 108 126 108 134 116M115 112V148" w={1.6} />
-      <Line d="M98 96C100 84 104 76 109 71" s={WHITE} w={3} />
-      <Fill d="M108 74L115 50L122 74Z" f={RED} />
-      <Line d="M108 74L115 50L122 74" w={2} />
-      <circle cx={104} cy={76} r={4} fill={INK} />
-      <circle cx={126} cy={76} r={4} fill={INK} />
-      <circle cx={103} cy={75} r={1.3} fill={WHITE} />
-      <circle cx={125} cy={75} r={1.3} fill={WHITE} />
+    </At>
+  );
+}
+
+/** Two lobster tails, one leaning on the other. 230 x 200. */
+export function LobsterTails() {
+  return (
+    <>
+      <Tail x={160} y={18} r={-9} s={0.96} />
+      <Tail x={76} y={17} r={7} s={1.02} />
     </>
   );
 }

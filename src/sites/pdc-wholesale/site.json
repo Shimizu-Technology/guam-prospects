@@ -16,17 +16,17 @@
   "preloadFonts": ["overpass-latin-wght-normal"],
   "imagery": {
     "hero": {
-      "image": "doors",
-      "sizes": "(max-width: 699px) 112vw, (orientation: portrait) 100vw, 62vw",
-      "alt": "PDC Wholesale's three banana ripening rooms in Dededo, behind yellow roll-up doors marked B1, B2 and B3"
+      "image": "doors-shut",
+      "sizes": "(max-width: 699px) 122vw, (orientation: portrait) 122vw, 66vw",
+      "alt": "Three yellow roll-up doors in PDC Wholesale's Dededo warehouse, numbered B1, B2 and B3"
     }
   },
   "signatureMoment": {
-    "name": "Pull up ripening door B2",
-    "still": "The door stands a third open with the banana cases in view and the copy and ask button beside it."
+    "name": "Open the yellow doors",
+    "still": "One photo of the three doors, shut, with a yellow tab over each."
   },
   "system": {
-    "name": "Painted floor wayfinding",
-    "marks": ["INSIDE", "COLD", "DRY", "FLEET"]
+    "name": "Painted wayfinding",
+    "marks": ["BANANAS", "COLD", "DRY", "FLEET", "CUT"]
   }
 }

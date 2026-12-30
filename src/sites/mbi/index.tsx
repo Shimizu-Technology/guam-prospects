@@ -2,6 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useEffectEvent, useLayoutEffe
 import { createPortal, preload } from "react-dom";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
+import { useOneTap } from "../../kit/oneTap";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { useGuamNow } from "../../kit/guam-clock";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
@@ -20,6 +21,7 @@ import { MissingPage } from "./pages/Missing";
 import type { Place } from "./places";
 import site from "./site.json";
 import type { Shown } from "./Table";
+import { useTapped } from "./tapped";
 import "./theme.css";
 
 // The painting for this hour is the first screen, so ask for it before React starts drawing.
@@ -132,7 +134,7 @@ function Footer({ phones }: { phones: boolean }) {
             ))}
           </nav>
           <p>
-            Paintings made for this concept. Packs are drawn plain.
+            Brand names, logos and packages belong to their owners.
             <br />
             <ShimizuCredit slug={site.slug} />
           </p>
@@ -394,7 +396,7 @@ export default function MbiSite() {
   const clock = tableHour(Math.floor(useGuamNow().minutes / 60));
   const [picked, setPicked] = useState<number | null>(null);
   const hour = picked ?? clock;
-  const [scene, setScene] = useState<Shown>(() => ({ shown: hour, dark: hourAt(hour).dark, painted: false }));
+  const [scene, setScene] = useState<Shown>(() => ({ shown: hour, painted: false }));
   const pickOffice = useCallback((next: Office) => {
     setOffice(next);
     if (next.island) rememberIsland(next.island);
@@ -412,6 +414,8 @@ export default function MbiSite() {
   const path = pathname.replace(/\/+$/, "");
   const home = path === "/mbi";
   useSiteIcon(ICON);
+  useOneTap();
+  useTapped();
   const title = NAV.find((n) => n.to === path)?.label ?? (home ? undefined : "Page not found");
 
   return (
@@ -421,7 +425,7 @@ export default function MbiSite() {
         businessName={site.shortName}
         themeColor={site.theme.brown}
         title={title}
-        header={<Header onWall={home} dark={scene.dark} />}
+        header={<Header onWall={home} dark={hourAt(scene.shown).dark} />}
         footer={<Footer phones={path !== "/mbi/contact"} />}
       >
         <Routes>

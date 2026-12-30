@@ -1,10 +1,10 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { useAsk } from "../ask";
 import { MachineDrawing } from "../art/Machine";
 import { PrintedSet } from "../art/Printed";
 import { BUSINESS, MACHINE_BRANDS, PRODUCTS } from "../data";
 import { Drink } from "../Drink";
+import { MakerLogo } from "../pics";
 import { SearchBox } from "../SearchBox";
 import { SyrupShelf } from "../SyrupShelf";
 
@@ -43,7 +43,6 @@ const besideChanges = (change: () => void) => {
 };
 
 export function HomePage() {
-  const ask = useAsk();
   const beside = useSyncExternalStore(besideChanges, () => window.matchMedia(BESIDE).matches);
   const drink = <Drink key="drink" />;
   const more = (
@@ -70,23 +69,7 @@ export function HomePage() {
       <section className="tbs-shelf" aria-labelledby="shelf-title">
         <div className="tbs-wrap tbs-shelf-head">
           <h2 id="shelf-title">Thirty-one from Torani.</h2>
-          <p>
-            15 original, 6 Puremade, 3 Puremade Zero Sugar and 4 Sugar Free syrups, plus 3 sauces. Pick a bottle to ask about it.
-          </p>
-            <button
-              type="button"
-              className="tbs-go"
-              onClick={() =>
-                ask({
-                  title: "Ask for another flavor",
-                  about: [["About", "A flavor that isn’t listed"], ["Kind", "Syrup, frappe powder or tea"]],
-                  fields: [{ label: "Flavor", required: true }],
-                  question: "Can you source this flavor for us?",
-                })
-              }
-            >
-              Ask us to source another flavor
-            </button>
+          <p>Pick one to ask about it.</p>
         </div>
         <SyrupShelf />
       </section>
@@ -114,12 +97,14 @@ export function HomePage() {
           <Link className="tbs-button" data-tone="gold" to="/archway/machines">
             Ask about a machine
           </Link>
-          <ul className="tbs-machine-makers">
-            {MACHINE_BRANDS.map((b) => (
-              <li key={b}>{b}</li>
-            ))}
-          </ul>
         </div>
+        <ul className="tbs-machine-makers" aria-label="Makers">
+          {MACHINE_BRANDS.map((b) => (
+            <li key={b}>
+              <MakerLogo name={b} />
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="tbs-deliver" aria-labelledby="deliver-title">

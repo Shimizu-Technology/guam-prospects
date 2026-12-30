@@ -3496,6 +3496,16 @@ export function deliveryLine(typed: string, known?: string): string {
   if (!where) return `Ask about ${front}delivery${back}, and tell us where you are.`;
   return `Ask about ${front}delivery to ${where}${back}${days.length + dates.length === 0 ? ", and tell us what day you need it" : ""}.`;
 }
+/** Another company's brand as its own label has it, where our list has it in the letters people type. */
+const ON_LABEL: Record<string, string> = { "Pepsi Cola": "Pepsi", Pepsico: "Pepsi", "Doctor Pepper": "Dr Pepper", "Mtn Dew": "Mountain Dew", "Mt Dew": "Mountain Dew", "7up": "7UP", "7 Up": "7UP", "Seven Up": "7UP", AW: "A&W", "Mug Root Beer": "Mug", "Haagen Dazs": "Häagen-Dazs", "Ben and Jerrys": "Ben & Jerry’s", "Ben Jerrys": "Ben & Jerry’s", Dreyers: "Dreyer’s", Welchs: "Welch’s", "Floridas Natural": "Florida’s Natural", Motts: "Mott’s", "Sunny Delight": "Sunny D", "La Croix": "LaCroix", "San Pellegrino": "S.Pellegrino", Pellegrino: "S.Pellegrino", "Slim Fast": "SlimFast", Slimfast: "SlimFast", Dunkin: "Dunkin’" };
+/** "We don't list Pepsi.": the other company's brands they typed, said before what we do list. */
+export function notOurs(typed: string, f: Found): string | undefined {
+  if (!f.say || f.items.length > 0) return undefined;
+  const found = brandsIn(plain(typed), RIVALS).found;
+  if (!found.some((hit) => hit.brand.say === f.say)) return undefined;
+  const names = [...new Set(found.map((hit) => ON_LABEL[hit.name] ?? hit.name))];
+  return `We don’t list ${names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0]}.`;
+}
 /** What stands above the results, on the page and for a screen reader. It says what a name says or what they left out, never what's in an item. */
 export function headline(f: Found): string {
   if (f.kind === "place") return listed(f.places.length === ISLANDS.length ? ["Micronesia"] : f.places.map((p) => p.name));

@@ -3,7 +3,6 @@ import { home as copy, store } from "../copy";
 import { useSite } from "../lang";
 import { Scene } from "../Scene";
 import { SiteLink } from "../SiteLink";
-import { OldPlane, OldShip } from "../art/Early";
 import { Restaurant, Storefront } from "../art/Places";
 
 export function Home() {
@@ -22,19 +21,6 @@ export function Home() {
             </SiteLink>
           </p>
         </Prose>
-      </section>
-
-      <section className="spe-past" data-place="past">
-        <h2>{t(copy.past)}</h2>
-        <div className="spe-past-planes">
-          <OldPlane />
-          <OldPlane />
-        </div>
-        <OldShip className="spe-past-ship" />
-        <div className="spe-past-body">
-          <p>{t(copy.pastBody)}</p>
-          <p>{t(copy.pastNow)}</p>
-        </div>
       </section>
 
       <section className="spe-new" data-place="new">

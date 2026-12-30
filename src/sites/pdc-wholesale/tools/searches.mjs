@@ -103,6 +103,15 @@ export const KEPT = [
   ["5 cases bacon 2 cases romaine", /Romaine/, { over: true, also: /^5 cases bacon$/ }], ["5 cases bacon\n2 cases romaine\n1 case eggs\n3 bags calrose", /Romaine/, { also: /^5 cases bacon$/ }], ["1. rice 2. eggs", /Calrose/, { over: false }], ["bacon tsaka eggs", /Eggs/, { also: /^bacon$/ }],
   ["10 cs chicken thighs, 5 cs party wings, 2 sacks calrose", /Thighs/, { over: false }], ["romaine, 1 case dragon scales", /Romaine/, { also: /dragon scales/ }], ["romaine and do you deliver to Yigo", /Romaine/, { going: /Yigo/, over: false }],
   ["Actually no ribeye. Do you have striploin?", /Striploin/, { not: /Ribeye/ }], ["no brisket, just striploin", /Striploin/, { not: /Brisket/ }],
+  // "Keep" says which they want. Orders of two and more are in try-searches.mjs
+  ["cancel the eggs, keep the ribeye", /Ribeye/, { never: /Eggs/, over: false }], ["cancel the sardines, keep the tilapia", /Tilapia/, { without: ["sardines"], over: false }],
+  // What's cancelled goes by its whole name, and no piece of it is wanted, listed or said to be missing
+  ["remove the ice cream, keep the butter and mangoes", /Mango/, { without: ["ice cream"], also: /^butter$/, never: /Cream|Baskin|Driscoll/, several: true }], ["cancel the orange juice, keep the apples and eggs", /Apple/, { without: ["orange juice"], also: null, lines: ["apples", "eggs"], never: /Juice|Orange/, several: true }],
+  ["cancel the potato chips, keep the potatoes and eggs", /Potato/, { without: ["potato chips"], also: null, never: /Chips/ }], ["cancel the oat milk, keep the milk and eggs", /Milk/, { without: ["oat milk"], also: null, never: /Oat/ }], ["remove the peanut butter, keep the butter and eggs", /Eggs/, { without: ["peanut butter"], also: /^butter$/, never: /Butter/ }],
+  // When that can't be read for certain, the office gets their words and nothing is listed
+  ...["cancel the orange juice", "remove the ice cream", "remove the ice cream, keep the rest", "cancel the frozen corn, keep the butter and mangoes", "remove the ice cream from my order, keep the butter and mangoes", "cancel the chicken, keep the chicken thighs and eggs", "cancel the orange juice and keep the apples and eggs for friday"].map((typed) => [typed, "unsure", { has: undefined, without: [], also: null, never: /./ }]),
+  // "Just the" doesn't lose the one that isn't here
+  ["Just the salmon and tilapia", /Tilapia/, { also: /salmon/ }], ["just the tilapia and the salmon", /Tilapia/, { also: /salmon/ }], ["the kitchen needs salmon and romaine", /Romaine/, { also: /salmon/ }],
   // Odd characters and words that mean something to a computer
   ...["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\", "constructor", "__proto__", "toString", "hasOwnProperty", "[a-z]*+?", "hello", "x".repeat(3000)].map((typed) => [typed, null]),
   ["eggs 🍜", /Eggs/], ["<pls> \"eggs\" & ½ case romaine", /Romaine/, { has: close(/Eggs/) }], ["eggs constructor", "doubt"],

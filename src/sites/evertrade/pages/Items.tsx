@@ -17,7 +17,7 @@ function List({ title, items, answer, near, as: Heading = "h2" }: { title?: Reac
       {title && <Heading className="items-part">{title}</Heading>}
       <ul className="rows">
         {items.map((one) => (
-          <ItemRow key={`${one.id}${answer.core}`} one={one} answer={answer} />
+          <ItemRow key={`${one.id}${answer.core}`} one={one} answer={answer} photo={!near && items.length === 1} />
         ))}
       </ul>
     </section>
@@ -235,7 +235,7 @@ export function Items() {
             </Link>
           )}
           {!query && group && (
-            <section className="items-group">
+            <section className="items-group" data-group={group.id}>
               <div className="group-head">
                 <h2>{group.name}</h2>
                 <GroupArt group={group.id} />

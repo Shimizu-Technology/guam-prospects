@@ -75,8 +75,10 @@ export function KitchensPage() {
             </ul>
           </div>
           <figure className="ab-tell-photo">
-            <SitePhoto slug={site.slug} name="croutons" alt="Croutons in their clear bag with a red and a blue stripe" sizes="(max-width: 899px) 70vw, 30vw" />
-            <figcaption className="ab-photo-note">Croutons, 16 oz bag. The bag may look different today.</figcaption>
+            <div className="ab-tell-frame">
+              <SitePhoto slug={site.slug} name="pullman" alt="A Pullman loaf with three slices in front of it" sizes="(max-width: 899px) 70vw, 30vw" />
+            </div>
+            <figcaption className="ab-photo-note">Pullman, 28 oz loaf.</figcaption>
           </figure>
         </div>
       </section>

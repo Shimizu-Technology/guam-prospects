@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { Coke, CowArt, HideEdge, Spot, SpotCrop } from "../art/art";
+import { Drink, Drinks } from "../art/Drinks";
 import { Cutout } from "../art/LazyCutout";
+import { hasPack } from "../art/packs";
 import { COKE_LINES } from "../data";
 import { SLUG } from "../places";
 import { useAsk, useKeep } from "../useAsk";
@@ -11,7 +13,10 @@ import { useAsk, useKeep } from "../useAsk";
 const UNDER_WATER = [-0.9165, 0.5989, -0.4767, -0.9345, 120.0388, 71.8411];
 
 /** The names buyers ask for first. The rest are one tap away. */
-const TOP = ["Coca-Cola Classic", "Diet Coke", "Coke Zero Sugar", "Sprite", "Fanta Orange", "Barq’s Root Beer", "Powerade Mountain Blast", "Dasani"];
+const TOP = ["coke-cans", "diet-coke-cans", "sprite-cans", "barqs-cans", "fanta-orange-cans", "fanta-strawberry-cans", "powerade-punch-bottles"].flatMap((id) => COKE_LINES.filter((p) => p.id === id));
+const shown = TOP.every((p) => hasPack(p.id));
+/** What the search lists for that name, with the very pack they tapped at the top. */
+const findIt = (name: string, id?: string) => `/${SLUG}/products?q=${encodeURIComponent(name.replace("’", ""))}${id ? `&first=${id}` : ""}`;
 const FORMS: Record<string, string> = { Cans: "cans", Bottles: "bottles", packaged: "packaged" };
 const formsOf = (name: string) => {
   const forms = [...new Set(COKE_LINES.filter((p) => p.name === name).map((p) => FORMS[p.kind ?? ""] ?? FORMS[p.group] ?? p.group))].join(", ");
@@ -114,15 +119,28 @@ export function Halves({ pictures }: { pictures: boolean }) {
             </SpotCrop>
             <figcaption>Coca-Cola trucks in an earlier photo</figcaption>
           </figure>
-          <ul className="names">
-            {TOP.map((name) => (
-              <li key={name}>
-                <Link to={keep(`/${SLUG}/products?q=${encodeURIComponent(name.replace("’", ""))}`)}>
-                  <strong>{name}</strong> <span>{formsOf(name)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {shown ? (
+            <Drinks className="drinks-home">
+              {TOP.map((p) => (
+                <li key={p.id}>
+                  <Link to={keep(findIt(p.name, p.id))}>
+                    {pictures ? <Drink id={p.id} /> : <span className="drink-art" />}
+                    <strong>{p.name}</strong>
+                  </Link>
+                </li>
+              ))}
+            </Drinks>
+          ) : (
+            <ul className="names">
+              {TOP.map(({ name }) => (
+                <li key={name}>
+                  <Link to={keep(findIt(name))}>
+                    <strong>{name}</strong> <span>{formsOf(name)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="coke-more">
             <p>
               <Link className="btn-white" to={keep(`/${SLUG}/products#coca-cola`)}>
@@ -147,7 +165,7 @@ export function Halves({ pictures }: { pictures: boolean }) {
         </SpotCrop>
         <div className="house-text">
           <h2>Both halves share one warehouse.</h2>
-          <p>Our Barrigada Heights building has a large ambient warehouse and temperature-controlled cold storage. Solar panels went on the roof in 2023.</p>
+          <p>Our Barrigada Heights building has a large ambient warehouse and temperature-controlled cold storage. Solar panels went on the roof in 2023. We also have a branch in Saipan.</p>
           <p>We supply restaurants, stores and the U.S. military, and we’ve supplied Government of Guam agencies.</p>
           <p className="btns">
             <Link className="btn-black" to={keep(`/${SLUG}/contact`)}>

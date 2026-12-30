@@ -32,10 +32,11 @@
   --k-notice-bg: var(--window);
   --k-notice-ink: #f4ecca;
 
-  /* One stripe of the awning. The menu lettering uses the same measure. */
-  --cb-w: calc(100vw / 4.6);
-  --cb-canopy: 54px;
+  /* One stripe of the footer's cloth. */
+  --cb-w: calc(100vw / 5);
   --cb-notice: 46px;
+  /* The sign, and the menu under it. */
+  --cb-head: 98px;
   --cb-gutter: 20px;
   --cb-pad: 72px;
 
@@ -45,13 +46,6 @@
   color: var(--ink);
   font: 400 1.125rem/1.5 var(--d-font-sans);
 }
-/* A small phone still gets the call button on its first screen: less cloth, a shorter photo. */
-@screen-layout (max-width: 699px) and (max-height: 620px) {
-  [data-site="crown-bakery"] {
-    --cb-canopy: 40px;
-    --cb-bread-h: 30px;
-  }
-}
 /* The concept line takes two rows on the narrowest phones. */
 @media (min-width: 375px) {
   [data-site="crown-bakery"] {
@@ -60,8 +54,8 @@
 }
 @media (min-width: 700px) {
   [data-site="crown-bakery"] {
-    --cb-w: calc(100vw / 7.5);
-    --cb-canopy: 96px;
+    --cb-w: calc(100vw / 9.5);
+    --cb-head: 76px;
     --cb-gutter: 40px;
     --cb-pad: 104px;
   }
@@ -69,7 +63,6 @@
 @media (min-width: 1000px) {
   [data-site="crown-bakery"] {
     --cb-w: clamp(100px, 100vw / 11.4, 136px);
-    --cb-canopy: 88px;
     --cb-gutter: 56px;
   }
 }
@@ -126,13 +119,6 @@
   .cb-kitchen :focus-visible {
     outline-color: var(--crest);
   }
-  /* The cloth is green and cream by turns, so the ring carries both. */
-  .cb-valance a:focus-visible {
-    outline-color: var(--window);
-    outline-offset: 0;
-    box-shadow: inset 0 0 0 3px #fffdf5;
-  }
-
   .cb-button {
     display: inline-flex;
     min-height: 56px;
@@ -250,153 +236,99 @@
     }
   }
 
-  /* ---------- Shopfront ---------- */
+  /* ---------- The sign ---------- */
   .cb-front {
     position: relative;
+    z-index: 2;
   }
   .cb-sign {
     position: relative;
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 20px;
-    height: 62px;
-    padding-inline: max(var(--cb-gutter), calc((100% - 1240px) / 2));
+    z-index: 1;
+    display: grid;
+    height: var(--cb-head);
+    grid-template-rows: 54px 44px;
     background: var(--sign);
-    border-bottom: 7px solid #55645a;
-    box-shadow: 0 8px 14px rgb(4 26 17 / 0.42);
-  }
-  .cb-sign-side {
-    display: none;
-  }
-  /* On a phone the sign has no room for the hours, so a closed shop hangs a card under it. */
-  .cb-shut {
-    position: relative;
-    z-index: 4;
-    padding: 5px var(--cb-gutter) 6px;
-    background: var(--crest);
-    color: var(--crown);
-    font: 700 1.125rem/1.25 var(--d-font-display);
-    text-align: center;
   }
   .cb-sign-name {
     display: grid;
     min-height: 48px;
     place-items: center;
+    justify-self: center;
   }
   .cb-logo {
     display: block;
-    width: 248px;
+    width: 232px;
     height: auto;
   }
   .cb-wordmark {
     color: var(--crown);
-    font: 700 2rem/1 var(--d-font-display);
+    font: 700 1.9rem/1 var(--d-font-display);
     letter-spacing: 0.02em;
     text-transform: uppercase;
     white-space: nowrap;
   }
-  .cb-awning {
-    position: relative;
-    z-index: 3;
-    /* Canopy, then the valance: 74 of straight cloth and about 34 of scallop. */
-    height: calc(var(--cb-canopy) * 0.8 + var(--cb-w) * 1.12);
-    overflow: hidden;
-  }
-  .cb-front[data-tall] .cb-awning {
-    height: calc(var(--cb-canopy) + var(--cb-w) * 1.12);
-  }
-  .cb-valance-art {
-    bottom: 0;
-  }
-  .cb-canopy-art {
-    /* The valance is 114 of its 100-wide stripes tall below the bar. */
-    bottom: calc(var(--cb-w) * 1.14);
-  }
-  .cb-awning-art {
-    position: absolute;
-    left: 50%;
-    width: calc(var(--cb-w) * 24);
-    height: auto;
-    max-width: none;
-    transform: translateX(-50%);
-  }
-  .cb-sunpatch,
-  .cb-dusk {
-    position: absolute;
-    inset: 0 0 calc(var(--cb-w) * 1.1);
-    pointer-events: none;
-  }
-  .cb-sunpatch {
-    left: -30%;
-    right: -30%;
-    background: radial-gradient(38% 120% at 50% 40%, rgb(255 246 205 / 0.5), transparent 100%);
-    mix-blend-mode: soft-light;
-    opacity: var(--cb-day);
-    transform: translateX(calc(var(--cb-sun) * 34%));
-  }
-  /* After dark the slope goes blue and the valance stays warm, lit from inside the shop. */
-  .cb-dusk {
-    background: linear-gradient(#2c5563, #47757c 70%, #7f9c8c);
-    mix-blend-mode: multiply;
-    opacity: calc((1 - var(--cb-day)) * 0.95);
-  }
-  .cb-valance {
-    position: absolute;
-    left: 50%;
-    bottom: calc(var(--cb-w) * 0.1);
+  .cb-nav {
     display: grid;
-    grid-template-columns: repeat(4, var(--cb-w));
-    height: calc(var(--cb-w) * 1.04);
-    transform: translateX(-50%);
+    grid-template-columns: repeat(4, 1fr);
+    padding-inline: calc(var(--cb-gutter) - 12px);
   }
-  .cb-valance a {
+  .cb-nav a {
     display: grid;
+    min-width: 44px;
+    min-height: 44px;
     place-items: center;
-    padding-top: calc(var(--cb-w) * 0.04);
-    color: #fffbe9;
-    font: 700 clamp(1.12rem, 0.7rem + 1.7vw, 1.75rem)/1 var(--d-font-display);
-    text-shadow: 0 1px 1px rgb(4 30 20 / 0.4);
-  }
-  .cb-valance a:nth-child(even) {
     color: var(--crown);
-    text-shadow: 0 1px 0 rgb(255 255 255 / 0.4);
+    font: 700 1.1875rem/1 var(--d-font-display);
   }
-  .cb-valance span {
-    padding: 4px 1px 3px;
+  .cb-nav span {
+    padding: 5px 1px 3px;
     border-bottom: 3px solid transparent;
   }
-  .cb-valance a[aria-current="page"] span {
+  .cb-nav a[aria-current="page"] span {
     border-color: currentColor;
   }
-  .cb-shade {
-    position: absolute;
-    left: 50%;
-    top: calc(100% - var(--cb-w) * 0.5);
-    z-index: 0;
-    width: calc(var(--cb-w) * 24);
-    height: calc(var(--cb-w) * 1.9);
-    pointer-events: none;
-    opacity: calc(var(--cb-day) * 0.92);
-    transform-origin: 50% 0;
-    transform: translateX(calc(-50% - var(--cb-sun) * var(--cb-w) * 0.55)) skewX(calc(var(--cb-sun) * 24deg)) scaleY(calc(0.62 + var(--cb-high) * 0.38));
-    filter: blur(2.5px);
+  .cb-sign-call {
+    display: none;
   }
-  .cb-front:not([data-tall]) .cb-shade {
-    height: calc(var(--cb-w) * 1.25);
-  }
-  /* On a phone the opening photo or the headline is right under the cloth, and the shade would run behind it. */
-  @media (max-width: 699px) {
-    .cb-front .cb-shade {
-      display: none;
+  @media (min-width: 700px) {
+    .cb-sign {
+      grid-template: 1fr / auto 1fr auto;
+      align-items: center;
+      column-gap: 40px;
+      padding-inline: max(var(--cb-gutter), calc((100% - 1240px) / 2));
+    }
+    .cb-logo {
+      width: 270px;
+    }
+    .cb-nav {
+      justify-content: end;
+      grid-template-columns: repeat(4, auto);
+      gap: 34px;
+      padding: 0;
     }
   }
-  .cb-shade-art {
+  @media (min-width: 1100px) {
+    .cb-open h1 {
+      white-space: nowrap;
+    }
+    .cb-logo {
+      width: 320px;
+    }
+    .cb-sign-call {
+      display: grid;
+      min-height: 44px;
+      place-items: center;
+      color: var(--crown);
+      font: 700 1.1875rem/1 var(--d-font-display);
+    }
+  }
+  /* The awning rolled up: every page but Home hangs from it. */
+  .cb-rolled {
     display: block;
     width: 100%;
-    height: 100%;
-    max-width: none;
+    height: 52px;
+    margin-bottom: -46px;
+    filter: drop-shadow(0 5px 6px rgb(11 33 24 / 0.22));
   }
   .kit-main {
     position: relative;
@@ -409,101 +341,343 @@
   }
 
   /* ---------- Opening ---------- */
-  .cb-hero {
-    padding-bottom: 34px;
-  }
-  .cb-hero-grid {
+  /* The headline is on the wall. Under it the awning, the window, and one way in. On a phone the window takes what the words leave of the first screen. */
+  .cb-open {
     display: grid;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 28px;
   }
-  /* The counter behind the awning: their own bread, in the shade of the cloth. */
-  .cb-counter {
+  .cb-open h1 {
+    padding: 20px var(--cb-gutter) 18px;
+    color: var(--crown);
+    font-size: clamp(2.4rem, 12.6vw, 3.6rem);
+    line-height: 0.96;
+    letter-spacing: -0.035em;
+  }
+  .cb-open h1 span {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .cb-stage {
     position: relative;
-    display: grid;
-    margin-inline: calc(var(--cb-gutter) * -1);
-    margin-top: calc(var(--cb-w) * -0.42);
-    background: var(--window);
-    border-bottom: 7px solid #a9874e;
-    box-shadow: 0 1px 0 #6f522a, 0 10px 14px -4px rgb(4 30 20 / 0.35);
+    height: clamp(248px, var(--screen-h) - var(--cb-notice) - var(--cb-head) - 38px - min(24.2vw, 111px) - 132px, 450px);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
   }
-  /* Only the scallops' own shade: the crusts read right up to the cloth. */
-  .cb-counter::after {
+  .cb-cloth {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    pointer-events: none;
+  }
+  /* The housing the cloth rolls into. */
+  .cb-stage::before {
     content: "";
     position: absolute;
     inset: 0 0 auto;
-    height: calc(var(--cb-w) * 0.62);
-    background: linear-gradient(rgb(5 26 17 / 0.62) 45%, transparent);
+    z-index: 1;
+    height: 6px;
+    background: linear-gradient(#0f4433, #0a3024);
+    box-shadow: 0 3px 5px rgb(4 26 17 / 0.4);
+  }
+  .cb-glass {
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+    overflow: hidden;
+    background: radial-gradient(120% 90% at 50% 100%, #2f7a5f, #17503d 62%, #0f3a2c);
+    border-bottom: 8px solid var(--sign);
+  }
+  .cb-trays {
+    position: absolute;
+    inset: 0;
+  }
+  .cb-tray {
+    position: absolute;
+    inset: auto 0 0;
+    visibility: hidden;
+  }
+  .cb-tray[data-here] {
+    visibility: visible;
+  }
+  /* In the strip of window under the lowered awning, one tray takes over from the other in its shade. */
+  @media (prefers-reduced-motion: no-preference) {
+    .cb-tray[data-new] {
+      animation: cb-tray-in 110ms linear;
+    }
+    .cb-tray[data-was] {
+      z-index: 1;
+      animation: cb-tray-out 120ms linear;
+    }
+  }
+  /* The bread fills the glass. The box stands on the sill, so some of it shows even under the lowered awning. The cake shows its top. */
+  .cb-tray[data-tray="bread"] {
+    top: 0;
+  }
+  .cb-tray[data-tray="bread"] :is(.cb-photo, picture, img) {
+    display: block;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+  .cb-tray[data-tray="donuts"] {
+    translate: 0 25%;
+  }
+  .cb-tray[data-tray="cakes"] {
+    top: calc(var(--lip) - 6px);
+    bottom: auto;
+    width: 74%;
+    margin-inline: auto;
+  }
+  /* A tray holds a drawing until its photo is here, and keeps it if there's none. */
+  .cb-tray .cb-photo-art {
+    display: grid;
+    height: auto;
+    aspect-ratio: auto;
+    padding: 0 9% 2%;
+    background: none;
+    place-items: end center;
+  }
+  .cb-tray[data-tray="bread"] .cb-photo-art {
+    height: 100%;
+  }
+  .cb-tray[data-tray="donuts"] .cb-photo-art {
+    padding-bottom: 27%;
+  }
+  .cb-tray[data-tray="cakes"] .cb-photo-art {
+    padding: 14px 3% 0;
+  }
+  .cb-tray > .cb-stand {
+    position: absolute;
+    inset: auto 0 0;
+  }
+  .cb-tray[data-tray="cakes"] > .cb-stand {
+    inset: 0 0 auto;
+  }
+  .cb-tray[data-come] > .cb-stand,
+  .cb-tray:not(:has(picture)) > .cb-stand {
+    display: none;
+  }
+  .cb-tray:not([data-come]) picture img {
+    opacity: 0;
+  }
+  /* The awning's shade on what's nearest the glass, then the lamp over the counter. */
+  .cb-lee,
+  .cb-lamp {
+    position: absolute;
+    inset: 0;
     pointer-events: none;
   }
-  .cb-counter .cb-photo img,
-  .cb-counter .cb-photo .cb-photo-art {
-    object-fit: cover;
+  .cb-lee {
+    bottom: -200px;
+    background: linear-gradient(rgb(5 26 17 / 0.7) calc(var(--lip) - 26px), rgb(5 26 17 / 0) calc(var(--lip) + 54px));
   }
-  /*
-   * On a phone the photo takes what the words and the call button leave of the first screen, so the slider under it is never cut
-   * through. It shows an edge of its band, then its heading, then all of it as far as its hours, by how tall the screen is.
-   */
-  @media (max-width: 699px) {
-    .cb-hero {
-      --top: calc(var(--cb-notice) + 62px + var(--cb-canopy) + var(--cb-w) * 1.12);
-      --peek: calc(14px + clamp(0px, (var(--screen-h) - 820px) * 99, 50px) + clamp(0px, (var(--screen-h) - 900px) * 99, 90px));
+  .cb-lamp {
+    background: radial-gradient(74% 70% at 50% 76%, rgb(255 224 150 / 0.42), rgb(255 224 150 / 0));
+  }
+  .cb-pull {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    min-width: 166px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 16px 1px;
+    border-radius: 22px;
+    background: var(--sign);
+    box-shadow: 0 1px 0 rgb(4 26 17 / 0.3), 0 5px 12px rgb(4 26 17 / 0.34);
+    color: var(--crown);
+    font: 700 1.125rem/1 var(--d-font-display);
+    white-space: nowrap;
+    cursor: grab;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cb-reach {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--lip) + 14px);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cb-panes {
+    display: none;
+  }
+  /* Easier to catch while it's moving. */
+  .cb-pull::before {
+    content: "";
+    position: absolute;
+    inset: -8px -24px -16px;
+  }
+  .cb-pull svg {
+    flex: none;
+  }
+  .cb-pull:active {
+    cursor: grabbing;
+  }
+  .cb-open-all {
+    display: none;
+  }
+  .cb-open-foot {
+    display: grid;
+    gap: 12px;
+    padding: 14px var(--cb-gutter) 0;
+  }
+  .cb-open-foot .cb-button {
+    min-height: 54px;
+  }
+
+  /* A wide shop: the headline and the way in share a line over the awning, and all three trays are in the window. */
+  @media (min-width: 700px) {
+    .cb-open {
+      grid-template-columns: 1fr auto;
+      padding-bottom: 0;
+    }
+    .cb-open h1 {
+      padding: 34px 0 32px max(var(--cb-gutter), calc((100vw - 1240px) / 2));
+      font-size: clamp(2.6rem, 4.2vw, 3.6rem);
+    }
+    .cb-open-foot {
+      grid-area: 1 / 2;
+      align-content: center;
+      justify-items: end;
+      padding: 0 max(var(--cb-gutter), calc((100vw - 1240px) / 2)) 0 32px;
+      text-align: right;
+    }
+    .cb-stage {
+      grid-column: 1 / -1;
+      /* No taller than what's in it: the box of donuts reaches the sill. */
+      height: clamp(330px, var(--screen-h) - 304px, clamp(330px, 62px + 36vw, max(560px, 29vw)));
+    }
+    .cb-tray[data-tray] {
+      inset: 0 auto 0 calc(var(--i) * 33.334%);
       display: grid;
-      min-height: min(var(--screen-h) - var(--top) - var(--peek), 600px);
+      width: 33.334%;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: end;
+      margin: 0;
+      overflow: hidden;
+      translate: none;
+      visibility: visible;
     }
-    .cb-hero-grid {
-      width: 100%;
-      grid-template-rows: 1fr auto;
+    .cb-tray[data-tray="bread"] {
+      align-items: stretch;
     }
-    .cb-counter {
-      min-height: calc(var(--cb-w) * 0.42 + var(--cb-bread-h, 56px));
+    .cb-tray[data-tray="donuts"] .cb-photo {
+      translate: 0 3%;
     }
-    .cb-counter .cb-photo {
-      position: relative;
+    .cb-tray[data-tray="cakes"] {
+      padding-inline: 34px;
     }
-    .cb-counter .cb-photo img,
-    .cb-counter .cb-photo .cb-photo-art {
+    .cb-tray[data-tray] > .cb-stand {
+      inset: auto 0 0;
+      padding: 0 8% 16%;
+    }
+    /* The window's posts, one on each side of the middle tray. */
+    .cb-glass::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 50%;
+      width: calc(33.334% + 12px);
+      border: solid var(--sign);
+      border-width: 0 12px;
+      box-shadow: 0 0 10px rgb(4 26 17 / 0.4), inset 0 0 10px rgb(4 26 17 / 0.4);
+      transform: translateX(-50%);
+    }
+    /* Each pane is the way to its page, with its name on the sill. */
+    .cb-panes {
       position: absolute;
       inset: 0;
-      height: 100%;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .cb-panes a {
+      display: grid;
+      place-items: end center;
+      padding-bottom: 16px;
+      font: 700 1.25rem/1 var(--d-font-display);
+    }
+    .cb-panes span {
+      display: grid;
+      min-width: 118px;
+      min-height: 44px;
+      place-items: center;
+      padding: 0 20px 1px;
+      border-radius: 3px;
+      background: var(--sign);
+      box-shadow: 0 3px 10px rgb(4 26 17 / 0.4);
+      color: var(--crown);
+    }
+    /* Everything is in the window already, so there's nothing to pull for. */
+    .cb-pull,
+    .cb-reach,
+    .cb-open-one {
+      display: none;
+    }
+    .cb-open-all {
+      display: inline-flex;
     }
   }
-  /* The rows of braids. The build crops the file to bread, without the tray or its paper. */
-  .cb-counter .cb-photo img {
-    object-position: 60% 0;
+
+  /* ---------- When it's ready ---------- */
+  .cb-pickup {
+    padding-block: 52px 60px;
+    background: var(--cream);
   }
-  .cb-counter .cb-photo-art {
-    aspect-ratio: auto;
-    align-items: end;
-    padding: 0 6% 6px;
-  }
-  .cb-hero-text {
+  .cb-pickup-grid {
     display: grid;
+    gap: 28px;
+  }
+  .cb-pickup-grid > div:first-child {
+    display: grid;
+    justify-items: start;
     align-content: start;
     gap: 12px;
   }
-  .cb-hero-text .cb-call {
-    margin-top: 4px;
+  .cb-pickup .cb-button {
+    margin-top: 6px;
   }
-  .cb-sentence {
-    font-size: clamp(2.1rem, 9.7vw, 3.3rem);
-    line-height: 1.02;
+  .cb-pickup ol {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-inline: calc(var(--cb-gutter) * -1);
+    filter: drop-shadow(0 5px 6px rgb(11 33 24 / 0.2));
+  }
+  .cb-pickup h3 {
+    margin-bottom: 14px;
+    font: 700 1.25rem/1.2 var(--d-font-display);
+  }
+  .cb-pickup li {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 9px;
+    padding: 22px 4px 34px;
+    border-radius: 0 0 50% 50% / 0 0 44px 44px;
+    background: #146046;
+    color: #fffaea;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .cb-pickup li:nth-child(2) {
+    background: #f1e2b3;
+    color: var(--crown);
+  }
+  .cb-pickup b {
+    font: 700 clamp(1.7rem, 8.4vw, 2.3rem)/1 var(--d-font-display);
     letter-spacing: -0.02em;
   }
-  .cb-kicker {
-    display: block;
-    margin-bottom: 4px;
-    font: 600 1.125rem/1.3 var(--d-font-sans);
-    letter-spacing: 0;
-  }
-  /* The deadline: the second thing read, and the largest after the headline. */
-  .cb-deadline {
-    font: 700 clamp(1.45rem, 6.8vw, 1.8rem)/1.12 var(--d-font-display);
-    letter-spacing: -0.01em;
-    text-wrap: balance;
-  }
-  .cb-terms {
-    line-height: 1.35;
-    text-wrap: pretty;
+  .cb-pickup b[data-long] {
+    font-size: clamp(1.25rem, 5.6vw, 1.55rem);
+    line-height: 1.5;
   }
   .cb-act {
     display: grid;
@@ -524,156 +698,7 @@
   .cb-act-pair .cb-button {
     padding-inline: clamp(12px, 1.6vw, 26px);
   }
-  .cb-call {
-    width: 100%;
-    min-height: 52px;
-  }
-
-  .cb-rail {
-    /* The knob's width, and the 2 pm mark: the track runs from its middle to its middle. */
-    --knob: 22px;
-    --run: calc(100% - var(--knob));
-    --cut: calc(var(--knob) / 2 + var(--run) * 0.571429);
-    --at: calc(var(--knob) / 2 + var(--run) * var(--cb-at));
-    font-size: 1rem;
-    line-height: 1.25;
-  }
-  /* The time rides over the track on a flag, so nothing ever stands on the 2 pm mark. */
-  .cb-rail-flag {
-    --half: 63px;
-    position: relative;
-    height: 26px;
-    margin-top: 3px;
-  }
-  .cb-rail-flag[data-long] {
-    --half: 80px;
-  }
-  .cb-rail-flag span {
-    position: absolute;
-    left: clamp(var(--half), var(--at), 100% - var(--half));
-    width: calc(var(--half) * 2);
-    height: 26px;
-    border-radius: 3px;
-    background: var(--crown);
-    color: #fffaea;
-    font-size: 0.9375rem;
-    line-height: 25px;
-    font-variant-numeric: tabular-nums;
-    text-align: center;
-    white-space: nowrap;
-    transform: translateX(-50%);
-  }
-  .cb-rail-flag b {
-    font-weight: 700;
-  }
-  .cb-rail-flag::after {
-    content: "";
-    position: absolute;
-    left: var(--at);
-    top: 25px;
-    border: 6px solid transparent;
-    border-top: 7px solid var(--crown);
-    transform: translateX(-50%);
-  }
-  .cb-rail-track {
-    position: relative;
-    height: 44px;
-    margin-bottom: -7px;
-    cursor: grab;
-    touch-action: pan-y;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .cb-rail-track:active {
-    cursor: grabbing;
-  }
-  .cb-rail-bar {
-    position: absolute;
-    inset: 16px 0;
-    border-radius: 6px;
-    background: linear-gradient(90deg, #1f7456 0 var(--cut), #f6ecc9 var(--cut));
-    box-shadow: inset 0 0 0 1px rgb(17 71 52 / 0.4);
-  }
-  .cb-rail-knob {
-    position: absolute;
-    left: calc(var(--at) - var(--knob) / 2);
-    top: 11px;
-    width: var(--knob);
-    height: var(--knob);
-    border: 3px solid var(--crown);
-    border-radius: 50%;
-    background: #fffdf2;
-    box-shadow: 0 2px 5px rgb(4 30 20 / 0.4);
-  }
-  /* Drawn over the knob, so 1:45 and 2:15 still show which side they're on. */
-  .cb-rail-two {
-    position: absolute;
-    left: var(--cut);
-    top: 8px;
-    bottom: 8px;
-    width: 4px;
-    margin-left: -2px;
-    background: var(--lamp);
-    pointer-events: none;
-  }
-  /* The track takes the pointer; this is the same control for keys and screen readers. */
-  .cb-rail input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 44px;
-    margin: 0;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .cb-rail-track:has(input:focus-visible) .cb-rail-knob {
-    outline: 3px solid var(--awning);
-    outline-offset: 2px;
-  }
-  .cb-rail-hours {
-    position: relative;
-    height: 1.3em;
-  }
-  .cb-rail-hours span {
-    position: absolute;
-  }
-  .cb-rail-hours span:nth-child(2) {
-    left: var(--cut);
-    color: #a52a20;
-    font-weight: 700;
-    white-space: nowrap;
-    transform: translateX(-50%);
-  }
-  .cb-rail-hours span:nth-child(3) {
-    right: 0;
-  }
-  /* ---------- The slider, on the ledge over the shelves it changes ---------- */
-  .cb-try {
-    padding-block: 18px 20px;
-    background: var(--crest);
-  }
-  .cb-try-head {
-    display: flex;
-    min-height: 44px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-  .cb-try-head h2 {
-    font-size: 1.5rem;
-  }
-  .cb-try-head button {
-    flex: none;
-  }
-  /* Its own room, so a longer line never moves the shelves while the knob is dragged. */
-  .cb-try-says {
-    min-height: 3.9em;
-    margin-top: 10px;
-    font: 600 1.25rem/1.3 var(--d-font-display);
-    text-wrap: balance;
-  }
-  /* ---------- The window: breads on shelves ---------- */
+  /* ---------- The breads: their photo, and the names ---------- */
   .cb-window {
     background:
       radial-gradient(90% 420px at 50% 0, rgb(63 156 126 / 0.34), transparent),
@@ -681,110 +706,55 @@
     color: #f6eed0;
     padding: 56px 0 60px;
   }
-  .cb-shelf-row + .cb-shelf-row {
-    margin-top: 52px;
+  .cb-loaves {
+    padding: 0;
   }
-  .cb-shelf-head {
+  .cb-loaves .cb-photo img,
+  .cb-loaves .cb-photo-later {
+    aspect-ratio: 1.3;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+  .cb-loaves-text {
+    display: grid;
+    gap: 44px;
+    padding: 36px var(--cb-gutter) 44px;
+  }
+  .cb-loaves-text > div {
     display: grid;
     gap: 10px;
-    margin-bottom: 26px;
   }
-  .cb-shelf-head h2 {
+  .cb-loaves h2 {
     color: var(--crest);
   }
-  .cb-shelf {
+  .cb-names,
+  .cb-kitchen ul {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 30px;
-    margin-inline: calc(var(--cb-gutter) * -1);
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
   }
-  .cb-shelf li {
-    position: relative;
+  .cb-names {
+    margin-top: 12px;
   }
-  .cb-shelf button {
-    position: relative;
-    display: flex;
+  .cb-names li,
+  .cb-kitchen li {
+    border-top: 1px solid rgb(239 228 176 / 0.3);
+  }
+  .cb-names button,
+  .cb-kitchen li button {
     width: 100%;
-    height: 100%;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
+    min-height: 54px;
+    font: 600 1.25rem/1.1 var(--d-font-display);
+    text-align: left;
     cursor: pointer;
   }
-  .cb-bread {
-    display: block;
-    width: min(94%, 252px);
-    height: auto;
-    margin: auto auto -2px;
-  }
-  /* The left ones stand inside the end of their shelf. */
-  @media (max-width: 699px) {
-    .cb-shelf li:nth-child(odd) .cb-bread {
-      width: min(88%, 252px);
-      margin-right: 4%;
-    }
-  }
-  /* The shelf edge, with the ticket clipped to it. */
-  .cb-ledge {
-    position: relative;
-    display: flex;
-    width: calc(100% + 1px);
-    justify-content: center;
-    padding-top: 7px;
-    background: linear-gradient(#e9d9a6 0 3px, #a9874e 3px 11px, #6f522a 11px 13px, transparent 13px);
-  }
-  .cb-ledge::before {
-    content: "";
-    position: absolute;
-    inset: 13px 0 auto;
-    height: 16px;
-    background: linear-gradient(rgb(2 14 9 / 0.5), transparent);
-  }
-  .cb-ticket {
-    position: relative;
-    display: grid;
-    width: 176px;
-    max-width: calc(100% - 8px);
-    color: var(--ink);
-    text-align: center;
-    box-shadow: 0 3px 6px rgb(2 14 9 / 0.35);
-  }
-  .cb-ticket > span {
-    padding: 6px 10px 5px;
-    background: var(--cream);
-    font: 700 1.125rem/1.1 var(--d-font-display);
-    white-space: nowrap;
-  }
-  .cb-ticket-name {
-    border-radius: 2px 2px 0 0;
-  }
-  .cb-ticket > .cb-ticket-day {
-    border-radius: 0 0 2px 2px;
-    background: var(--crest);
-    color: var(--crown);
-    font-weight: 800;
-  }
-  .cb-ticket small {
-    display: block;
-    padding-top: 3px;
-    font: 600 0.9375rem/1.15 var(--d-font-sans);
-    white-space: normal;
-    text-wrap: balance;
-  }
-  .cb-window-foot {
-    max-width: 46rem;
-    margin-top: 44px;
-  }
-  .cb-window-foot a {
-    display: flex;
-    width: fit-content;
-    min-height: 44px;
-    align-items: center;
-    margin-top: 8px;
-    font-weight: 700;
+  .cb-window .cb-textlink {
+    margin-top: 30px;
     color: var(--crest);
-    text-decoration: underline;
-    text-underline-offset: 5px;
+  }
+  .cb-loaves .cb-textlink {
+    margin-top: -22px;
+    justify-self: start;
   }
 
   /* ---------- Photos at their own size ---------- */
@@ -805,7 +775,7 @@
     aspect-ratio: 1;
     place-items: center;
     padding: 12%;
-    background: var(--window);
+    background: radial-gradient(90% 90% at 50% 100%, #2f7a5f, #17503d 62%, #0f3a2c);
   }
   .cb-photo-art svg {
     width: 100%;
@@ -819,17 +789,11 @@
     padding: 0;
   }
 
-  /* ---------- The donut box ---------- */
-  /* Home shows the front of the striped box; the donuts page shows the rows behind it. */
-  .cb-box .cb-photo img,
-  .cb-rows-of-donuts img {
-    aspect-ratio: 600 / 310;
+  /* ---------- Donuts ---------- */
+  .cb-box .cb-photo img {
+    aspect-ratio: 3 / 2;
     object-fit: cover;
-    object-position: 50% 100%;
-  }
-  .cb-rows-of-donuts img {
-    aspect-ratio: 600 / 235;
-    object-position: 50% 30%;
+    object-position: 50% 40%;
   }
   .cb-box {
     background: var(--cream);
@@ -987,133 +951,89 @@
     background: var(--crest);
     color: var(--crown);
   }
-  .cb-kitchen li {
-    border-top: 1px solid rgb(239 228 176 / 0.3);
-  }
-  .cb-kitchen ul {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 22px;
-  }
-  .cb-kitchen li button {
-    display: flex;
-    width: 100%;
-    min-height: 52px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 0;
-    font: 600 1.25rem/1.1 var(--d-font-display);
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .cb-kitchen li svg {
-    flex: none;
-    opacity: 0.7;
+  @media (min-width: 1000px) {
+    .cb-kitchen-grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 72px;
+      align-items: center;
+    }
   }
 
   /* ---------- Inside pages ---------- */
+  /* One of their photos under the rolled awning, then what the page is for. */
   .cb-intro {
     display: grid;
-    gap: 18px;
-    padding-top: 40px;
-    padding-bottom: 36px;
+    padding-bottom: 8px;
+  }
+  .cb-lead {
+    height: 236px;
+    margin-inline: calc(var(--cb-gutter) * -1);
+    overflow: hidden;
+    background: radial-gradient(90% 90% at 50% 100%, #2f7a5f, #17503d 62%, #0f3a2c);
+  }
+  .cb-lead :is(.cb-photo, picture) {
+    display: block;
+    height: 100%;
+  }
+  .cb-lead img,
+  .cb-lead .cb-photo-art {
+    height: 100%;
+    object-fit: cover;
+  }
+  .cb-lead .cb-photo-art {
+    aspect-ratio: auto;
+    padding: 40px 22% 0;
+    background: none;
+  }
+  .cb-lead[data-photo="bread"] img {
+    object-position: 50% 14%;
+  }
+  .cb-lead[data-photo="donuts"] img {
+    object-position: 50% 58%;
+  }
+  .cb-lead[data-photo="haupia"] {
+    height: 300px;
+  }
+  .cb-lead[data-photo="haupia"] img {
+    object-position: 50% 0;
+  }
+  .cb-lead[data-photo="shop"] {
+    height: 270px;
+  }
+  .cb-lead[data-photo="shop"] img {
+    object-position: 50% 100%;
+  }
+  .cb-intro-text {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 12px;
+    padding-block: 26px 10px;
+  }
+  /* With no photo over them, the words clear the rolled awning. */
+  .cb-intro-text:first-child {
+    padding-top: 76px;
   }
   .cb-intro h1 {
     max-width: 17ch;
   }
-  .cb-intro > p,
-  .cb-intro > div > p {
-    max-width: 36rem;
+  .cb-intro p {
+    max-width: 34rem;
   }
-  .cb-intro > div:first-child {
+  .cb-missing {
     display: grid;
-    align-content: start;
     justify-items: start;
-    gap: 18px;
+    gap: 16px;
+    padding-block: 60px var(--cb-pad);
   }
-  .cb-intro-breads,
-  .cb-intro-donuts,
-  .cb-intro-cakes {
-    padding-bottom: 0;
-  }
+  /* On a phone the first size comes straight after the question, and the note on the drawings after the last. */
   @media (max-width: 699px) {
-    .cb-intro .cb-photo {
-      margin-inline: calc(var(--cb-gutter) * -1);
-    }
-  }
-  /* One of their photos on the counter under the awning, the way Home has it. */
-  .cb-lead {
-    position: relative;
-    order: -1;
-    margin-top: calc(var(--cb-w) * -0.42 - 40px);
-    background: var(--window);
-    border-bottom: 7px solid #a9874e;
-    box-shadow: 0 1px 0 #6f522a, 0 10px 14px -4px rgb(4 30 20 / 0.35);
-  }
-  .cb-lead::after {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: calc(var(--cb-w) * 0.62);
-    background: linear-gradient(rgb(5 26 17 / 0.62) 45%, transparent);
-    pointer-events: none;
-  }
-  .cb-lead img,
-  .cb-lead .cb-photo-art {
-    height: calc(var(--cb-w) * 0.42 + 134px);
-    object-fit: cover;
-    object-position: 50% 28%;
-  }
-  .cb-lead .cb-photo-art {
-    aspect-ratio: auto;
-    align-items: end;
-    padding: 0 20% 6px;
-  }
-  /* A ready-made round. The photo starts where the awning's scallops end, so the whole top of the cake is in sight. */
-  .cb-cake-out img {
-    height: 170px;
-    margin-top: calc(var(--cb-w) * 0.42);
-    object-position: 50% 0;
-    mask-image: linear-gradient(transparent, #000 22px);
-  }
-  /* On a phone the cake takes what the words leave, so the question under them shows with its first size. */
-  @media (max-width: 699px) {
-    .cb-intro-cakes {
-      --top: calc(var(--cb-notice) + 62px + var(--cb-canopy) + var(--cb-w) * 1.12);
-      grid-template-rows: 1fr auto;
-      gap: 16px;
-      min-height: min(var(--screen-h) - var(--top) - 158px, 560px);
-      padding-bottom: 14px;
-    }
-    .cb-intro-cakes > div:first-child {
-      gap: 10px;
-    }
-    .cb-cake-out {
-      min-height: calc(var(--cb-w) * 0.42 + 112px);
-    }
-    .cb-cake-out img,
-    .cb-cake-out .cb-photo-art {
-      position: absolute;
-      inset: calc(var(--cb-w) * 0.42 - 12px) 0 0;
-      height: calc(100% - var(--cb-w) * 0.42 + 12px);
-      margin: 0;
-    }
-    .cb-intro-cakes .cb-act-pair {
-      display: flex;
-      flex-wrap: wrap;
-      width: 100%;
-      justify-content: space-between;
-      gap: 2px 16px;
-    }
-    .cb-intro-cakes .cb-act-pair .cb-button {
+    .cb-intro .cb-act-pair {
       width: 100%;
     }
-    .cb-intro-cakes .cb-textlink {
-      margin-bottom: 0;
+    .cb-intro .cb-act-pair .cb-button {
+      width: 100%;
     }
-    /* The first size comes straight after the question, and the note on the drawings after the last. */
     .cb-sizes > .cb-wrap {
       display: grid;
     }
@@ -1124,30 +1044,26 @@
       order: 1;
       margin-top: 18px;
     }
-    .cb-sizes h2 {
-      font-size: clamp(1.4rem, 7vw, 1.9rem);
+  }
+  @media (min-width: 700px) {
+    .cb-intro {
+      grid-template-columns: 1fr min(46%, 560px);
+      gap: 48px;
+      padding-bottom: 0;
     }
-  }
-  /* Their everyday breads, engraved, on the shelves behind the awning. */
-  .cb-loaves-out {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 8px;
-    align-items: end;
-    padding: calc(var(--cb-w) * 0.42 + 18px) 16px 0;
-    background: radial-gradient(70% 90% at 50% 100%, #1b5a44, var(--window));
-  }
-  .cb-loaves-out img {
-    width: 100%;
-    height: auto;
-    margin-bottom: -2px;
-  }
-  @media (max-width: 699px) {
-    .cb-loaves-out {
-      margin-inline: calc(var(--cb-gutter) * -1);
+    .cb-intro h1 {
+      font-size: clamp(2.75rem, 5.2vw, 4.25rem);
     }
-    .cb-loaves-out img:nth-child(n + 3) {
-      display: none;
+    .cb-intro .cb-lead {
+      order: 1;
+      height: clamp(300px, 34vw, 400px);
+      margin-inline: 0;
+    }
+    .cb-intro-text {
+      padding-block: 66px 32px;
+    }
+    .cb-intro:not(:has(.cb-lead)) {
+      grid-template-columns: 1fr;
     }
   }
   .cb-nowrap {
@@ -1159,14 +1075,18 @@
     padding-top: 30px;
     scroll-margin-top: 0;
   }
+  /* One line. On a phone it takes two, so every name is there. */
   .cb-jumps {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0 18px;
-    margin-bottom: 6px;
+    gap: 0 22px;
+    margin-bottom: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
   }
   .cb-jumps a {
     display: inline-flex;
+    flex: none;
     min-width: 44px;
     min-height: 44px;
     justify-content: center;
@@ -1178,7 +1098,8 @@
   }
   @media (max-width: 699px) {
     .cb-jumps {
-      gap: 0 13px;
+      flex-wrap: wrap;
+      gap: 0 20px;
     }
     .cb-jumps a {
       font-size: 1.1rem;
@@ -1350,10 +1271,6 @@
       aspect-ratio: 5 / 4;
       object-position: 50% 0;
     }
-    .cb-kitchen ul[data-short] li:nth-child(n + 7),
-    .cb-rows[data-short] li:nth-child(n + 7) {
-      display: none;
-    }
   }
   .cb-group li button,
   .cb-results li button {
@@ -1517,11 +1434,6 @@
   }
   .cb-band:has(> .cb-wrap > .cb-fold) {
     padding-block: 14px;
-  }
-  /* Art waits for the first paint. Until then the browser would draw an empty box. */
-  .cb-loaves-out img:not([src]),
-  .cb-shelf img:not([src]) {
-    visibility: hidden;
   }
 
   /* ---------- The sheet ---------- */
@@ -1750,27 +1662,6 @@
   }
 
   /* ---------- Visit ---------- */
-  .cb-visit {
-    display: grid;
-    gap: 30px;
-    padding-top: 40px;
-    padding-bottom: var(--cb-pad);
-  }
-  .cb-visit h1 {
-    text-wrap: balance;
-  }
-  /* The sign sits near the top: the sky and the wires over it are cropped away. */
-  .cb-visit .cb-photo img {
-    aspect-ratio: 1.98;
-    object-fit: cover;
-    object-position: 50% 100%;
-  }
-  .cb-visit-text {
-    display: grid;
-    align-content: start;
-    justify-items: start;
-    gap: 20px;
-  }
   .cb-numbers-grid {
     display: grid;
     gap: 40px;
@@ -1861,16 +1752,6 @@
   }
 
   @media (max-width: 359px) {
-    .cb-where {
-      display: none;
-    }
-    h1:not(.cb-sentence) {
-      font-size: 2.2rem;
-    }
-    .cb-call {
-      padding-inline: 8px;
-      font-size: 1.15rem;
-    }
     .cb-days {
       --cb-wide: minmax(0, 1.12fr);
       --cb-thin: minmax(0, 1fr);
@@ -1885,16 +1766,9 @@
     .cb-logo {
       width: 214px;
     }
-    .cb-ticket > span {
-      padding-inline: 7px;
-      font-size: 1rem;
-    }
   }
 
   @media (max-width: 479px) {
-    .cb-kitchen ul {
-      grid-template-columns: 1fr;
-    }
     /* The address needs the whole line. */
     .cb-facts > .kit-rows > div:last-child {
       grid-template-columns: 1fr;
@@ -1909,16 +1783,6 @@
     .cb-sign {
       height: 76px;
     }
-    .cb-counter {
-      margin-inline: 0;
-    }
-    .cb-counter .cb-photo img,
-    .cb-counter .cb-photo .cb-photo-art {
-      height: calc(var(--cb-w) * 0.42 + 236px);
-    }
-    .cb-call {
-      width: fit-content;
-    }
     .cb-act {
       display: flex;
       align-items: center;
@@ -1930,13 +1794,31 @@
     .cb-act .cb-textlink {
       margin: 0;
     }
-    .cb-shelf {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      margin-inline: 0;
+    /* The words keep the page's edge, and the photo runs to the other. */
+    .cb-loaves {
+      display: grid;
+      grid-template-columns: 1fr min(46vw, 640px);
+    }
+    .cb-loaves-text {
+      gap: 36px;
+      padding: 56px 48px 48px max(var(--cb-gutter), (100vw - 1240px) / 2);
+    }
+    .cb-loaves .cb-textlink {
+      margin-top: -14px;
+    }
+    .cb-loaves .cb-photo {
+      position: relative;
+      order: 1;
+      min-height: 480px;
+    }
+    .cb-loaves .cb-photo :is(img, .cb-photo-art) {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      aspect-ratio: auto;
     }
     .cb-box-grid,
-    .cb-shop-grid,
-    .cb-visit {
+    .cb-shop-grid {
       grid-template-columns: 1fr 1fr;
       gap: 48px;
       align-items: end;
@@ -1966,17 +1848,12 @@
     .cb-box-grid > div {
       padding-block: 40px;
     }
-    /* To the edge of the page, until that would be wider than the 600 px picture. */
+    /* To the edge of the page. */
     .cb-box-grid .cb-photo {
       align-self: stretch;
       justify-self: end;
       width: calc(100% + max(var(--cb-gutter), (100vw - 1240px) / 2));
-      max-width: 600px;
-    }
-    @media (min-width: 1249px) {
-      .cb-box-grid .cb-photo {
-        width: 100%;
-      }
+      max-width: 800px;
     }
     .cb-box-grid .cb-photo img {
       height: 100%;
@@ -2012,106 +1889,11 @@
       object-fit: cover;
       object-position: 50% 24%;
     }
-    .cb-kitchen-grid {
-      grid-template-columns: 1fr 1.1fr;
-      gap: 56px;
-      align-items: start;
-    }
-    .cb-intro-cakes {
-      grid-template-columns: 1fr min(40%, 460px);
-      gap: 48px;
-    }
-    .cb-intro-breads,
-    .cb-intro-donuts {
-      grid-template-columns: 1fr min(52%, 620px);
-      gap: 48px;
-    }
-    .cb-intro > div:first-child {
-      padding-bottom: 48px;
-    }
-    .cb-loaves-out {
-      align-content: end;
-      gap: 14px 20px;
-      padding-inline: 24px;
-    }
-    /* The upper two stand on a shelf of their own. */
-    .cb-loaves-out img:nth-child(-n + 2) {
-      position: relative;
-      z-index: 1;
-    }
-    .cb-loaves-out::before {
-      content: "";
-      grid-area: 1 / 1 / auto / -1;
-      height: 5px;
-      margin: 0 -24px -5px;
-      background: #a9874e;
-      box-shadow: 0 1px 0 #6f522a, 0 8px 10px rgb(2 14 9 / 0.45);
-    }
-    .cb-loaves-out img:nth-child(1) {
-      grid-area: 1 / 1;
-    }
-    .cb-loaves-out img:nth-child(2) {
-      grid-area: 1 / 2;
-    }
-    .cb-intro .cb-lead {
-      order: 0;
-      min-height: calc(var(--cb-w) * 0.42 + 200px);
-      margin-bottom: 28px;
-    }
     .cb-item-art {
       width: 92px;
     }
     .cb-group[data-drawn] li button {
       min-height: 84px;
-    }
-    /* The donuts fill their side of the page, from behind the awning down to the week under them. */
-    .cb-intro .cb-photo {
-      position: relative;
-      min-height: 240px;
-    }
-    .cb-intro .cb-rows-of-donuts {
-      margin-top: calc(var(--cb-w) * -0.42 - 40px);
-      min-height: calc(var(--cb-w) * 0.42 + 240px);
-      border-bottom: 7px solid #a9874e;
-    }
-    .cb-rows-of-donuts::after {
-      content: "";
-      position: absolute;
-      inset: 0 0 auto;
-      height: calc(var(--cb-w) * 0.62);
-      background: linear-gradient(rgb(5 26 17 / 0.62) 45%, transparent);
-      pointer-events: none;
-    }
-    .cb-intro .cb-rows-of-donuts img {
-      object-position: 50% 100%;
-    }
-    /* Their loaves stand on a counter that runs the width of the shop. */
-    .cb-intro-breads {
-      position: relative;
-    }
-    .cb-intro-breads::after {
-      content: "";
-      position: absolute;
-      bottom: 0;
-      left: 50%;
-      width: 100vw;
-      height: 7px;
-      background: #a9874e;
-      box-shadow: 0 1px 0 #6f522a;
-      translate: -50%;
-    }
-    .cb-intro .cb-loaves-out {
-      margin-bottom: 0;
-      padding-bottom: 7px;
-      border-bottom: 0;
-      box-shadow: none;
-    }
-    .cb-intro .cb-photo img,
-    .cb-intro .cb-photo .cb-photo-art {
-      position: absolute;
-      inset: 0;
-      height: 100%;
-      aspect-ratio: auto;
     }
     .cb-days li {
       min-height: 210px;
@@ -2125,9 +1907,6 @@
     .cb-day-note,
     .cb-day-off {
       font-size: 1.125rem;
-    }
-    .cb-more {
-      display: none;
     }
     .cb-rule ol {
       grid-template-columns: repeat(3, 1fr);
@@ -2251,13 +2030,6 @@
       grid-row: 1 / 3;
       margin: 0;
     }
-    .cb-cake-out {
-      align-self: start;
-    }
-    .cb-cake-out img {
-      height: auto;
-      aspect-ratio: 1;
-    }
     .cb-numbers-grid {
       grid-template-columns: 1.25fr 0.8fr 1fr;
     }
@@ -2269,20 +2041,8 @@
 
   /* The sign has room for the hours and the number only from here. */
   @media (min-width: 960px) {
-    .cb-shut {
-      display: none;
-    }
     .cb-sign {
       justify-content: space-between;
-    }
-    .cb-sign-side {
-      display: flex;
-      flex: 1 1 0;
-      min-height: 44px;
-      align-items: center;
-      color: var(--crown);
-      font: 700 1.2rem/1.1 var(--d-font-display);
-      white-space: nowrap;
     }
     .cb-sign-call {
       justify-content: flex-end;
@@ -2321,39 +2081,18 @@
   }
   /* Between a phone and a desktop the address and the headlines need more of the row. */
   @media (min-width: 700px) and (max-width: 999px) {
-    .cb-hero-grid {
-      grid-template-columns: minmax(0, 1fr) 320px;
-      gap: 40px;
-    }
-    .cb-counter {
-      order: 1;
-      min-height: calc(var(--cb-w) * 0.42 + 270px);
-    }
-    .cb-counter .cb-photo {
-      width: 100%;
-    }
-    .cb-counter .cb-photo img,
-    .cb-counter .cb-photo .cb-photo-art {
-      height: 100%;
-    }
-    .cb-hero-text {
-      align-content: center;
-    }
-    .cb-sentence {
-      font-size: 2.75rem;
-    }
-    /* The whole sign, from end to end. */
+    /* The whole sign, from end to end, with the words under it. */
     .cb-shop-grid {
-      grid-template-columns: 1.2fr 1fr;
-      gap: 36px;
+      grid-template-columns: 1fr;
+      gap: 0;
     }
     .cb-shop .cb-shop-grid .cb-photo {
-      align-self: end;
+      margin-right: calc(var(--cb-gutter) * -1);
     }
     .cb-shop .cb-shop-grid .cb-photo img {
       height: auto;
-      aspect-ratio: 1.3;
-      object-position: 78% 100%;
+      aspect-ratio: 2;
+      object-position: 50% 80%;
     }
     .cb-numbers-grid {
       grid-template-columns: 1fr 1fr;
@@ -2361,112 +2100,9 @@
     .cb-numbers-grid > div:last-child {
       grid-column: 1 / -1;
     }
-    /* The headline takes the row, and the photo stands beside the address. */
-    .cb-visit {
-      grid-template-columns: 1fr 1.25fr;
-      grid-template-rows: auto auto 1fr;
-      gap: 24px 36px;
-      align-items: start;
-      padding-bottom: 60px;
-    }
-    .cb-visit .cb-photo img {
-      aspect-ratio: 1.7;
-    }
-    .cb-visit-text {
-      display: contents;
-    }
-    .cb-visit h1 {
-      grid-column: 1 / -1;
-    }
-    .cb-visit .cb-button {
-      grid-area: 3 / 1;
-      justify-self: start;
-    }
-    .cb-visit .cb-photo {
-      grid-area: 2 / 2 / span 2;
-    }
-    .cb-ticket > span {
-      padding-inline: 6px;
-    }
-    .cb-ticket small {
-      font-size: 0.875rem;
-    }
-    .cb-intro-breads,
-    .cb-intro-donuts {
-      grid-template-columns: 1fr 45%;
-      gap: 36px;
-    }
-    .cb-intro-cakes {
-      padding-bottom: 32px;
-    }
-    /* A tall, narrow cabinet: one kind to a shelf. */
-    .cb-intro .cb-loaves-out {
-      grid-template-columns: minmax(0, 250px);
-      justify-content: center;
-      min-height: 0;
-      padding-top: calc(var(--cb-w) * 0.42 + 34px);
-    }
-    .cb-loaves-out img:nth-child(2) {
-      grid-area: 2 / 1;
-    }
-    .cb-loaves-out::before {
-      margin-inline: -120px;
-    }
-    .cb-loaves-out {
-      overflow: hidden;
-    }
-    .cb-loaves-out img:nth-child(n + 3) {
-      display: none;
-    }
   }
 
   @media (min-width: 1000px) {
-    .cb-front[data-tall] .cb-awning {
-      height: calc(var(--cb-canopy) * 0.8 + var(--cb-w) * 1.12);
-    }
-    /* Inside pages roll most of the cloth up, so what the page is for stands on the first screen. */
-    .cb-front:not([data-tall]) .cb-awning {
-      height: calc(var(--cb-canopy) * 0.4 + var(--cb-w) * 1.12);
-    }
-    .cb-front:not([data-tall]) .cb-shade {
-      height: calc(var(--cb-w) * 0.95);
-    }
-    .cb-intro,
-    .cb-visit {
-      padding-top: 24px;
-    }
-    .cb-visit {
-      grid-template-columns: 1fr min(53.1%, 620px);
-      align-items: center;
-      padding-bottom: 48px;
-    }
-    .cb-intro h1,
-    .cb-visit h1 {
-      font-size: clamp(2.8rem, 4.2vw, 3.6rem);
-    }
-    .cb-intro > div:first-child {
-      gap: 14px;
-      padding-bottom: 28px;
-    }
-    .cb-intro .cb-lead {
-      margin-top: calc(var(--cb-w) * -0.42 - 24px);
-    }
-    .cb-intro .cb-rows-of-donuts {
-      margin-top: calc(var(--cb-w) * -0.42 - 24px);
-    }
-    .cb-intro .cb-rows-of-donuts img {
-      object-position: 50% 21%;
-    }
-    .cb-intro-breads {
-      grid-template-columns: 1fr min(44%, 500px);
-    }
-    .cb-cake-out {
-      align-self: stretch;
-    }
-    .cb-cake-out img {
-      height: 170px;
-      aspect-ratio: auto;
-    }
     .cb-ordering-text {
       grid-template-columns: 1fr 1fr 1.1fr 1fr;
       gap: 16px 40px;
@@ -2485,47 +2121,6 @@
     }
     .cb-item-art {
       width: 128px;
-    }
-    .cb-hero {
-      padding-bottom: 24px;
-    }
-    .cb-hero-grid {
-      /* Their challah photo is 600 px wide, so it stays small enough to be sharp. */
-      grid-template-columns: minmax(0, 1fr) 480px;
-      gap: 12px 56px;
-    }
-    .cb-counter {
-      order: 1;
-      min-height: calc(var(--cb-w) * 0.42 + 300px);
-    }
-    /* The photos fill the counter down to its ledge, however long the sentence runs. */
-    .cb-counter .cb-photo {
-      position: relative;
-      width: 100%;
-    }
-    .cb-counter .cb-photo img,
-    .cb-counter .cb-photo .cb-photo-art {
-      position: absolute;
-      inset: 0;
-      height: 100%;
-    }
-    .cb-counter .cb-photo img {
-      object-position: 50% 6%;
-    }
-    .cb-hero-text {
-      align-content: start;
-      gap: 13px;
-      padding-top: 14px;
-    }
-    .cb-sentence {
-      font-size: clamp(2.8rem, 4.4vw, 3.6rem);
-    }
-    .cb-deadline {
-      font-size: 2.1rem;
-    }
-    .cb-kicker {
-      margin-bottom: 10px;
-      font-size: 1.25rem;
     }
     .cb-sizes {
       /* The largest cake fills what the first screen has left. */
@@ -2548,65 +2143,21 @@
     .cb-size {
       min-height: 70px;
     }
-    .cb-try > .cb-wrap {
-      display: grid;
-      grid-template-columns: 250px 1fr;
+    .cb-pickup-grid {
+      grid-template-columns: 1fr minmax(0, 1.3fr);
       align-items: center;
-      gap: 0 40px;
+      gap: 56px;
     }
-    .cb-try-head {
-      display: grid;
-      justify-content: start;
-      gap: 0;
-    }
-    .cb-try-head h2 {
-      font-size: 1.7rem;
-    }
-    .cb-try-says {
-      grid-column: 2;
-      min-height: 1.3em;
-    }
-    .cb-shelf-row {
-      display: grid;
-      grid-template-columns: 250px 1fr;
-      gap: 40px;
-    }
-    /* Shoulder to shoulder, the way loaves stand on a shelf. The first one stands inside its end. */
-    .cb-bread {
-      width: 108%;
-      max-width: 290px;
-      margin-inline: -4%;
-    }
-    .cb-shelf li:first-child .cb-bread {
-      width: 96%;
-      margin-inline: 4% 0;
+    .cb-pickup ol {
+      margin-inline: 0;
     }
     /* Three short columns, level with the words beside them. */
     .cb-kitchen {
       padding-block: 60px 52px;
     }
-    .cb-kitchen-grid {
-      grid-template-columns: 1fr 1.8fr;
-    }
-    .cb-kitchen ul {
-      grid-template-columns: repeat(3, 1fr);
-      grid-auto-rows: 1fr;
-    }
-    .cb-kitchen li button {
-      height: 100%;
-      font-size: 1.15rem;
-    }
     .cb-box-grid h2 {
       font-size: 3rem;
       line-height: 1;
-    }
-    .cb-shelf-head h2 {
-      font-size: clamp(2.3rem, 3.3vw, 2.7rem);
-    }
-    .cb-shelf-head {
-      align-content: end;
-      margin: 0;
-      padding-bottom: 6px;
     }
     .cb-group {
       display: grid;
@@ -2691,30 +2242,27 @@
     }
   }
   @media (min-width: 1000px) and (max-width: 1099px) {
-    .cb-shelf-row {
-      grid-template-columns: 230px 1fr;
-      gap: 32px;
-    }
-    .cb-ticket > span {
-      padding-inline: 6px;
-    }
     .cb-item-art {
       width: 92px;
     }
   }
 
   @media (hover: hover) and (pointer: fine) {
+    .cb-panes a:hover span {
+      background: var(--crest);
+    }
     .cb-button:hover {
       background: #0a3324;
     }
-    .cb-shelf button:hover .cb-ticket-name {
+    :is(.cb-names, .cb-kitchen li) button:hover {
+      color: #fff;
       text-decoration: underline;
-      text-underline-offset: 4px;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 5px;
     }
     .cb-kitchen .cb-button:hover {
       background: #fff6d2;
     }
-    .cb-valance a:hover span,
     .cb-sign-call:hover {
       text-decoration: underline;
       text-decoration-thickness: 2px;
@@ -2734,45 +2282,6 @@
     .cb-button:active {
       transform: scale(0.98);
     }
-    .cb-bread {
-      transition: transform 220ms var(--ease-out);
-    }
-    .cb-shelf button:hover .cb-bread {
-      transform: translateY(-6px);
-    }
-    /* The cloth stirs once as the time passes 2 pm, and the days on the tickets turn over. */
-    .cb-front[data-stir="late"] .cb-scallop {
-      animation: cb-stir-a 900ms var(--ease-out) both;
-    }
-    .cb-front[data-stir="early"] .cb-scallop {
-      animation: cb-stir-b 900ms var(--ease-out) both;
-    }
-    [data-trial] .cb-ticket-day {
-      animation: cb-turn 260ms var(--ease-out);
-    }
-  }
-}
-
-@keyframes cb-stir-a {
-  30% {
-    transform: scaleY(0.86) skewX(7deg);
-  }
-  62% {
-    transform: scaleY(1.04) skewX(-3deg);
-  }
-}
-@keyframes cb-stir-b {
-  30% {
-    transform: scaleY(0.88) skewX(-6deg);
-  }
-  62% {
-    transform: scaleY(1.03) skewX(3deg);
-  }
-}
-@keyframes cb-turn {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
   }
 }
 
@@ -2784,14 +2293,19 @@
   aspect-ratio: auto;
   object-fit: contain;
 }
-@media (min-width: 700px) {
-  [data-site="crown-bakery"] .cb-intro .cb-photo .cb-photo-art {
-    padding: 14px;
+
+@keyframes cb-tray-in {
+  from {
+    opacity: 0;
   }
-  [data-site="crown-bakery"] .cb-intro .cb-photo .cb-photo-art img {
-    position: absolute;
-    inset: 14px;
-    width: calc(100% - 28px);
-    height: calc(100% - 28px);
+}
+@keyframes cb-tray-out {
+  from {
+    opacity: 1;
+    visibility: visible;
+  }
+  to {
+    opacity: 0;
+    visibility: visible;
   }
 }
