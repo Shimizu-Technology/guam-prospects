@@ -1,11 +1,11 @@
-import { createContext, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
+import { createContext, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useLocation, useNavigationType, useSearchParams } from "react-router";
 import { askAbout, askProduce, askUs, useAsk } from "./ask";
 import { useGuamNow } from "../../kit/guam-clock";
-import { BASE, daySays, TEL } from "./facts";
-import { Painted, type Lettering } from "./Painted";
+import { Departments } from "./Departments";
+import { daySays, TEL } from "./facts";
 import { readPack, soldBy, spellOut } from "./plain";
-import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
+import { isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
 import type { Line, OrderPart } from "./find";
 import { CANT_TELL, EDIT_IT, eitherSays, paperSays, yesJust, FROZEN, heading, items, KEEP_TYPING, leftOutSays, MISREAD, MORE as MORE_LINES, NO_PORK, partSays, PRODUCE_TOO, SHOW_IT, WHOLE_LIST } from "./says";
 import { usePrinting } from "./paper";
@@ -46,30 +46,27 @@ function Row({ line, now, closest = false, alive = false }: { line: Line; now?: 
           {plain && <span className="lf-line-plain">{plain}</span>}
           {alive && line.id.startsWith("frz") && <span className="lf-line-plain">{FROZEN}</span>}
         </span>
-        <span className="lf-line-pack">
-          <b>{line.packSize}</b>
-          {pack && (
-            <span className="lf-line-read">
-              {pack.split(" · ").map((part) => (
-                <span key={part}>{part}</span>
-              ))}
-            </span>
-          )}
-        </span>
-        <span className="lf-line-foot">
-          <span className="lf-line-whose">
-            <span className="lf-line-brand">{line.brand}</span>
-            <span className="lf-line-no">
-              <span className="lf-sr">Item </span>
-              {line.itemNumber}
-            </span>
-          </span>
+        <b className="lf-line-pack">{line.packSize}</b>
+        <span className="lf-line-how">
+          {pack && <span className="lf-line-read">{pack} · </span>}
           <span className="lf-line-sold">
             <span className="lf-sr">Sold </span>
             {soldBy(line.uom).row}
           </span>
-          <span className="lf-line-ask">Ask</span>
         </span>
+        <span className="lf-line-whose">
+          {line.brand && (
+            <span className="lf-line-brand">
+              {line.brand}
+              <span className="lf-line-dot"> · </span>
+            </span>
+          )}
+          <span className="lf-line-no">
+            <span className="lf-sr">Item </span>
+            {line.itemNumber}
+          </span>
+        </span>
+        <span className="lf-line-ask">Ask</span>
       </button>
     </li>
   );
@@ -102,9 +99,7 @@ function Rows({ lines, visit, first = FIRST, now, closest, alive, headed = false
         <div className="lf-cols" aria-hidden="true">
           <span>Item</span>
           <span>Pack</span>
-          <span>Sold</span>
-          <span>Brand</span>
-          <span>Number</span>
+          <span>Brand, number</span>
         </div>
       )}
       <ol className="lf-lines" ref={list}>
@@ -138,61 +133,25 @@ function Rows({ lines, visit, first = FIRST, now, closest, alive, headed = false
   );
 }
 
-/** At either end of a row that runs on: a tap brings the next few along. */
-function Along({ row }: { row: RefObject<HTMLElement | null> }) {
-  const go = (way: 1 | -1) =>
-    row.current?.scrollBy({ left: way * row.current.clientWidth * 0.7, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  return (
-    <>
-      <button type="button" className="lf-along lf-along-back" aria-label="Words before these" onClick={() => go(-1)}>
-        ‹
-      </button>
-      <button type="button" className="lf-along lf-along-on" aria-label="More words" onClick={() => go(1)}>
-        ›
-      </button>
-    </>
-  );
-}
-
-/** The room an arrow takes at the end of a row, and a little over. */
-const ARROW = 56;
-
-/** Where a row of words runs past the edge, says which side has more, and lets the next one show its edge there. */
+/** Where a row runs past the edge, it fades out on the side that has more. */
 function useRunsOn(row: RefObject<HTMLElement | null>, changes: unknown) {
   useEffect(() => {
     const el = row.current;
-    const strip = el?.parentElement;
-    if (!el || !strip) return;
+    if (!el) return;
     const fit = () => {
       const { scrollLeft, clientWidth, scrollWidth } = el;
       const runsOn = scrollWidth > clientWidth + 2;
-      const before = runsOn && scrollLeft > 4;
-      const after = runsOn && scrollLeft + clientWidth < scrollWidth - 4;
-      strip.toggleAttribute("data-before", before);
-      strip.toggleAttribute("data-after", after);
-      // The next one fades out under the arrow.
-      el.style.setProperty("--from", before ? "26px" : "0px");
-      el.style.setProperty("--to", after ? "calc(100% - 26px)" : "100%");
-      el.style.setProperty("--soft-from", before ? "22px" : "0px");
-      el.style.setProperty("--soft-to", after ? "22px" : "0px");
+      el.toggleAttribute("data-before", runsOn && scrollLeft > 4);
+      el.toggleAttribute("data-after", runsOn && scrollLeft + clientWidth < scrollWidth - 4);
     };
     fit();
     const size = new ResizeObserver(fit);
     size.observe(el);
     void document.fonts.ready.then(fit);
-    // A word the keyboard lands on stops clear of the arrows.
-    const clear = (e: FocusEvent) => {
-      const at = e.target as HTMLElement;
-      if (!at.matches(":focus-visible")) return;
-      const least = at.offsetLeft + at.offsetWidth + ARROW - el.clientWidth;
-      el.scrollLeft = Math.min(Math.max(el.scrollLeft, least), at.offsetLeft - ARROW);
-    };
     el.addEventListener("scroll", fit, { passive: true });
-    el.addEventListener("focusin", clear);
     return () => {
       size.disconnect();
       el.removeEventListener("scroll", fit);
-      el.removeEventListener("focusin", clear);
     };
   }, [row, changes]);
 }
@@ -202,77 +161,44 @@ function Kinds({ place, kind, pick }: { place: Place; kind: Kind | undefined; pi
   const [all, setAll] = useState(false);
   useRunsOn(row, place.id);
   return (
-    <div className="lf-strip">
-      <div
-        className="lf-kinds"
-        role="group"
-        aria-label={`Narrow ${place.name}`}
-        ref={row}
-        data-long={place.kinds.length > 10}
-        data-all={all}
-      >
-        <button type="button" aria-pressed={!kind} onClick={() => pick(null)}>
-          All
+    <div className="lf-kinds" role="group" aria-label={`Narrow ${place.name}`} ref={row} data-long={place.kinds.length > 10} data-all={all}>
+      <button type="button" aria-pressed={!kind} onClick={() => pick(null)}>
+        All
+      </button>
+      {place.kinds.map((k) => (
+        <button key={k.id} type="button" aria-pressed={k === kind} onClick={() => pick(k.id)}>
+          {k.label}
         </button>
-        {place.kinds.map((k) => (
-          <button key={k.id} type="button" aria-pressed={k === kind} onClick={() => pick(k.id)}>
-            {k.label}
-          </button>
-        ))}
-        <button type="button" className="lf-kinds-more" aria-expanded={all} onClick={() => setAll(!all)}>
-          {all ? "Fewer" : "More"}
-        </button>
-      </div>
-      <Along row={row} />
+      ))}
+      <button type="button" className="lf-kinds-more" aria-expanded={all} onClick={() => setAll(!all)}>
+        {all ? "Fewer" : "More"}
+      </button>
     </div>
   );
 }
 
-function WordRow({ current }: { current: PlaceId | "all" | "" }) {
-  const row = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const here = row.current?.querySelector<HTMLElement>("[aria-current]");
-    if (row.current)
-      row.current.scrollLeft = here ? here.offsetLeft - (row.current.clientWidth - here.offsetWidth) / 2 : 0;
-  }, [current]);
-  useRunsOn(row, current);
+/** What part of the list this is, and on a phone the way to the other parts, folded up beside it. */
+function Where({ name, current }: { name: string; current: PlaceId | "all" }) {
+  const [opened, setOpened] = useState(false);
   return (
-    <nav className="lf-strip" aria-label="Words on the truck">
-      <div className="lf-words" ref={row}>
-        <Link to={`${BASE}/list`} draggable={false} aria-current={current === "all" ? "true" : undefined}>
-          The whole list
-        </Link>
-        {PLACES.map((p) => (
-          <Link key={p.id} to={`${BASE}/list?under=${p.id}`} draggable={false} aria-current={p.id === current ? "true" : undefined}>
-            {p.name}
-          </Link>
-        ))}
+    <>
+      <div className="lf-where">
+        <h1>{name}</h1>
+        <button type="button" className="lf-where-more" aria-expanded={opened} aria-controls="lf-where-list" onClick={() => setOpened(!opened)}>
+          Departments
+          <svg viewBox="0 0 12 8" aria-hidden="true">
+            <path d="m1.5 1.5 4.5 4.5 4.5-4.5" />
+          </svg>
+        </button>
       </div>
-      <Along row={row} />
-    </nav>
+      <nav className="lf-where-list" id="lf-where-list" aria-label="Departments" hidden={!opened}>
+        <Departments current={current} />
+      </nav>
+    </>
   );
 }
 
-const LETTERED = new Set<PlaceId>(PLACES.map((p) => p.id).filter((id) => id !== "rest"));
-
-function Heading({ place, children }: { place: Place | undefined; children?: ReactNode }) {
-  const lettered = place && LETTERED.has(place.id);
-  return (
-    <h1 className="lf-cargo-title">
-      {lettered ? (
-        <>
-          <Painted word={place.id as Lettering} className="lf-wide-only" />
-          <Painted word={place.id === "dry" ? "dry-narrow" : (place.id as Lettering)} className="lf-phone-only" />
-          <span className="lf-sr">{place.name}</span>
-        </>
-      ) : (
-        children
-      )}
-    </h1>
-  );
-}
-
-/** Which part of the list is showing. The truck holds on to the last one while the door comes down over it. */
+/** Which part of the list is showing. */
 export interface View {
   typed: string;
   under: string | null;
@@ -281,7 +207,7 @@ export interface View {
   visit: string;
 }
 
-/** Ruled lines where the rows will be, so the door never opens onto a blank wall. */
+/** Ruled lines where the rows will be, so the list never opens as a blank page. */
 function Coming() {
   return (
     <ol className="lf-lines lf-coming" aria-hidden="true">
@@ -342,8 +268,8 @@ function usePlaceKept(wanted: string, shown: string) {
   }, [wanted, shown]);
 }
 
-/** What's behind the door: the lines for a painted word, for whatever was typed, or all of them. */
-export function Cargo({ view, still, now, typing }: { view: View; still: boolean; now: () => string; /** They haven't stopped, so nothing is called missing yet. */ typing: boolean }) {
+/** The list: the lines for a department, for whatever was typed, or all of them. */
+export function Cargo({ view, now, typing }: { view: View; now: () => string; /** They haven't stopped, so nothing is called missing yet. */ typing: boolean }) {
   const ask = useAsk();
   const [params, setParams] = useSearchParams();
   const typed = useDeferredValue(view.typed);
@@ -362,7 +288,7 @@ export function Cargo({ view, still, now, typing }: { view: View; still: boolean
   const { found: full, wait } = useMemo(() => (list && read && search ? search.asTyped(list, text, read, typing) : { found: null, wait: false }), [list, text, read, search, typing]);
   const asSearched = `${view.visit}|${query}`;
   const [shownFor, setShownFor] = useState("");
-  // A sentence that may mean something else shows no item, count or word off the truck until they ask to see it.
+  // A sentence that may mean something else shows no item, count or department until they ask to see it.
   const held = !!full?.guess && shownFor !== asSearched && !guessed.has(asSearched);
   const answer = full && held ? { ...full, lines: [], close: [], parts: [], leftOut: [], missed: undefined, produce: false } : full;
   const note = useRef<HTMLParagraphElement>(null);
@@ -412,20 +338,25 @@ export function Cargo({ view, still, now, typing }: { view: View; still: boolean
     if (held) return MISREAD;
     if (answer) return facts[0] ?? heading(answer);
     if (kind) return `${lines.length.toLocaleString("en-US")} of ${items(inPlace.length)}.`;
-    if (place?.id === "rest") return `${items(inPlace.length)} the words on the truck don’t clearly cover.`;
+    if (place?.id === "rest") return `${items(inPlace.length)} that don’t clearly fit another department.`;
     return place ? `${items(inPlace.length)}.` : WHOLE_LIST(meta.total);
   }
 
   return (
     <Newer value={newer}>
-    <div className="lf-cargo" data-asked={query !== ""} data-old={view.typed.trim() !== query || undefined} data-bare={(answer !== null && lines.length + answer.close.length === 0 && !firstFound) || undefined} inert={still}>
+    <div className="lf-cargo" data-asked={query !== ""} data-old={view.typed.trim() !== query || undefined} data-bare={(answer !== null && lines.length + answer.close.length === 0 && !firstFound) || undefined}>
       {/* After "no jasmine", nothing here leads to a list with jasmine on it. */}
-      {!answer?.no && !held && <WordRow current={query ? "" : (place?.id ?? "all")} />}
+      {!answer?.no && !held && (
+        <nav className="lf-side" aria-label="Departments">
+          <Departments current={query ? "" : (place?.id ?? "all")} />
+        </nav>
+      )}
+      <div className="lf-main">
       <header className="lf-cargo-head">
         {query ? (
           <h1 className="lf-sr">Search the list</h1>
         ) : (
-          <Heading place={place}>{place ? place.name : "The whole list"}</Heading>
+          <Where key={place?.id ?? "all"} name={place ? place.name : "The whole list"} current={place?.id ?? "all"} />
         )}
         {query && (
           <p className="lf-paper" aria-hidden="true">
@@ -526,9 +457,10 @@ export function Cargo({ view, still, now, typing }: { view: View; still: boolean
       )}
       {place && (
         <p className="lf-cargo-foot">
-          The sorting under these words was done for this site. Our own list only says frozen, dry or non-food.
+          The sorting into departments was done for this site. Our own list only says frozen, dry or non-food.
         </p>
       )}
+      </div>
     </div>
     </Newer>
   );

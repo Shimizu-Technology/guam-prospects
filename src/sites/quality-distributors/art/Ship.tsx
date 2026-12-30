@@ -2,12 +2,19 @@ import { memo } from "react";
 import { GOODS, HOLDS, holdOf } from "../data";
 import { GoodShapes } from ".";
 import { BLUE, BLUSH, DEEP, ICE, INK, MID, RED, WHITE, dice, flecks, many, swell } from "./ink";
+import { ADVANCE, NUMERAL } from "./numerals";
 import { BLUES, FINE, Fill, HALF, HEAVY, Line, PALE, Shape } from "./Marks";
 
 /** The whole drawing, in its own units: 440 from tank top to deckhead. */
 export const SHIP = { left: -50, width: 4670, top: -66, height: 588 } as const;
-/** Set on the drawing itself: styles from the page don't reach a copy of it. */
-const DRAFT = { font: "900 25px var(--d-font-display)", fontVariantNumeric: "lining-nums" } as const;
+/** A draft mark. The numerals are outlines, so they're the same in a picture of the ship as on the page. */
+const Draft = ({ n, y }: { n: number; y: number }) => (
+  <>
+    {[...String(n)].map((digit, i) => (
+      <path key={i} d={NUMERAL[digit]} transform={`translate(${r1(67 + i * ADVANCE)} ${y})`} />
+    ))}
+  </>
+);
 const COLD = "#0e2f58";
 const COLDER = "#17406f";
 
@@ -244,11 +251,9 @@ function Bow() {
       <Shape d="M-66 -46H6L22 -18H114V0H-49Z" f={INK} w={2} />
       <Line d="M-20 -9H112" s={WHITE} w={1.4} />
       <Fill d={marks.map(([y]) => `M50 ${y - 10}h13v4h-13Z`).join("")} />
-      <g className="qd-draft" style={DRAFT} fill={INK} aria-hidden="true">
+      <g className="qd-draft" fill={INK}>
         {marks.map(([y, n]) => (
-          <text key={n} x={67} y={y}>
-            {n}
-          </text>
+          <Draft key={n} n={n} y={y} />
         ))}
       </g>
       <g transform="translate(70 34)">
@@ -280,10 +285,8 @@ function Bottom() {
       <Line d="M40 440C48 486 66 526 108 526" w={8} />
       <Line d="M40 440H4448" w={6} />
       <Line d="M58 484H4400" s={WHITE} w={1.6} o={0.5} />
-      <g style={DRAFT} fill={WHITE} aria-hidden="true">
-        <text x={67} y={482}>
-          10
-        </text>
+      <g fill={WHITE}>
+        <Draft n={10} y={482} />
       </g>
     </>
   );

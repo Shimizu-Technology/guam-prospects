@@ -9,7 +9,7 @@
     "ask",
     "not-here"
   ],
-  "structure": "dish-to-cut-stages",
+  "structure": "one-stage-four-cuts",
   "preloadFonts": [
     "grenze-latin-800-normal",
     "hanken-grotesk-latin-wght-normal"
@@ -56,7 +56,7 @@
   },
   "signatureMoment": {
     "heading": "The plate, then the case",
-    "story": "A gold star pulls a gold line across each dish, and the raw cut takes its place. Asking sales about it is one tap at any point.",
+    "story": "A gold star pulls a gold line across the dish, and the raw cut takes its place. Four names under it change the cut, and the star always goes the same way. Asking sales about it is one tap at any point.",
     "still": "The gold line rests at the edge of the food, with the whole dish on one side of it. The raw cut comes in behind the line as the star moves."
   },
   "system": {

@@ -1,114 +1,27 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
+import { screenHeight } from "../../screenHeight";
 import { Cargo, type View } from "./Cargo";
-import { BASE, COMPANY, TEL } from "./facts";
-import { Painted, type Lettering } from "./Painted";
-import type { WordId } from "./sort";
-import { useDoor } from "./useDoor";
-import { loadList } from "./useList";
-import meta from "./catalog-meta.json";
+import { Departments } from "./Departments";
+import { Door } from "./Door";
+import { BASE, COMPANY } from "./facts";
+import { getReady } from "./useList";
 
-/** The name, from their own artwork. Without the file it's lettered by hand in the same blue. */
+/** The name, from their own artwork. Without the file it's set in type in the same blue. */
 export function Wordmark({ sizes }: { sizes: string }) {
-  return (
-    <SitePhoto
-      slug="luen-fung"
-      name="wordmark"
-      alt=""
-      sizes={sizes}
-      priority
-      className="lf-wordmark"
-      fallback={<Painted word="name" className="lf-wordmark-painted" />}
-    />
-  );
+  return <SitePhoto slug="luen-fung" name="wordmark" alt="" sizes={sizes} priority className="lf-wordmark" fallback={<span className="lf-wordmark-type">{COMPANY}</span>} />;
 }
 
 /** Which visit each address in the browser's history belongs to. Typing rewrites the address and Ask comes back to it, and both are still the same visit. */
 const visitOf = new Map<string, string>();
 
-const get = () => void loadList().catch(() => undefined);
-
-/** The truck's own order. `end` is where a painted line stops: on a phone, on a wide screen (as on the truck itself), or both. */
-const WORDS: { id: WordId; says: string; end?: "phone" | "wide" | "both" }[] = [
-  { id: "seafood", says: "Seafood" },
-  { id: "beef", says: "Beef", end: "phone" },
-  { id: "poultry", says: "Poultry", end: "wide" },
-  { id: "pork", says: "Pork", end: "phone" },
-  { id: "produce", says: "Produce", end: "phone" },
-  { id: "dry", says: "Dry food & ice cream", end: "both" },
-  { id: "household", says: "House hold", end: "phone" },
-  { id: "personal", says: "Personal care", end: "phone" },
-  { id: "nonfood", says: "Non-food", end: "both" },
-];
-
-function Sign() {
-  return (
-    <>
-      <div className="lf-sign-top">
-        <p className="lf-roman">
-          <Painted word="wholesaler" />
-          <span className="lf-sr">Wholesaler and distributor</span>
-        </p>
-        <div>
-          <p className="lf-line-one">For Guam’s restaurants, hotels and stores since 1972</p>
-          <p className="lf-specializing">
-            <Painted word="specializing" />
-            <span className="lf-sr">Specializing in</span>
-            <span className="lf-tap">
-              <span>
-                <span className="lf-touch-only">Tap</span>
-                <span className="lf-mouse-only">Pick</span> a word
-              </span>
-              <svg viewBox="0 0 12 14" aria-hidden="true">
-                <path d="M6 1v11M1.5 7.5 6 12l4.5-4.5" />
-              </svg>
-            </span>
-          </p>
-        </div>
-      </div>
-      <ul className="lf-menu">
-        {WORDS.map((w) => (
-          <Fragment key={w.id}>
-            <li data-end={w.end} data-word={w.id}>
-              <Link to={`${BASE}/list?under=${w.id}`} draggable={false} onPointerEnter={get} onPointerDown={get} onFocus={get}>
-                <Painted word={w.id as Lettering} className={w.id === "dry" ? "lf-wide-only" : ""} />
-                {w.id === "dry" && <Painted word="dry-narrow" className="lf-phone-only" />}
-                <span className="lf-sr">{w.says}</span>
-              </Link>
-            </li>
-            {w.end && <li className="lf-break" data-end={w.end} data-word={w.id} aria-hidden="true" />}
-          </Fragment>
-        ))}
-      </ul>
-      <a className="lf-call" href={TEL}>
-        <Painted word="call" className="lf-call-words" />
-        <Painted word="number" className="lf-call-number" />
-        <span className="lf-sr">Call for free delivery, 646-7072. </span>
-        {/* Stores are named at the top of the sign, and the trucks go to restaurants and hotels. */}
-        <span className="lf-call-who">For Guam restaurants and hotels</span>
-      </a>
-    </>
-  );
-}
-
-const sameView = (a: View, b: View) =>
-  a.typed === b.typed && a.under === b.under && a.kind === b.kind && a.visit === b.visit;
-const WHOLE_LIST: View = { typed: "", under: null, kind: null, visit: "" };
-
-/** Two labels in one space, so nothing beside them moves when one takes over from the other. */
-function Either({ first, one, two }: { first: boolean; one: ReactNode; two: ReactNode }) {
-  return (
-    <span className="lf-either">
-      <span data-off={!first || undefined}>{one}</span>
-      <span data-off={first || undefined}>{two}</span>
-    </span>
-  );
-}
+/** How long the search takes to slide up to the top when the list opens under it. */
+const RISE = 340;
 
 /**
- * The truck, shut on the home page and open on the list. It's one component on both, so the door
- * really moves between them and the search keeps its place on the door's bottom rail.
+ * The door and the search on the home page, the search and the rows on the list. It's one component on both,
+ * so the box someone is typing in is the same box when the rows come up under it.
  */
 export function Truck({ home, children }: { home: boolean; children: ReactNode }) {
   const [params] = useSearchParams();
@@ -116,6 +29,10 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
   const navigate = useNavigate();
   const open = !home || params.has("q");
   const input = useRef<HTMLTextAreaElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  /** Where the bar sits when it isn't stuck to the top. */
+  const seat = useRef<HTMLDivElement>(null);
+  const yard = useRef<HTMLDivElement>(null);
 
   // What's typed shows at once; the address follows it.
   const inAddress = params.get("q") ?? "";
@@ -155,7 +72,8 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
     window.clearTimeout(later.current);
     later.current = 0;
     wrote.current = value;
-    void navigate(value || home ? `${pathname}?q=${encodeURIComponent(value)}` : pathname, {
+    // Cleared on the home page, the door is back and the address is the home page's own.
+    void navigate(value ? `${pathname}?q=${encodeURIComponent(value)}` : pathname, {
       replace: new URLSearchParams(window.location.search).has("q"),
       preventScrollReset: true,
     });
@@ -165,21 +83,28 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
     if (later.current) write(now.current);
   };
   useEffect(() => {
+    const press = () => {
+      barWas.current = bar.current?.getBoundingClientRect().top ?? 0;
+      catchUp();
+    };
     const drop = () => {
       window.clearTimeout(later.current);
       later.current = 0;
     };
-    window.addEventListener("click", catchUp, true);
+    window.addEventListener("click", press, true);
     window.addEventListener("popstate", drop);
     return () => {
-      window.removeEventListener("click", catchUp, true);
+      window.removeEventListener("click", press, true);
       window.removeEventListener("popstate", drop);
     };
   });
+  /** Where the search was on the screen when they last pressed or typed something. */
+  const barWas = useRef(0);
   /** They typed it, whatever brought them to this page. */
   const byHand = useRef(false);
   function type(value: string) {
     byHand.current = true;
+    barWas.current = bar.current?.getBoundingClientRect().top ?? 0;
     setTyped(value);
     now.current = value;
     sent.current = value;
@@ -199,15 +124,9 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
   if (visit !== here) setVisit(here);
   useEffect(() => void visitOf.set(key, here), [key, here]);
   const view: View = { typed, under: params.get("under"), kind: params.get("kind"), visit };
-  const [seen, setSeen] = useState(view);
-  if (open && !sameView(seen, view)) setSeen(view);
-
-  // Lifting the door by hand shows the whole list behind it before the address gets there.
-  const { shut, under, truck, handle } = useDoor(open, home, () => setSeen(WHOLE_LIST));
-
-  /** Puts the rail at the top of the screen, with the count and the first row right under it. */
+  /** Puts the search at the top of the screen, with the count and the first row right under it. */
   const toResults = (always = false) => {
-    const box = truck.opening.current;
+    const box = seat.current;
     if (!box) return;
     const top = box.getBoundingClientRect().top + window.scrollY;
     if (always || window.scrollY > top) window.scrollTo({ top, behavior: "instant" });
@@ -227,34 +146,62 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked, open]);
 
-  // Back from a painted word puts the keyboard on that word again.
-  const back = useNavigationType() === "POP";
+  // The list opens under the search, which slides up from wherever it was on the home page.
+  const was = useRef(open);
+  useLayoutEffect(() => {
+    if (was.current === open) return;
+    was.current = open;
+    if (!open && home && !cameBack) window.scrollTo({ top: 0, behavior: "instant" });
+    if (!open || cameBack) return;
+    const from = barWas.current;
+    // With a phone's keyboard up, the results go to the top of what's left of the screen.
+    if (home && (matchMedia("(pointer: coarse)").matches || screenHeight() < 620)) toResults(true);
+    else if (home) toResults();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Once the page has settled where it's going to be, and before anything is drawn.
+    queueMicrotask(() => {
+      const el = bar.current;
+      const rows = yard.current?.querySelector<HTMLElement>(".lf-cargo");
+      if (!el || !rows) return;
+      const down = Math.min(screenHeight(), from) - el.getBoundingClientRect().top;
+      const timing: KeyframeAnimationOptions = { duration: RISE, easing: "cubic-bezier(0.22, 0.8, 0.24, 1)" };
+      if (Math.abs(down) > 4) el.animate([{ transform: `translateY(${down}px)` }, { transform: "none" }], timing);
+      rows.animate([{ opacity: 0, transform: `translateY(${Math.min(60, Math.max(0, down))}px)` }, { opacity: 1, transform: "none" }], timing);
+    });
+    // Only when it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Back from a department puts the keyboard on it again.
   const opened = useRef<string | null>(null);
   useEffect(() => {
     if (open) opened.current = view.under;
   }, [open, view.under]);
   // The page keeps whatever the keyboard lands on clear of the stuck search bar, however tall it has grown.
+  // The departments beside the rows stay under it too.
   useEffect(() => {
-    const el = truck.bar.current;
-    if (shut || !el) return;
+    const el = bar.current;
+    if (!open || !el) return;
     const page = document.documentElement;
     const size = new ResizeObserver(() => {
-      page.style.scrollPaddingTop = `${Math.ceil(el.offsetHeight) + 12}px`;
+      const tall = Math.ceil(el.offsetHeight);
+      page.style.scrollPaddingTop = `${tall + 12}px`;
+      yard.current?.style.setProperty("--bar", `${tall}px`);
     });
     size.observe(el);
     return () => {
       size.disconnect();
       page.style.scrollPaddingTop = "";
     };
-  }, [shut, truck.bar]);
+  }, [open]);
 
   useEffect(() => {
     const at = document.activeElement;
-    if (!shut || !back || !opened.current || (at && at !== document.body && at.id !== "content")) return;
-    truck.sign.current?.querySelector<HTMLElement>(`a[href$="under=${opened.current}"]`)?.focus({ preventScroll: true });
-    // Only when the door has just come down.
+    if (open || !cameBack || !opened.current || (at && at !== document.body && at.id !== "content")) return;
+    yard.current?.querySelector<HTMLElement>(`a[href$="under=${opened.current}"]`)?.focus({ preventScroll: true });
+    // Only when the list has just been left.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shut]);
+  }, [open]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -275,103 +222,75 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
 
   return (
     <>
-      {shut && <h1 className="lf-sr">{COMPANY}, wholesaler and distributor on Guam</h1>}
-      <div className="lf-yard" data-shut={shut}>
-        <div className="lf-truck">
-          <div className="lf-lintel">
-            <i className="lf-lamp" />
-            <Link to={BASE} className="lf-name" aria-label={`${COMPANY}, home`}>
-              <Wordmark sizes="(min-width: 760px) 620px, 100vw" />
-            </Link>
-            <i className="lf-lamp" />
+      {!open && <h1 className="lf-sr">{COMPANY}, wholesaler and distributor on Guam</h1>}
+      <div className="lf-yard" data-listing={open} ref={yard}>
+        {!open && (
+          <div className="lf-wall">
+            <Door
+              sign={
+                <>
+                  <Wordmark sizes="(min-width: 760px) 460px, 326px" />
+                  <p>Food wholesaler for Guam’s restaurants and stores</p>
+                </>
+              }
+            >
+              <nav aria-label="Departments">
+                <Departments home />
+              </nav>
+            </Door>
           </div>
-          <div className="lf-opening" ref={truck.opening}>
-            <div className="lf-sign" ref={truck.sign} hidden={!shut}>
-              <Sign />
-            </div>
-            <div className="lf-roll" ref={truck.roll} hidden aria-hidden="true" inert />
-            <div className="lf-bar" ref={truck.bar}>
-              <form role="search" onSubmit={submit}>
-                <label htmlFor="lf-find">
-                  <Either first={open} one="Type an item" two={<><span className="lf-low">Or type an item</span><span className="lf-short"><span className="lf-touch-only">Tap</span><span className="lf-mouse-only">Pick</span> a word<span className="lf-tiny-hide">, or type an item</span><span className="lf-tiny-only"> or search</span></span></>} />
-                </label>
-                <span className="lf-placard">
-                  <textarea
-                    id="lf-find"
-                    ref={input}
-                    rows={1}
-                    enterKeyHint="search"
-                    autoComplete="off"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    placeholder="Shrimp or 961620"
-                    value={typed}
-                    onFocus={get}
-                    onChange={(e) => type(e.target.value)}
-                    onKeyDown={(e) => {
-                      // Enter searches. Shift and Enter adds a line.
-                      if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
-                      e.preventDefault();
-                      e.currentTarget.form?.requestSubmit();
-                    }}
-                  />
-                  {typed && (
-                    <button
-                      type="button"
-                      className="lf-clear"
-                      aria-label="Clear the search"
-                      onClick={() => {
-                        type("");
-                        input.current?.focus({ preventScroll: true });
-                      }}
-                    >
-                      <svg viewBox="0 0 20 20" aria-hidden="true">
-                        <path d="M4 4 16 16M16 4 4 16" />
-                      </svg>
-                    </button>
-                  )}
-                </span>
-                <Link
-                  to={open ? BASE : `${BASE}/list`}
-                  className="lf-handle"
-                  onPointerEnter={get}
-                  onFocus={get}
-                  {...handle}
-                  onPointerDown={(e) => {
-                    get();
-                    handle.onPointerDown(e);
+        )}
+        <div ref={seat} />
+        <div className="lf-bar" ref={bar}>
+          <form role="search" onSubmit={submit}>
+            <label htmlFor="lf-find">Type an item</label>
+            <span className="lf-box">
+              <svg className="lf-glass" viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="8.5" cy="8.5" r="5.5" />
+                <path d="m12.8 12.8 4.7 4.7" />
+              </svg>
+              <textarea
+                id="lf-find"
+                ref={input}
+                rows={1}
+                enterKeyHint="search"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder={open ? "Type an item or number" : "Shrimp or 961620"}
+                value={typed}
+                onFocus={getReady}
+                onChange={(e) => type(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter searches. Shift and Enter adds a line.
+                  if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }}
+              />
+              {typed && (
+                <button
+                  type="button"
+                  className="lf-clear"
+                  aria-label="Clear the search"
+                  onClick={() => {
+                    type("");
+                    // On a phone the keyboard would cover the door that's just come back.
+                    if (home && matchMedia("(pointer: coarse)").matches) input.current?.blur();
+                    else input.current?.focus({ preventScroll: true });
                   }}
                 >
-                  <Either
-                    first={open}
-                    one={
-                      <>
-                        Close<span className="lf-wide-only"> the door</span>
-                      </>
-                    }
-                    two={
-                      <>
-                        See all<span className="lf-wide-only"> {meta.total.toLocaleString("en-US")} items</span>
-                      </>
-                    }
-                  />
-                </Link>
-              </form>
-            </div>
-            {!shut && <Cargo view={open ? view : seen} still={!open} now={() => now.current.trim()} typing={typed.trim() !== stopped.trim()} />}
-          </div>
-          <div className="lf-bumper" aria-hidden="true" ref={truck.bumper} hidden={!under}>
-            <i />
-            <b />
-            <i />
-          </div>
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M5 5 15 15M15 5 5 15" />
+                  </svg>
+                </button>
+              )}
+            </span>
+          </form>
         </div>
+        {open && <Cargo view={view} now={() => now.current.trim()} typing={typed.trim() !== stopped.trim()} />}
       </div>
-      {under && (
-        <div className="lf-below" ref={truck.below}>
-          {children}
-        </div>
-      )}
+      {!open && children}
     </>
   );
 }

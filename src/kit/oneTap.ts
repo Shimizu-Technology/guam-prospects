@@ -6,20 +6,26 @@ const AGAIN = 600;
 const NEAR = 40;
 /** A control that moved more than this isn't where the finger saw it. */
 const STILL = 6;
+/**
+ * What nobody does in the middle of a double tap: a swipe, which the browser takes the finger for, a letter, or a key.
+ * It's `beforeinput` and not `input`, because a tap on a checkbox fires `input` too.
+ */
+const BETWEEN = ["pointercancel", "beforeinput", "keydown"];
 /** What does something when it's tapped. The backdrop is there because a tap on it closes the slip. */
 const PRESSABLE = "a, button, summary, input, select, textarea, label, [role=button], [role=tab], .kit-backdrop";
 
 interface Seen {
   x: number;
   y: number;
-  /** Its words and whether it's open: "Show all" that now says "Show less" is a different control. */
+  open: string | null;
+  /** The words that show. "Show all" that now says "Show less" is a different control. */
   says: string;
 }
 interface Tap {
   x: number;
   y: number;
   at: number;
-  on: Element | null;
+  on: Element;
   there: Map<Element, Seen>;
 }
 
@@ -27,13 +33,14 @@ const pressable = (at: EventTarget | null) => (at as Element | null)?.closest?.(
 
 function see(el: Element): Seen {
   const { left, top } = el.getBoundingClientRect();
-  return { x: left, y: top, says: `${el.getAttribute("aria-expanded") ?? ""} ${el.matches("a, button, summary") ? el.textContent : ""}` };
+  return { x: left, y: top, open: el.getAttribute("aria-expanded"), says: el.matches("a, button, summary") ? (el as HTMLElement).innerText : "" };
 }
 
 /**
  * A double tap is one tap. The first may open, close or move something, and then the second lands on what wasn't there
  * when the finger came down. That one does nothing. What was already in reach and hasn't moved still works straight away:
- * the button beside it, an arrow tapped twice, a word chosen in a box. So does the keyboard.
+ * the button beside it (even if the first tap changed its words), an arrow tapped twice, a word chosen in a box. So
+ * does the keyboard, and so does the first tap after a swipe or after typing.
  */
 export function guardTaps(page: Document): () => void {
   let last: Tap | null = null;
@@ -43,11 +50,11 @@ export function guardTaps(page: Document): () => void {
     const on = pressable(e.target);
     if (!on) return false;
     // A tap on a label comes again as a click on its box.
-    if (last.on && (last.on as HTMLLabelElement).control === on) return false;
+    if ((last.on as HTMLLabelElement).control === on) return false;
     const was = last.there.get(on);
     if (!was) return true;
     const now = see(on);
-    return now.says !== was.says || Math.abs(now.x - was.x) > STILL || Math.abs(now.y - was.y) > STILL;
+    return now.open !== was.open || (on === last.on && now.says !== was.says) || Math.abs(now.x - was.x) > STILL || Math.abs(now.y - was.y) > STILL;
   };
   const stop = (e: MouseEvent) => {
     e.preventDefault();
@@ -64,10 +71,11 @@ export function guardTaps(page: Document): () => void {
       stop(e);
       return;
     }
-    const { clientX: x, clientY: y, timeStamp: at } = e;
     const on = pressable(e.target);
-    const there = new Map<Element, Seen>();
-    if (on) there.set(on, see(on));
+    // A tap that pressed nothing changed nothing, so the next one is meant.
+    if (!on || on.matches(":disabled")) return;
+    const { clientX: x, clientY: y, timeStamp: at } = e;
+    const there = new Map([[on, see(on)]]);
     for (let dx = -NEAR; dx <= NEAR; dx += NEAR / 2)
       for (let dy = -NEAR; dy <= NEAR; dy += NEAR / 2) {
         const it = pressable(page.elementFromPoint(x + dx, y + dy));
@@ -75,9 +83,14 @@ export function guardTaps(page: Document): () => void {
       }
     last = { x, y, at, on, there };
   };
+  const forget = () => {
+    last = null;
+  };
+  BETWEEN.forEach((type) => page.addEventListener(type, forget, true));
   page.addEventListener("mousedown", onDown, true);
   page.addEventListener("click", onClick, true);
   return () => {
+    BETWEEN.forEach((type) => page.removeEventListener(type, forget, true));
     page.removeEventListener("mousedown", onDown, true);
     page.removeEventListener("click", onClick, true);
   };

@@ -2,11 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Link, Navigate, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { useOneTap } from "../../kit/oneTap";
 import { useSiteIcon } from "../../kit/useSiteIcon";
+import { warmPhotos } from "../../kit/warmPhotos";
 import { AskContext, type Ask } from "./ask";
 import { ADDRESS, BASE, COMPANY, EMAIL, HOURS, TEL } from "./facts";
-import { BristleDefs } from "./Painted";
 import { AboutPage, ContactPage, HomeBelow, MissingPage } from "./pages";
+import { SIZES } from "./photos";
 import { Truck, Wordmark } from "./Truck";
 import site from "./site.json";
 import "./theme.css";
@@ -17,28 +19,32 @@ const NAV = [
   { to: `${BASE}/contact`, label: "Contact" },
 ];
 
-/** The blue metal top of their building. Away from the truck it carries their sign. */
+/** The blue top of their building. Away from the door, their name hangs under it. */
 function Header({ signed, listing }: { signed: boolean; listing: boolean }) {
   const here = useLocation().pathname.replace(/\/+$/, "");
   return (
-    <header className="lf-eave" data-signed={signed}>
-      <div className="lf-eave-row">
-        <nav aria-label="Main">
-          {NAV.map((n) => (
-            // A search from the home page opens the list there.
-            <Link key={n.to} to={n.to} aria-current={(n.to.endsWith("/list") ? listing : here === n.to) ? "page" : undefined}>
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-        <a className="lf-eave-phone" href={TEL}>
-          646-7072
-        </a>
+    <header>
+      <div className="lf-top">
+        <div className="lf-wrap">
+          <nav aria-label="Main">
+            {NAV.map((n) => (
+              // A search from the home page opens the list there.
+              <Link key={n.to} to={n.to} aria-current={(n.to.endsWith("/list") ? listing : here === n.to) ? "page" : undefined}>
+                {n.label}
+              </Link>
+            ))}
+          </nav>
+          <a className="lf-top-phone" href={TEL}>
+            646-7072
+          </a>
+        </div>
       </div>
       {signed && (
-        <Link to={BASE} className="lf-board" aria-label={`${COMPANY}, home`}>
-          <Wordmark sizes="(min-width: 900px) 460px, 300px" />
-        </Link>
+        <div className="lf-mast">
+          <Link to={BASE} aria-label={`${COMPANY}, home`}>
+            <Wordmark sizes="300px" />
+          </Link>
+        </div>
       )}
     </header>
   );
@@ -173,7 +179,7 @@ function backTo(from: Opener | null, tries = 40) {
 }
 
 /** The truck's roll-up door, half open. */
-const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#124f80"/><rect x="5" y="5" width="22" height="22" fill="#1b2541"/><path d="M5 5h22v4H5zM5 10h22v4H5zM5 15h22v4H5z" fill="#fff"/><path d="M13 20h6v2.5h-6z" fill="#c4242f"/></svg>';
+const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#124f80"/><rect x="5" y="5" width="22" height="22" fill="#1b2541"/><path d="M5 5h22v4H5zM5 10h22v4H5zM5 15h22v4H5z" fill="#fff"/><path d="M13 20h6v2.5h-6z" fill="#f2b0c8"/></svg>';
 /** The first concept's addresses, which may still be in someone's messages. */
 const OLD: Record<string, string> = { catalog: "list", specials: "list", locations: "contact", account: "", admin: "" };
 
@@ -185,6 +191,7 @@ export default function LuenFung() {
 
 function Site() {
   useSiteIcon(ICON);
+  useOneTap();
   const [ask, setAsk] = useState<Ask | null>(null);
   const opener = useRef<Opener | null>(null);
   // Safari doesn't focus a button that's tapped, so what was pressed is kept here.
@@ -205,6 +212,16 @@ function Site() {
   const { pathname, search } = useLocation();
   const page = pathname.replace(/^\/luen-fung\/?/, "").replace(/\/+$/, "");
   const truck = page === "" || page === "list";
+  // The first photo on each of the other pages is a tap away.
+  useEffect(
+    () =>
+      warmPhotos(site.slug, [
+        { name: "forklift", sizes: SIZES.forklift },
+        { name: "sign", sizes: SIZES.sign },
+        ...(page === "" ? [] : [{ name: "truck", mobileName: "truck-phone", sizes: SIZES.truck }]),
+      ]),
+    [page]
+  );
   const listing = page === "list" || new URLSearchParams(search).has("q");
   const title = listing ? "The list" : { "": undefined, about: "About", contact: "Contact" }[page as "" | "about" | "contact"];
 
@@ -216,10 +233,9 @@ function Site() {
         themeColor="#124f80"
         title={truck || page === "about" || page === "contact" ? title : "Page not found"}
         className="lf"
-        header={<Header signed={!truck} listing={listing} />}
+        header={<Header signed={!truck || listing} listing={listing} />}
         footer={<Footer brief={page === "contact"} />}
       >
-        <BristleDefs />
         {truck ? (
           <Truck home={page === ""}>
             <HomeBelow />

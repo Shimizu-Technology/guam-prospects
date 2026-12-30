@@ -1,220 +1,211 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
-import { getPrivateImage } from "../../../lib/privateAssets";
-import { Art, Spread, Still, type StillName } from "../Art";
-import { askAbout, askSearch, useAsk } from "../ask";
-import { BrandName } from "../BrandName";
+import { warmPhotos } from "../../../kit/warmPhotos";
+import { Art, Spread } from "../Art";
+import { askSearch } from "../ask";
 import { CutStage, StageText } from "../CutStage";
-import { BASE, BRANDS, CAB, cutById, SLUG } from "../data";
+import { FILMED, SHOWN, type Shown } from "../cuts";
+import { BASE, BRANDS, CAB, cutById, CUTS, SLUG } from "../data";
 import site from "../site.json";
 import { Arrow } from "../Star";
 
-const { hero } = site.imagery;
-const FILMED = getPrivateImage(SLUG, hero.image) !== null;
+const { hero, stills } = site.imagery;
+const first = SHOWN[0] as Shown;
+const cutOf = (id: string) => SHOWN.find((c) => c.id === id) ?? first;
+/** Every cut has the same two pictures: the dish and the raw cut, each with a closer crop for a phone. */
+const photosOf = ({ id }: Shown) => (id === "tenderloin" ? { dish: { name: hero.image, mobileName: hero.mobileImage }, raw: { name: hero.raw, mobileName: hero.mobileRaw } } : { dish: { name: `${id}-dish`, mobileName: `${id}-dish-phone` }, raw: { name: `${id}-cut`, mobileName: `${id}-cut-phone` } });
+
+const Dish = ({ cut }: { cut: Shown }) =>
+  cut.dish === "tenderloin" ? (
+    <SitePhoto slug={SLUG} {...photosOf(cut).dish} alt={hero.alt} sizes={hero.sizes} priority className="fs-photo" fallback={<Spread lazy={false} />} />
+  ) : (
+    <SitePhoto slug={SLUG} {...photosOf(cut).dish} alt={stills[cut.dish]} sizes={hero.sizes} priority className="fs-photo" fallback={cut.id === "strip" ? null : <Art name={cut.id === "brisket" ? "brisket-smoked" : "tomahawk-grilled"} className="fs-plate" lazy={false} />} />
+  );
+const Raw = ({ cut }: { cut: Shown }) => (
+  <SitePhoto slug={SLUG} {...photosOf(cut).raw} alt={stills[cut.raw]} sizes={hero.sizes} priority={cut !== first} className="fs-photo" fallback={cut.id === "strip" ? null : <Art name={cut.id === "tenderloin" ? "tenderloin" : `${cut.id}-raw`} className="fs-fixed" lazy={false} />} />
+);
+
+/** Whether a picture can be drawn, once it's here. Turning the phone swaps the file halfway, and then the new one decides. */
+const drawn = (img: HTMLImageElement) =>
+  img.decode().then(
+    () => true,
+    () =>
+      img.complete
+        ? img.naturalWidth > 0
+        : new Promise<boolean>((tell) => {
+            img.addEventListener("load", () => tell(true), { once: true });
+            img.addEventListener("error", () => tell(false), { once: true });
+          }),
+  );
+
+/**
+ * The picture they picked, over the one before it. The old one stays until both of the new ones can be
+ * drawn, then the new one fades in over it. If either can't be, the old one stays and `missed` is the cut to try again.
+ */
+function useShown() {
+  const [picked, setPicked] = useState(first.id);
+  const [shown, setShown] = useState(first.id);
+  const [before, setBefore] = useState<Shown["id"] | null>(null);
+  const [missed, setMissed] = useState<Shown["id"] | null>(null);
+  const stage = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (picked === shown) return;
+    let on = true;
+    const next = [...(stage.current?.querySelectorAll<HTMLImageElement>(`.fs-layer[data-cut="${picked}"] img`) ?? [])];
+    void Promise.all(next.map(drawn)).then((all) => {
+      if (!on) return;
+      if (all.includes(false)) {
+        setMissed(picked);
+        setPicked(shown);
+        return;
+      }
+      setMissed(null);
+      setBefore(shown);
+      setShown(picked);
+    });
+    return () => {
+      on = false;
+    };
+  }, [picked, shown]);
+  useEffect(() => {
+    if (!before) return;
+    const timer = window.setTimeout(() => setBefore(null), 300);
+    return () => window.clearTimeout(timer);
+  }, [before, shown]);
+  useEffect(() => warmPhotos(SLUG, SHOWN.slice(1).flatMap((c) => Object.values(photosOf(c)).map((p) => ({ ...p, sizes: hero.sizes })))), []);
+  const layers = SHOWN.filter((c) => c.id === picked || c.id === shown || c.id === before);
+  const pick = (id: Shown["id"]) => {
+    if (id !== missed) setMissed(null);
+    setPicked(id);
+  };
+  return { picked, pick, shown, before, missed, layers, stage };
+}
 
 function Opening() {
   const [at, setAt] = useState(0);
   const turned = at > 0.5;
+  const { picked, pick, shown, before, missed, layers, stage } = useShown();
+  const cut = cutOf(shown);
+  const sold = cutById(cut.id);
+  const layer = (c: Shown) => ({ className: "fs-layer", "data-cut": c.id, "data-on": c.id === shown ? "" : undefined, "data-before": c.id === before ? "" : undefined, "aria-hidden": c.id !== shown || undefined });
   return (
-    <section className="fs-opening" aria-label="Tenderloin">
+    <section ref={stage} className="fs-opening" data-cut={shown} aria-label={sold.name}>
       <CutStage
         at={at}
         onAt={setAt}
-        label="Tenderloin, from the dish to the raw cut"
-        hint="Drag the star right to see the raw tenderloin"
-        says={["Cooked, the carved dish", "Raw, the whole tenderloin"]}
-        dish={
-          <SitePhoto
-            slug={SLUG}
-            name={hero.image}
-            mobileName={hero.mobileImage}
-            alt={hero.alt}
-            sizes={hero.sizes}
-            priority
-            className="fs-photo"
-            fallback={<Spread lazy={false} />}
-          />
-        }
-        under={<SitePhoto slug={SLUG} name={hero.raw} mobileName={hero.mobileRaw} alt={hero.rawAlt} sizes={hero.sizes} className="fs-photo" fallback={<Art name="tenderloin" className="fs-fixed" lazy={false} />} />}
-        credit={FILMED && (turned ? "Meat Minutes" : "Hyatt Regency Guam chefs, Meat Minutes")}
+        label={cut.label}
+        hint={cut === first ? "Drag the star right to see it raw" : undefined}
+        says={cut.says}
+        dish={layers.map((c) => (
+          <div key={c.id} {...layer(c)}>
+            <Dish cut={c} />
+          </div>
+        ))}
+        under={layers.map((c) => (
+          <div key={c.id} {...layer(c)}>
+            <Raw cut={c} />
+          </div>
+        ))}
+        credit={FILMED && (turned || cut !== first ? "Meat Minutes" : "Hyatt Regency Guam chefs, Meat Minutes")}
       >
         <StageText
           className="fs-text"
           turned={turned}
-          cut={cutById("tenderloin")}
-          first={{ says: "Ask sales", ask: () => askSearch(false) }}
+          cut={sold}
+          first={cut === first ? { says: "Ask sales", ask: () => askSearch(false) } : undefined}
           see="See it raw"
-          back={FILMED ? "See the chefs" : "See the dishes"}
+          back={FILMED || cut !== first ? cut.back : "See the dishes"}
           onTurn={() => setAt(turned ? 0 : 1)}
           before={
             <>
-              <h1>
+              <h1 className={cut === first ? undefined : "sr-only"}>
                 Meat and <br className="fs-br" />
                 groceries, <br className="fs-br" />
                 wholesale, for <br className="fs-br" />
                 Guam and Saipan.
               </h1>
-              <p>Ask about price and pack sizes.</p>
+              {cut === first ? (
+                <p className="fs-lead-in">Ask about price and pack sizes.</p>
+              ) : (
+                <>
+                  <h2 className="fs-dish-name">{cut.title}</h2>
+                  <p className="fs-dish-text">{cut.text}</p>
+                </>
+              )}
             </>
           }
           after={
             <>
-              <h2>Tenderloin</h2>
+              <h2>{sold.name}</h2>
               <p>
-                {CAB}<span className="fs-cooked">. Watch it cooked:</span>
+                {CAB}
+                <span className="fs-cooked">. Watch it cooked:</span>
               </p>
               <p className="fs-watch">
-                {cutById("tenderloin").dishes.map((d) => (
-                  <a key={d.watch} href={d.watch} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${d.name} on YouTube`}>
-                    {d.name}
-                  </a>
-                ))}
+                {sold.dishes
+                  .filter((d) => cut.watch.includes(d.name))
+                  .map((d) => (
+                    <a key={d.watch} href={d.watch} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${d.name} on YouTube`}>
+                      {d.name}
+                    </a>
+                  ))}
               </p>
             </>
           }
         />
       </CutStage>
-    </section>
-  );
-}
-
-/** A dish from the series on one side of the line, and the same cut raw on the other. */
-function Pair({ id, of, name, side, label, says, see, back, before, after }: { id: "tomahawk" | "brisket" | "strip"; of: [dish: StillName, raw: StillName]; name: string; side: "left" | "right"; label: string; says: [string, string]; see: string; back: string; before: ReactNode; after: ReactNode }) {
-  const [at, setAt] = useState(0);
-  const turned = at > 0.5;
-  return (
-    <section className={`fs-show fs-${id}`} aria-label={name}>
-      <CutStage side={side} at={at} onAt={setAt} label={label} says={says} dish={<Still name={of[0]} />} under={<Still name={of[1]} />} credit={getPrivateImage(SLUG, of[0]) !== null && "Meat Minutes"} />
-      <StageText className="fs-show-text" turned={turned} cut={cutById(id)} see={see} back={back} onTurn={() => setAt(turned ? 0 : 1)} before={before} after={after} />
-    </section>
-  );
-}
-
-const Watch = ({ id, dish, children }: { id: string; dish: string; children: ReactNode }) => (
-  <a href={cutById(id).dishes.find((d) => d.name === dish)?.watch} target="_blank" rel="noopener noreferrer">
-    {children}
-  </a>
-);
-
-function Pairs() {
-  return (
-    <>
-      <Pair
-        id="tomahawk"
-        of={["tomahawk-grilled", "tomahawk-raw"]}
-        name="Tomahawk"
-        side="right"
-        label="Tomahawk, from grilled to raw"
-        says={["Cooked, on the grill", "Raw"]}
-        see="See it raw"
-        back="See it grilled"
-        before={
-          <>
-            <h2>Grilled tomahawk</h2>
-            <p>
-              {CAB}, over an open flame.{" "}
-              <Watch id="tomahawk" dish="Grilled tomahawk">
-                Watch the grilled tomahawk
-              </Watch>
-            </p>
-          </>
-        }
-        after={
-          <>
-            <h2>Tomahawk</h2>
-            <p>{CAB}, on its long rib bone.</p>
-          </>
-        }
-      />
-      <div className="fs-two">
-        <Pair
-          id="brisket"
-          of={["brisket-smoked", "brisket-raw"]}
-          name="Brisket"
-          side="right"
-          label="Brisket, from smoked to raw"
-          says={["Cooked, smoked", "Raw"]}
-          see="See it raw"
-          back="See it smoked"
-          before={
-            <>
-              <h2>Smoked brisket</h2>
-              <p>
-                {CAB}, seasoned and slow-smoked.{" "}
-                <Watch id="brisket" dish="Smoked brisket">
-                  Watch the smoked brisket
-                </Watch>
-              </p>
-            </>
-          }
-          after={
-            <>
-              <h2>Brisket</h2>
-              <p>
-                {CAB}. Meat Minutes also cooks it as{" "}
-                <Watch id="brisket" dish="Tinala’ katne">
-                  Tinala’ katne
-                </Watch>
-              </p>
-            </>
-          }
-        />
-        {/* The grilled side has no drawing, so a build without the photos goes without this one. */}
-        {getPrivateImage(SLUG, "strip-grilled") && (
-          <Pair
-            id="strip"
-            of={["strip-grilled", "strip-raw"]}
-            name="Strip loin"
-            side="left"
-            label="Strip loin, from the grill to the raw cut"
-            says={["Cooked, on the grill", "Raw"]}
-            see="See it raw"
-            back="See it grilled"
-            before={
-              <>
-                <h2>Grilled strip loin</h2>
-                <p>
-                  {CAB}, kalbi style.{" "}
-                  <Watch id="strip" dish="Strip loin, kalbi style">
-                    Watch the grilled strip loin
-                  </Watch>
-                </p>
-              </>
-            }
-            after={
-              <>
-                <h2>Strip loin</h2>
-                <p>{CAB}, before grilling.</p>
-              </>
-            }
-          />
+      <div className="fs-missed-photos" role="status">
+        {missed && (
+          <p>
+            The {cutById(missed).said} photos didn’t load.{" "}
+            <button
+              type="button"
+              onClick={() => {
+                // This button goes once they're here, so the keyboard waits on the cut itself.
+                stage.current?.querySelector<HTMLButtonElement>(`[data-pick="${missed}"]`)?.focus({ preventScroll: true });
+                pick(missed);
+              }}
+            >
+              Try again
+            </button>
+          </p>
         )}
       </div>
-    </>
+      <div className="fs-picks" role="group" aria-label="Pick a cut">
+        {SHOWN.map((c) => (
+          <button key={c.id} type="button" aria-pressed={picked === c.id} data-pick={c.id} onClick={() => pick(c.id)}>
+            <span>{cutById(c.id).name}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
+const COUNT: Record<number, string> = { 10: "Ten", 13: "thirteen" };
+
+/** The names themselves are on Cuts & brands, once. */
 function Names() {
-  const ask = useAsk();
   return (
     <section className="fs-names" aria-labelledby="names">
       <div className="fs-wrap">
-        <h2 id="names">Thirteen brands from our portfolio. Pick one to ask about price, pack size and availability.</h2>
-        <Link className="fs-link" to={`${BASE}/cuts`}>
-          Search every cut and brand
-        </Link>
+        <h2 id="names">
+          {COUNT[CUTS.length] ?? CUTS.length} beef items and {COUNT[BRANDS.length] ?? BRANDS.length} brands to ask about.
+        </h2>
         <ul className="fs-grid">
-          {BRANDS.map((b) => (
-            <li key={b.id}>
-              <button type="button" onClick={() => ask(askAbout(b))}>
-                <span>
-                  <BrandName name={b.name} />
-                </span>
-                <Arrow />
-              </button>
-            </li>
-          ))}
+          <li>
+            <Link to={`${BASE}/cuts`}>
+              <span>Search every cut and brand</span>
+              <Arrow />
+            </Link>
+          </li>
+          <li>
+            <Link to={`${BASE}/cuts#brands`}>
+              <span>See the brands</span>
+              <Arrow />
+            </Link>
+          </li>
         </ul>
       </div>
     </section>
@@ -241,11 +232,6 @@ export function HomePage() {
   return (
     <>
       <Opening />
-      {/* The brands are four pictures down. */}
-      <Link className="fs-jump" to="#names">
-        Looking for a brand? See all we list
-      </Link>
-      <Pairs />
       <Names />
       <Who />
     </>

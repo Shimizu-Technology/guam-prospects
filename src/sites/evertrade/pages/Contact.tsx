@@ -40,7 +40,7 @@ export function Contact() {
           </div>
         </div>
       </section>
-      <section className="noon">
+      <section className="noon" id="hours">
         <div className="wide">
           <div className="noon-say">
             <h2>Open six days. Noon is the cutoff.</h2>

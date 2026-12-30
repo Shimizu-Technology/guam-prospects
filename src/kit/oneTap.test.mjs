@@ -6,24 +6,26 @@ import { guardTaps } from "./oneTap.ts";
 /** A page of boxes. The last one added is on top. */
 function page() {
   const boxes = [];
-  const listeners = { mousedown: [], click: [] };
+  const listeners = { pointercancel: [], beforeinput: [], keydown: [], mousedown: [], click: [] };
   const at = (x, y) => boxes.findLast((b) => !b.gone && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) ?? null;
   return {
     addEventListener: (type, run) => listeners[type].push(run),
     removeEventListener: (type, run) => listeners[type].splice(listeners[type].indexOf(run), 1),
     elementFromPoint: at,
     add(text, x, y, w = 120, h = 44, more = {}) {
-      const box = { x, y, w, h, textContent: text, open: null, closest: () => box, matches: () => true, getAttribute: () => box.open, getBoundingClientRect: () => ({ left: box.x, top: box.y }), ...more };
+      const box = { x, y, w, h, innerText: text, open: null, closest: () => box, matches: (what) => what !== ":disabled" || !!box.disabled, getAttribute: () => box.open, getBoundingClientRect: () => ({ left: box.x, top: box.y }), ...more };
       boxes.push(box);
       return box;
     },
-    listening: () => listeners.click.length + listeners.mousedown.length,
+    listening: () => Object.values(listeners).flat().length,
+    /** A swipe is "pointercancel": the browser takes the finger to scroll with. */
+    happens: (type) => listeners[type].forEach((run) => run({})),
     /** The words of what the tap pressed, or null if it was held back. */
     tap(x, y, timeStamp, detail = 1, target = at(x, y)) {
       let through = true;
       const e = { clientX: x, clientY: y, timeStamp, detail, target, preventDefault() {}, stopImmediatePropagation: () => (through = false) };
       for (const run of listeners.click) run(e);
-      return through ? (target?.textContent ?? "") : null;
+      return through ? (target?.innerText ?? "") : null;
     },
   };
 }
@@ -68,6 +70,66 @@ test("an arrow takes every tap, and what opened doesn't shut again", () => {
   assert.equal(p.tap(330 - 60, 420, 5000), "Pies");
   pies.open = "true";
   assert.equal(p.tap(330 - 60, 420, 5200), null);
+});
+test("a button that changed its words doesn't take the same double tap", () => {
+  const p = page();
+  guardTaps(p);
+  const turn = p.add("See it raw", 200, 560);
+  assert.equal(p.tap(260, 580, 1000), "See it raw");
+  turn.innerText = "See the chefs";
+  assert.equal(p.tap(260, 580, 1100), null);
+  assert.equal(p.tap(260, 580, 1700), "See the chefs");
+});
+test("a neighbor that only changed its words counts", () => {
+  const p = page();
+  guardTaps(p);
+  p.add("日本語", 288, 35, 44);
+  const menu = p.add("Menu", 334, 35, 44);
+  assert.equal(p.tap(317, 57, 1000), "日本語");
+  menu.innerText = "メニュー";
+  assert.equal(p.tap(348, 57, 1150), "メニュー");
+  menu.open = "true";
+  assert.equal(p.tap(348, 57, 1300), null, "but not once it has opened");
+});
+test("what a swipe brought under the finger counts", () => {
+  const p = page();
+  guardTaps(p);
+  const greens = p.add("Vegetables", 20, 300);
+  const rice = p.add("Rice", 150, 300);
+  assert.equal(p.tap(80, 320, 1000), "Vegetables");
+  p.happens("pointercancel");
+  greens.x -= 130;
+  rice.x -= 130;
+  assert.equal(p.tap(80, 320, 1500), "Rice");
+});
+test("a tap after a letter or a key counts", () => {
+  for (const type of ["beforeinput", "keydown"]) {
+    const p = page();
+    guardTaps(p);
+    p.add("", 20, 100, 350);
+    assert.equal(p.tap(350, 120, 1000), "");
+    p.add("Clear search", 330, 100, 40);
+    assert.equal(p.tap(350, 120, 1200), null, "the × that came under a double tap does nothing");
+    p.happens(type);
+    assert.equal(p.tap(350, 120, 1500), "Clear search");
+  }
+});
+test("a tap that pressed nothing doesn't hold back the next", () => {
+  const p = page();
+  guardTaps(p);
+  assert.equal(p.tap(80, 320, 1000), "", "blank page, or a control that's inert");
+  const fish = p.add("Fish", 20, 300);
+  assert.equal(p.tap(80, 320, 1500), "Fish");
+  fish.disabled = true;
+  fish.innerText = "One moment";
+  p.tap(80, 320, 3000);
+  fish.disabled = false;
+  fish.innerText = "Fish";
+  assert.equal(p.tap(80, 320, 3400), "Fish");
+  fish.gone = true;
+  p.tap(80, 320, 3500);
+  p.add("Rice", 20, 300);
+  assert.equal(p.tap(80, 320, 3700), null, "and what slid in after a real tap still waits");
 });
 test("a label's click on its own box goes through, and so does the keyboard", () => {
   const p = page();

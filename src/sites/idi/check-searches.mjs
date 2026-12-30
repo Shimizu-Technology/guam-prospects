@@ -150,7 +150,7 @@ const follow = (typed) => {
     messages += 1;
     const wrong = (why) => failures["not their words"].push(`“${typed}” to ${ask.title}: ${why}`);
     // Every row beside it is printed on the item that was picked.
-    if (ask.about.length !== labels.length || !ask.about.every(([k, v], i) => labels[i].split("|").includes(k) && (/^(?:Prices|Effective|Orders due)$/.test(k) ? v.startsWith(values[i]) : v.replace("\nCheck the case count with Sales.", "") === values[i]))) wrong(`rows ${JSON.stringify(ask.about)}`);
+    if (ask.about.length !== labels.length || !ask.about.every(([k, v], i) => labels[i].split("|").includes(k) && (/^(?:Prices|Effective|(?:Special o|O)rders due)$/.test(k) ? v.startsWith(values[i]) : v.replace("\nCheck the case count with Sales.", "") === values[i]))) wrong(`rows ${JSON.stringify(ask.about)}`);
     if (ask.question !== typed.trim() || ask.typed !== typed) wrong(`says “${ask.question}”`);
     // Ours is only offered, and only beside something it can be about.
     if (labels[1] === "Brand" ? ask.suggest !== PLAIN : labels.length > 0 ? !ask.suggest : ask.suggest) wrong(`offers “${ask.suggest}”`);
@@ -1175,7 +1175,7 @@ let precheck = 0;
     const { says, from, day } = sheetDates.sheets[s.id];
     const until = from?.slice(0, 7) === day.slice(0, 7) ? String(Number(day.slice(8))) : say(day);
     const now = `${says} ${from ? `${say(from)} to ${until}` : say(day)}`;
-    const then = { Prices: `Prices ended ${say(day)}. Ask for the current sheet.`, "Orders due": `Orders were due ${say(day)}. Ask about the next order.`, Effective: now }[says];
+    const then = { Prices: `Prices ended ${say(day)}. Ask for the current sheet.`, "Orders due": `Orders were due ${say(day)}. Ask about the next order.`, "Special orders due": `Special orders were due ${say(day)}. Ask about the next order.`, Effective: now }[says];
     for (const [today, want] of [[day, now], [later(day), then], ["2027-06-01", then]]) {
       const got = `${dated(s, today)} ${askNext(s, today)}`.trim().replaceAll("\u00a0", " ");
       if (got !== want) off(s.id, `on ${today} it says “${got}”, not “${want}”`);

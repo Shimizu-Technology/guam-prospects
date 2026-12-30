@@ -48,16 +48,20 @@ export function ContactPage() {
           <a href={`mailto:${INFO_EMAIL}`}>{INFO_EMAIL}</a>
         </section>
       </div>
-      <div className="id-wrap visit visit-page">
-        <div>
-          <h2 id="hours" tabIndex={-1}>
-            Office and pick-up hours
-          </h2>
-          <p>Call Sales to confirm where to collect your order.</p>
+      <section className="pickup">
+        <div className="id-wrap">
+          <div className="slip visit-page">
+            <div>
+              <h2 id="hours" tabIndex={-1}>
+                Office and pick-up hours
+              </h2>
+              <p>Call Sales to confirm where to collect your order.</p>
+            </div>
+            <Desks />
+            <Holidays />
+          </div>
         </div>
-        <Desks />
-        <Holidays />
-      </div>
+      </section>
     </Page>
   );
 }

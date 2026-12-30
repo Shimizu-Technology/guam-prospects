@@ -2,8 +2,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
-import { Drawing } from "../art/Drawing";
-import { paintBags, paintFocaccia, paintSliced } from "../art/scenes";
 import { askAbout, askSearch, useAsk, type Ask } from "../ask";
 import { BREADS, BUSINESS, GROUPS, packLine, type Bread, type GroupId } from "../data";
 import { loadSearch, ready, refuses, soFar, type Find, type Found } from "../find";
@@ -12,25 +10,32 @@ import site from "../site.json";
 const FIRST = 3;
 const DIET = "Allergies or a special diet? This list doesn’t show ingredients, so ask us.";
 
-const DRAWN: Partial<Record<GroupId, { paint: typeof paintBags; label: string }>> = {
-  loaves: { paint: paintSliced, label: "A drawing of a square loaf cut into sandwich slices." },
-  flat: { paint: paintFocaccia, label: "A drawing of a whole sheet of focaccia in its pan, with a round focaccia on the counter beside it." },
-  crumbs: { paint: paintBags, label: "A drawing of a bag of croutons and a bag of bread crumbs." },
-};
-const PHOTOS: Partial<Record<GroupId, { name: string; alt: string }>> = {
-  buns: { name: "hot-dog-buns-wide", alt: "Hot dog buns in their bag" },
-  rolls: { name: "pan-de-sal-wide", alt: "Pan de sal in its bag" },
-  sweet: { name: "cinnamon-rolls", alt: "Iced cinnamon rolls in a wrapped pack" },
+/** Each photo carries the name of the bread in it. Croutons and crumbs share a frame, cropped so the two bags keep their real sizes beside each other. */
+const PHOTOS: Partial<Record<GroupId, { name: string; of: string; alt: string }[]>> = {
+  loaves: [{ name: "pullman", of: "Pullman", alt: "A Pullman loaf with three slices in front of it" }],
+  buns: [{ name: "hot-dog-buns-wide", of: "Hot Dog Buns", alt: "Hot dog buns in their bag" }],
+  rolls: [{ name: "pan-de-sal-wide", of: "Pan de Sal", alt: "Pan de sal in its bag" }],
+  flat: [{ name: "focaccia", of: "Focaccia", alt: "A round focaccia in its bag" }],
+  sweet: [{ name: "cinnamon-rolls", of: "Cinnamon Rolls", alt: "Iced cinnamon rolls in a wrapped pack" }],
+  crumbs: [
+    { name: "croutons-bag", of: "Croutons", alt: "Croutons in their clear bag" },
+    { name: "crumbs-bag", of: "Bread Crumbs", alt: "Bread crumbs in their clear bag" },
+  ],
 };
 
 function GroupPicture({ id }: { id: GroupId }) {
-  const drawn = DRAWN[id];
-  if (drawn) return <Drawing className="ab-group-art" paint={drawn.paint} label={drawn.label} />;
-  const photo = PHOTOS[id];
-  if (!photo) return null;
+  const photos = PHOTOS[id];
+  if (!photos) return null;
   return (
     <div className="ab-group-art" data-photo={id}>
-      <SitePhoto slug={site.slug} name={photo.name} alt={photo.alt} sizes="(max-width: 899px) 100vw, 32vw" />
+      {photos.map((photo) => (
+        <SitePhoto key={photo.name} slug={site.slug} name={photo.name} alt={photo.alt} sizes={photos.length > 1 ? "(max-width: 899px) 50vw, 16vw" : "(max-width: 899px) 100vw, 32vw"} />
+      ))}
+      {photos.map((photo, i) => (
+        <span key={photo.name} className="ab-group-of" style={{ left: `${(i * 100) / photos.length}%` }} aria-hidden="true">
+          {photo.of}
+        </span>
+      ))}
     </div>
   );
 }
@@ -90,7 +95,7 @@ function Shelves() {
   const bands = [...GROUPS.slice(0, 3).map((g) => [g]), GROUPS.slice(3, 5), GROUPS.slice(5)];
   return bands.map((band, i) => (
     <div key={band[0]!.id} className={i % 2 ? "ab-ground" : undefined}>
-      <div className="ab-wrap ab-row" data-pair={band.length > 1 ? (band.every((g) => DRAWN[g.id] ?? PHOTOS[g.id]) ? "halves" : "side") : undefined}>
+      <div className="ab-wrap ab-row" data-pair={band.length > 1 ? (band.every((g) => PHOTOS[g.id]) ? "halves" : "side") : undefined}>
         {band.map((g) => (
           <Group key={g.id} id={g.id} whole={false} />
         ))}

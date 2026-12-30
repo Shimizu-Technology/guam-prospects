@@ -342,20 +342,6 @@
       "height": 416
     }
   },
-  "super-protein": {
-    "file": "foremost-supercoffee-proteinplus.jpg",
-    "kind": "photo",
-    "widths": [
-      190
-    ],
-    "quality": 74,
-    "extract": {
-      "left": 215,
-      "top": 735,
-      "width": 190,
-      "height": 470
-    }
-  },
   "trucks": {
     "file": "coke-guam-old-warehouse.webp",
     "kind": "photo",
@@ -548,20 +534,6 @@
       "height": 418
     }
   },
-  "coke-can": {
-    "file": "coke-guam-can-12oz.jpg",
-    "kind": "photo",
-    "widths": [
-      326
-    ],
-    "quality": 68,
-    "extract": {
-      "left": 245,
-      "top": 272,
-      "width": 326,
-      "height": 641
-    }
-  },
   "brand-coke": {
     "file": "coke-guam-brand-coke.png",
     "kind": "photo",
@@ -706,14 +678,6 @@
     ],
     "quality": 74
   },
-  "brand-dasani": {
-    "file": "coke-guam-brand-dasani.png",
-    "kind": "photo",
-    "widths": [
-      144
-    ],
-    "quality": 74
-  },
   "brand-smartwater": {
     "file": "coke-guam-brand-smartwater.png",
     "kind": "photo",
@@ -761,5 +725,61 @@
       144
     ],
     "quality": 74
+  },
+  "pack-coke": {
+    "file": "round2/coke.png",
+    "kind": "photo",
+    "widths": [
+      200
+    ],
+    "quality": 72
+  },
+  "pack-diet-coke": {
+    "file": "round2/diet-coke.png",
+    "kind": "photo",
+    "widths": [
+      200
+    ],
+    "quality": 72
+  },
+  "pack-sprite": {
+    "file": "round2/sprite.png",
+    "kind": "photo",
+    "widths": [
+      200
+    ],
+    "quality": 72
+  },
+  "pack-fanta-orange": {
+    "file": "round2/fanta-orange.png",
+    "kind": "photo",
+    "widths": [
+      200
+    ],
+    "quality": 72
+  },
+  "pack-fanta-strawberry": {
+    "file": "round2/fanta-strawberry.png",
+    "kind": "photo",
+    "widths": [
+      200
+    ],
+    "quality": 72
+  },
+  "pack-barqs": {
+    "file": "round2/barqs.png",
+    "kind": "photo",
+    "widths": [
+      200
+    ],
+    "quality": 72
+  },
+  "pack-powerade-punch": {
+    "file": "round2/powerade-punch.png",
+    "kind": "photo",
+    "widths": [
+      250
+    ],
+    "quality": 72
   }
 }

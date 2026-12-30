@@ -1,45 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
-import { BoxLine, Tank } from "./art/BackRoom";
-import { Vessel } from "./art/Vessel";
-import { IceBag } from "./art/IceBag";
-import { LABELS } from "./art/labels";
-import { LIQUIDS } from "./art/liquids";
-import { OnePack } from "./art/Packs";
 import { AskButton, type Ask } from "./AskButton";
-import { Blocks } from "./Blocks";
-import { BUSINESS, DRINKS, GROUPS, LISTED, packOf, saidOnce, whenOrdered, type Group, type Product } from "./data";
+import { BUSINESS, GROUPS, LISTED, packOf, product, saidOnce, whenOrdered, type Group, type Product } from "./data";
 import type { AskRequest } from "./index";
 import { inTheirWords, requestFor } from "./ask";
 import type { Found } from "./lookup";
+import { shotsOf } from "./pictures";
+import { Pack } from "./Shots";
 import { canOpen, refuses, useSearch } from "./useSearch";
 import { useStripEdges } from "./useStripEdges";
 import { useTallBox } from "./useTallBox";
 
-function Picture({ item, dark }: { item: Product; dark: boolean }) {
-  switch (item.art) {
-    case "bottle":
-    case "can":
-      return <OnePack kind={item.art} label={item.label!} />;
-    case "tank":
-      return <Tank />;
-    case "ice":
-      return <IceBag />;
-    case "box":
-    case "base": {
-      const { color, dark: shade } = DRINKS.find((d) => d.productId === item.id) ?? LABELS[item.label!];
-      return <BoxLine color={color} dark={shade} hose={color} bagInBox={item.art === "box"} chosen={false} boxOnly />;
-    }
-    default:
-      return <Vessel shape={item.vessel} liquid={LIQUIDS[item.liquid ?? "water"]} from={52} dark={dark} lite />;
-  }
-}
-
 /** The fountain comes second, so it is in sight on a phone. The page itself still runs front to back. */
 const FILTERS = [...GROUPS].sort((a, b) => Number(b.id === "fountain") - Number(a.id === "fountain"));
 
-const DEW = DRINKS.find((d) => d.id === "dew")!;
+/** Beside the title on a wide screen. */
+const LINEUP = ["pepsi-20oz", "dr-pepper-cans", "dew-cans", "aw-root-beer-20oz"];
 
 /** One row to a drink: its bottle and its can stand together, each with its own Ask. */
 function families(items: Product[]): Product[][] {
@@ -52,20 +29,21 @@ function families(items: Product[]): Product[][] {
   return [...rows.values()].map((row) => (row.length > 1 && row[0]!.row ? [...row].sort((a, b) => Number(a.row!.line.startsWith("Ask")) - Number(b.row!.line.startsWith("Ask"))) : row));
 }
 
-/** A bottle and a can are worth two pictures, and so is a glass beside a can: that order never said how it came. Two glasses are one. */
-const pictured = (family: Product[]) => family.filter((item, i) => family.findIndex((f) => f.art === item.art) === i);
+/** The packages a row names, each once: a bottle and its can stand together. */
+const pictured = (family: Product[]) => {
+  const shots = family.flatMap(shotsOf);
+  return shots.filter((shot, i) => shots.findIndex((s) => s.name === shot.name) === i);
+};
 
 /** `found` rows came from a search, so each one also says where it is from. With `once`, the sizes we don't know are spoken for over the list, and with `onceIn`, whether the older ones are in. */
-function Rows({ items, onAsk, dark = false, found = false, once = false, onceIn = false }: { items: Product[]; onAsk: Ask; dark?: boolean; found?: boolean; once?: boolean; onceIn?: boolean }) {
+function Rows({ items, onAsk, found = false, once = false, onceIn = false }: { items: Product[]; onAsk: Ask; found?: boolean; once?: boolean; onceIn?: boolean }) {
   return (
     <ul className="pg-rows">
       {families(items).map((family) => (
         <li key={family[0]!.id}>
-          <span className="pg-row-art" data-pair={pictured(family).length > 1 || undefined}>
-            {pictured(family).map((item) => (
-              <span key={item.id} data-art={item.art}>
-                <Picture item={item} dark={dark} />
-              </span>
+          <span className="pg-row-art" data-many={pictured(family).length} aria-hidden="true">
+            {pictured(family).map((shot) => (
+              <Pack key={shot.name} shot={shot} />
             ))}
           </span>
           <div className="pg-row-words" data-bare={(family.length === 1 && once && !family[0]!.pack && !family[0]!.asks && !saidOnce(packOf(family[0]!).size) && whenOrdered(family[0]!).length === 0) || undefined}>
@@ -77,7 +55,8 @@ function Rows({ items, onAsk, dark = false, found = false, once = false, onceIn 
               const said = whenOrdered(item);
               const date = said.find((words) => words.startsWith("Ordered"));
               const ask = onceIn && date ? undefined : said.find((words) => words !== date);
-              const words = Boolean(line || size || date || ask || (found && item.seal));
+              const drawn = item.art === "tank" && shotsOf(item).length > 0;
+              const words = Boolean(line || size || date || ask || drawn || (found && item.seal));
               return (
                 <div key={item.id} className="pg-pack">
                   {words && <p>
@@ -90,6 +69,7 @@ function Rows({ items, onAsk, dark = false, found = false, once = false, onceIn 
                       </span>
                     )}
                     {found && item.seal && <small>{item.seal}</small>}
+                    {drawn && <small>The tank is an illustration.</small>}
                     {(date || ask) && <small className={date && "pg-when"}>{date && `${date}.`}{date && ask && " "}{ask && <span className="pg-whole">{ask}.</span>}</small>}
                   </p>}
                   <AskButton item={item} onAsk={onAsk} line />
@@ -472,9 +452,9 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
             </p>
           </div>
           <div className="pg-lineup" aria-hidden="true">
-            <OnePack kind="bottle" label="pepsi" named />
-            <OnePack kind="can" label="drPepper" named />
-            <BoxLine color={DEW.color} dark={DEW.dark} hose={DEW.color} bagInBox chosen={false} boxOnly name="Mtn Dew" />
+            {LINEUP.flatMap((id) => shotsOf(product(id))).map((shot) => (
+              <Pack key={shot.name} shot={shot} sizes="100px" priority />
+            ))}
           </div>
         </div>
       </section>
@@ -615,7 +595,6 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
         ) : null}
         {listed &&
           GROUPS.filter((g) => !show || g.id === show).map((g) => {
-            const behind = g.id === "fountain";
             // The whole list is one tap from "we couldn't read that", and what they turned down stays off it.
             const items = LISTED.filter((p) => p.group === g.id && !(query && refuses(query, p)));
             if (items.length === 0) return null;
@@ -627,13 +606,13 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                     {drinks.length > 0 && (
                       <section aria-labelledby="pg-g-local">
                         <GroupWords id="pg-g-local" title={g.title} note={g.note} />
-                        <Rows items={drinks} onAsk={ask} dark once />
+                        <Rows items={drinks} onAsk={ask} once />
                       </section>
                     )}
                     {water.length > 0 && (
                       <section aria-labelledby="pg-g-water">
                         <GroupWords id="pg-g-water" title="Water and ice" />
-                        <Rows items={water} onAsk={ask} dark once />
+                        <Rows items={water} onAsk={ask} once />
                       </section>
                     )}
                   </div>
@@ -641,11 +620,10 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               );
             }
             return (
-              <section key={g.id} className="pg-group" data-behind={behind || undefined} data-group={g.id} aria-labelledby={`pg-g-${g.id}`}>
-                {behind && <Blocks />}
+              <section key={g.id} className="pg-group" data-group={g.id} aria-labelledby={`pg-g-${g.id}`}>
                 <div className="pg-wrap">
                   <GroupWords id={`pg-g-${g.id}`} title={g.title} note={g.note} />
-                  <Rows items={items} onAsk={ask} dark={behind} once />
+                  <Rows items={items} onAsk={ask} once />
                 </div>
               </section>
             );
