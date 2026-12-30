@@ -420,7 +420,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
     };
   }, [openingKey]);
 
-  /** Its picture never came, so a new one takes its place and asks afresh: Safari won't fetch it again for the same element. If it was peeled, it still is. */
+  /** Its picture never came, so a new one takes its place and asks at once: the kit waits longer each time, and then stops. If it was peeled, it still is. */
   const reopen = useCallback(() => {
     const old = live.current.top;
     count.current += 1;

@@ -124,11 +124,15 @@ for (const engine of ["webkit", "chromium"]) {
     await context.close();
   });
 
-  // The kit asks for a failed picture five times in 32 seconds, so by then only a tap can bring it.
+  // The kit asks for a failed picture five times in 45 seconds and then stops, so by then only a tap can bring it.
   test(`${engine}: the first picture is given up the same way, and choosing it again brings it with its sticker`, { skip }, async () => {
     const { page, context, choose, unblock } = await open(engine, { sheet: "cheese", ready: false, block: /cheese-(phone|wide)/ });
     await page.locator(".pick", { hasText: "didn’t load" }).waitFor({ timeout: 20_000 });
-    await page.waitForTimeout(34_000);
+    await page.waitForTimeout(39_000);
+    // Tapped with the signal still gone: it says so again and doesn't stay on "Loading".
+    await choose("Cheese");
+    await page.locator(".pick", { hasText: "didn’t load" }).waitFor({ state: "hidden" });
+    await page.locator(".pick", { hasText: "didn’t load" }).waitFor({ timeout: 20_000 });
     unblock();
     await page.waitForTimeout(1500);
     assert.equal(await page.locator(".print[data-ready]").count(), 0);
