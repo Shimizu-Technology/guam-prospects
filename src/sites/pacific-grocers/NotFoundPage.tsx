@@ -1,17 +1,15 @@
 import { Link } from "react-router";
-import { Art } from "./Art";
+import { Shelf } from "./Shelf";
 
 const BASE = "/pacific-grocers";
 
 export function NotFoundPage() {
   return (
     <section className="pg-missing" aria-labelledby="pg-404-title">
-      <div className="pg-missing-picture">
-        <Art name="shelf-wide" mobileName="shelf-phone" priority />
-      </div>
+      <Shelf full />
       <div className="pg-missing-tag">
-        <h1 id="pg-404-title">Nothing on this shelf.</h1>
-        <p>That page isn’t here. Start from the front, or look at what we’ve featured.</p>
+        <h1 id="pg-404-title">That page isn’t here.</h1>
+        <p>Start from the front, or look at what we’ve featured.</p>
         <div className="pg-tag-do">
           <Link to={BASE} className="pg-btn">
             Go to the front

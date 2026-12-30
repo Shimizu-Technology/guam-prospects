@@ -48,6 +48,8 @@ async function build(slug) {
       await sized.clone().webp({ quality: entry.kind === "photo" ? 74 : 90 }).toFile(path.join(outDir, `${name}-${w}.webp`));
     }
     manifest[name] = { kind: entry.kind, width: info.width, height: info.height, widths, formats };
+    // About 300 bytes that travel with the page: its colors and shapes, out of focus, until the picture itself is there.
+    if (entry.placeholder) manifest[name].placeholder = `data:image/webp;base64,${(await sharp(data).resize({ width: 40 }).webp({ quality: 45 }).toBuffer()).toString("base64")}`;
   }
   fs.writeFileSync(path.join(outDir, "images.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   console.log(`${slug}: ${Object.keys(manifest).length} images`);

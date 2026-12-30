@@ -117,3 +117,10 @@ export const itemById = (id: string) => ITEMS.find((i) => i.id === id) as Item;
 /** The episodes a cut is listed with, less any they've turned down. */
 export const dishesFor = (cut: Cut, undish?: Set<string>, alone = false) => (alone ? [] : cut.dishes.filter((d) => !undish?.has(d.name)));
 export const cutById = (id: string) => CUTS.find((c) => c.id === id) as Cut;
+
+/** The photo beside a cut is of its first dish. Someone who asks for another one ("muffuletta", "two-bone tomahawk") sees the cut without it. */
+export function anotherDish(cut: Cut, pieces: { is: { is: string; ids?: string[] }; words: string[] }[] = []): boolean {
+  const wordsIn = (text = "") => text.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+  const first = wordsIn(cut.dishes[0]?.name);
+  return pieces.some(({ is, words }) => is.is === "dish" && is.ids?.includes(cut.id) && wordsIn(words.join(" ")).some((word) => !first.includes(word)));
+}

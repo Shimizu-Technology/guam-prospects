@@ -12,7 +12,7 @@ import { belongs, namesAnother, VARIETY } from "./groups";
 import { afterNo, saidOutright, type Answers } from "./middle";
 import { readRequest, type Request } from "./request";
 import { NO_JUST, NOT_THEN, NO_SWAP, RECASTS, SWAPS, TWO_SWAPS } from "./recast";
-import { ADDS, AT_THE_END, BESIDES, EACH_AFTER, EACH_KIND, eachOf, FROM_WHOM, lastNo, letGo, NO_THING, NOT_FROM, NOBODY, noForAll, NOT_FORM, ON_THE_COB, ONES_WITH, onlyKind, onlyNumbers, OR_SIZE, OTHER_SIZE, refs, SAYS_FORM, thenPlease, thisTime, TURNS_DOWN, UNFORMED, WHAT_ELSE, WHICH_ONE, whoFor, yesAndNo } from "./said";
+import { ADDS, AT_THE_END, BESIDES, cancelKeep, EACH_AFTER, EACH_KIND, eachOf, FROM_WHOM, lastNo, letGo, NO_THING, NOT_FROM, NOBODY, noForAll, NOT_FORM, ON_THE_COB, ONES_WITH, onlyKind, onlyNumbers, OR_SIZE, OTHER_SIZE, refs, SAYS_FORM, thenPlease, thisTime, TURNS_DOWN, UNFORMED, WHAT_ELSE, WHICH_ONE, whoFor, yesAndNo } from "./said";
 import { IN_FOOD, ruledOut, setAside, THEN, tidyNo, type RuledOut } from "./ruled-out";
 import { hasSize } from "./sizes";
 import {
@@ -861,11 +861,35 @@ function lastLook(items: Item[], query: string, found: Found): Found {
 export const findItems = (items: Item[], query: string, answers = ""): Found => readThrough(items, query, answers);
 /** The same while they're still typing: "romaine no" may be on its way to another word. */
 const findSoFar = (items: Item[], query: string, answers = ""): Found => readThrough(items, query, answers, true);
+/** Nothing listed, and the office gets their words. */
+const askThem = (typed: string): Found => ({ request: { ...readRequest(typed), raw: typed.trim(), topic: undefined }, ...NOTHING, unsure: true });
+/**
+ * "Remove the ice cream, keep the butter and mangoes". What's cancelled goes as a whole name, so no "cream" is left over: it's never
+ * looked for, listed, or said to be missing. When what they keep can't all be read, nothing is listed and the office gets their words.
+ */
+function cancelled(items: Item[], query: string): { off: string[]; is: (item: Item) => boolean; kept: string } | "ask" | undefined {
+  const said = cancelKeep(query);
+  if (!said || said === "ask") return said;
+  const off = splitOrder(said.cancelled, { names: namesOf(items) }).flatMap((one) => one.split(SPLIT)).flatMap((one) => one.split(/\s+and\s+/i)).map((one) => one.replace(/^(?:the|my|our) /i, "").trim()).filter(Boolean).map((one) => (/\d/.test(one) && readRequest(one).words) || one);
+  const rows = new Set(off.flatMap((name) => { const { list, over, guess } = searched(items, name); return over || guess ? [] : list; }));
+  return { off, is: (item) => rows.has(item) || off.some((name) => sideBySide(item, name)), kept: said.kept };
+}
+function withoutCancelled(items: Item[], typed: string, order: Exclude<ReturnType<typeof cancelled>, "ask" | undefined>): Found {
+  const all = readThrough(items, order.kept, "");
+  const stays = (item: Item) => !order.is(item);
+  const near = (groups: Near[]) => groups.map((group) => ({ ...group, list: group.list.filter(stays) })).filter(({ list }) => list.length > 0);
+  const lines = all.lines?.map((line) => ({ ...line, list: line.list.filter(stays), near: near(line.near) }));
+  const found = { ...all, list: all.list.filter(stays), near: near(all.near), sure: all.sure?.filter(stays), lines };
+  if (!some(found) || all.unsure || all.doubt || all.browse || all.request.topic || all.asks || lines?.some((line) => !some(line))) return askThem(typed);
+  return { ...found, request: { ...all.request, raw: typed.trim() }, several: true, without: order.off.map((name) => asPrinted(items, name.toLowerCase())), cut: all.cut?.map((one) => ({ ...one, to: withDraft(one.to, typed) })) };
+}
 /** With a no in the middle, what comes after it is read as said, or they're asked. Their own words stay as they typed them. */
 function readThrough(items: Item[], typed: string, answers: Answers, typing = false): Found {
   const query = inFull(typed);
   // "Party for 50" and no more: nothing in it to look for.
   if (!query && typed.trim()) return { request: { ...readRequest(""), raw: typed.trim() }, ...NOTHING };
+  const order = cancelled(items, query);
+  if (order) return order === "ask" ? askThem(typed) : withoutCancelled(items, typed, order);
   const after = middleOf(items, query);
   const { left, out } = setNamedAside(saidOutright(query, after, answers, "off"));
   let aside = out.length > 0 && hasGoods(items, left);
@@ -1421,6 +1445,8 @@ function sizesOf(items: Item[], query: string): string {
 /** What they ruled out, for the question box and the tests. What they haven't said either way counts. */
 export function outOf(items: Item[], typed: string, answers = ""): { out: { is: (item: Item) => boolean }[] } {
   const query = inFull(typed);
+  const order = cancelled(items, query);
+  if (order && order !== "ask") return { out: [order] };
   const { left, out } = setNamedAside(saidOutright(query, middleOf(items, query), answers, "no"));
   return { out: [...ruledOutOf(items, left).out, ...out] };
 }
@@ -1544,6 +1570,15 @@ function search(items: Item[], query: string, typed: string): Found {
   return ABOUT_SERVICE.test(query) ? { ...nothing, request: { ...request, topic: { title: OFFICE_ONE, answer: "", call: true } } } : nothing;
 }
 
+/** What's in an order and not on the list, by its name: "salmon" for "2 cs salmon". Nothing, when it may be here or isn't a food. */
+export function notHere(items: Item[], said: string): string | undefined {
+  const { words } = readRequest(said);
+  const name = goodsIn(words) ?? words;
+  if (!folded(name).split(" ").some((word) => elsewhere(word))) return undefined;
+  const found = searched(items, name);
+  return some(found) || found.doubt ? undefined : name;
+}
+
 /** The last count of an order: each piece of it is on the page, or it's named under "Also in your question". Nothing goes missing without a word. */
 function accounted(items: Item[], query: string, typed: string, found: Found): Found {
   const pieces = splitOrder(query, { names: [...namesOf(items), "M&Ms", "M&M's", "M & M"] });
@@ -1605,6 +1640,8 @@ function goodsIn(part: string): string | undefined {
   const before = part.replace(/(?<=\S)\s+\b(?:for|from|with|by|at|to|before|after|until|till|because|since|so|if|when|while|every|on|in) .*$/i, "");
   const said = before
     .replace(/^[\s,.!-]*(?:(?:hi|hey|hello|yo|buenas|good|morning|afternoon|evening|day|h[aå]fa|adai|there|everyone|all|team|pdc|guys|sir|maam|ma'am|ok|okay|so|and|also|plus|then|again|just|maybe|still|dear)\b[\s,.!]*)+/i, "")
+    // "Just the salmon and tilapia": the salmon is what they want. In "the kitchen needs" it's who's asking.
+    .replace(/^(?:our|my|the) (?=([a-z]+))/i, (the, next: string) => (FOODS.has(stem(folded(next))) || elsewhere(folded(next)) ? "" : the))
     .replace(/^(?:(?:do|did|can|could|would|will|may) (?:you|u|i|we|yall)|(?:i|we)(?:['’](?:m|re|d|ll))?|(?:our|my|the) [a-z]+|you|u|any|some|need|needs|want|wants|have|has|get|gets|got|give|send|order|buy|carry|sell|like|love|take|add|grab|bring|also|still|just|would|will|to|us|me|please|pls|looking|for|out|of|run|running|low|on|more|another|quote|price)\b\s*(?=(?:(?:i|we|you|u|any|some|need|needs|want|wants|have|has|get|gets|got|give|send|order|buy|carry|sell|like|love|take|add|grab|bring|also|still|just|would|will|to|us|me|please|pls|looking|for|out|of|run|running|low|on|more|another|quote|price)\b\s*)*)(?:(?:i|we|you|u|any|some|need|needs|want|wants|have|has|get|gets|got|give|send|order|buy|carry|sell|like|love|take|add|grab|bring|also|still|just|would|will|to|us|me|please|pls|looking|for|out|of|run|running|low|on|more|another|quote|price)\b\s*)*/i, "")
     .replace(/[\s,.!?]+(?:please|pls|thanks?|thank you|thx|too|also|asap|each|weekly|daily)?[\s,.!?]*$/i, "")
     .trim();

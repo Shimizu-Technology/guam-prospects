@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useLocation, useSearchParams } from "react-router";
-import { Art } from "./Art";
+import { BrandMark, Stack } from "./Pack";
 import { Answered, kept, WhichOnes, WritingLine } from "./Tag";
 import { useHeard, useSettled } from "./useSettled";
 import { askAsWritten, askFor, askForAnother, makeBrandAsk, type AskDraft } from "./ask";
@@ -10,14 +10,14 @@ import { AS_TYPED, BRAND_GROUPS, CONTACT, SHOW_GUESS, telHref, type PublishedIte
 import { useWarehouseStatus } from "./hours";
 import { callsSaipan, routeOf } from "./places";
 import { loadReading, UNREAD, useReading } from "./reading";
-import { highOf, rowHeight, showsAt, SOLO } from "./sizes";
+import { isOnlyClose, photoFits } from "./photo";
+import { COUNTS, highOf, rowHeight } from "./sizes";
 
 const BRAND_FILTERS = ["All", "Armour", "AriZona", "Clorox"] as const;
 type BrandFilter = (typeof BRAND_FILTERS)[number];
 
 function parseBrand(value: string | null): BrandFilter {
-  if (value === "Armour" || value === "AriZona" || value === "Clorox") return value;
-  return "All";
+  return BRAND_GROUPS.find((group) => group.brand.toLowerCase() === value?.trim().toLowerCase())?.brand ?? "All";
 }
 
 /** What's on the shelf below, counted, and no claim made for it. */
@@ -33,13 +33,7 @@ function Facing({ item, withBrand, named, faced, onAsk }: { item: PublishedItem;
       <button type="button" onClick={() => onAsk(item)}>
         <span className="pg-facing-deck">
           {(faced ? ACROSS : [0]).map((i) => (
-            <span key={i} className="pg-stack" aria-hidden={i > 0}>
-              {Array.from({ length: highOf(item.id) }, (_, n) => (
-                <span key={n} className="pg-solo" style={SOLO[item.id]}>
-                  <Art name={`solo-${item.id}`} sizes={showsAt(item.id)} />
-                </span>
-              ))}
-            </span>
+            <Stack key={i} ids={Array.from({ length: highOf(item.id) }, () => item.id)} />
           ))}
         </span>
         <span className="pg-facing-tag">
@@ -146,9 +140,11 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const listed = "items" in answer ? answer.items : answer.kind === "writing" ? answer.likely : [];
   const results = holding && brand !== "All" ? listed.filter((item) => item.brand === brand) : listed;
   // With nothing to stand on the shelf, their own words and the way to ask do.
-  const nothing = searching && results.length === 0;
+  // Another flavor, type or size than ours gets words too: ours under their search would look like the answer.
+  const unlike = searching && answer.kind === "closest" && !photoFits(answer, wanted);
+  const nothing = searching && (unlike || results.length === 0);
   // "AriZona no mango", then Armour: what they searched for is under another brand, and what they ruled out stays out.
-  const elsewhere = nothing && listed.length > 0;
+  const elsewhere = nothing && !unlike && listed.length > 0;
   const from = listed.every((item) => item.brand === listed[0]?.brand) ? ` ${listed[0]?.brand}` : "";
 
   /**
@@ -222,7 +218,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const published = answer.kind === "closest" ? answer.said : null;
   // Some of a longer order is here. The strip says how much of it, and what isn't.
   const partly = answer.kind === "closest" && !published && answer.asks > 1 && answer.also.length + answer.missed.length > 0;
-  const heading = answer.kind === "closest" && (answer.exact || answer.also.length + answer.missed.length > 0) ? countOf(results) : answer.kind === "closest" ? `${closestOf(results)}${published ? ` ${AS_TYPED}` : ""}` : answer.kind === "found" || answer.kind === "many" ? countOf(results) : "";
+  const heading = answer.kind === "closest" && (answer.exact || answer.also.length + answer.missed.length > 0) ? countOf(results) : answer.kind === "closest" ? `${closestOf(results)}${published ? ` ${AS_TYPED}` : ""}` : isOnlyClose(answer, wanted) ? closestOf(results) : answer.kind === "found" || answer.kind === "many" ? countOf(results) : "";
   const { size, but } = answer.kind === "closest" ? answer : { size: undefined, but: "" };
   // What was left out is the news, so it leads.
   const told = alsoSaid(answer);
@@ -240,12 +236,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
 
   return (
     <>
-      <section className="pg-head pg-wrap" data-tucked={searching} aria-labelledby="pg-lines-title">
-        <h1 id="pg-lines-title">Eleven items we’ve featured</h1>
-        <p>All from our 2024 and 2025 promotions, and only a small part of what we supply. If yours isn’t shown, type it here and ask us.</p>
-        <p className="pg-drawn">Package drawings are illustrations.</p>
-      </section>
-
+      {/* First on the page, so it stays under the finger whatever is chosen: the heading below it comes in three heights. */}
       <form className="pg-find" ref={bar} onSubmit={submit} role="search">
         <div className="pg-find-bar">
           <div className="pg-find-tag">
@@ -269,23 +260,29 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         </span>
       </form>
 
-      {/* The empty shelf is fetched as soon as the line is touched, so it's there if the answer is a question. */}
-      {reached && !nothing && (
-        <div hidden>
-          <Art name="shelf-wide" mobileName="shelf-phone" priority />
-        </div>
-      )}
+      <section className="pg-head pg-wrap" data-tucked={searching} aria-labelledby="pg-lines-title">
+        {brand !== "All" && !searching ? (
+          <h1 id="pg-lines-title" data-brand={brand}>
+            {COUNTS[shelves[0]?.items.length ?? 0]} {brand} item{shelves[0]?.items.length === 1 ? "" : "s"}
+          </h1>
+        ) : (
+          <>
+            <h1 id="pg-lines-title">Eleven items we’ve featured</h1>
+            <p>All from our 2024 and 2025 promotions, and only a small part of what we supply. If yours isn’t shown, type it above and ask us.</p>
+          </>
+        )}
+      </section>
+
       <div ref={shown}>
         {nothing ? (
           <section className="pg-missing" data-found="none" aria-label="Your question">
-            <div className="pg-missing-picture">
-              <Art name="shelf-wide" mobileName="shelf-phone" />
+            <div className="pg-said">
+              <h2 data-long={wanted.length > 32 || wanted.includes("\n")}>“{wanted}”</h2>
             </div>
             <div className="pg-missing-tag">
-              <h2 data-long={wanted.length > 32 || wanted.includes("\n")}>“{wanted}”</h2>
               <Answered words={elsewhere ? { before: "", lead: `No ${brand} items match this search.`, more: alsoSaid(answer) } : said} />
               <div className="pg-tag-do">
-                {answer.kind === "question" && answer.which && <WhichOnes which={answer.which} onPick={pick} />}
+                {"which" in answer && answer.which && <WhichOnes which={answer.which} onPick={pick} />}
                 <button type="button" className="pg-btn" onClick={() => send(askFor(query))}>
                   {askLabel(answer, wanted)}
                 </button>
@@ -307,7 +304,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             </div>
           </section>
         ) : (
-          <div className="pg-unit">
+          <div className="pg-unit" data-one={(!searching && brand !== "All") || undefined}>
             {searching ? (
               <section className="pg-bay pg-wrap" aria-label={heading || "Featured items it could be"} style={rowHeight(results)}>
                 {heading && <h2 className="pg-count">{heading}</h2>}
@@ -333,7 +330,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               shelves.map((group) => (
                 <section key={group.brand} className="pg-bay pg-wrap" data-brand={group.brand} aria-labelledby={`pg-${group.brand}`} style={rowHeight(group.items)}>
                   <h2 id={`pg-${group.brand}`} className="pg-unit-name">
-                    {group.brand}
+                    <BrandMark brand={group.brand} />
                   </h2>
                   <ul className="pg-facings" data-count={group.items.length === 1 ? "beside" : group.items.length}>
                     {group.items.map((item, i) => (

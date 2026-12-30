@@ -1,0 +1,19 @@
+{
+  "butter": { "brand": "Anchor", "words": "Pure New Zealand Butter Unsalted", "sizes": ["16 oz (454 g)"] },
+  "sheet": { "brand": "Anchor Food Professionals", "words": "Unsalted Pure New Zealand Lamination Butter", "sizes": [] },
+  "cream": { "brand": "Anchor", "words": "Whipping Cream", "kinds": ["1 L", "small carton"], "sizes": ["1 L"] },
+  "juice": { "brand": "Sunkist", "words": "Premium Orange Juice", "kinds": ["Orange"], "sizes": ["1 L"] },
+  "coffee": { "brand": "Taster's Choice", "words": "House Blend Instant Coffee", "sizes": ["7 oz"] },
+  "digiorno": { "brand": "DiGiorno", "words": "Rising Crust Original Pepperoni Pizza", "sizes": [] },
+  "fiesta": { "brand": "Fiesta", "words": "Spaghetti, Sweet Spaghetti Sauce with Parmesan Cheese", "sizes": ["900 g", "1 kg"] },
+  "heinz": { "brand": "Heinz", "words": "Tomato Ketchup", "sizes": ["20 oz"] },
+  "lays": { "brand": "Lay's", "words": "Classic Potato Chips", "sizes": ["6.5 oz"] },
+  "tea": { "brand": "T.Grand", "words": "Assam Black Tea", "kinds": ["Bottle"], "sizes": ["580 mL"] },
+  "reese": { "brand": "Reese's", "words": "2 Peanut Butter Cups", "sizes": ["1.5 oz"] },
+  "lasagna": { "brand": "Stouffer's", "words": "Lasagna with Meat & Sauce Party Size", "sizes": ["90 oz, about 12 servings"] },
+  "ube": { "brand": "San Miguel Gold Label", "listed": "Magnolia Gold Label", "words": "Ube Macapuno Ice Cream", "kinds": ["Ube Macapuno"], "sizes": [] },
+  "drumstick": { "brand": "Drumstick", "words": "Variety Pack", "kinds": ["Caramel", "Chocolate", "Vanilla"], "sizes": ["8 cones"] },
+  "fabuloso": { "brand": "Fabuloso", "words": "Lavender Multi-Purpose Cleaner", "kinds": ["Lavender"], "sizes": ["56 fl oz"] },
+  "palmolive": { "brand": "Palmolive", "words": "Ultra Strength Dish Liquid", "kinds": ["Ultra Strength"], "sizes": [] },
+  "dial": { "brand": "Dial", "words": "Bar Soap", "sizes": ["3 pack and 8 pack"] }
+}

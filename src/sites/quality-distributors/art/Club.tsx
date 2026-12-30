@@ -25,7 +25,8 @@ export function Pitch() {
   return (
     <svg className="qd-pitch" viewBox="0 0 1400 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <g fill="none" stroke={WHITE} strokeWidth={5} opacity={0.34}>
-        <path d="M-20 34H1420M-20 566H1420M1000 34V566" />
+        <path d="M-20 34H1420M-20 566H1420" />
+        <path className="qd-halfway" d="M1000 34V566" />
         <circle cx={1000} cy={300} r={128} />
       </g>
       <circle cx={1000} cy={300} r={7} fill={WHITE} opacity={0.4} />

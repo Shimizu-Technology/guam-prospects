@@ -1,6 +1,7 @@
+import { memo } from "react";
 import { CX, TILT, baseline, bleed, face, front, half, slab, strip } from "./geometry";
-import type { BandId, LayerId } from "../data";
-import { VIEW } from "./view";
+import type { BandId } from "../data";
+import { LABEL_Y, VIEW } from "./view";
 
 const GLASS = 7;
 
@@ -107,11 +108,13 @@ function Frappe({ clip }: { clip: string }) {
       <g className="tbs-straw-in">
         <Straw id="in" bottom={10} />
       </g>
-      {/* The blended swirl that sits under the lid. */}
+      {/* The blended swirl that sits under the lid, pressed down to the height of the dome. */}
+      <g transform="scale(1 0.7)">
       <path d="M84 4C76 -26 112 -42 142 -42C150 -70 196 -82 224 -76C238 -104 288 -92 292 -66C330 -66 352 -46 350 -30C384 -26 408 -10 396 6C370 26 110 28 84 4Z" fill="#C3CC78" />
       <path d="M142 -42C160 -30 210 -24 262 -30C306 -36 344 -34 350 -30C384 -26 408 -10 396 6C388 13 330 21 240 21C150 21 96 14 84 4C80 -14 104 -30 142 -42Z" fill="#BCC670" />
       <path d="M118 -6C160 8 250 12 320 0C356 -6 380 -12 398 -4C402 4 388 12 360 16C300 24 150 23 104 12C90 8 100 -10 118 -6Z" fill="#B3BE64" />
       <path d="M160 -48C176 -62 206 -68 226 -66M306 -56C322 -54 334 -48 338 -42M108 -18C114 -26 126 -32 138 -34" fill="none" stroke="#E6EAB4" strokeWidth={7} strokeLinecap="round" />
+      </g>
       <g clipPath={`url(#${clip})`}>
         <path d={face(y0, y1)} fill="#A9B55C" />
         <path d={bleed(y0, 30, 1.4)} fill="#C3CC78" />
@@ -230,13 +233,13 @@ function Lid() {
         <Straw id="out" bottom={64} />
         <path d="M-13 38H13V64H-13Z" transform={STRAW} fill="#A9B55C" opacity={0.85} />
       </g>
-      <path d="M70 -14C74 -74 122 -112 190 -118L290 -118C358 -112 406 -74 410 -14L432 -26A196 26.5 0 0 1 48 -26L70 -14Z" fill="#fff" opacity={0.34} />
-      <path d="M70 -14C74 -74 122 -112 190 -118M290 -118C358 -112 406 -74 410 -14" fill="none" stroke="#fff" strokeWidth={4} opacity={0.85} />
-      <path d="M92 -30C98 -68 130 -94 168 -102" fill="none" stroke="#fff" strokeWidth={10} strokeLinecap="round" opacity={0.75} />
-      <path d="M382 -34C378 -56 364 -76 344 -88" fill="none" stroke="#fff" strokeWidth={5} strokeLinecap="round" opacity={0.6} />
+      <path d="M70 -14C74 -56 122 -80 190 -84L290 -84C358 -80 406 -56 410 -14L432 -26A196 26.5 0 0 1 48 -26L70 -14Z" fill="#fff" opacity={0.34} />
+      <path d="M70 -14C74 -56 122 -80 190 -84M290 -84C358 -80 406 -56 410 -14" fill="none" stroke="#fff" strokeWidth={4} opacity={0.85} />
+      <path d="M94 -27C102 -50 132 -66 168 -71" fill="none" stroke="#fff" strokeWidth={9} strokeLinecap="round" opacity={0.75} />
+      <path d="M384 -28C378 -44 364 -56 344 -63" fill="none" stroke="#fff" strokeWidth={5} strokeLinecap="round" opacity={0.6} />
       {/* The hole: its back edge stops either side of the straw, its front edge passes in front. */}
-      <path d="M188 -118A52 8 0 0 1 232 -125.9M276 -123.8A52 8 0 0 1 292 -118" fill="none" stroke="#fff" strokeWidth={4} />
-      <path d="M188 -118A52 8 0 0 0 292 -118" fill="none" stroke="#fff" strokeWidth={4} />
+      <path d="M188 -84A52 8 0 0 1 255 -91.6" fill="none" stroke="#fff" strokeWidth={4} />
+      <path d="M188 -84A52 8 0 0 0 292 -84" fill="none" stroke="#fff" strokeWidth={4} />
       <path d={`M${CX - rim} -26A${rim} ${rim * TILT} 0 0 0 ${CX + rim} -26L${CX + rim} 6A${rim} ${rim * TILT} 0 0 1 ${CX - rim} 6Z`} fill="#F7F2E2" />
       <path d={`M${CX - rim} -2A${rim} ${rim * TILT} 0 0 0 ${CX + rim} -2L${CX + rim} 6A${rim} ${rim * TILT} 0 0 1 ${CX - rim} 6Z`} fill="#CBBF9E" />
       <path d={`M${CX - rim} -26A${rim} ${rim * TILT} 0 0 0 ${CX + rim} -26`} fill="none" stroke="#fff" strokeWidth={3} />
@@ -245,8 +248,8 @@ function Lid() {
   );
 }
 
-const STRAW = "translate(240 -40) rotate(9)";
-const STRAW_TOP = -158;
+const STRAW = "translate(264 -40) rotate(10)";
+const STRAW_TOP = -92;
 
 function Straw({ id, bottom }: { id: string; bottom: number }) {
   const clip = `tbs-straw-${id}`;
@@ -283,14 +286,14 @@ function Tray() {
         return <path key={i} d={`M${a} 422H${a + 12}L${b + 17} 447H${b}Z`} fill="#2A150B" opacity={0.78} />;
       })}
       <ellipse cx={240} cy={424} rx={140} ry={16} fill="#2A150B" opacity={0.42} />
-      <path d="M14 452H466V512Q466 524 454 524H26Q14 524 14 512Z" fill="#C9C5BA" />
+      <path d="M14 452H466V497Q466 508 454 508H26Q14 508 14 497Z" fill="#C9C5BA" />
       <path d="M14 452H466V459H14Z" fill="#F4F2EA" />
-      <path d="M14 500H466V512Q466 524 454 524H26Q14 524 14 512Z" fill="#A8A397" />
-      <path d="M60 459H128L98 500H30Z" fill="#fff" opacity={0.35} />
-      <path d="M392 459H410L380 500H362Z" fill="#fff" opacity={0.3} />
-      <circle cx={33} cy={487} r={4} fill="#8E8A80" />
-      <circle cx={447} cy={487} r={4} fill="#8E8A80" />
-      <path d="M40 524H92V534H40ZM388 524H440V534H388Z" fill="#2A150B" />
+      <path d="M14 491H466V497Q466 508 454 508H26Q14 508 14 497Z" fill="#A8A397" />
+      <path d="M60 459H128L104 491H36Z" fill="#fff" opacity={0.35} />
+      <path d="M392 459H410L386 491H368Z" fill="#fff" opacity={0.3} />
+      <circle cx={33} cy={476} r={4} fill="#8E8A80" />
+      <circle cx={447} cy={476} r={4} fill="#8E8A80" />
+      <path d="M40 508H92V517H40ZM388 508H440V517H388Z" fill="#2A150B" />
     </g>
   );
 }
@@ -305,42 +308,35 @@ const ART: Record<BandId, (p: { clip: string }) => React.ReactNode> = {
   machines: Tray,
 };
 
-const LABEL_Y: Record<LayerId, number> = { frappe: 52, coffee: 139, tea: 221, smoothie: 297, syrup: 375 };
-
 /** Plus when a layer can open, minus when it has. */
 function Sign({ id, on, open }: { id: BandId; on: string; open: boolean }) {
-  const [x, y] = id === "machines" ? [418, 491] : id === "cups" ? front(0.8, -14, GLASS + 5) : front(0.83, LABEL_Y[id] - 14);
+  const [x, y] = id === "machines" ? [418, 485] : id === "cups" ? front(0.8, -14, GLASS + 5) : front(0.83, LABEL_Y[id] - 14);
   const s = id === "cups" ? 7 : 9;
   return <path d={`M${x - s} ${y}H${x + s}${open ? "" : `M${x} ${y - s}V${y + s}`}`} stroke={on} strokeWidth={id === "cups" ? 4.5 : 5.5} strokeLinecap="round" fill="none" className="tbs-sign" />;
 }
 
 /** Just inside one band's own edge, for the keyboard focus ring. */
 function outline(id: BandId): string {
-  if (id === "machines") return "M21 467L64 433H416L459 467V531H21Z";
+  if (id === "machines") return "M21 467L64 433H416L459 467V515H21Z";
   if (id === "cups") {
     const rim = half(0) + GLASS;
     // Low enough to clear the p and the g of "printing".
     const under = 11;
-    return `M${CX - rim} ${under}V-24L76 -34C84 -78 126 -106 190 -112H290C354 -106 396 -78 404 -34L${CX + rim} -24V${under}A${rim} ${rim * TILT} 0 0 1 ${CX - rim} ${under}Z`;
+    return `M${CX - rim} ${under}V-24L78 -30C86 -56 126 -75 190 -79H290C354 -75 394 -56 402 -30L${CX + rim} -24V${under}A${rim} ${rim * TILT} 0 0 1 ${CX - rim} ${under}Z`;
   }
   const { y0, y1 } = slab(id);
   return face(y0 + 7, y1 - 6, 1);
 }
 
-/** One band of the drink as its own drawing, lettered around the glass. `below` when its contents are still off the screen. */
-export function Band({ id, label, on, lettered = true, open, below = false }: { id: BandId; label: string; on: string; lettered?: boolean; open?: boolean; below?: boolean }) {
+/** One band of the drink as its own drawing, lettered around the glass. */
+export const Band = memo(function Band({ id, label, on, lettered = true, open }: { id: BandId; label: string; on: string; lettered?: boolean; open?: boolean }) {
   const { top, bottom } = VIEW[id];
   const Art = ART[id];
   const layer = id !== "cups" && id !== "machines" ? slab(id) : null;
   const clip = `tbs-clip-${id}`;
   const line = `tbs-line-${id}`;
-  const text = below ? `${label} below ↓` : label;
   // The small cup puts the count beside the name, and the frappe layer has the longest one.
-  const usual = id === "cups" ? 25 : id === "machines" ? 28 : id === "frappe" ? (open === undefined ? 31 : 35) : 37;
-  // Smaller with the cue on it, so it stays clear of the minus.
-  const size = below ? Math.min(usual, (usual * (id === "machines" || id === "cups" ? 21 : 10.2)) / text.length) : usual;
-  // The middle of the letters stays where it was as they shrink.
-  const lift = (usual - size) * 0.35;
+  const size = id === "cups" ? 25 : id === "machines" ? 28 : id === "frappe" ? (open === undefined ? 31 : 35) : 37;
   return (
     <svg viewBox={`0 ${top} 480 ${bottom - top}`} aria-hidden="true" focusable="false" className="tbs-band-art">
       {layer && (
@@ -350,20 +346,20 @@ export function Band({ id, label, on, lettered = true, open, below = false }: { 
       )}
       <Art clip={clip} />
       {lettered && id === "machines" && (
-        <text x={240} y={501 - lift} textAnchor="middle" className="tbs-letter" fill={on} fontSize={size}>
-          {text}
+        <text x={240} y={495} textAnchor="middle" className="tbs-letter" fill={on} fontSize={size}>
+          {label}
         </text>
       )}
       {lettered && id !== "machines" && (
         <>
-          <path id={line} d={id === "cups" ? baseline(-5 - lift, -0.8, 0.8, GLASS + 5) : baseline(LABEL_Y[id] - lift, -0.76, 0.98)} fill="none" />
+          <path id={line} d={id === "cups" ? baseline(-5, -0.8, 0.8, GLASS + 5) : baseline(LABEL_Y[id], -0.76, 0.98)} fill="none" />
           <text className="tbs-letter" fill={on} fontSize={size}>
             {id === "cups" ? (
               <textPath href={`#${line}`} startOffset="50%" textAnchor="middle">
-                {text}
+                {label}
               </textPath>
             ) : (
-              <textPath href={`#${line}`}>{text}</textPath>
+              <textPath href={`#${line}`}>{label}</textPath>
             )}
           </text>
         </>
@@ -377,4 +373,4 @@ export function Band({ id, label, on, lettered = true, open, below = false }: { 
       )}
     </svg>
   );
-}
+});

@@ -15,7 +15,7 @@ export interface Posted {
 }
 
 export interface Brand {
-  /** Also the pack drawing's id. */
+  /** Also its photo's name. */
   id: string;
   name: string;
   aisle: AisleId;
@@ -32,10 +32,10 @@ export interface Brand {
 }
 
 export const AISLES: { id: AisleId; title: string; line: string; packs: string[] }[] = [
-  { id: "candy", title: "Candy and gum", line: "Sixteen names, from Hershey’s to Dentyne.", packs: ["trolli", "hersheys", "mms"] },
-  { id: "pantry", title: "Breakfast and pantry", line: "Six cereal brands, pancake mix, mayonnaise, tea and crackers.", packs: ["cheerios", "best-foods", "lipton"] },
-  { id: "care", title: "Hair and skin", line: "Shampoo, conditioner, soap, deodorant and petroleum jelly.", packs: ["sunsilk", "dove", "tresemme", "lifebuoy"] },
-  { id: "clean", title: "Cleaning and laundry", line: "Detergent, fabric softener, dish soap, disinfectant and air freshener.", packs: ["lysol", "omo", "lime-a-way", "air-wick"] },
+  { id: "candy", title: "Candy and gum", line: "Sixteen names, from Hershey’s to Dentyne.", packs: ["skittles", "sour-patch-kids", "hersheys", "trolli", "mentos"] },
+  { id: "pantry", title: "Breakfast and pantry", line: "Six cereal brands, pancake mix, mayonnaise, tea and crackers.", packs: ["cheerios", "best-foods", "lipton", "lucky-charms"] },
+  { id: "care", title: "Hair and skin", line: "Shampoo, conditioner, soap, deodorant and petroleum jelly.", packs: ["sunsilk", "dove", "tresemme", "vaseline", "lifebuoy", "st-ives"] },
+  { id: "clean", title: "Cleaning and laundry", line: "Detergent, fabric softener, dish soap, disinfectant and air freshener.", packs: ["lysol", "omo", "sunlight", "persil", "air-wick"] },
 ];
 
 const p = (name: string, is: string, size?: string, more?: Pick<Posted, "kinds" | "last" | "own">): Posted => ({ name, is, size, ...more });

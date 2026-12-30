@@ -1719,6 +1719,11 @@ SEARCHES.push(
 
 /** A no that's plain: what's first after it, what's never there, and how many lines are left. */
 export const PLAIN_NOES: [typed: string, first: RegExp, never?: RegExp, lines?: number][] = [
+  ["pork belly, no bacon", /^PORK BELL/, /BACON/, 3],
+  ["pork belly without bacon", /^PORK BELL/, /BACON/, 3],
+  ["2 cases pork belly but no bacon", /^PORK BELL/, /BACON/, 3],
+  ["pork ribs, no bacon", /^PORK.*RIBS/, /BACON/],
+  ["pork, no bacon", /^PORK/, /BACON|BEANS|GYOZA|SAUSAGE|DUMPLING/],
   ["sardines but not in tomato sauce", /SARDINES KABA/, /TOMATO/, 1],
   ["sardines, not in tomato sauce please", /SARDINES KABA/, /TOMATO/, 1],
   ["mackerel not in tomato sauce", /MACK/, /TOMATO/],
@@ -1770,6 +1775,9 @@ export const ITS_OWN: [typed: string, firsts: (RegExp | null)[], never?: RegExp]
   ["beef, no tongue, tripe and tails, 2 cases rice", [/^BEEF/, /^RICE/], /TONGUE|TRIPE|TAILS/],
   ["2 cs oyster sauce no msg or gluten, 2 cs rice", [null]],
   ["dumpling, no pork, chicken, or shumai", [null]],
+  // They haven't named pork, or they've said more than which cut, so it may be a diet or an allergy.
+  ...["pork belly, no bacon or ham", "pork belly, no bacon?", "pork belly, not like bacon", "pork gyoza, no bacon", "ribs, no bacon", "beef ribs, no bacon", "fried rice, no bacon"].map((t): [string, null[]] => [t, [null]]),
+  ...["pork belly, no bacon, halal", "pork belly, allergic to bacon", "pork belly, chicken wings, no bacon"].map((t): [string, null[]] => [t, [null, null]]),
   ["1 case toilet paper, 2 cases oyster sauce no msg", [/BATHROOM TISSUE/, /OYSTER.*NO MSG/]],
   ["5 cs shumai no shrimp, 2 cs rice", [null, /^RICE/], /SHUMAI|SHRIMP/],
   ["2 cs rice, 5 cs shumai no shrimp", [/^RICE/, null], /SHUMAI|SHRIMP/],

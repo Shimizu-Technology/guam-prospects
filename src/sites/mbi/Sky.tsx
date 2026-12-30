@@ -1,6 +1,6 @@
-import { memo, useId, useState } from "react";
+import { memo, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type Ref } from "react";
 import { getPrivateImage } from "../../lib/privateAssets";
-import { ACROSS, along, colorsAt, css, DOWN, HINTS, mix, paneStyle, PICTURES, SKY_AT, type PictureName, type Rgb } from "./light";
+import { ACROSS, along, colorsAt, css, DOWN, mix, paneStyle, PICTURES, SKY_AT, type PictureName, type Rgb } from "./light";
 import { Painting } from "./Painting";
 
 /** One loaded brush pulled left to right: blunt where it lands, thinning where it lifts. Drawn 1 wide and 1 thick. */
@@ -29,161 +29,154 @@ const CLOUDS: [number, number, number, number, number][] = [
   [0.7, 0.62, 0.29, 0.045, -1], [0.79, 0.57, 0.17, 0.05, -2], [0.3, 0.745, 0.24, 0.035, 0], [0.38, 0.71, 0.13, 0.035, -2],
 ];
 const STARS = [[0.07, 0.12], [0.19, 0.24], [0.31, 0.09], [0.38, 0.32], [0.52, 0.14], [0.61, 0.38], [0.7, 0.1], [0.86, 0.08], [0.95, 0.44], [0.26, 0.5], [0.47, 0.55]] as const;
-const GLINTS = [[0, 0.1, 0.05], [0.012, 0.3, 0.09], [-0.014, 0.5, 0.075], [0.02, 0.68, 0.12], [-0.02, 0.86, 0.1]] as const;
 const BANDS = 9;
 
 const sprite = (name: string) => getPrivateImage("mbi", name)?.src;
 
-/**
- * The sky painted at eight moments, one dissolving into the next. `all` fetches the whole day, once the visitor
- * starts moving through it. Whatever hasn't arrived leaves the drawn sky showing.
- */
-function PaintedSky({ t, picture, all }: { t: number; picture: PictureName; all: boolean }) {
-  const [loaded, setLoaded] = useState<ReadonlySet<number>>(new Set());
-  const lo = SKY_AT.filter((at) => at <= t).length - 1;
-  const from = SKY_AT[lo] as number;
-  const f = (t - from) / ((SKY_AT[lo + 1] ?? from + 1) - from);
-  const opacity = (i: number) => {
-    if (!loaded.has(i)) return 0;
-    if (i === lo) return loaded.has(lo + 1) ? 1 : 1 - f;
-    return i === lo + 1 ? f : 0;
-  };
-  return (
-    <div className="mbi-skies" data-in={loaded.size > 0 || undefined} style={paneStyle(picture)}>
-      {SKY_AT.map(
-        (at, i) =>
-          (all || loaded.has(i) || i === lo || (i === lo + 1 && f > 0)) && (
-            <Painting
-              key={at}
-              name={`sky-${i}`}
-              width={890}
-              height={326}
-              sizes="(max-width: 759px) 57vw, 56vw"
-              priority="low"
-              opacity={opacity(i)}
-              onReady={() => setLoaded((was) => new Set(was).add(i))}
-            />
-          ),
-      )}
-    </div>
-  );
-}
-
-/**
- * The sky and the sea at time t, and whatever is up, with its light on the water. The paintings wait for `painted`,
- * and so does the light on the water. `orb` paints the sun or moon before that, for the picture that opens the page.
- */
-export const Sky = memo(function Sky({ t, picture, hint, painted, all = false, orb: early = false }: { t: number; picture: PictureName; hint: boolean; painted: boolean; all?: boolean; orb?: boolean }) {
+/** The sky at one hour, drawn: what a build without the private paintings shows, and what stands in until they come. It never moves. */
+const DrawnSky = memo(function DrawnSky({ hour, picture }: { hour: number; picture: PictureName }) {
   const { w, h, pane, horizon, table, bars, bar, body } = PICTURES[picture];
-  const [top, middle, low, far, near, cloud, light] = colorsAt(t) as [Rgb, Rgb, Rgb, Rgb, Rgb, Rgb, Rgb];
+  const [top, middle, low, far, near, cloud, light] = colorsAt(hour) as [Rgb, Rgb, Rgb, Rgb, Rgb, Rgb, Rgb];
   const X = (f: number) => pane.x + f * pane.w;
   const deep = horizon - pane.y;
   const Y = (f: number) => pane.y + f * deep;
-  const cx = X(along(ACROSS[picture], t));
-  const cy = Y(along(DOWN, t));
-  const sun = t > 0.47 && t < 3.55;
-  const crescent = t <= 0.47;
-  const starry = Math.max(0, t < 0.5 ? 1 - t / 0.35 : t - 3.5 > 0 ? Math.min(1, (t - 3.55) * 2.5) : 0);
-  const glow = sun ? mix(low, light, 0.6) : mix(middle, light, 0.35);
-  const [hx, hy] = HINTS[picture][Math.round(t)] ?? [cx, cy];
-  const id = useId();
-  const orb = (painted || early) && sprite(sun ? "sun" : crescent ? "crescent" : "moon");
-  const glint = sprite("glint");
-  const lit = glint && painted;
   const sea = pane.y + pane.h - horizon;
-  // Where the light lies on the water.
-  const path = { x: cx - pane.w * 0.21, y: horizon + 1, width: pane.w * 0.42, height: sea * 0.98 };
+  const cx = X(along(ACROSS[picture], hour));
+  const cy = Y(along(DOWN, hour));
   const wave = (y: number, i: number) =>
     `M${pane.x - 4} ${y}q${pane.w * 0.13} ${i % 2 ? 9 : -9} ${pane.w * 0.3} ${i % 2 ? -2 : 3}t${pane.w * 0.34} ${i % 3 ? 3 : -4}t${pane.w * 0.4} 0V${h}H${pane.x - 4}z`;
   return (
-    <>
-      <svg className="mbi-sky" viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
-        <clipPath id={`${id}w`}>
-          <rect x={pane.x} y={pane.y} width={pane.w} height={pane.h} />
-        </clipPath>
-        <g clipPath={`url(#${id}w)`}>
-          <rect x={pane.x - 4} y={pane.y - 4} width={pane.w + 8} height={pane.h + 8} fill={css(top)} />
-          {Array.from({ length: BANDS }, (_, i) => {
-            const f = (i + 1) / BANDS;
-            const c = f < 0.55 ? mix(top, middle, f / 0.55) : mix(middle, low, (f - 0.55) / 0.45);
-            return <path key={i} d={wave(pane.y + deep * (f - 0.06), i)} fill={css(c)} />;
-          })}
-          <g fill={css(mix(middle, [255, 250, 230], 0.85))} opacity={starry}>
-            {STARS.map(([x, y], i) => (
-              <circle key={i} cx={X(x)} cy={Y(y)} r={i % 3 ? 1.7 : 2.6} />
-            ))}
-          </g>
-          <g fill={css(cloud)} transform={`translate(${(t - 2) * 9} 0)`}>
-            {CLOUDS.map(([x, y, l, k, tilt], i) => (
-              <path
-                key={i}
-                d={DABS[i % DABS.length]}
-                opacity={i % 3 === 1 ? 0.9 : 0.62}
-                transform={`translate(${X(x)} ${Y(y)}) rotate(${tilt}) scale(${(l * pane.w) / 100} ${(k * deep) / 100})`}
-              />
-            ))}
-          </g>
-          <rect x={pane.x - 4} y={horizon} width={pane.w + 8} height={sea + 6} fill={css(far)} />
-          {[0.22, 0.5, 0.76].map((f, i) => (
-            <path key={f} d={wave(horizon + sea * f, i + 1)} fill={css(mix(far, near, f + 0.15))} />
+    <svg className="mbi-sky" viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
+      <rect x={pane.x - 4} y={pane.y - 4} width={pane.w + 8} height={pane.h + 8} fill={css(top)} />
+      {Array.from({ length: BANDS }, (_, i) => {
+        const f = (i + 1) / BANDS;
+        const c = f < 0.55 ? mix(top, middle, f / 0.55) : mix(middle, low, (f - 0.55) / 0.45);
+        return <path key={i} d={wave(pane.y + deep * (f - 0.06), i)} fill={css(c)} />;
+      })}
+      {(hour === 0 || hour > 3) && (
+        <g fill={css(mix(middle, [255, 250, 230], 0.85))}>
+          {STARS.map(([x, y], i) => (
+            <circle key={i} cx={X(x)} cy={Y(y)} r={i % 3 ? 1.7 : 2.6} />
           ))}
         </g>
-        {/* The bare room, in case the painting that covers it is still on its way. */}
-        <path
-          fill="none"
-          stroke="#3b2012"
-          strokeWidth={12}
-          d={`M${pane.x + 6} ${pane.y + 6}h${pane.w - 12}v${pane.h - 12}h${12 - pane.w}zM${pane.x} ${bar}h${pane.w}${bars.map((x) => `M${x} ${pane.y}v${pane.h}`).join("")}`}
-        />
-        <rect y={table} width={w} height={h - table} fill="#5c2e16" />
-      </svg>
-      {painted && <PaintedSky t={t} picture={picture} all={all} />}
-      <svg className="mbi-sky" viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
-        <defs>
-          <radialGradient id={`${id}g`}>
-            <stop offset="0.15" stopColor={css(glow)} stopOpacity={0.75} />
-            <stop offset="0.45" stopColor={css(glow)} stopOpacity={0.3} />
-            <stop offset="1" stopColor={css(glow)} stopOpacity={0} />
-          </radialGradient>
-          <clipPath id={`${id}a`}>
-            <rect x={pane.x} y={pane.y} width={pane.w} height={deep} />
-          </clipPath>
-          <clipPath id={`${id}s`}>
-            <rect x={pane.x} y={horizon} width={pane.w} height={sea} />
-          </clipPath>
-          {lit && (
-            <mask id={`${id}m`} maskUnits="userSpaceOnUse" {...path}>
-              <image href={glint} preserveAspectRatio="none" {...path} />
-            </mask>
-          )}
-        </defs>
-        <g clipPath={`url(#${id}a)`}>
-          <circle cx={cx} cy={cy} r={body * 5} fill={`url(#${id}g)`} />
-          {orb ? (
-            <image href={orb} x={cx - body * 1.08} y={cy - body * 1.08} width={body * 2.16} height={body * 2.16} />
-          ) : crescent ? (
-            <path d={`M${cx - 6} ${cy - body * 0.8}a${body * 0.8} ${body * 0.8} 0 1 1 0 ${body * 1.6}a${body} ${body} 0 0 0 0 ${-body * 1.6}z`} fill={css(light)} />
-          ) : (
-            <circle cx={cx} cy={cy} r={body} fill={css(light)} />
-          )}
-        </g>
-        <g clipPath={`url(#${id}s)`} fill={css(glow)} opacity={cy > horizon ? 0.35 : 0.8}>
-          {lit && <rect {...path} mask={`url(#${id}m)`} />}
-          {!glint &&
-            GLINTS.map(([dx, y, l], i) => (
-              <path key={i} d={DABS[i + 2]} transform={`translate(${cx + (dx - l / 2) * pane.w} ${horizon + sea * y}) scale(${(l * pane.w) / 100} 0.07)`} />
-            ))}
-        </g>
-        {hint && (
-          <g className="mbi-hint" fill={css(sun ? [52, 27, 15] : light)}>
-            <text x={hx} y={hy}>
-              {t > 0 && <tspan>‹ </tspan>}
-              {sun ? "Drag the sun" : "Drag the moon"}
-              {t < 5 && <tspan> ›</tspan>}
-            </text>
-          </g>
-        )}
-      </svg>
-    </>
+      )}
+      <g fill={css(cloud)}>
+        {CLOUDS.map(([x, y, l, k, tilt], i) => (
+          <path
+            key={i}
+            d={DABS[i % DABS.length]}
+            opacity={i % 3 === 1 ? 0.9 : 0.62}
+            transform={`translate(${X(x)} ${Y(y)}) rotate(${tilt}) scale(${(l * pane.w) / 100} ${(k * deep) / 100})`}
+          />
+        ))}
+      </g>
+      {!sprite("sun") &&
+        (hour === 0 ? (
+          <path d={`M${cx - 6} ${cy - body * 0.8}a${body * 0.8} ${body * 0.8} 0 1 1 0 ${body * 1.6}a${body} ${body} 0 0 0 0 ${-body * 1.6}z`} fill={css(light)} />
+        ) : (
+          <circle cx={cx} cy={cy} r={body} fill={css(light)} />
+        ))}
+      <rect x={pane.x - 4} y={horizon} width={pane.w + 8} height={sea + 6} fill={css(far)} />
+      {[0.22, 0.5, 0.76].map((f, i) => (
+        <path key={f} d={wave(horizon + sea * f, i + 1)} fill={css(mix(far, near, f + 0.15))} />
+      ))}
+      {/* The bare room, in case the painting that covers it is still on its way. */}
+      <path
+        fill="none"
+        stroke="#3b2012"
+        strokeWidth={12}
+        d={`M${pane.x + 6} ${pane.y + 6}h${pane.w - 12}v${pane.h - 12}h${12 - pane.w}zM${pane.x} ${bar}h${pane.w}${bars.map((x) => `M${x} ${pane.y}v${pane.h}`).join("")}`}
+      />
+      <rect y={table} width={w} height={h - table} fill="#5c2e16" />
+    </svg>
   );
 });
+
+/** The three things that are ever up, and how much each shows at time t. */
+const UP = [
+  { name: "crescent", at: (t: number) => t <= 0.47 },
+  { name: "sun", at: (t: number) => t > 0.47 && t < 3.55 },
+  { name: "moon", at: (t: number) => t >= 3.55 },
+] as const;
+
+/** Moves the light to time t. */
+export type Light = (t: number) => void;
+
+/**
+ * The sky, the sea and whatever is up. `light` moves it all to a time of day by sliding and fading pictures that are
+ * already in place, so nothing is drawn again and no frame waits for React. The paintings come once `painted`.
+ */
+export function Sky({ hour, picture, painted, at, light }: { hour: number; picture: PictureName; painted: boolean; at: { readonly current: number }; light: Ref<Light> }) {
+  const { pane, horizon, body } = PICTURES[picture];
+  const skies = useRef<(HTMLDivElement | null)[]>([]);
+  const orbs = useRef<(HTMLDivElement | null)[]>([]);
+  const glint = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState<ReadonlySet<number>>(new Set());
+
+  const show = (t: number) => {
+    // Each sky lies over the one before it, so only the later one of a pair fades.
+    const lo = SKY_AT.filter((from) => from <= t).length - 1;
+    const from = SKY_AT[lo] as number;
+    const f = (t - from) / ((SKY_AT[lo + 1] ?? from + 1) - from);
+    skies.current.forEach((sky, i) => {
+      if (!sky) return;
+      const opacity = i === lo ? 1 : i === lo + 1 ? f : 0;
+      sky.style.opacity = String(opacity);
+      sky.style.visibility = opacity ? "visible" : "hidden";
+    });
+    const across = along(ACROSS[picture], t);
+    const down = along(DOWN, t);
+    orbs.current.forEach((orb, i) => {
+      if (!orb) return;
+      orb.style.transform = `translate3d(${across * 100}%, ${down * 100}%, 0)`;
+      orb.style.visibility = UP[i]?.at(t) ? "visible" : "hidden";
+    });
+    if (glint.current) {
+      glint.current.style.transform = `translate3d(${(across - 0.21) * 100}%, 0, 0)`;
+      glint.current.style.opacity = String(0.8 - 0.55 * Math.max(0, Math.min(1, (down - 0.75) / 0.4)));
+    }
+  };
+  useImperativeHandle(light, () => show);
+  // Whatever has just arrived goes straight to where the light is now.
+  useLayoutEffect(() => show(at.current));
+
+  const { left, top, width, height } = paneStyle(picture);
+  const share = (horizon - pane.y) / pane.h;
+  const size = { "--orb": `${((body * 2.16) / pane.w) * 100}%` } as CSSProperties;
+  // The sky of the hour it opened at comes first and fades in over the drawn one, which goes once nothing can show it.
+  const [opening] = useState(() => SKY_AT.indexOf(hour));
+  const [covered, setCovered] = useState(false);
+  return (
+    <>
+      {!(covered && loaded.size === SKY_AT.length) && <DrawnSky hour={hour} picture={picture} />}
+      <div className="mbi-pane" aria-hidden="true" style={{ left, top, width, height }}>
+        {painted && sprite("sky-0") && (
+          <div className="mbi-skies" data-in={loaded.has(opening) || undefined} onTransitionEnd={() => setCovered(true)}>
+            {SKY_AT.map((from, i) => (
+              <div key={from} ref={(el) => void (skies.current[i] = el)}>
+                <Painting name={`sky-${i}`} width={890} height={326} sizes="(max-width: 759px) 76vw, 56vw" priority={i === opening ? "high" : "low"} onReady={() => setLoaded((was) => new Set(was).add(i))} />
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="mbi-up" style={{ height: `${share * 100}%`, ...size }}>
+          {UP.map(
+            ({ name }, i) =>
+              sprite(name) && (
+                <div key={name} ref={(el) => void (orbs.current[i] = el)} data-up={name}>
+                  <img src={sprite(name)} alt="" width={160} height={160} decoding="async" draggable={false} />
+                </div>
+              ),
+          )}
+        </div>
+        {painted && sprite("glint") && (
+          <div className="mbi-sea" style={{ top: `${share * 100}%` }}>
+            <div ref={glint}>
+              <img src={sprite("glint")} alt="" width={600} height={132} decoding="async" draggable={false} />
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

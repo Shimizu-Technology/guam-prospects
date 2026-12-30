@@ -1,5 +1,5 @@
 import { BLUE, BLUSH, DEEP, ICE, INK, MID, RED, WHITE, many, swell, turn } from "./ink";
-import { At, BLUES, DEEPS, FINE, Fill, HALF, Line, PALE, Shape } from "./Marks";
+import { At, BLUES, DEEPS, FINE, Fill, HALF, Line, Shape } from "./Marks";
 
 /** A churn, a gallon jug and two bottles. 260 x 280. */
 export function Milk() {
@@ -65,36 +65,38 @@ export function Butter() {
   );
 }
 
-/** A wheel with a wedge out of it, and the wedge. 250 x 200. */
+/** A plain block of cheddar with its end cut into slices, and a few cubes. 240 x 210. */
 export function Cheese() {
+  /** A square slice lying flat, its near corner at `x`, `y`. */
+  const slice = (x: number, y: number) => (
+    <g key={y}>
+      <Shape d={`M${x} ${y}L${x + 74} ${y - 26}V${y - 18}L${x} ${y + 8}L${x - 62} ${y - 24}V${y - 32}Z`} f={RED} w={2.6} />
+      <Shape d={`M${x} ${y}L${x + 74} ${y - 26}L${x + 14} ${y - 56}L${x - 62} ${y - 32}Z`} f={BLUSH} w={2.6} />
+    </g>
+  );
+  const cube = (x: number, y: number) => (
+    <At key={x} x={x} y={y}>
+      <Shape d="M-17 -26L-5 -36H23L11 -26Z" w={2.4} />
+      <Shape d="M-17 -26H11V2H-17Z" f={BLUSH} w={2.4} />
+      <Shape d="M11 -26L23 -36V-9L11 2Z" f={RED} w={2.4} />
+    </At>
+  );
   return (
     <>
-      <Shape d="M8 70C8 34 58 10 118 10C180 10 230 34 230 70V146C230 182 180 206 118 206C58 206 8 182 8 146Z" f={RED} w={3.2} />
-      <Fill d="M176 122C210 112 230 94 230 70V146C230 170 210 188 176 199Z" f={DEEPS} />
-      <Fill d={turn(118, 109, 74, 146, 50, -1.36, -0.6, 9, 1.8)} f={DEEP} />
-      <Line d="M22 96C32 116 54 128 78 134" s={WHITE} w={4} />
-      <Shape d="M8 70C8 34 58 10 118 10C180 10 230 34 230 70C230 106 180 130 118 130C58 130 8 106 8 70Z" f={ICE} w={3} />
-      <Line d="M20 70C20 40 64 20 118 20C174 20 218 40 218 70C218 98 174 120 118 120C64 120 20 98 20 70Z" s={MID} w={1.6} />
-      <Shape d="M118 70L96 129C130 134 176 128 200 112Z" f={BLUSH} w={0} s="none" />
-      <Shape d="M118 70L94 129V205C100 206 110 206 118 206Z" f={WHITE} w={2.6} />
-      <Shape d="M118 70L204 109V183C180 200 150 206 118 206Z" f={ICE} w={2.6} />
-      <Fill d="M118 70L204 109V183C180 200 150 206 118 206Z" f={PALE} />
-      <Fill d="M118 72L94 129V205L118 206Z" f={BLUES} o={0.5} />
-      {[
-        [146, 116, 9, 7],
-        [178, 128, 7, 8],
-        [138, 156, 7, 9],
-        [168, 166, 11, 9],
-        [186, 158, 5, 5],
-        [142, 188, 6, 4],
-        [106, 140, 4, 8],
-        [104, 176, 4, 6],
-      ].map(([x, y, rx, ry]) => (
-        <g key={`${x}${y}`}>
-          <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={MID} stroke={INK} strokeWidth={1.8} />
-          <path d={`M${x! - rx! * 0.7} ${y! + 1}C${x! - rx! * 0.4} ${y! + ry! * 0.9} ${x! + rx! * 0.5} ${y! + ry! * 0.9} ${x! + rx! * 0.75} ${y!}`} fill="none" stroke={WHITE} strokeWidth={2} />
-        </g>
-      ))}
+      <Shape d="M6 62L58 18H214L166 62Z" w={3} />
+      <Line d="M30 54L62 28M50 54L68 40" s={BLUSH} w={3.4} />
+      <Shape d="M166 62L214 18V112L166 162Z" f={RED} w={3} />
+      <Fill d="M190 40L214 18V112L166 162V140C182 112 190 78 190 40Z" f={DEEPS} />
+      <Shape d="M6 62H166V162H6Z" f={BLUSH} w={3} />
+      <Fill d="M6 138C60 148 118 148 166 138V162H6Z" f={FINE} o={0.55} />
+      <Line d="M18 76V112M18 123V129" s={WHITE} w={5} />
+      <Line d="M142 62L190 18M142 62V162M118 62L166 18M118 62V162" w={2.4} />
+      {slice(152, 200)}
+      {slice(160, 186)}
+      <Line d="M124 158L160 146" s={WHITE} w={3.4} />
+      {cube(28, 200)}
+      {cube(68, 204)}
+      {cube(50, 174)}
     </>
   );
 }
